@@ -1689,6 +1689,32 @@ Expected result:
 - The details dialog, the admin list and `My leave` show the same workday count, with the holiday
   in the next month left out, although that holiday is not drawn on the starting month's calendar.
 
+### Christmas Eve Is A Public Holiday From 2026
+
+24 December is a public holiday from 2026 on (Act LXXII of 2026). The app takes it from the holiday
+API like every other holiday, so first confirm the instance has the current list: in the database,
+`SELECT date FROM public_holidays WHERE date = '2026-12-24'` returns one row. If it returns none,
+follow the cache refresh in `docs/self-hosting.md` (Leave calendar) before testing.
+
+1. As `{EMPLOYEE_EMAIL}`, open `https://{DOMAIN_NAME}/leave?month=2026-12`.
+2. Switch the language to Hungarian, then back to English.
+3. Click `Add leave` and pick 21 to 31 December 2026.
+4. Change the range to 24 December 2026 alone and try to submit.
+5. Open `https://{DOMAIN_NAME}/leave?month=2025-12`.
+
+If December 2026 is already in the past, run steps 3 and 4 as `{ADMIN_EMAIL}` from
+`/admin/leave` → `Add leave`, which takes any date.
+
+Expected result:
+
+- Thursday 24 December 2026 is drawn in rose like the 25th and 26th, named `Christmas Eve` in
+  English and `Szenteste` in Hungarian.
+- The summary for 21 to 31 December counts 7 workdays and says 2 public holidays were skipped.
+- A leave on 24 December alone is refused with `The selected days contain no workday.`
+- 24 December 2025 is not drawn as a holiday.
+- An existing leave that covers 24 December 2026 shows one workday fewer than before the holiday
+  arrived, in `My leave`, its details dialog and the admin list alike.
+
 ### No Time On A Full-Day Leave
 
 1. Sign in as `{EMPLOYEE_EMAIL}`. On `/leave`, record a full-day vacation for two workdays of the

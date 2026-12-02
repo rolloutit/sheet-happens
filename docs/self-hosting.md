@@ -411,6 +411,19 @@ unreachable the calendar shows no holidays for that year and the failure is logg
 never depends on it. To keep the instance off the internet, point the variable at a mirror that
 serves the same paths.
 
+The background refresh only covers this year and next, and only once the stored copy is 30 days
+old, so a holiday the law adds after a year was fetched (as Act LXXII of 2026 did with 24 December)
+can take a month to appear. To pick it up sooner, wait until the API itself lists it, then delete
+the year's marker row:
+
+```sql
+DELETE FROM public_holiday_years WHERE year >= 2026;
+```
+
+A leave page fetches each missing year it shows as soon as it is opened, and the dispatcher
+fetches this year and next within six hours. The stored holidays stay in place until the new list
+replaces them, so a failed fetch changes nothing.
+
 ### Observability
 
 There is no built-in telemetry, tracing or error-reporting integration and no variable for one. Logs
