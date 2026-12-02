@@ -13,6 +13,7 @@ import {
   getTodayIsoInTimezone,
   parseDateOnly,
 } from "./dates";
+import { loadHolidaysByDate, type DayHoliday } from "./day-holidays";
 import { findFullDayLeaveDates } from "./leave-guard";
 import { loadLockedMonthStarts } from "./assignments";
 import { TimeTrackingError } from "./time-entries";
@@ -48,6 +49,8 @@ export type MonthCalendarDay = {
   locked: boolean;
   /** A full-day leave covers the day; see `leave-guard.ts`. */
   onLeave: boolean;
+  /** A Hungarian public holiday falls on the day. Display only: the day still takes entries. */
+  holiday: DayHoliday | null;
   totalMinutes: number;
   entries: MonthCalendarEntry[];
 };
@@ -87,6 +90,8 @@ export type BuildMonthCalendarInput = {
   timezone: string;
   lockedMonthStarts: ReadonlySet<string>;
   leaveDates: ReadonlySet<string>;
+  /** The grid's public holidays by date. */
+  holidays?: ReadonlyMap<string, DayHoliday>;
   entries: readonly MonthCalendarEntryRow[];
   hasEarlier?: boolean;
 };
@@ -123,6 +128,7 @@ export function buildMonthCalendar(input: BuildMonthCalendarInput): MemberMonthC
         isWeekend: index >= 5,
         locked: input.lockedMonthStarts.has(`${isoDate.slice(0, 7)}-01`),
         onLeave: input.leaveDates.has(isoDate),
+        holiday: input.holidays?.get(isoDate) ?? null,
         totalMinutes: dayMinutes,
         entries: rows.map(toEntry),
       };
@@ -151,7 +157,8 @@ export function buildMonthCalendar(input: BuildMonthCalendarInput): MemberMonthC
 
 /**
  * One member's month as a calendar. Five indexed queries whatever the month's size: the member,
- * the grid's entries, its period locks, its full-day leaves and whether anything is older.
+ * the grid's entries, its period locks, its full-day leaves and whether anything is older. The
+ * public holidays come from the per-request holiday cache beside them.
  */
 export async function getMemberMonthCalendar(input: {
   memberId: string;
@@ -171,7 +178,7 @@ export async function getMemberMonthCalendar(input: {
   const gridStart = getMonday(monthStart);
   const gridEnd = addDays(getMonday(getMonthEnd(monthStart)), 6);
 
-  const [entries, lockedMonthStarts, leaveDates, earlier] = await Promise.all([
+  const [entries, lockedMonthStarts, leaveDates, earlier, holidays] = await Promise.all([
     prisma.timeEntry.findMany({
       where: {
         memberId: member.id,
@@ -204,6 +211,7 @@ export async function getMemberMonthCalendar(input: {
       },
       select: { id: true },
     }),
+    loadHolidaysByDate(formatDateOnly(gridStart), formatDateOnly(gridEnd)),
   ]);
 
   return buildMonthCalendar({
@@ -212,6 +220,7 @@ export async function getMemberMonthCalendar(input: {
     timezone: member.timezone,
     lockedMonthStarts,
     leaveDates,
+    holidays,
     hasEarlier: Boolean(earlier),
     entries: entries.map((entry) => ({
       id: entry.id,
