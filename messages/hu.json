@@ -2017,6 +2017,7 @@
         "time_entries__copy_previous_day": "Előző nap másolva",
         "time_entries__duplicate_previous_week": "Előző hét másolva",
         "time_entry__admin_updated": "Admin által javítva",
+        "time_entry__admin_deleted": "Admin által törölve",
         "time_entry__created": "Létrehozva",
         "time_entry__deleted": "Törölve",
         "time_entry__restored": "Visszaállítva",
@@ -2972,7 +2973,14 @@
       "editHint": "A módosítások ebben a riportban és az exportban maradnak, amíg külön nem mented őket a rögzített időbe.",
       "descriptionInput": "{name} bejegyzésének leírása",
       "hoursInput": "{name} bejegyzésének óraszáma",
-      "hoursInputHint": "Időt így adhatsz meg: 3.5, 3:30, 3h 20m vagy 200m."
+      "hoursInputHint": "Időt így adhatsz meg: 3.5, 3:30, 3h 20m vagy 200m.",
+      "removeLine": "{name} {date} napi bejegyzésének eltávolítása a riportból",
+      "removeLineHint": "Eltávolítás a riportból és az exportból",
+      "restore": "Visszaállítás",
+      "restoreLine": "Visszaállítás: {name} {date} napi bejegyzése vissza a riportba",
+      "removedTitle": "{count} tétel eltávolítva a riportból",
+      "removedDescription": "Nem szerepel a riportban, az összesítésekben és az exportban. A rögzített idő nem változik, amíg nem mented a módosításokat a rögzített időbe.",
+      "allRemoved": "A riport minden tételét eltávolítottad. Az exporthoz állíts vissza legalább egyet."
     },
     "persistence": {
       "unsavedTitle": "{count} mentetlen riportmódosítás",
@@ -2985,11 +2993,14 @@
       "reasonLabel": "Javítás indoka",
       "reasonPlaceholder": "Írd le, miért kell módosítani a rögzített időt",
       "memberVisibility": "Az érintett munkatársak látni fogják, ki és mikor módosította a bejegyzést, valamint ezt az indokot is.",
+      "removalWarning": "{count} eltávolított tétel törlődik az érintett munkatársak rögzített idejéből.",
       "confirm": "Végleges módosítások mentése",
       "exportOption": "Módosítások mentése a rögzített időbe",
       "exportOptionHint": "A PDF letöltése előtt {count} szerkesztett bejegyzés végleges módosítása.",
       "exportOptionEmpty": "A végleges mentéshez előbb szerkessz legalább egy riportsort.",
+      "exportOptionRemovals": "{count} eltávolított tétel törlődik a rögzített időből.",
       "success": "{count} időbejegyzés véglegesen módosítva.",
+      "successRemoved": "{count} időbejegyzés véglegesen törölve.",
       "errors": {
         "invalid": "Ellenőrizd a módosított értékeket, és add meg a javítás indokát.",
         "EMPTY_REASON": "Mentés előtt add meg a javítás indokát.",

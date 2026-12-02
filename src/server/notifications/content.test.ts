@@ -3,6 +3,21 @@ import { describe, expect, it } from "vitest";
 import { buildNotificationContent } from "./content";
 
 describe("notification content", () => {
+  it("says an admin deleted the entry when the audit payload carries a deletedAt", () => {
+    const deleted = { deletedAt: "2026-12-02T10:00:00.000Z", reason: "Not billable to Acme" };
+
+    const en = buildNotificationContent("TIME_ENTRY_ADMIN_MODIFIED", "en", deleted);
+    expect(en.title).toBe("An admin deleted your time entry");
+    expect(en.body).toBe("An admin deleted one of your time entries. Reason: Not billable to Acme");
+    expect(buildNotificationContent("TIME_ENTRY_ADMIN_MODIFIED", "hu", deleted).title).toBe(
+      "Admin törölte az időbejegyzésedet",
+    );
+    // A correction has no deletedAt and keeps the "changed" wording.
+    expect(
+      buildNotificationContent("TIME_ENTRY_ADMIN_MODIFIED", "en", { reason: "Typo" }).title,
+    ).toBe("An admin changed your time entry");
+  });
+
   it("renders weekly missing projects in both supported locales", () => {
     const metadata = { projectNames: ["Apollo", "Internal"] };
 

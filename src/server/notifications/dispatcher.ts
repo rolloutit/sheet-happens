@@ -135,6 +135,7 @@ const auditNotificationTypes = {
   "payslip.uploaded": "PAYSLIP_AVAILABLE",
   "payslip.replaced": "PAYSLIP_AVAILABLE",
   "time_entry.admin_updated": "TIME_ENTRY_ADMIN_MODIFIED",
+  "time_entry.admin_deleted": "TIME_ENTRY_ADMIN_MODIFIED",
   "leave.created": "LEAVE_RECORDED_BY_ADMIN",
 } as const satisfies Record<string, NotificationType>;
 
