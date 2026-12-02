@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, Info, Pencil, RotateCcw, Save } from "lucide-react";
+import { AlertTriangle, Check, Info, Pencil, RotateCcw, Save, Trash2, Undo2 } from "lucide-react";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
@@ -81,6 +81,22 @@ export function ReportWorkspace({
     [lineEdits, snapshot],
   );
   /**
+   * The lines taken out of this report, kept in view so each one can be put back. They are gone
+   * from `workingSnapshot` — that is what keeps them out of every total and the export — so they
+   * are read off the source snapshot, with any other overlay on the row still applied.
+   */
+  const removedLines = useMemo(
+    () =>
+      snapshot.lines
+        .filter((line) => edits[line.id]?.removed)
+        .map((line) => ({
+          ...line,
+          description: edits[line.id]?.description ?? line.description,
+          durationMinutes: edits[line.id]?.durationMinutes ?? line.durationMinutes,
+        })),
+    [edits, snapshot.lines],
+  );
+  /**
    * The declared hours this report left out, or `null` when it left none out.
    *
    * Read off the snapshot rather than recounted here: the rows are already gone from `lines` by the
@@ -113,7 +129,17 @@ export function ReportWorkspace({
     );
   }
 
-  function updateEdit<Key extends "description" | "durationMinutes">(
+  function removeLine(id: string) {
+    setSavedNotice(null);
+    updateEdit(id, "removed", true);
+  }
+
+  function restoreLine(id: string) {
+    setSavedNotice(null);
+    updateEdit(id, "removed", undefined);
+  }
+
+  function updateEdit<Key extends "description" | "durationMinutes" | "removed">(
     id: string,
     key: Key,
     value: ReportLineEdit[Key] | undefined,
@@ -257,7 +283,9 @@ export function ReportWorkspace({
         </p>
       ) : null}
 
-      {workingSnapshot.lines.length === 0 ? (
+      {/* The source snapshot decides "empty", not the working one: a report whose every line was
+          removed by hand is still a report, and its removed lines have to stay restorable. */}
+      {snapshot.lines.length === 0 ? (
         <div className="rounded-[var(--radius-lg)] border border-border bg-card p-6 shadow-soft">
           <div className="rounded-[var(--radius-lg)] border border-dashed border-border bg-secondary/45 px-5 py-10 text-center">
             <p className="font-ui text-sm font-semibold text-foreground">{t("empty.title")}</p>
@@ -271,40 +299,44 @@ export function ReportWorkspace({
         </div>
       ) : (
         <>
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(24rem,1fr)]">
-            <div className="rounded-[var(--radius-lg)] border border-border bg-card px-5 py-5 shadow-soft">
-              <div className="mb-4 font-display text-[15px] font-semibold text-foreground">
-                {t("charts.time")}
-              </div>
-              <WeekBars
-                lines={workingSnapshot.lines}
-                locale={locale}
-                durationDisplayFormat={durationDisplayFormat}
-              />
-            </div>
+          {workingSnapshot.lines.length > 0 ? (
+            <>
+              <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(24rem,1fr)]">
+                <div className="rounded-[var(--radius-lg)] border border-border bg-card px-5 py-5 shadow-soft">
+                  <div className="mb-4 font-display text-[15px] font-semibold text-foreground">
+                    {t("charts.time")}
+                  </div>
+                  <WeekBars
+                    lines={workingSnapshot.lines}
+                    locale={locale}
+                    durationDisplayFormat={durationDisplayFormat}
+                  />
+                </div>
 
-            <div className="rounded-[var(--radius-lg)] border border-border bg-card px-5 py-5 shadow-soft">
-              <div className="mb-4 font-display text-[15px] font-semibold text-foreground">
-                {workingSnapshot.view === "USER" ? t("charts.users") : t("charts.projects")}
+                <div className="rounded-[var(--radius-lg)] border border-border bg-card px-5 py-5 shadow-soft">
+                  <div className="mb-4 font-display text-[15px] font-semibold text-foreground">
+                    {workingSnapshot.view === "USER" ? t("charts.users") : t("charts.projects")}
+                  </div>
+                  <DonutBreakdown
+                    snapshot={workingSnapshot}
+                    locale={locale}
+                    durationDisplayFormat={durationDisplayFormat}
+                  />
+                </div>
               </div>
-              <DonutBreakdown
-                snapshot={workingSnapshot}
-                locale={locale}
-                durationDisplayFormat={durationDisplayFormat}
-              />
-            </div>
-          </div>
 
-          <div className="rounded-[var(--radius-lg)] border border-border bg-card px-5 py-5 shadow-soft">
-            <div className="mb-4 font-display text-lg font-semibold text-foreground">
-              {workingSnapshot.view === "USER" ? t("charts.projects") : t("charts.users")}
-            </div>
-            <HorizontalBreakdown
-              snapshot={workingSnapshot}
-              locale={locale}
-              durationDisplayFormat={durationDisplayFormat}
-            />
-          </div>
+              <div className="rounded-[var(--radius-lg)] border border-border bg-card px-5 py-5 shadow-soft">
+                <div className="mb-4 font-display text-lg font-semibold text-foreground">
+                  {workingSnapshot.view === "USER" ? t("charts.projects") : t("charts.users")}
+                </div>
+                <HorizontalBreakdown
+                  snapshot={workingSnapshot}
+                  locale={locale}
+                  durationDisplayFormat={durationDisplayFormat}
+                />
+              </div>
+            </>
+          ) : null}
 
           <div>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -333,15 +365,32 @@ export function ReportWorkspace({
               </div>
             ) : null}
 
-            <ReportDetail
-              snapshot={workingSnapshot}
-              locale={locale}
-              durationDisplayFormat={durationDisplayFormat}
-              editMode={editMode}
-              editedIds={new Set(Object.keys(edits))}
-              onDescriptionChange={updateDescription}
-              onDurationChange={updateDuration}
-            />
+            {workingSnapshot.lines.length > 0 ? (
+              <ReportDetail
+                snapshot={workingSnapshot}
+                locale={locale}
+                durationDisplayFormat={durationDisplayFormat}
+                editMode={editMode}
+                editedIds={new Set(Object.keys(edits))}
+                onDescriptionChange={updateDescription}
+                onDurationChange={updateDuration}
+                onRemove={removeLine}
+              />
+            ) : (
+              <p className="rounded-[var(--radius-lg)] border border-dashed border-border bg-secondary/45 px-5 py-8 text-center text-sm text-muted-foreground">
+                {t("detail.allRemoved")}
+              </p>
+            )}
+
+            {removedLines.length > 0 ? (
+              <RemovedLines
+                lines={removedLines}
+                view={snapshot.view}
+                locale={locale}
+                durationDisplayFormat={durationDisplayFormat}
+                onRestore={restoreLine}
+              />
+            ) : null}
           </div>
         </>
       )}
@@ -369,6 +418,15 @@ export function ReportWorkspace({
               }}
             />
           </label>
+          {removedLines.length > 0 ? (
+            <div className="flex items-start gap-2 rounded-[var(--radius-md)] border border-destructive/35 bg-destructive-soft px-3 py-2 text-xs leading-relaxed text-foreground">
+              <Trash2
+                className="mt-0.5 size-4 shrink-0 text-destructive-bright"
+                aria-hidden="true"
+              />
+              {t("persistence.removalWarning", { count: removedLines.length })}
+            </div>
+          ) : null}
           <div className="flex items-start gap-2 rounded-[var(--radius-md)] bg-secondary px-3 py-2 text-xs leading-relaxed text-muted-foreground">
             <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
             {t("persistence.memberVisibility")}
@@ -579,6 +637,7 @@ function ReportDetail({
   editedIds,
   onDescriptionChange,
   onDurationChange,
+  onRemove,
 }: {
   snapshot: ReportSnapshot;
   locale: string;
@@ -587,6 +646,7 @@ function ReportDetail({
   editedIds: Set<string>;
   onDescriptionChange(id: string, description: string): void;
   onDurationChange(id: string, durationMinutes: number): void;
+  onRemove(id: string): void;
 }) {
   const t = useTranslations("AdminReports");
 
@@ -636,7 +696,11 @@ function ReportDetail({
               {lines.map((line) => (
                 <div
                   key={line.id}
-                  className="grid gap-3 px-5 py-3 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_7rem] md:items-center"
+                  className={
+                    editMode
+                      ? "grid gap-3 px-5 py-3 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_7rem_auto] md:items-center"
+                      : "grid gap-3 px-5 py-3 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_7rem] md:items-center"
+                  }
                 >
                   <div className="min-w-0">
                     {editMode ? (
@@ -714,6 +778,21 @@ function ReportDetail({
                       formatHoursWithUnit(line.durationMinutes, locale, durationDisplayFormat)
                     )}
                   </div>
+                  {editMode ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      icon={Trash2}
+                      className="justify-self-end text-muted-foreground hover:text-destructive-bright"
+                      aria-label={t("detail.removeLine", {
+                        name: line.member.name,
+                        date: formatDate(line.localDate, locale),
+                      })}
+                      title={t("detail.removeLineHint")}
+                      onClick={() => onRemove(line.id)}
+                    />
+                  ) : null}
                 </div>
               ))}
             </div>
@@ -721,6 +800,83 @@ function ReportDetail({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * The lines left out of the report, each with the way back in. Shown whether or not edit mode is
+ * on: a removal is an unsaved change like any other, and the report it shapes is the one about to
+ * be exported, so what it leaves out should not depend on which mode the screen happens to be in.
+ */
+function RemovedLines({
+  lines,
+  view,
+  locale,
+  durationDisplayFormat,
+  onRestore,
+}: {
+  lines: ReportCostFreeLine[];
+  view: ReportView;
+  locale: string;
+  durationDisplayFormat: DurationDisplayFormat;
+  onRestore(id: string): void;
+}) {
+  const t = useTranslations("AdminReports");
+
+  return (
+    <section
+      aria-labelledby="report-removed-lines-title"
+      className="mt-4 overflow-hidden rounded-[var(--radius-lg)] border border-dashed border-border bg-card shadow-soft"
+    >
+      <div className="flex flex-wrap items-start gap-3 bg-secondary/50 px-5 py-4">
+        <Trash2 className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <h3
+            id="report-removed-lines-title"
+            className="font-display text-base font-semibold text-foreground"
+          >
+            {t("detail.removedTitle", { count: lines.length })}
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">{t("detail.removedDescription")}</p>
+        </div>
+      </div>
+      <ul className="divide-y divide-border/70">
+        {lines.map((line) => (
+          <li
+            key={line.id}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 py-3 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_7rem_auto]"
+          >
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold text-muted-foreground line-through">
+                {line.description || t("table.noDescription")}
+              </div>
+              <div className="mt-1 text-xs text-muted-foreground">
+                {formatDate(line.localDate, locale)}
+              </div>
+            </div>
+            <div className="hidden text-sm text-muted-foreground md:block">
+              {view === "USER" ? line.member.name : line.project.name}
+            </div>
+            <div className="hidden font-display text-sm font-semibold text-muted-foreground line-through md:block md:text-right">
+              {formatHoursWithUnit(line.durationMinutes, locale, durationDisplayFormat)}
+            </div>
+            <Button
+              type="button"
+              variant="soft"
+              size="sm"
+              icon={Undo2}
+              aria-label={t("detail.restoreLine", {
+                name: line.member.name,
+                date: formatDate(line.localDate, locale),
+              })}
+              onClick={() => onRestore(line.id)}
+            >
+              {t("detail.restore")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -2803,6 +2803,53 @@ Expected result:
 - Hungarian and English modes translate the edit action, completion action, information banner,
   persistence controls, member correction notice, and accessible input labels.
 
+### Remove Report Rows Without Touching Recorded Time
+
+1. Sign in as `{ADMIN_EMAIL}` with TOTP enabled and verified.
+2. Open `https://{DOMAIN_NAME}/admin/reports` and choose filters that include several members and
+   at least one member with a single row in the period.
+3. Note the total hours, the people and projects counts, and one row's hours.
+4. Click `Edit` above the itemized breakdown and click the bin button at the end of the noted row.
+5. Remove the only row of the single-row member as well.
+6. Click `Editing done`.
+7. Click `Restore` on one of the two removed rows, then remove it again.
+8. Click `PDF export`, inspect the preview, leave `Save edits to recorded time` off, and download.
+9. Open the affected members' weeks on `/time` (or sign in as them).
+10. Refresh the report.
+11. Remove a row from an open period again, click `Save to recorded time`, enter a reason such as
+    `Not billable to the customer`, and confirm.
+12. Open the affected member's week on `/time` and their notifications.
+13. Open `/admin/audit` and find the event.
+14. Repeat step 11 on a row whose member has a submitted timesheet for that month.
+15. Remove every row in the report.
+
+Expected result:
+
+- Each row in edit mode has a bin button whose accessible name names the member and the date. A
+  removed row disappears from the itemized breakdown and every figure updates at once: total
+  hours, people and projects counts, group totals, the week bars, the donut and the breakdown bars.
+  Removing a member's only row removes their group and lowers the people count.
+- Removed rows are listed under `N items removed from this report`, struck through, with their
+  hours and a `Restore` button — in edit mode and after `Editing done` alike. Restoring puts the row
+  back with any description or hours edit it had before.
+- The unsaved-change bar counts each removal as a change, and `Discard changes` restores every row.
+- The PDF preview and the downloaded PDF leave the removed rows out of their lines and totals.
+- Without saving, the members' recorded time is unchanged: `/time` still shows the entries, and
+  refreshing the report brings every removed row back.
+- The save dialog and the export dialog's save option both say how many removed items will be
+  deleted from recorded time. Saving deletes those entries from the members' time (they no longer
+  appear on `/time`) and reports `N time entries were deleted permanently.`
+- The member gets an `An admin deleted your time entry` / `Admin törölte az időbejegyzésedet`
+  notification carrying the reason.
+- The audit log lists the event as `Admin deleted` (`time_entry.admin_deleted`), with the entry's
+  before values, the deletion time and the reason.
+- Saving a removal of an entry in a submitted/locked timesheet period is refused with the locked
+  message, nothing is deleted, and the unsaved working copy stays.
+- With every row removed the charts disappear, the breakdown says every item was removed, the
+  removed list still offers `Restore`, and `PDF export` is disabled.
+- Hungarian and English modes translate the bin and restore labels, the removed list, the dialog
+  warnings and the success message.
+
 ### Configure Export Dialog
 
 1. Sign in as `{ADMIN_EMAIL}` with TOTP enabled and verified.
@@ -4546,6 +4593,8 @@ background. It is stored in a cookie, so it applies to the browser it was set in
 - Reports and exports total only the tracked hours, and state how many members and projects of
   declared hours they left out — counts, never amounts.
 - Editing a tracked report line dated the 1st of a month that holds a declared figure still saves.
+- Removing a report row leaves it out of the report and the PDF without touching recorded time;
+  only `Save to recorded time` deletes the entry, and it is refused in a locked period.
 - The MCP connector connects from Claude with the URL alone, and the consent screen is complete in
   both languages.
 - An agent can read and write only its own member's hours, and is refused on a locked month, a

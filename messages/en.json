@@ -2017,6 +2017,7 @@
         "time_entries__copy_previous_day": "Previous day copied",
         "time_entries__duplicate_previous_week": "Previous week copied",
         "time_entry__admin_updated": "Admin corrected",
+        "time_entry__admin_deleted": "Admin deleted",
         "time_entry__created": "Created",
         "time_entry__deleted": "Deleted",
         "time_entry__restored": "Restored",
@@ -2972,7 +2973,14 @@
       "editHint": "Changes stay in this report and its export until you explicitly save them to recorded time.",
       "descriptionInput": "Description for {name}",
       "hoursInput": "Hours for {name}",
-      "hoursInputHint": "Type time like 3.5, 3:30, 3h 20m, or 200m."
+      "hoursInputHint": "Type time like 3.5, 3:30, 3h 20m, or 200m.",
+      "removeLine": "Remove {name}'s entry on {date} from the report",
+      "removeLineHint": "Remove from this report and its export",
+      "restore": "Restore",
+      "restoreLine": "Restore {name}'s entry on {date} to the report",
+      "removedTitle": "{count, plural, one {# item removed from this report} other {# items removed from this report}}",
+      "removedDescription": "Left out of the report, its totals and the export. Recorded time is unchanged unless you save the changes to recorded time.",
+      "allRemoved": "Every item has been removed from this report. Restore one to export it."
     },
     "persistence": {
       "unsavedTitle": "{count, plural, one {# unsaved report change} other {# unsaved report changes}}",
@@ -2985,11 +2993,14 @@
       "reasonLabel": "Correction reason",
       "reasonPlaceholder": "Explain why the recorded time needs to change",
       "memberVisibility": "Affected members will see who changed each entry, when it changed, and this reason.",
+      "removalWarning": "{count, plural, one {# removed item will be deleted from the member's recorded time.} other {# removed items will be deleted from the members' recorded time.}}",
       "confirm": "Save permanent changes",
       "exportOption": "Save edits to recorded time",
       "exportOptionHint": "Permanently update {count, plural, one {# edited entry} other {# edited entries}} before downloading.",
       "exportOptionEmpty": "Edit at least one report row to enable permanent saving.",
+      "exportOptionRemovals": "{count, plural, one {# removed item will be deleted from recorded time.} other {# removed items will be deleted from recorded time.}}",
       "success": "{count, plural, one {# time entry was updated permanently.} other {# time entries were updated permanently.}}",
+      "successRemoved": "{count, plural, one {# time entry was deleted permanently.} other {# time entries were deleted permanently.}}",
       "errors": {
         "invalid": "Check the edited values and provide a correction reason.",
         "EMPTY_REASON": "Provide a correction reason before saving.",
