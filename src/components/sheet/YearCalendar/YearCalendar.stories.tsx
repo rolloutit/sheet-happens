@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { YearCalendar } from ".";
-import { buildYearFixture, currentYear, previousYear } from "./YearCalendar.fixtures";
+import { buildYearFixture, currentYear, holidayYear, previousYear } from "./YearCalendar.fixtures";
 
 /** The `/time` content panel the calendar sits in, so container-query columns match the app. */
 function Panel({ children }: { children: ReactNode }) {
@@ -139,3 +139,32 @@ export const TwoStackedYears: Story = {
 export const LoadingMore: Story = {
   args: { years: [currentYear], onReachEnd: fn(), loadingMore: true },
 };
+
+/**
+ * Public holidays without hours take a rose wash instead of the empty-day fill, a worked one keeps
+ * its shade, and the legend names the wash.
+ */
+export const Holidays: Story = {
+  args: { years: [holidayYear] },
+  globals: { theme: "dark" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const october = canvas.getByRole("group", { name: "Days of October 2026" });
+
+    await expect(
+      within(october).getByRole("button", {
+        name: "Friday, October 23, 2026, public holiday: 1956 Revolution Memorial Day",
+      }),
+    ).toHaveAttribute("data-holiday");
+    await expect(canvas.getByText("Public holiday")).toBeVisible();
+  },
+};
+
+export const HolidaysLight: Story = { ...Holidays, globals: { theme: "light" } };
+
+export const HolidaysPhone: Story = {
+  args: { years: [holidayYear] },
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+};
+
+export const HolidaysPhoneLight: Story = { ...HolidaysPhone, globals: { theme: "light" } };

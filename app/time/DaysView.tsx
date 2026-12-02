@@ -17,6 +17,7 @@ import {
   formatDayCardLabel,
   formatShortDateRangeLabel,
 } from "@/src/lib/formatting";
+import { holidayNameFor } from "@/src/lib/holiday-names";
 import { DAILY_SOFT_WARNING_MINUTES } from "@/src/lib/time-entry-limits";
 import { useElapsedLabel } from "@/src/lib/use-elapsed-label";
 import type {
@@ -176,6 +177,7 @@ export function DaysView({ days, actions }: DaysViewProps) {
       weekend: isWeekendIso(day.isoDate),
       locked: day.locked,
       onLeave: day.onLeave,
+      holiday: day.holiday ? holidayNameFor(day.holiday, locale) : null,
       totalMinutes: day.totalMinutes,
       entries: day.entries.map((entry) => describeEntry(entry, day.entries)),
     })),
@@ -293,6 +295,7 @@ export function DaysView({ days, actions }: DaysViewProps) {
         locked: t("card.locked"),
         adminModified: t("days.adminModified"),
         onLeave: t("days.onLeave"),
+        holiday: (name) => t("days.holiday", { holiday: name }),
         nothingLogged: t("days.nothingLogged"),
         nothingLoggedWorkday: t("days.nothingLoggedWorkday"),
         nothingLoggedToday: t("days.nothingLoggedToday"),

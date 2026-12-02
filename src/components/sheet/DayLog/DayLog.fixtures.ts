@@ -109,6 +109,36 @@ export const dayLogWeeks: DayLogWeek[] = [
   ]),
 ];
 
+/**
+ * Christmas week: an empty holiday on a weekday and one on a Saturday fold like a weekend, one
+ * worked holiday keeps its entries, and a plain empty workday beside them still warns.
+ */
+export const holidayDayLogWeeks: DayLogWeek[] = [
+  week("2026-12-21", "Week 52 · Dec 21 – 27", [
+    day("2026-12-27", "Sun, Dec 27", "Sunday, December 27, 2026", []),
+    day("2026-12-26", "Sat, Dec 26", "Saturday, December 26, 2026", [], {
+      holiday: "St. Stephen's Day",
+    }),
+    day(
+      "2026-12-25",
+      "Fri, Dec 25",
+      "Friday, December 25, 2026",
+      [logEntry("On-call: payment gateway alerts", ops, "10:00", "11:30", 90)],
+      { holiday: "Christmas Day" },
+    ),
+    day("2026-12-24", "Thu, Dec 24", "Thursday, December 24, 2026", [], {
+      holiday: "Christmas Eve",
+    }),
+    day("2026-12-23", "Wed, Dec 23", "Wednesday, December 23, 2026", []),
+    day("2026-12-22", "Tue, Dec 22", "Tuesday, December 22, 2026", [
+      logEntry("Year-end release notes", atlas, "09:00", "13:00", 240),
+    ]),
+    day("2026-12-21", "Mon, Dec 21", "Monday, December 21, 2026", [
+      logEntry("Sprint planning", atlas, "09:00", "10:30", 90),
+    ]),
+  ]),
+];
+
 /** The same fortnight inside a submitted month: every entry read-only. */
 export const lockedDayLogWeeks: DayLogWeek[] = dayLogWeeks.map((item) => ({
   ...item,
@@ -138,6 +168,7 @@ export const dayLogLabels: DayLogLabels = {
   locked: "Locked by a submitted timesheet",
   adminModified: "Changed by an administrator",
   onLeave: "On leave",
+  holiday: (name) => `public holiday: ${name}`,
   nothingLogged: "Nothing logged",
   nothingLoggedWorkday: "Nothing logged on a workday",
   nothingLoggedToday: "Nothing logged yet today",

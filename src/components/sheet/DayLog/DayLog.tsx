@@ -190,7 +190,20 @@ function DayCard({
   const running = day.today ? runningTimer : null;
   const empty = day.entries.length === 0 && !running;
   const closed = day.locked || day.onLeave || Boolean(day.future);
-  const collapsed = empty && day.weekend && !day.today && !day.onLeave;
+  // An empty public holiday is a day off like a weekend: folded, not flagged.
+  const collapsed = empty && (day.weekend || Boolean(day.holiday)) && !day.today && !day.onLeave;
+  const accessibleName = [
+    day.fullLabel,
+    day.holiday ? labels.holiday(day.holiday) : null,
+    day.today ? labels.today : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const holidayName = day.holiday ? (
+    <span className="min-w-0 truncate font-medium text-destructive-bright" title={day.holiday}>
+      {day.holiday}
+    </span>
+  ) : null;
 
   const addButton = closed ? null : (
     <button
@@ -234,10 +247,11 @@ function DayCard({
       >
         <h3
           id={headingId}
-          className="min-w-0 truncate text-sm font-medium text-subtle-foreground"
-          aria-label={day.fullLabel}
+          className="flex min-w-0 items-center gap-2 text-sm font-medium text-subtle-foreground"
+          aria-label={accessibleName}
         >
-          {day.label}
+          <span className={cn("min-w-0 truncate", holidayName && "shrink-0")}>{day.label}</span>
+          {holidayName}
         </h3>
         {summary}
       </section>
@@ -257,10 +271,11 @@ function DayCard({
       >
         <h3
           id={headingId}
-          aria-label={day.today ? `${day.fullLabel}, ${labels.today}` : day.fullLabel}
+          aria-label={accessibleName}
           className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"
         >
-          <span className="min-w-0 truncate">{day.label}</span>
+          <span className={cn("min-w-0 truncate", holidayName && "shrink-0")}>{day.label}</span>
+          {holidayName}
           {day.today ? (
             <span className="shrink-0 rounded-[var(--radius-pill)] bg-accent-soft px-2 py-0.5 font-ui text-[11px] font-semibold text-accent">
               {labels.today}
@@ -296,7 +311,7 @@ function DayCard({
 }
 
 function EmptyLine({ day, labels }: { day: DayLogDay; labels: DayLogLabels }) {
-  const warn = !day.onLeave && !day.today && !day.weekend && !day.locked;
+  const warn = !day.onLeave && !day.today && !day.weekend && !day.holiday && !day.locked;
   const text = day.onLeave
     ? labels.onLeave
     : day.today

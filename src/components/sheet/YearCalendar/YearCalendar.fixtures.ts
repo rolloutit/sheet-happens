@@ -16,8 +16,11 @@ export function buildYearFixture(input: {
   overrides?: Record<string, number>;
   empty?: boolean;
   leaveDays?: YearCalendarOverview["leaveDays"];
+  /** Left without hours unless `overrides` gives them some. */
+  holidays?: YearCalendarOverview["holidays"];
 }): YearCalendarOverview {
   const days: YearCalendarOverview["days"] = [];
+  const holidayDates = new Set((input.holidays ?? []).map((holiday) => holiday.isoDate));
   let seed = 0;
 
   for (
@@ -31,7 +34,10 @@ export function buildYearFixture(input: {
     const weekday = date.getUTCDay();
     const override = input.overrides?.[isoDate];
     const minutes =
-      override ?? (weekday === 0 || weekday === 6 ? 0 : PATTERN[seed++ % PATTERN.length]!);
+      override ??
+      (weekday === 0 || weekday === 6 || holidayDates.has(isoDate)
+        ? 0
+        : PATTERN[seed++ % PATTERN.length]!);
     if (minutes > 0) days.push({ isoDate, minutes });
   }
 
@@ -62,6 +68,7 @@ export function buildYearFixture(input: {
     totalMinutes: months.reduce((total, month) => total + month.totalMinutes, 0),
     days,
     leaveDays: input.leaveDays ?? [],
+    holidays: input.holidays ?? [],
     months,
   };
 }
@@ -95,4 +102,33 @@ export const previousYear = buildYearFixture({
   year: 2025,
   todayIso: "2026-11-10",
   statuses: Object.fromEntries(Array.from({ length: 12 }, (_, index) => [index, "paid"])),
+});
+
+/** Hungary's 2026 public holidays, as the holiday cache stores them. */
+export const holidays2026: NonNullable<YearCalendarOverview["holidays"]> = [
+  { isoDate: "2026-01-01", localName: "Újév", name: "New Year's Day" },
+  { isoDate: "2026-03-15", localName: "Nemzeti ünnep", name: "1848 Revolution Memorial Day" },
+  { isoDate: "2026-04-03", localName: "Nagypéntek", name: "Good Friday" },
+  { isoDate: "2026-04-05", localName: "Húsvétvasárnap", name: "Easter Sunday" },
+  { isoDate: "2026-04-06", localName: "Húsvéthétfő", name: "Easter Monday" },
+  { isoDate: "2026-05-01", localName: "A munka ünnepe", name: "Labour day" },
+  { isoDate: "2026-05-24", localName: "Pünkösdvasárnap", name: "Pentecost" },
+  { isoDate: "2026-05-25", localName: "Pünkösdhétfő", name: "Whit Monday" },
+  { isoDate: "2026-08-20", localName: "Az államalapítás ünnepe", name: "State Foundation Day" },
+  { isoDate: "2026-10-23", localName: "Nemzeti ünnep", name: "1956 Revolution Memorial Day" },
+  { isoDate: "2026-11-01", localName: "Mindenszentek", name: "All Saints Day" },
+  { isoDate: "2026-12-24", localName: "Szenteste", name: "Christmas Eve" },
+  { isoDate: "2026-12-25", localName: "Karácsony", name: "Christmas Day" },
+  { isoDate: "2026-12-26", localName: "Karácsony másnapja", name: "St. Stephen's Day" },
+];
+
+/**
+ * 2026 seen from 2026-11-10 with its public holidays: Labour Day worked, the others days off, and
+ * the Christmas three still ahead.
+ */
+export const holidayYear = buildYearFixture({
+  year: 2026,
+  todayIso: "2026-11-10",
+  holidays: holidays2026,
+  overrides: { "2026-05-01": 240 },
 });

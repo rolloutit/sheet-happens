@@ -41,6 +41,8 @@ export function buildMonthDays(input: {
   todayIso: string;
   minutesByDay: ReadonlyMap<string, number>;
   leaveByDay?: ReadonlyMap<string, YearCalendarDay["leave"]>;
+  /** Holiday names by date, already in the reader's language. */
+  holidayByDay?: ReadonlyMap<string, string>;
 }): { leadingBlanks: number; days: YearCalendarDay[] } {
   const year = Number.parseInt(input.monthStart.slice(0, 4), 10);
   const month = Number.parseInt(input.monthStart.slice(5, 7), 10);
@@ -62,6 +64,7 @@ export function buildMonthDays(input: {
       weekend: weekday === 0 || weekday === 6,
       timing: dayTiming(isoDate, input.todayIso),
       leave: input.leaveByDay?.get(isoDate) ?? null,
+      holiday: input.holidayByDay?.get(isoDate) ?? null,
     };
   });
 

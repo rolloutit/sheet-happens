@@ -7,7 +7,7 @@ import en from "@/messages/en.json";
 import hu from "@/messages/hu.json";
 
 import { buildMonthDays, hourLevel, monthBadge, YearCalendar } from ".";
-import { buildYearFixture, currentYear, previousYear } from "./YearCalendar.fixtures";
+import { buildYearFixture, currentYear, holidayYear, previousYear } from "./YearCalendar.fixtures";
 import type { YearCalendarProps } from "./YearCalendar.types";
 
 function renderCalendar(props: Partial<YearCalendarProps> = {}, locale: "en" | "hu" = "en") {
@@ -59,6 +59,25 @@ describe("buildMonthDays", () => {
     expect(days[2]).toMatchObject({ minutes: 690, level: 4 });
     expect(days[9]?.timing).toBe("today");
     expect(days[10]?.timing).toBe("future");
+  });
+});
+
+describe("buildMonthDays holidays", () => {
+  it("names a holiday on its day and nowhere else", () => {
+    const { days } = buildMonthDays({
+      monthStart: "2026-10-01",
+      todayIso: "2026-11-10",
+      minutesByDay: new Map(),
+      holidayByDay: new Map([["2026-10-23", "1956 Revolution Memorial Day"]]),
+    });
+
+    expect(days[22]).toMatchObject({
+      isoDate: "2026-10-23",
+      holiday: "1956 Revolution Memorial Day",
+      level: 0,
+      weekend: false,
+    });
+    expect(days.filter((day) => day.holiday !== null)).toHaveLength(1);
   });
 });
 
@@ -187,5 +206,50 @@ describe("YearCalendar", () => {
     expect(
       screen.getByRole("button", { name: /^2026\. október, .*Beküldve$/ }),
     ).toBeInTheDocument();
+  });
+
+  it("marks public holidays as days off, not empty days, and names them", () => {
+    renderCalendar({ years: [holidayYear] });
+    const october = screen.getByRole("group", { name: "Days of October 2026" });
+    const may = screen.getByRole("group", { name: "Days of May 2026" });
+    const december = screen.getByRole("group", { name: "Days of December 2026" });
+
+    const nationalDay = within(october).getByRole("button", {
+      name: "Friday, October 23, 2026, public holiday: 1956 Revolution Memorial Day",
+    });
+    expect(nationalDay).toHaveAttribute("data-holiday");
+    expect(nationalDay).toHaveAttribute("data-level", "0");
+    expect(nationalDay).toHaveAttribute("title", "1956 Revolution Memorial Day");
+    // An ordinary empty weekday still reads as one.
+    expect(
+      within(october).queryByRole("button", { name: /^Friday, October 23, 2026, nothing logged/ }),
+    ).toBeNull();
+
+    // A worked holiday keeps its shade and its hours.
+    expect(
+      within(may).getByRole("button", {
+        name: "Friday, May 1, 2026, 4 hours, public holiday: Labour day",
+      }),
+    ).toHaveAttribute("data-level", "2");
+    expect(
+      within(december).getByRole("button", {
+        name: "Friday, December 25, 2026, upcoming, public holiday: Christmas Day",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Public holiday")).toBeVisible();
+  });
+
+  it("names holidays in Hungarian", () => {
+    renderCalendar({ years: [holidayYear] }, "hu");
+
+    // 15 March and 23 October share the name.
+    expect(screen.getAllByRole("button", { name: /, ünnepnap: Nemzeti ünnep$/ })).toHaveLength(2);
+    expect(screen.getByText("Ünnepnap")).toBeVisible();
+  });
+
+  it("shows no holiday legend for a year without holidays", () => {
+    renderCalendar();
+
+    expect(screen.queryByText("Public holiday")).toBeNull();
   });
 });
