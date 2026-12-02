@@ -26,6 +26,22 @@ const db = vi.hoisted(() => ({
           localName: "Nemzeti ünnep",
           name: "National day",
         },
+        // Christmas Eve is a public holiday from 2026 on, and the API lists it as one.
+        {
+          date: new Date("2026-12-24T00:00:00.000Z"),
+          localName: "Szenteste",
+          name: "Christmas Eve",
+        },
+        {
+          date: new Date("2026-12-25T00:00:00.000Z"),
+          localName: "Karácsony",
+          name: "Christmas Day",
+        },
+        {
+          date: new Date("2026-12-26T00:00:00.000Z"),
+          localName: "Karácsony másnapja",
+          name: "St. Stephen's Day",
+        },
       ].filter(({ date }) => !where || (date >= where.date.gte && date <= where.date.lte)),
     ),
   },
@@ -222,6 +238,61 @@ describe("createLeave over logged time", () => {
       createLeave({ ...input, endDate: "2026-10-12", dayPart: "MORNING" }, { now }),
     ).resolves.toMatchObject({ leaveId: "leave-new" });
     expect(db.timeEntry.findFirst).not.toHaveBeenCalled();
+  });
+});
+
+describe("Christmas Eve as a public holiday", () => {
+  const now = new Date("2026-12-02T08:00:00.000Z");
+
+  beforeEach(() => {
+    db.$transaction.mockImplementation((callback: (tx: typeof db) => unknown) => callback(db));
+    db.member.findFirst.mockResolvedValue({ id: "member-own", timezone: "Europe/Budapest" });
+    db.leave.findMany.mockResolvedValue([]);
+    db.leave.create.mockReset();
+    db.leave.create.mockResolvedValue({ id: "leave-new" });
+    db.timeEntry.findFirst.mockResolvedValue(null);
+    db.runningTimer.findUnique.mockResolvedValue(null);
+  });
+
+  it("is shown on the December calendar and takes no leave day", async () => {
+    db.leave.findMany.mockResolvedValue([
+      record({
+        type: "VACATION",
+        startDate: new Date("2026-12-21T00:00:00.000Z"),
+        endDate: new Date("2026-12-31T00:00:00.000Z"),
+      }),
+    ]);
+
+    const result = await listLeaveCalendar({
+      month: "2026-12",
+      viewer: { memberId: "member-own", isAdmin: false },
+    });
+
+    expect(result.holidays).toContainEqual({
+      date: "2026-12-24",
+      localName: "Szenteste",
+      name: "Christmas Eve",
+    });
+    // 21-23 and 28-31 December; the 24th-25th are holidays, the 26th-27th a weekend.
+    expect(result.items[0]?.workdays).toBe(7);
+    expect(result.ownSummary).toEqual({ vacation: 7, sick: 0 });
+  });
+
+  it("cannot be taken as leave on its own", async () => {
+    await expect(
+      createLeave(
+        {
+          memberId: "member-own",
+          type: "VACATION",
+          startDate: "2026-12-24",
+          endDate: "2026-12-24",
+          dayPart: "FULL",
+          note: null,
+        },
+        { now },
+      ),
+    ).rejects.toMatchObject({ code: "NO_WORKDAYS" });
+    expect(db.leave.create).not.toHaveBeenCalled();
   });
 });
 
