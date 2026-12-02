@@ -49,6 +49,20 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
+    // Every page runs with `prefers-reduced-motion: reduce`. The atmosphere behind the shell
+    // (`Atmosphere.tsx`) drifts and swells two viewport-sized blurred SVGs forever, and headless
+    // Chromium rasterises that in its software GPU process: a full CPU core per open page for as
+    // long as the page is open, measured at ~1 CPU-second per second against 0.01 with this set.
+    // Five workers is five cores gone before a test does anything, and on a busy machine the dev
+    // server and hydration starve until clicks land on dead markup and assertions time out.
+    // Reduced motion is a preference the app already honours end to end (the global CSS collapses
+    // every loop, `/time` passes it to `MotionConfig`), so this tests a real configuration rather
+    // than a test-only one, and the atmosphere still renders — resting on frame 0, the frame the
+    // visual baselines capture. Nothing in this suite asserts motion.
+    //
+    // It has to go through `contextOptions`: `use` has no `reducedMotion` fixture, and an unknown
+    // key there is silently ignored rather than rejected.
+    contextOptions: { reducedMotion: "reduce" },
   },
   // One server, on the ordinary dev port. A second `next dev` for the same directory is refused by
   // Next itself whatever port it is given, and giving the suite its own `distDir` makes `next dev`
