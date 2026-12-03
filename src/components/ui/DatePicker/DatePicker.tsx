@@ -10,7 +10,7 @@ import { Button } from "../Button";
 import { Calendar } from "../Calendar";
 import { useFormReset } from "../Combobox";
 import { Popover, PopoverContent, PopoverTrigger } from "../Popover";
-import { controlTriggerClassName } from "../controlSurface";
+import { controlTriggerClassName, controlTriggerName } from "../controlSurface";
 import type { DatePickerProps } from "./DatePicker.types";
 
 /**
@@ -54,6 +54,7 @@ export function DatePicker({
   const [internalValue, setInternalValue] = useState(defaultValue ?? "");
 
   const currentValue = value ?? internalValue;
+  const shown = currentValue ? formatDateLabel(currentValue, locale) : (placeholder ?? label);
 
   useFormReset(trigger, () => setInternalValue(defaultValue ?? ""));
 
@@ -70,7 +71,7 @@ export function DatePicker({
             ref={setTrigger}
             id={triggerId}
             type="button"
-            aria-label={label}
+            aria-label={controlTriggerName(label, shown)}
             aria-describedby={ariaDescribedBy}
             // ARIA has no aria-invalid for a plain button; Field carries the message.
             data-invalid={invalid || undefined}
@@ -79,7 +80,7 @@ export function DatePicker({
           >
             <CalendarDays className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className={cn("truncate", !currentValue && "text-muted-foreground")}>
-              {currentValue ? formatDateLabel(currentValue, locale) : (placeholder ?? label)}
+              {shown}
             </span>
           </button>
         </PopoverTrigger>
