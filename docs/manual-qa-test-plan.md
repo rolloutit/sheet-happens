@@ -4463,6 +4463,45 @@ earlier years loaded below as you scroll.
   ("Számla elutasítva").
 - Everything above reads correctly in Hungarian and English, in light and dark themes.
 
+## Time View Public Holidays
+
+Hungarian public holidays come from the leave calendar's holiday cache (Nager.Date, stored in
+`public_holidays`). On `/time` they are display only: a holiday is never flagged as a missed day,
+and it still takes entries.
+
+Set-up: on the dev database open a past month with a weekday holiday, e.g. October 2026 (the 23rd
+is a Friday) or April 2026 (Good Friday, Easter Monday). The seed may have logged hours on it, so
+delete one holiday's entries to see the empty case, and keep an ordinary empty workday in the
+same month to compare.
+
+- Weeks (768 px and wider): the empty holiday's cell has a rose wash, a rose day number and the
+  holiday's name ("1956 Revolution Memorial Day", HU "Nemzeti ünnep"), and no "⚠ nothing logged".
+  An empty ordinary workday in the same month still shows "⚠ nothing logged".
+- A screen reader names the cell "Friday, October 23, public holiday: 1956 Revolution Memorial Day"
+  (HU "október 23., péntek, ünnepnap: Nemzeti ünnep"); a worked holiday adds its hours, e.g.
+  "…, public holiday: 1956 Revolution Memorial Day, 6 hours".
+- A worked holiday keeps the wash and the name above its chips, and its hours count in the day,
+  week and month totals exactly as on any other day.
+- A holiday among the neighbouring month's striped days (1 November in the October grid) shows no
+  name on screen, but a screen reader still announces it.
+- Weeks on a phone (390 px): a weekday holiday's row carries its name in a rose tag and no warning.
+  An empty holiday on a weekend is left out of the list like any other empty weekend day.
+- Days: an empty holiday folds to a one-line row like an empty weekend, showing its date and the
+  holiday's name in rose, with no "Nothing logged on a workday". A worked holiday keeps its card
+  and entries, with the name beside the date. The day's region is named "Friday, October 23, 2026,
+  public holiday: 1956 Revolution Memorial Day", ending in ", Today" when the holiday is today.
+- A holiday still takes entries: + on it in Days opens the entry dialog and saving works, and a
+  click on it in Weeks or Months opens it in Days as on any other day.
+- Months: an empty past holiday takes the rose wash instead of the empty-day fill, a worked one
+  keeps its hour shade, and an upcoming one keeps the dashed outline over the wash. Hovering a
+  holiday shows its name, a screen reader reads e.g. "Friday, October 23, 2026, public holiday:
+  1956 Revolution Memorial Day", and the legend gains "Public holiday" (HU "Ünnepnap").
+- Timesheets, reports, exports and the dashboard are unchanged: holidays alter no total, and a
+  submitted timesheet revision shows exactly what it showed before.
+- With the holiday API unreachable and a year never cached, `/time` still loads; that year shows no
+  holidays and its empty weekdays warn as before.
+- Everything above reads correctly in Hungarian and English, in the light and the dark theme.
+
 ## Resource Saver
 
 Settings → Preferences has a Resource saver switch for browsers that spend CPU on the animated
@@ -4659,3 +4698,5 @@ background. It is stored in a cookie, so it applies to the browser it was set in
   Hungarian and English, never a real company domain.
 - `/time` opens on Days, the tabs switch views, old `?scope=`/`?lens=`/`?zoom=`/`?week=` links land
   on the matching tab, and ▷ on any row starts (or switches to) a timer without an error.
+- On `/time` a past public holiday with nothing logged is named, never flagged "nothing logged", in
+  Days, Weeks and Months, and it still takes entries.

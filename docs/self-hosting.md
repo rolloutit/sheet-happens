@@ -399,9 +399,9 @@ Everything else about it is in [`mcp-server.md`](mcp-server.md).
 
 ### Leave calendar
 
-| Variable               | Required | Default                        | Description                                                                                                     |
-| ---------------------- | -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `HOLIDAY_API_BASE_URL` | no       | `https://date.nager.at/api/v3` | Base URL of a [Nager.Date](https://date.nager.at)-compatible API the leave calendar reads public holidays from. |
+| Variable               | Required | Default                        | Description                                                                                                                |
+| ---------------------- | -------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `HOLIDAY_API_BASE_URL` | no       | `https://date.nager.at/api/v3` | Base URL of a [Nager.Date](https://date.nager.at)-compatible API the leave calendar and `/time` read public holidays from. |
 
 Unlike SMTP, object storage and Google sign-in, which only reach services you configure, this call
 is on by default: the free, keyless Nager.Date API, asked for Hungarian public holidays

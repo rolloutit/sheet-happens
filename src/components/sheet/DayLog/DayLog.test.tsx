@@ -7,6 +7,7 @@ import {
   dayLogLabels,
   dayLogRunningTimer,
   dayLogWeeks,
+  holidayDayLogWeeks,
   lockedDayLogWeeks,
   LONG_DESCRIPTION,
 } from "./DayLog.fixtures";
@@ -91,6 +92,56 @@ describe("DayLog", () => {
     const leave = screen.getByRole("region", { name: "Thursday, November 5, 2026" });
     expect(within(leave).getByText("On leave")).toBeVisible();
     expect(within(leave).queryByRole("button", { name: /^Add entry/ })).toBeNull();
+  });
+
+  it("folds an empty public holiday like a weekend, named, and warns only on a real gap", () => {
+    renderLog({ weeks: holidayDayLogWeeks });
+
+    const christmasEve = screen.getByRole("region", {
+      name: "Thursday, December 24, 2026, public holiday: Christmas Eve",
+    });
+    expect(within(christmasEve).getByText("Christmas Eve")).toBeVisible();
+    expect(within(christmasEve).queryByText(/Nothing logged/)).toBeNull();
+
+    const saturday = screen.getByRole("region", {
+      name: "Saturday, December 26, 2026, public holiday: St. Stephen's Day",
+    });
+    expect(within(saturday).getByText("St. Stephen's Day")).toBeVisible();
+
+    expect(screen.getAllByText("Nothing logged on a workday")).toHaveLength(1);
+    expect(
+      within(screen.getByRole("region", { name: "Wednesday, December 23, 2026" })).getByText(
+        "Nothing logged on a workday",
+      ),
+    ).toBeVisible();
+  });
+
+  it("keeps a worked holiday's entries and lets a holiday take new ones", async () => {
+    const { onAddEntry } = renderLog({ weeks: holidayDayLogWeeks });
+
+    const christmas = screen.getByRole("region", {
+      name: "Friday, December 25, 2026, public holiday: Christmas Day",
+    });
+    expect(within(christmas).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(christmas).getByText("Christmas Day")).toBeVisible();
+
+    const christmasEve = screen.getByRole("region", { name: /^Thursday, December 24, 2026/ });
+    await userEvent.click(
+      within(christmasEve).getByRole("button", {
+        name: "Add entry on Thursday, December 24, 2026",
+      }),
+    );
+    expect(onAddEntry).toHaveBeenCalledWith(expect.objectContaining({ isoDate: "2026-12-24" }));
+  });
+
+  it("names today's holiday before Today, so the today region keeps its suffix", () => {
+    const today = { ...holidayDayLogWeeks[0]!.days[3]!, today: true };
+    renderLog({ weeks: [{ ...holidayDayLogWeeks[0]!, days: [today] }] });
+
+    const region = screen.getByRole("region", {
+      name: "Thursday, December 24, 2026, public holiday: Christmas Eve, Today",
+    });
+    expect(within(region).getByText("Nothing logged yet today")).toBeVisible();
   });
 
   it("shows a duration-only entry's range as a dash", () => {

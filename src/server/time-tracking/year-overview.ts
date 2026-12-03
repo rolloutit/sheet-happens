@@ -1,5 +1,7 @@
+import type { HolidayNames } from "@/src/lib/holiday-names";
 import { eachDateValue } from "@/src/lib/leave-days";
 import { prisma } from "@/src/server/db/client";
+import { getPublicHolidaysInRange, type PublicHolidayValue } from "@/src/server/leave/holidays";
 
 import { loadLockedMonthStarts } from "./assignments";
 import { formatDateOnly, getTodayIsoInTimezone, parseDateOnly } from "./dates";
@@ -45,6 +47,11 @@ export type YearOverviewLeaveDay = {
   dayPart: "FULL" | "MORNING" | "AFTERNOON";
 };
 
+/** A Hungarian public holiday inside the year. Display only: the day still takes entries. */
+export type YearOverviewHoliday = HolidayNames & {
+  isoDate: string;
+};
+
 export type MemberYearOverview = {
   year: number;
   /** The member's local today, `YYYY-MM-DD`. */
@@ -56,6 +63,8 @@ export type MemberYearOverview = {
   days: MonthOverviewDayTotal[];
   /** Live leave, one row per covered date inside the year. */
   leaveDays: YearOverviewLeaveDay[];
+  /** The year's public holidays, by date. */
+  holidays: YearOverviewHoliday[];
   /** Always twelve, January first. */
   months: YearOverviewMonth[];
   /** Whether any entry predates this year, which is what keeps the year stack loading. */
@@ -82,6 +91,7 @@ export type BuildYearOverviewInput = {
     endDate: string;
     dayPart: YearOverviewLeaveDay["dayPart"];
   }[];
+  holidays?: readonly YearOverviewHoliday[];
 };
 
 export function yearMonthStarts(year: number) {
@@ -142,6 +152,10 @@ export function buildYearOverview(input: BuildYearOverviewInput): MemberYearOver
     leaveDays: [...leaveByDay]
       .map(([isoDate, dayPart]) => ({ isoDate, dayPart }))
       .sort((a, b) => a.isoDate.localeCompare(b.isoDate)),
+    holidays: (input.holidays ?? [])
+      .filter((holiday) => holiday.isoDate >= yearStart && holiday.isoDate <= yearEnd)
+      .map(({ isoDate, localName, name }) => ({ isoDate, localName, name }))
+      .sort((a, b) => a.isoDate.localeCompare(b.isoDate)),
     months,
     hasEarlier: input.hasEarlier ?? false,
   };
@@ -190,9 +204,13 @@ export type YearOverviewClient = {
 /** One member's year, in the member's timezone. Unknown or deleted members are refused. */
 export async function getMemberYearOverview(
   input: { memberId: string; year: number; now?: Date },
-  deps: { db?: YearOverviewClient } = {},
+  deps: {
+    db?: YearOverviewClient;
+    holidays?: (start: string, end: string) => Promise<PublicHolidayValue[]>;
+  } = {},
 ): Promise<MemberYearOverview> {
   const db = deps.db ?? (prisma as unknown as YearOverviewClient);
+  const loadHolidays = deps.holidays ?? getPublicHolidaysInRange;
 
   const member = await db.member.findUnique({
     where: { id: input.memberId },
@@ -207,8 +225,8 @@ export async function getMemberYearOverview(
   const yearEnd = parseDateOnly(`${input.year}-12-31`);
   const monthStarts = yearMonthStarts(input.year);
 
-  const [daySums, declarations, timesheets, lockedMonthStarts, leaves, earlier] = await Promise.all(
-    [
+  const [daySums, declarations, timesheets, lockedMonthStarts, leaves, earlier, holidays] =
+    await Promise.all([
       db.timeEntry.groupBy({
         by: ["localDate"],
         where: {
@@ -257,8 +275,8 @@ export async function getMemberYearOverview(
         where: { memberId: input.memberId, deletedAt: null, localDate: { lt: yearStart } },
         select: { id: true },
       }),
-    ],
-  );
+      loadHolidays(`${input.year}-01-01`, `${input.year}-12-31`),
+    ]);
 
   return buildYearOverview({
     year: input.year,
@@ -287,5 +305,6 @@ export async function getMemberYearOverview(
       endDate: formatDateOnly(leave.endDate),
       dayPart: leave.dayPart,
     })),
+    holidays: holidays.map(({ date, localName, name }) => ({ isoDate: date, localName, name })),
   });
 }

@@ -1,4 +1,5 @@
 import type { DurationDisplayFormat } from "@/src/lib/formatting";
+import type { HolidayNames } from "@/src/lib/holiday-names";
 
 import type { TimesheetStatus } from "../StatusPill";
 
@@ -27,6 +28,8 @@ export type YearCalendarOverview = {
   /** Tracked minutes per day; days without any may be omitted. */
   days: { isoDate: string; minutes: number }[];
   leaveDays?: { isoDate: string; dayPart: "FULL" | "MORNING" | "AFTERNOON" }[];
+  /** The year's public holidays: an empty one is not a gap. */
+  holidays?: (HolidayNames & { isoDate: string })[];
   /** Twelve months, January first. */
   months: YearCalendarMonth[];
 };
@@ -46,6 +49,8 @@ export type YearCalendarDay = {
   weekend: boolean;
   timing: DayTiming;
   leave: "FULL" | "MORNING" | "AFTERNOON" | null;
+  /** The public holiday's name in the reader's language. */
+  holiday: string | null;
 };
 
 export type MonthBadge =

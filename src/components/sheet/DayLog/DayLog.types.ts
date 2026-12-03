@@ -29,6 +29,12 @@ export type DayLogDay = {
   weekend: boolean;
   locked: boolean;
   onLeave: boolean;
+  /**
+   * The public holiday's name in the reader's language. Shown beside the date and in the day's
+   * accessible name; an empty holiday folds like a weekend instead of warning. It still takes
+   * entries.
+   */
+  holiday?: string | null;
   /** After today. Only a day that already holds entries is listed; it takes no new one. */
   future?: boolean;
   totalMinutes: number;
@@ -65,6 +71,8 @@ export type DayLogLabels = {
   locked: string;
   adminModified: string;
   onLeave: string;
+  /** `public holiday: Christmas Day` — appended to the day's accessible name. */
+  holiday: (name: string) => string;
   nothingLogged: string;
   nothingLoggedWorkday: string;
   nothingLoggedToday: string;

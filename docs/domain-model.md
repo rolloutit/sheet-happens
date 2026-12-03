@@ -435,6 +435,10 @@ Model:
   five years from today; the notification dispatcher refreshes this year and next every 30 days.
   If the API is down the calendar shows no holidays for that year and nothing else breaks.
   Hungarian transferred workdays are not modelled.
+- `/time` reads the same cache to mark holidays in Days, Weeks and Months
+  (`src/server/time-tracking/day-holidays.ts`). Display only: a past holiday is never flagged as a
+  "nothing logged" gap, but it still takes entries, and timesheets, reports and the dashboard ignore
+  holidays entirely.
 
 Rules:
 

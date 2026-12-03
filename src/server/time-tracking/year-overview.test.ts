@@ -109,6 +109,26 @@ describe("buildYearOverview", () => {
       { isoDate: "2026-06-05", dayPart: "AFTERNOON" },
     ]);
   });
+
+  it("keeps the year's public holidays in date order and nothing else", () => {
+    const christmas = { localName: "Karácsony", name: "Christmas Day" };
+    const overview = build({
+      dayTotals: [{ isoDate: "2026-12-25", minutes: 90, entryCount: 1 }],
+      holidays: [
+        { isoDate: "2026-12-25", ...christmas },
+        { isoDate: "2025-12-25", ...christmas },
+        { isoDate: "2026-01-01", localName: "Újév", name: "New Year's Day" },
+      ],
+    });
+
+    expect(overview.holidays.map((holiday) => holiday.isoDate)).toEqual([
+      "2026-01-01",
+      "2026-12-25",
+    ]);
+    // Display only: a worked holiday counts like any other day.
+    expect(overview.months[11]?.trackedMinutes).toBe(90);
+    expect(build().holidays).toEqual([]);
+  });
 });
 
 function createYearDb(
@@ -165,9 +185,12 @@ function createYearDb(
 describe("getMemberYearOverview", () => {
   it("reads the year in a fixed set of queries and maps the rows", async () => {
     const db = createYearDb();
+    const holidays = vi.fn(async () => [
+      { date: "2026-10-23", localName: "Nemzeti ünnep", name: "1956 Revolution Memorial Day" },
+    ]);
     const overview = await getMemberYearOverview(
       { memberId: "member-1", year: 2026, now: new Date("2026-11-10T12:00:00.000Z") },
-      { db },
+      { db, holidays },
     );
 
     // Auckland is already on the 11th at noon UTC.
@@ -184,6 +207,14 @@ describe("getMemberYearOverview", () => {
     expect(overview.leaveDays.map((day) => day.isoDate)).toEqual(["2026-08-03", "2026-08-04"]);
     expect(overview.totalMinutes).toBe(1890);
     expect(overview.hasEarlier).toBe(true);
+    expect(holidays).toHaveBeenCalledWith("2026-01-01", "2026-12-31");
+    expect(overview.holidays).toEqual([
+      {
+        isoDate: "2026-10-23",
+        localName: "Nemzeti ünnep",
+        name: "1956 Revolution Memorial Day",
+      },
+    ]);
 
     expect(db.timeEntry.groupBy).toHaveBeenCalledTimes(1);
     expect(db.timeEntry.groupBy).toHaveBeenCalledWith(

@@ -28,6 +28,7 @@ export type YearCalendarMonthProps = {
   profile: YearCalendarOverview["profile"];
   minutesByDay: ReadonlyMap<string, number>;
   leaveByDay: ReadonlyMap<string, YearCalendarDay["leave"]>;
+  holidayByDay: ReadonlyMap<string, string>;
   weekdayInitials: string[];
   locale: string;
   durationDisplayFormat: DurationDisplayFormat;
@@ -46,6 +47,7 @@ export function YearCalendarMonth({
   profile,
   minutesByDay,
   leaveByDay,
+  holidayByDay,
   weekdayInitials,
   locale,
   durationDisplayFormat,
@@ -56,8 +58,15 @@ export function YearCalendarMonth({
   const tTimesheets = useTranslations("Timesheets");
   const timing = monthTiming(month.monthStart, todayIso);
   const { leadingBlanks, days } = useMemo(
-    () => buildMonthDays({ monthStart: month.monthStart, todayIso, minutesByDay, leaveByDay }),
-    [month.monthStart, todayIso, minutesByDay, leaveByDay],
+    () =>
+      buildMonthDays({
+        monthStart: month.monthStart,
+        todayIso,
+        minutesByDay,
+        leaveByDay,
+        holidayByDay,
+      }),
+    [month.monthStart, todayIso, minutesByDay, leaveByDay, holidayByDay],
   );
   const todayIndex = days.findIndex((day) => day.timing === "today");
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
@@ -112,10 +121,16 @@ export function YearCalendarMonth({
         ? t("dayHours", { date, hours: formatHours(day.minutes, locale) })
         : day.timing === "future"
           ? t("dayUpcoming", { date })
-          : t("dayEmpty", { date });
+          : // A past holiday without hours is a day off, not an empty day.
+            day.holiday
+            ? date
+            : t("dayEmpty", { date });
+    const holiday = day.holiday ? t("holiday", { holiday: day.holiday }) : null;
     const leave = day.leave ? (day.leave === "FULL" ? t("leaveFull") : t("leaveHalf")) : null;
 
-    return [base, leave, day.timing === "today" ? t("today") : null].filter(Boolean).join(", ");
+    return [base, holiday, leave, day.timing === "today" ? t("today") : null]
+      .filter(Boolean)
+      .join(", ");
   }
 
   function handleDayKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -179,9 +194,16 @@ export function YearCalendarMonth({
               type="button"
               tabIndex={index === activeIndex ? 0 : -1}
               aria-label={dayLabel(day)}
+              title={day.holiday ?? undefined}
               data-level={day.level}
+              data-holiday={day.holiday ? "" : undefined}
               className={cn(
-                yearDayVariants({ level: day.level, weekend: day.weekend, timing: day.timing }),
+                yearDayVariants({
+                  level: day.level,
+                  weekend: day.weekend,
+                  timing: day.timing,
+                  holiday: day.holiday !== null,
+                }),
                 "cursor-pointer",
               )}
               onClick={() => onSelectDay(day.isoDate)}

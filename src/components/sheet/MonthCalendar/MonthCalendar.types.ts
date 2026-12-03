@@ -1,4 +1,5 @@
 import type { DurationDisplayFormat } from "@/src/lib/formatting";
+import type { HolidayNames } from "@/src/lib/holiday-names";
 
 /* Structurally the `MemberMonthCalendar` that `getMemberMonthCalendar` returns, restated here so
    the component never imports from `src/server`. */
@@ -21,6 +22,8 @@ export type MonthCalendarDay = {
   isWeekend: boolean;
   locked: boolean;
   onLeave: boolean;
+  /** A public holiday: not a gap when empty, named on the cell. It still takes entries. */
+  holiday: HolidayNames | null;
   totalMinutes: number;
   entries: MonthCalendarEntry[];
 };

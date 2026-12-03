@@ -1,3 +1,5 @@
+import type { HolidayNames } from "@/src/lib/holiday-names";
+
 import type {
   MonthCalendarData,
   MonthCalendarDay,
@@ -70,6 +72,10 @@ export type FixtureOptions = {
   /** Use very long descriptions and project names. */
   long?: boolean;
   leaveDates?: string[];
+  /** Public holidays by date; a holiday is left blank unless it is also in `workedHolidays`. */
+  holidays?: Record<string, HolidayNames>;
+  /** Holidays that still hold entries. */
+  workedHolidays?: string[];
   lockedMonthStarts?: string[];
   /** Workdays left blank, to show "nothing logged". */
   gaps?: string[];
@@ -94,10 +100,12 @@ export function buildFixtureCalendar(options: FixtureOptions): MonthCalendarData
       const isWeekend = index >= 5;
       const isFuture = isoDate > options.todayIso;
       const onLeave = options.leaveDates?.includes(isoDate) ?? false;
+      const holiday = options.holidays?.[isoDate] ?? null;
       const blank =
         options.empty ||
         isFuture ||
         onLeave ||
+        (holiday !== null && !options.workedHolidays?.includes(isoDate)) ||
         options.gaps?.includes(isoDate) ||
         (isWeekend && random() > 0.3);
       const count = blank ? 0 : isWeekend ? 1 : 2 + Math.floor(random() * 5);
@@ -127,6 +135,7 @@ export function buildFixtureCalendar(options: FixtureOptions): MonthCalendarData
         isWeekend,
         locked: options.lockedMonthStarts?.includes(`${isoDate.slice(0, 7)}-01`) ?? false,
         onLeave,
+        holiday,
         totalMinutes: dayMinutes,
         entries,
       };
@@ -192,4 +201,35 @@ export const longTextMonth = buildFixtureCalendar({
   todayIso: "2026-11-10",
   long: true,
   leaveDates: ["2026-11-05"],
+});
+
+/** Hungarian public holidays as the holiday cache stores them, for the holiday fixtures. */
+export const fixtureHolidays = {
+  "2026-10-23": { localName: "Nemzeti ünnep", name: "1956 Revolution Memorial Day" },
+  "2026-11-01": { localName: "Mindenszentek", name: "All Saints Day" },
+  "2026-12-24": { localName: "Szenteste", name: "Christmas Eve" },
+  "2026-12-25": { localName: "Karácsony", name: "Christmas Day" },
+  "2026-12-26": { localName: "Karácsony másnapja", name: "St. Stephen's Day" },
+} satisfies Record<string, HolidayNames>;
+
+/**
+ * October 2026: the 23rd is a public holiday on a Friday, left blank beside a forgotten Thursday,
+ * so the holiday and the gap sit side by side. All Saints' Day falls on the trailing Sunday.
+ */
+export const holidayMonth = buildFixtureCalendar({
+  monthStart: "2026-10-01",
+  todayIso: "2026-11-10",
+  holidays: fixtureHolidays,
+  gaps: ["2026-10-22"],
+  seed: 3,
+});
+
+/** December 2026 seen on the 31st: Christmas Eve worked, Christmas and St. Stephen's Day off. */
+export const workedHolidayMonth = buildFixtureCalendar({
+  monthStart: "2026-12-01",
+  todayIso: "2026-12-31",
+  holidays: fixtureHolidays,
+  workedHolidays: ["2026-12-24"],
+  gaps: ["2026-12-23"],
+  seed: 13,
 });

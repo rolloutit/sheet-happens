@@ -6,6 +6,7 @@ import {
   dayLogLabels,
   dayLogRunningTimer,
   dayLogWeeks,
+  holidayDayLogWeeks,
   lockedDayLogWeeks,
 } from "./DayLog.fixtures";
 
@@ -71,3 +72,37 @@ export const Hungarian: Story = {
   args: { locale: "hu", runningTimer: dayLogRunningTimer },
   globals: { locale: "hu" },
 };
+
+/**
+ * Christmas week: empty holidays fold like a weekend and carry their name, the worked one keeps
+ * its entries and its `+`, and only the forgotten Wednesday warns.
+ */
+export const Holidays: Story = {
+  args: { weeks: holidayDayLogWeeks, hasMore: false },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const christmasEve = canvas.getByRole("region", {
+      name: "Thursday, December 24, 2026, public holiday: Christmas Eve",
+    });
+    await expect(christmasEve).toHaveTextContent("Christmas Eve");
+    await expect(christmasEve).not.toHaveTextContent("Nothing logged on a workday");
+    await expect(canvas.getAllByText("Nothing logged on a workday")).toHaveLength(1);
+
+    // Display only: a holiday still takes entries.
+    await userEvent.click(
+      within(christmasEve).getByRole("button", {
+        name: "Add entry on Thursday, December 24, 2026",
+      }),
+    );
+    await expect(args.onAddEntry).toHaveBeenCalled();
+  },
+};
+
+export const HolidaysLight: Story = { ...Holidays, globals: { theme: "light" } };
+
+export const HolidaysPhone: Story = {
+  args: { weeks: holidayDayLogWeeks, hasMore: false },
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+};
+
+export const HolidaysPhoneLight: Story = { ...HolidaysPhone, globals: { theme: "light" } };

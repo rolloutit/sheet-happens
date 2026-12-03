@@ -42,6 +42,7 @@ export { getMemberTimeFrame } from "./time-frame";
 export type { MemberTimeFrame } from "./time-frame";
 export { buildTimeDaysWeeks, getMemberTimeDays, TIME_DAYS_PAGE_WEEKS } from "./time-days";
 export type { MemberTimeDays, TimeDaysDay, TimeDaysWeek } from "./time-days";
+export type { DayHoliday } from "./day-holidays";
 export {
   buildDescriptionSuggestions,
   loadDescriptionSuggestionRows,
@@ -95,6 +96,7 @@ export type {
   MemberYearOverview,
   YearOverviewClient,
   YearOverviewDeclared,
+  YearOverviewHoliday,
   YearOverviewLeaveDay,
   YearOverviewMonth,
   YearOverviewProfile,
