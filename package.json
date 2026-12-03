@@ -74,7 +74,7 @@
     "@better-auth/mcp": "^1.7.29",
     "@better-auth/passkey": "^1.7.29",
     "@better-auth/prisma-adapter": "^1.7.29",
-    "@hookform/resolvers": "^5.9.2",
+    "@hookform/resolvers": "^7.0.10",
     "@modelcontextprotocol/server": "^2.4.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
