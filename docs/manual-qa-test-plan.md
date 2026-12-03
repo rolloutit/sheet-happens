@@ -4517,6 +4517,30 @@ background. It is stored in a cookie, so it applies to the browser it was set in
   member is unaffected either way.
 - The label and description read correctly in Hungarian and English, in both themes.
 
+## Label In Name: Account Menu And Date Fields
+
+WCAG 2.5.3: the text printed on a control is part of its accessible name, so a speech-input user
+can say what they see. The account menu and the date, month and period pickers used to name
+themselves by purpose alone ("User menu", "Date") and hid what they show; `pnpm e2e:a11y` enforces
+this from `@axe-core/playwright` 4.14 on (`label-content-name-mismatch`).
+
+Set-up: VoiceOver on macOS (or the browser's accessibility inspector), signed in as an admin.
+
+- Account menu, 1024 px and wider: the button reads "<name> <role> User menu", e.g. "Admin User
+  Admin User menu" on the seed (HU "… Felhasználói menü"). The initials circle adds nothing to it,
+  and neither does an uploaded profile picture: the name is not read twice.
+- Account menu on a phone (390 px), where only the initials show: the button reads just "User menu"
+  (HU "Felhasználói menü"). It opens the same menu, and Sign out still asks first.
+- With macOS Voice Control on, saying "Click Admin User" opens the account menu.
+- `/time` → New entry: the date field reads "Date: Dec 3, 2026" (HU "Dátum: 2026. dec. 3."), and
+  after picking another day it reads the new date, not just "Date".
+- The same holds wherever a date, month or period picker shows a value: Reports (period start and
+  end, month, date), Approvals and admin Leave (month), Audit log (period), Rates and Projects
+  (valid from / start and end), and the leave request form. Each reads "<label>: <what it shows>",
+  e.g. "Month: November 2026", "Period: Nov 1, 2026 - Nov 30, 2026"; with nothing chosen it reads
+  "<label>: <placeholder>", or just the label when the label is what it shows.
+- Nothing changes on screen: the buttons look exactly as before, in both themes and both languages.
+
 ## Regression Checklist For Every Release
 
 - An employee can record vacation and sick leave from yesterday on, a half day only on a single
@@ -4700,3 +4724,5 @@ background. It is stored in a cookie, so it applies to the browser it was set in
   on the matching tab, and ▷ on any row starts (or switches to) a timer without an error.
 - On `/time` a past public holiday with nothing logged is named, never flagged "nothing logged", in
   Days, Weeks and Months, and it still takes entries.
+- The account menu's accessible name contains the name and role printed on it, and every date,
+  month and period picker's name contains the value it shows (`pnpm e2e:a11y` on axe 4.14).
