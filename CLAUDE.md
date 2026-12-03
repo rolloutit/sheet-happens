@@ -157,13 +157,15 @@ unique accessible name, a change can be read back as text instead of eyeballed.
 - Visual baselines in `visual/storybook.spec.ts-snapshots/` are checked in and platform-suffixed
   (`-darwin`). Refresh with `pnpm test:visual:update` **only** for an intentional visual change, and
   say so in the commit.
-- `vitest` and `@vitest/browser-playwright` are **pinned exactly to 4.1.11**, tighter than the
+- `vitest` and `@vitest/browser-playwright` are **pinned exactly to 4.1.12**, tighter than the
   caret range everything else gets. Not a compatibility problem in our code — the whole chain is green on 5.0.0 once
-  `vitest.storybook.config.ts` declares a viewport, which it now does. The blocker is
-  `@storybook/addon-vitest`: every published version, up to `11.0.0-alpha.0`, declares
-  `vitest: ^3 || ^4` and `@vitest/browser-playwright: ^4`, so vitest 5 leaves a second
-  `@vitest/browser@4` in the tree and the story runner peer-mismatched. Lift the pins when that
-  addon ships a release accepting vitest 5, and check `pnpm peers check` before believing it.
+  `vitest.storybook.config.ts` declares a viewport, which it now does. The blocker was
+  `@storybook/addon-vitest`, which up to `11.0.0-alpha.0` declared `vitest: ^3 || ^4` and
+  `@vitest/browser-playwright: ^4`, so vitest 5 left a second `@vitest/browser@4` in the tree and
+  the story runner peer-mismatched. Since `10.6.2` the addon accepts `^4 || ^5` for vitest,
+  `@vitest/browser` and `@vitest/browser-playwright`, and the tree carries `10.6.10`. So the pins
+  can now be lifted, deliberately and in their own change: `pnpm update --latest` on both, then
+  `pnpm peers check` and the full `pnpm verify`.
 - User-visible changes get a matching scenario appended to `docs/manual-qa-test-plan.md`, committed
   separately as `docs(qa): ...` (established repo convention).
 
