@@ -6,7 +6,7 @@ Prisma/Postgres, Better Auth, Tailwind v4, next-intl (HU/EN), Storybook.
 
 ## Commands
 
-pnpm only — `packageManager: pnpm@11.5.3`, Node `24.14.0` (`.nvmrc`). Never npm or yarn.
+pnpm only — `packageManager: pnpm@11.5.3`, Node `24.23.0` (`.nvmrc`). Never npm or yarn.
 
 Dependency specifiers are caret ranges on the major in use (`^4.5.4`), never `latest`: `pnpm
 install` and `pnpm update` move minors and patches, a major only ever moves on a deliberate
