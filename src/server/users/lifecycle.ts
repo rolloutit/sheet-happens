@@ -1,4 +1,5 @@
 import { prisma } from "@/src/server/db/client";
+import { revokeAllApiTokensForMember } from "@/src/server/api-tokens/tokens";
 import { revokeAllMcpAccessForUser } from "@/src/server/mcp/connections";
 import { sendInvitationEmail } from "@/src/server/auth/auth-emails";
 import {
@@ -137,6 +138,13 @@ type MemberLifecycleTransaction = {
   };
   oauthConsent: {
     deleteMany(args: { where: { userId: string } }): Promise<{ count: number }>;
+  };
+  /** Personal access tokens, revoked in the same transaction for the same reason. */
+  apiToken: {
+    updateMany(args: {
+      where: { memberId: string; revokedAt: null };
+      data: { revokedAt: Date };
+    }): Promise<{ count: number }>;
   };
   twoFactor: {
     deleteMany(args: { where: { userId: string } }): Promise<{ count: number }>;
@@ -369,6 +377,13 @@ export async function deactivateMember(
       reason: "member_deactivated",
     });
 
+    await revokeApiTokensForMember(tx, {
+      member,
+      actorMemberId: input.actorMemberId,
+      reason: "member_deactivated",
+      now,
+    });
+
     return {
       memberId: member.id,
       revokedSessionCount,
@@ -477,6 +492,13 @@ export async function softDeleteMember(
       reason: "member_deleted",
     });
 
+    await revokeApiTokensForMember(tx, {
+      member,
+      actorMemberId: input.actorMemberId,
+      reason: "member_deleted",
+      now,
+    });
+
     return {
       memberId: member.id,
       revokedInvitationCount: revokedInvitations.count,
@@ -491,6 +513,7 @@ export async function revokeMemberSessions(
   deps: MemberLifecycleDeps = {},
 ) {
   const db: MemberLifecycleDb = deps.db ?? (prisma as unknown as MemberLifecycleDb);
+  const now = deps.now?.() ?? new Date();
 
   return db.$transaction(async (tx) => {
     const member = await findMember(tx, input.memberId);
@@ -513,15 +536,25 @@ export async function revokeMemberSessions(
       reason: "admin_revoke",
     });
 
+    // A token minted from a hijacked session would otherwise outlive the session it came from.
+    const revokedApiTokenCount = await revokeApiTokensForMember(tx, {
+      member,
+      actorMemberId: input.actorMemberId,
+      reason: "admin_revoke",
+      now,
+    });
+
     return {
       memberId: member.id,
       revokedSessionCount,
+      revokedApiTokenCount,
     };
   });
 }
 
 export async function resetMemberTotp(input: MemberLifecycleInput, deps: MemberLifecycleDeps = {}) {
   const db: MemberLifecycleDb = deps.db ?? (prisma as unknown as MemberLifecycleDb);
+  const now = deps.now?.() ?? new Date();
 
   return db.$transaction(async (tx) => {
     const member = await findMember(tx, input.memberId);
@@ -574,6 +607,14 @@ export async function resetMemberTotp(input: MemberLifecycleInput, deps: MemberL
       reason: "admin_revoke",
     });
 
+    // Admin-scoped tokens were only mintable behind TOTP; without it, none of the member's tokens stand.
+    const revokedApiTokenCount = await revokeApiTokensForMember(tx, {
+      member,
+      actorMemberId: input.actorMemberId,
+      reason: "admin_revoke",
+      now,
+    });
+
     const hadTotp = authUser.twoFactorEnabled || deletedTotp.count > 0;
 
     await tx.auditLog.create({
@@ -589,6 +630,7 @@ export async function resetMemberTotp(input: MemberLifecycleInput, deps: MemberL
         after: {
           twoFactorEnabled: false,
           revokedSessionCount,
+          revokedApiTokenCount,
         },
       },
     });
@@ -597,6 +639,7 @@ export async function resetMemberTotp(input: MemberLifecycleInput, deps: MemberL
       memberId: member.id,
       hadTotp,
       revokedSessionCount,
+      revokedApiTokenCount,
     };
   });
 }
@@ -864,6 +907,40 @@ async function revokeMcpGrantsForMember(
   });
 
   return revoked.removedConsents;
+}
+
+/**
+ * Run on every path that cuts a member off: deactivate and archive (where `authenticateApiToken`
+ * already refuses a non-active owner, so this stops reactivation reviving them), and the admin
+ * "Revoke sessions" and "Reset authenticator" actions, where the member stays active.
+ */
+async function revokeApiTokensForMember(
+  tx: MemberLifecycleTransaction,
+  input: {
+    member: { id: string };
+    actorMemberId: string;
+    reason: SessionRevocationReason;
+    now: Date;
+  },
+) {
+  const revoked = await revokeAllApiTokensForMember(
+    { memberId: input.member.id, now: input.now },
+    { db: tx },
+  );
+
+  if (revoked === 0) return 0;
+
+  await tx.auditLog.create({
+    data: {
+      actorMemberId: input.actorMemberId,
+      action: "member.api_tokens_revoked",
+      targetType: "member",
+      targetId: input.member.id,
+      after: { reason: input.reason, revokedApiTokens: revoked },
+    },
+  });
+
+  return revoked;
 }
 
 async function revokeAuthSessionsForMember(
