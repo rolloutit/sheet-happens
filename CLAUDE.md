@@ -157,15 +157,14 @@ unique accessible name, a change can be read back as text instead of eyeballed.
 - Visual baselines in `visual/storybook.spec.ts-snapshots/` are checked in and platform-suffixed
   (`-darwin`). Refresh with `pnpm test:visual:update` **only** for an intentional visual change, and
   say so in the commit.
-- `vitest` and `@vitest/browser-playwright` are **pinned exactly to 4.1.12**, tighter than the
-  caret range everything else gets. Not a compatibility problem in our code — the whole chain is green on 5.0.0 once
-  `vitest.storybook.config.ts` declares a viewport, which it now does. The blocker was
-  `@storybook/addon-vitest`, which up to `11.0.0-alpha.0` declared `vitest: ^3 || ^4` and
-  `@vitest/browser-playwright: ^4`, so vitest 5 left a second `@vitest/browser@4` in the tree and
-  the story runner peer-mismatched. Since `10.6.2` the addon accepts `^4 || ^5` for vitest,
-  `@vitest/browser` and `@vitest/browser-playwright`, and the tree carries `10.6.10`. So the pins
-  can now be lifted, deliberately and in their own change: `pnpm update --latest` on both, then
-  `pnpm peers check` and the full `pnpm verify`.
+- `vitest` and `@vitest/browser-playwright` are on caret ranges (`^5`) like everything else, and
+  must resolve to the same version: the provider declares `vitest` as an exact peer, so they move
+  together (Dependabot's minor-and-patch group does that). A vitest **major** drags three packages
+  along: `@vitest/browser-playwright`; `@storybook/addon-vitest`, whose peer range has to name the
+  new major or a second `@vitest/browser` lands in the tree; and `@testing-library/jest-dom`, whose
+  majors track vitest's (8 is the vitest 5 line). jest-dom 7 still installed and typechecked under
+  vitest 5 — its `Assertion` augmentation clashes, but `skipLibCheck` hides that — so read the
+  addon's and jest-dom's peer ranges rather than trusting a clean `pnpm peers check`.
 - User-visible changes get a matching scenario appended to `docs/manual-qa-test-plan.md`, committed
   separately as `docs(qa): ...` (established repo convention).
 
