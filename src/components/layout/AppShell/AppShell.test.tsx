@@ -87,11 +87,27 @@ describe("AppShell account menu", () => {
     expect(notificationTrigger.closest(".hidden")).toBeNull();
   });
 
+  it("names the account menu by what it shows, then by what it is", () => {
+    renderShell();
+
+    // WCAG 2.5.3, label in name: a speech-input user says the name printed on the button, so it
+    // has to be part of the accessible name. jsdom applies no layout, so the parts run together.
+    expect(screen.getByRole("button", { name: /User menu$/ })).toHaveAccessibleName(
+      /^Varga David\s*Admin\s*User menu$/,
+    );
+  });
+
+  it("names the account menu in Hungarian", () => {
+    renderShell({ locale: "hu" });
+
+    expect(screen.getByRole("button", { name: /^Varga David.*Felhasználói menü$/ })).toBeVisible();
+  });
+
   it("keeps account actions available from the mobile header", async () => {
     const user = userEvent.setup();
     renderShell();
 
-    await user.click(screen.getByRole("button", { name: "User menu" }));
+    await user.click(screen.getByRole("button", { name: /User menu$/ }));
 
     expect(await screen.findByText("My rates")).toBeInTheDocument();
     expect(screen.getByText("Profile and settings")).toBeInTheDocument();
@@ -102,7 +118,7 @@ describe("AppShell account menu", () => {
     const user = userEvent.setup();
     renderShell();
 
-    await user.click(screen.getByRole("button", { name: "User menu" }));
+    await user.click(screen.getByRole("button", { name: /User menu$/ }));
 
     const signOut = await screen.findByRole("menuitem", { name: "Sign out" });
     const settings = screen.getByRole("menuitem", { name: "Profile and settings" });
@@ -116,7 +132,7 @@ describe("AppShell account menu", () => {
     const onUserAction = vi.fn();
     renderShell({ onUserAction });
 
-    await user.click(screen.getByRole("button", { name: "User menu" }));
+    await user.click(screen.getByRole("button", { name: /User menu$/ }));
     await user.click(await screen.findByRole("menuitem", { name: "Sign out" }));
 
     const dialog = await screen.findByRole("dialog");
@@ -134,7 +150,7 @@ describe("AppShell account menu", () => {
     const onUserAction = vi.fn();
     renderShell({ onUserAction });
 
-    await user.click(screen.getByRole("button", { name: "User menu" }));
+    await user.click(screen.getByRole("button", { name: /User menu$/ }));
     await user.click(await screen.findByRole("menuitem", { name: "Sign out" }));
 
     const dialog = await screen.findByRole("dialog");

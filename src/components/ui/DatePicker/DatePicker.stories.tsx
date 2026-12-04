@@ -58,14 +58,21 @@ export const Hungarian: Story = {
   globals: { locale: "hu" },
   render: () => <ControlledPicker locale="hu" />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: /entry date/i })).toHaveTextContent(
-      "2026. jún. 24.",
-    );
+    const trigger = canvas.getByRole("button", { name: /entry date/i });
+
+    await expect(trigger).toHaveTextContent("2026. jún. 24.");
+    // Label in name (WCAG 2.5.3): what the trigger shows is part of what it is called.
+    await expect(trigger).toHaveAccessibleName("Entry date: 2026. jún. 24.");
   },
 };
 
 export const Empty: Story = {
   render: () => <ControlledPicker initial="" />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: /entry date/i })).toHaveAccessibleName(
+      "Entry date: Pick a date",
+    );
+  },
 };
 
 export const InField: Story = {

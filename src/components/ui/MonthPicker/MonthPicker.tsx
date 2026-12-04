@@ -14,7 +14,7 @@ import { cn } from "@/src/lib/utils";
 import { Button } from "../Button";
 import { useFormReset } from "../Combobox";
 import { Popover, PopoverContent, PopoverTrigger } from "../Popover";
-import { controlTriggerClassName } from "../controlSurface";
+import { controlTriggerClassName, controlTriggerName } from "../controlSurface";
 import type { MonthPickerPanelProps, MonthPickerProps } from "./MonthPicker.types";
 
 const monthsInYear = 12;
@@ -71,6 +71,9 @@ export function MonthPicker({
   const [internalValue, setInternalValue] = useState(defaultValue ?? "");
 
   const currentValue = value ?? internalValue;
+  const shown = currentValue
+    ? formatMonthLabel(monthValueToDateValue(currentValue), locale)
+    : (placeholder ?? label);
   const [year, setYear] = useState(() =>
     yearOf(currentValue || undefined, Number.parseInt(currentMonth.slice(0, 4), 10)),
   );
@@ -102,7 +105,7 @@ export function MonthPicker({
             ref={setTrigger}
             id={triggerId}
             type="button"
-            aria-label={label}
+            aria-label={controlTriggerName(label, shown)}
             aria-describedby={ariaDescribedBy}
             data-invalid={invalid || undefined}
             disabled={disabled}
@@ -110,9 +113,7 @@ export function MonthPicker({
           >
             <CalendarDays className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className={cn("truncate", !currentValue && "text-muted-foreground")}>
-              {currentValue
-                ? formatMonthLabel(monthValueToDateValue(currentValue), locale)
-                : (placeholder ?? label)}
+              {shown}
             </span>
           </button>
         </PopoverTrigger>

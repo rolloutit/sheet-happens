@@ -350,7 +350,8 @@ const storyCases: StoryVisualCase[] = [
     locale: "en",
     projects: ["desktop"],
     prepare: async (page) => {
-      await page.getByRole("button", { name: /^month$/i }).click();
+      // The trigger is named "<label>: <what it shows>" (label in name, WCAG 2.5.3).
+      await page.getByRole("button", { name: /^month:/i }).click();
       await expect(page.getByRole("grid", { name: /select month/i })).toBeVisible();
     },
   },

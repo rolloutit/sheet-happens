@@ -75,21 +75,35 @@ export function UserMenu({
     <>
       <Dropdown>
         <DropdownTrigger asChild>
+          {/*
+            No `aria-label`: it would replace the name and role printed on the button, and a
+            speech-input user who says the name they can see would address nothing (WCAG 2.5.3,
+            label in name). The name is built from content instead — what is visible, then the
+            purpose as screen-reader-only text — so it reads "<name> <role> User menu" on wide
+            screens and just "User menu" where the name is hidden. The avatar is hidden from that
+            name: an uploaded picture's alt text would say the user's name a second time.
+          */}
           <button
             type="button"
-            aria-label={label}
             className={cn(
               "inline-flex items-center gap-3 rounded-[var(--radius-pill)] p-1 pr-2 transition hover:bg-secondary",
               className,
             )}
           >
-            <Avatar name={user.name} initials={user.initials} src={user.avatarSrc} size="sm" />
+            <Avatar
+              name={user.name}
+              initials={user.initials}
+              src={user.avatarSrc}
+              size="sm"
+              aria-hidden="true"
+            />
             <span className="hidden min-w-0 text-left lg:block">
               <span className="block truncate text-sm font-semibold">{user.name}</span>
               {user.role ? (
                 <span className="block truncate text-xs text-muted-foreground">{user.role}</span>
               ) : null}
             </span>
+            <span className="sr-only">{label}</span>
             <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
           </button>
         </DropdownTrigger>
