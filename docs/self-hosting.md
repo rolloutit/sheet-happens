@@ -399,9 +399,9 @@ Everything else about it is in [`mcp-server.md`](mcp-server.md).
 
 ### Leave calendar
 
-| Variable               | Required | Default                        | Description                                                                                                     |
-| ---------------------- | -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `HOLIDAY_API_BASE_URL` | no       | `https://date.nager.at/api/v3` | Base URL of a [Nager.Date](https://date.nager.at)-compatible API the leave calendar reads public holidays from. |
+| Variable               | Required | Default                        | Description                                                                                                                |
+| ---------------------- | -------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `HOLIDAY_API_BASE_URL` | no       | `https://date.nager.at/api/v3` | Base URL of a [Nager.Date](https://date.nager.at)-compatible API the leave calendar and `/time` read public holidays from. |
 
 Unlike SMTP, object storage and Google sign-in, which only reach services you configure, this call
 is on by default: the free, keyless Nager.Date API, asked for Hungarian public holidays
@@ -410,6 +410,19 @@ in the database and refreshed in the background by the notification dispatcher. 
 unreachable the calendar shows no holidays for that year and the failure is logged; recording leave
 never depends on it. To keep the instance off the internet, point the variable at a mirror that
 serves the same paths.
+
+The background refresh only covers this year and next, and only once the stored copy is 30 days
+old, so a holiday the law adds after a year was fetched (as Act LXXII of 2026 did with 24 December)
+can take a month to appear. To pick it up sooner, wait until the API itself lists it, then delete
+the year's marker row:
+
+```sql
+DELETE FROM public_holiday_years WHERE year >= 2026;
+```
+
+A leave page fetches each missing year it shows as soon as it is opened, and the dispatcher
+fetches this year and next within six hours. The stored holidays stay in place until the new list
+replaces them, so a failed fetch changes nothing.
 
 ### Observability
 

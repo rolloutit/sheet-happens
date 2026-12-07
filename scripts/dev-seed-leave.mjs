@@ -202,10 +202,16 @@ async function ensurePublicHolidays(client, today) {
   return count;
 }
 
-/** The same list Nager.Date publishes for Hungary: eight fixed dates and five tied to Easter. */
+/**
+ * The same list Nager.Date publishes for Hungary: eight fixed dates and five tied to Easter, plus
+ * Christmas Eve from 2026 on (Act LXXII of 2026 added it to § 102 of the Labour Code; Nager.Date
+ * lists it since v2.45.9).
+ */
 export function hungarianPublicHolidays(year) {
   const easter = easterSunday(year);
   const fromEaster = (days) => toDateOnly(addDays(easter, days));
+  const christmasEve =
+    year >= 2026 ? [{ date: `${year}-12-24`, localName: "Szenteste", name: "Christmas Eve" }] : [];
 
   return [
     { date: `${year}-01-01`, localName: "Újév", name: "New Year's Day" },
@@ -219,6 +225,7 @@ export function hungarianPublicHolidays(year) {
     { date: `${year}-08-20`, localName: "Az államalapítás ünnepe", name: "State Foundation Day" },
     { date: `${year}-10-23`, localName: "Nemzeti ünnep", name: "1956 Revolution Memorial Day" },
     { date: `${year}-11-01`, localName: "Mindenszentek", name: "All Saints Day" },
+    ...christmasEve,
     { date: `${year}-12-25`, localName: "Karácsony", name: "Christmas Day" },
     { date: `${year}-12-26`, localName: "Karácsony másnapja", name: "St. Stephen's Day" },
   ];

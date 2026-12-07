@@ -1689,6 +1689,32 @@ Expected result:
 - The details dialog, the admin list and `My leave` show the same workday count, with the holiday
   in the next month left out, although that holiday is not drawn on the starting month's calendar.
 
+### Christmas Eve Is A Public Holiday From 2026
+
+24 December is a public holiday from 2026 on (Act LXXII of 2026). The app takes it from the holiday
+API like every other holiday, so first confirm the instance has the current list: in the database,
+`SELECT date FROM public_holidays WHERE date = '2026-12-24'` returns one row. If it returns none,
+follow the cache refresh in `docs/self-hosting.md` (Leave calendar) before testing.
+
+1. As `{EMPLOYEE_EMAIL}`, open `https://{DOMAIN_NAME}/leave?month=2026-12`.
+2. Switch the language to Hungarian, then back to English.
+3. Click `Add leave` and pick 21 to 31 December 2026.
+4. Change the range to 24 December 2026 alone and try to submit.
+5. Open `https://{DOMAIN_NAME}/leave?month=2025-12`.
+
+If December 2026 is already in the past, run steps 3 and 4 as `{ADMIN_EMAIL}` from
+`/admin/leave` → `Add leave`, which takes any date.
+
+Expected result:
+
+- Thursday 24 December 2026 is drawn in rose like the 25th and 26th, named `Christmas Eve` in
+  English and `Szenteste` in Hungarian.
+- The summary for 21 to 31 December counts 7 workdays and says 2 public holidays were skipped.
+- A leave on 24 December alone is refused with `The selected days contain no workday.`
+- 24 December 2025 is not drawn as a holiday.
+- An existing leave that covers 24 December 2026 shows one workday fewer than before the holiday
+  arrived, in `My leave`, its details dialog and the admin list alike.
+
 ### No Time On A Full-Day Leave
 
 1. Sign in as `{EMPLOYEE_EMAIL}`. On `/leave`, record a full-day vacation for two workdays of the
@@ -1729,17 +1755,21 @@ Expected result:
 ### Admin Bookkeeps Leave
 
 1. Sign in as `{ADMIN_EMAIL}` and open `https://{DOMAIN_NAME}/admin/leave`.
-2. Filter by month, by `{EMPLOYEE_EMAIL}`, by type and by processing status, then remove each filter chip.
-3. Tick the `Processed` checkbox on one row. Select two others and use `Mark as processed`, then
-   `Unmark` on one of them.
-4. Open a row: confirm the employee's note and sick note are visible and the `Processed` tick shows
+2. Without touching the filters, tick the `Processed` checkbox on one row.
+3. Filter by month, by `{EMPLOYEE_EMAIL}`, by type and by processing status, then remove each filter chip.
+4. With `Processing: All`, tick the `Processed` checkbox on one row. Select two others and use
+   `Mark as processed`, then `Unmark` on one of them.
+5. Open a row: confirm the employee's note and sick note are visible and the `Processed` tick shows
    who ticked it and when.
-5. Use `Edit` to move a leave into last month and change its type. Then `Delete` another leave
+6. Use `Edit` to move a leave into last month and change its type. Then `Delete` another leave
    and confirm.
-6. Switch to `Calendar`.
+7. Switch to `Calendar`.
 
 Expected result:
 
+- The list opens on `Not processed yet` only, with a `Processing: Not processed yet` chip. A
+  row ticked there drops out of the list once it is saved. Removing that chip, choosing `All`, or
+  `Clear filters` shows every leave, processed ones included.
 - The tick answers the click at once and survives a reload; the header counts the leave still
   waiting to be processed.
 - The employee never sees the processed state anywhere.
@@ -2798,6 +2828,53 @@ Expected result:
   correction would make a day exceed 24 hours; the unsaved working copy remains available.
 - Hungarian and English modes translate the edit action, completion action, information banner,
   persistence controls, member correction notice, and accessible input labels.
+
+### Remove Report Rows Without Touching Recorded Time
+
+1. Sign in as `{ADMIN_EMAIL}` with TOTP enabled and verified.
+2. Open `https://{DOMAIN_NAME}/admin/reports` and choose filters that include several members and
+   at least one member with a single row in the period.
+3. Note the total hours, the people and projects counts, and one row's hours.
+4. Click `Edit` above the itemized breakdown and click the bin button at the end of the noted row.
+5. Remove the only row of the single-row member as well.
+6. Click `Editing done`.
+7. Click `Restore` on one of the two removed rows, then remove it again.
+8. Click `PDF export`, inspect the preview, leave `Save edits to recorded time` off, and download.
+9. Open the affected members' weeks on `/time` (or sign in as them).
+10. Refresh the report.
+11. Remove a row from an open period again, click `Save to recorded time`, enter a reason such as
+    `Not billable to the customer`, and confirm.
+12. Open the affected member's week on `/time` and their notifications.
+13. Open `/admin/audit` and find the event.
+14. Repeat step 11 on a row whose member has a submitted timesheet for that month.
+15. Remove every row in the report.
+
+Expected result:
+
+- Each row in edit mode has a bin button whose accessible name names the member and the date. A
+  removed row disappears from the itemized breakdown and every figure updates at once: total
+  hours, people and projects counts, group totals, the week bars, the donut and the breakdown bars.
+  Removing a member's only row removes their group and lowers the people count.
+- Removed rows are listed under `N items removed from this report`, struck through, with their
+  hours and a `Restore` button — in edit mode and after `Editing done` alike. Restoring puts the row
+  back with any description or hours edit it had before.
+- The unsaved-change bar counts each removal as a change, and `Discard changes` restores every row.
+- The PDF preview and the downloaded PDF leave the removed rows out of their lines and totals.
+- Without saving, the members' recorded time is unchanged: `/time` still shows the entries, and
+  refreshing the report brings every removed row back.
+- The save dialog and the export dialog's save option both say how many removed items will be
+  deleted from recorded time. Saving deletes those entries from the members' time (they no longer
+  appear on `/time`) and reports `N time entries were deleted permanently.`
+- The member gets an `An admin deleted your time entry` / `Admin törölte az időbejegyzésedet`
+  notification carrying the reason.
+- The audit log lists the event as `Admin deleted` (`time_entry.admin_deleted`), with the entry's
+  before values, the deletion time and the reason.
+- Saving a removal of an entry in a submitted/locked timesheet period is refused with the locked
+  message, nothing is deleted, and the unsaved working copy stays.
+- With every row removed the charts disappear, the breakdown says every item was removed, the
+  removed list still offers `Restore`, and `PDF export` is disabled.
+- Hungarian and English modes translate the bin and restore labels, the removed list, the dialog
+  warnings and the success message.
 
 ### Configure Export Dialog
 
@@ -3898,6 +3975,8 @@ Expected result:
 
 ## Time View Scope And Lens Redesign
 
+Superseded by "Time View: Days, Weeks And Months Tabs" below; kept for the history of the redesign.
+
 The `/time` chrome is two rows: row 1 answers _how close_ (a View control with `⊖ ⊕` caps, the
 week-only Agenda ⇄ Grid layout toggle, and the Start timer / New entry actions), row 2 answers
 _when_ (`‹ label ›`, Today, the `⋯` menu, and one period total). Everything below is the design
@@ -4197,6 +4276,271 @@ word used to come out as the family name ("Hi, Szabó!").
   are both greeted by first name.
 - A member with a two-part first name (e.g. "Anna Mária") is greeted with both parts.
 
+## Time View: Days, Weeks And Months Tabs
+
+`/time` opens on **Days**, a scrolling log of days newest first, grouped by ISO week. Three folder
+tabs on the panel's top edge - Days, Weeks, Months - replace the Day/Week/Month scope control, the
+Agenda/Grid lens and the morphing between levels. Weeks and Months still show the old week grid and
+month level until their own redesigns land.
+
+### Frame and URL
+
+- `/time` with nothing in the URL opens Days on every device, also after Weeks or Months was used
+  last; the view is never remembered.
+- The tabs read Days · Weeks · Months, left aligned, each with an icon and a `1`/`2`/`3` key chip
+  (no chips on a phone). The active tab has the panel's own surface and an accent line on top and
+  visibly joins the panel; a quiet `zoom out →` sits beside them on a desktop.
+- Directly under the tabs, one bar: `‹ period ›` and Today on the left; the period total, the timer
+  and `+ Entry` on the right. Switching tabs changes only the period text and the total caption.
+- Each tab, the arrows and Today change the URL to `/time?view=…&day=…`; reload keeps the view and
+  the period, and a copied link opens on it.
+- Old links still land: `?scope=day`, `?scope=week`, `?scope=week&lens=agenda` and `?zoom=day|week`
+  open Days; `?lens=grid` and `?zoom=grid` open Weeks; `?scope=month` and `?zoom=month` open
+  Months; `?week=2025-03-03` opens Days on that fortnight.
+- A tab change shows the new view at once, with at most a brief fade and none with reduced motion
+  turned on in the OS. Nothing slides, scales or morphs.
+- Keys outside a field: `1`/`2`/`3` switch tabs, `←`/`→` (and `K`/`J`) step the period, `T` returns
+  to today, `S` starts or stops the timer, `N` opens a new entry, `?` opens the shortcut sheet,
+  `⌘K` the command palette. None fire while typing or with a menu open.
+- With a timer running, its pill shows in the bar and not a second time in the page header.
+- A member whose every assignment is declared monthly sees Months only, with no tab strip.
+
+### Days
+
+- The log shows at least two ISO weeks: a week heading (`Week 46 · Nov 9 – 15`, total on the right),
+  then day cards newest first. Future days of the current week are not listed, unless they already
+  hold an entry (see below).
+- A day card's header reads `Tue, Nov 10` (Hungarian: `nov. 10., kedd`), with a Today badge on
+  today, the day total, a slim bar toward 8 h (amber past 8 h) and a `+` that opens the entry
+  dialog on that date.
+- Each row: project colour bar, description, project name, `09:00–11:00` (or `—` for a
+  duration-only entry), duration, ▷ and ⋯. Clicking anywhere on the row opens the edit dialog;
+  ⋯ offers Edit and Delete, and Delete shows the Undo toast, which restores the row.
+- ▷ starts a timer with that row's project and description. With a timer already running it stops
+  that one (saving it as an entry) and starts the new one in a single step - no "stop the running
+  timer first" error ever appears.
+- The running timer is the first row of today with a live elapsed time and a stop button; stopping
+  it turns it into an ordinary row.
+- The composer at the top ("What are you working on?") offers recent descriptions for the chosen
+  project; the project menu lists recent projects first. ▷ or Enter starts the timer; an empty
+  description shows an inline message instead of starting.
+- A weekend day with nothing logged is one muted line; a past workday with nothing logged warns
+  "Nothing logged on a workday"; a full-day leave says "On leave" and has no `+`.
+- Days in a submitted month show a lock: their rows have no edit, no ⋯ and no `+`, but ▷ still
+  starts a new timer today.
+- An entry an admin corrected shows a shield mark, and a long or overlapping entry a warning mark
+  whose tooltip names the warning.
+- Scrolling to the end loads the previous week with a skeleton while it loads, on a desktop and on
+  a phone; the loading stops at the member's first logged week. Editing or deleting an entry in an
+  older, scrolled-in week updates it in place.
+- `‹ ›` move the fortnight by two weeks; `›` does nothing on the current fortnight; picking a month
+  from the period label jumps to the last fortnight of that month.
+- A member with a declared project sees one quiet line under the composer, "<Project> is declared
+  monthly — see Months", and the link opens Months.
+- Time cannot be logged ahead: in the entry dialog — opened from `+`, from a row or from a restored
+  draft — the date picker's last selectable day is today, in the member's timezone, on every view.
+- A request that still names a later date is refused with "Time can only be logged for today or
+  earlier." (Hungarian: "Időt csak a mai vagy egy korábbi napra rögzíthetsz."), and nothing is
+  saved. Over MCP, `time_create_entry` and a `time_update_entry` that moves an entry to a later
+  date fail with `DATE_IN_FUTURE`.
+- An entry that was already dated after today (logged before this rule, or seeded) is still shown:
+  its day card appears above today, in a later week under that week's own heading if need be, and
+  the week and period totals include it, matching Weeks. That day has no `+`.
+- Such an entry can be edited without changing its date, moved to today or an earlier day, or
+  deleted. Moving it to another future day is refused, and Undo after deleting it is refused with
+  the same message.
+
+### Phone (390 px)
+
+- The bar is one row: the total on the left, the timer pill on the right with its project name
+  truncated; no navigator and no `+ Entry`.
+- Rows show the description over "project · 09:00–11:00", with the duration and ▷ on the right.
+  Today's header stays pinned under the app header while its entries scroll.
+
+### Overflow
+
+- At 1440, 1280, 1024, 768 and 390 px wide, in English and Hungarian, nothing in the page scrolls
+  sideways and nothing spills out of its box: a two-line description clamps with an ellipsis, a
+  long project name ellipsises, times and durations never wrap, and the bar wraps to a second line
+  before the timer pill is squeezed.
+- Check that with a description of 300+ characters, a pasted URL with no spaces, and a project name
+  such as "Kovács-Szentgyörgyi Ingatlankezelő és Vagyonkezelő Kft.", in both themes.
+
+### Weeks and Months (placeholders)
+
+- Weeks shows the project × day grid for one week inside the panel, with week arrows; typing a
+  duration into a cell still saves, and a day header opens Days on that day.
+- Months shows the year calendar (see "Time Months View" below). A member whose every assignment is
+  declared sees no tabs and keeps the single month with month arrows: the declared-hours form saves
+  and uploads proof as before.
+
+## Time Tracking Weeks View (Month Calendar)
+
+The Weeks level of `/time` shows one calendar month: rows are ISO weeks starting on Monday, each day
+lists its entries, and a week-total column closes every row. Below 768px it becomes a list of weeks,
+newest first, that loads earlier months as it scrolls.
+
+- November 2026 shows six rows, Oct 26 – Dec 6; a month that fits five Mondays shows five. The
+  header reads MON…SUN plus WEEK (H, K, SZE, CS, P, SZO, V and HÉT in Hungarian), and the two weekend
+  columns are visibly narrower than the weekdays while they are empty; once a weekend day holds
+  entries they widen.
+- The 1st of the month reads "Nov 1" (HU "nov. 1."), every other day only its number. Each day with
+  hours shows its total top-right; each week shows its number (W46, HU "46. hét") over its total,
+  or "–" when nothing was logged in it. The week total includes the neighbouring month's days in that
+  row; the period total above the calendar counts only the month's own days and matches the Months
+  view's tracked total for the same month.
+- A day lists at most three entries, earliest start first and duration-only entries after them,
+  then "+N more". Each chip has the project's colour bar on a light tint of it in both themes; a long
+  description wraps to two lines at most, the hours sit top-right inside the text, and the second
+  line runs under the hours.
+- Days of the previous and next month are striped and their chips faded but still readable. Today is
+  outlined, its number in an accent pill. Future days are empty and muted.
+- A past weekday in the month with nothing logged and no leave shows "⚠ nothing logged"; weekends,
+  today, future days and the neighbouring months' days never do. A full-day leave shows "On leave"
+  (HU "Szabadság"); a day in a month locked by a submitted timesheet shows a small lock.
+- Declared hours never appear in a day cell or in any total here: a declared project's figure is
+  shown in the Months view only.
+- Clicking a day, or its "+N more", opens that day. Tab reaches every day in order, and a screen
+  reader names each one uniquely, e.g. "Tuesday, November 10, 8 hours", "Monday, November 2, nothing
+  logged", with ", locked" on a locked day.
+- Nothing overflows its cell or the window at 1440, at 1280 with the sidebar open (calendar about
+  1000px wide), at 1024 and at 768, in English and Hungarian, with very long descriptions, very long
+  project names and an unbroken 80-character word: text wraps or ends in an ellipsis, hours never
+  wrap, and the page never scrolls sideways. A normal word is never split across lines unless it
+  is wider than the whole line on its own. In narrow cells the hours move above the description;
+  in the narrowest weekend cells they are left to the day total.
+- On a phone (390px) the month is a list of weeks, newest first, each headed "W46 · Nov 9 – 15" with
+  its total on the right, its days newest first. Future days are left out, and so are weekend days
+  with nothing on them. Each day row shows its date, a Today pill on today, its total, up to three
+  chips with the project name under the description, and "+N more" when there are more.
+- Scrolling to the end of the phone list shows a skeleton and then the previous month's weeks; the
+  week that straddles the two months appears once, with all its days. Keep scrolling and earlier
+  months keep arriving.
+- `/time?view=weeks` shows the month holding `day` (this month without one) inside the tab panel.
+  ‹ and › step a month, › is disabled on the current month, Today returns to it, and a `day` in a
+  future month opens the current one. The bar's total is the month's tracked hours, "this month".
+- Clicking a day or its "+N more" opens Days anchored on that date (`?view=days&day=…`).
+- A member with both tracked and declared projects sees "Declared monthly" under the calendar, with
+  the shown month's declaration form: saving hours and a note and uploading the proof work as on
+  the old month screen, and a month locked by a submitted timesheet shows them read-only. A member
+  with only tracked projects sees no such section.
+- In Days, such a member's hint line reads "<Project> is declared monthly — see Weeks" (HU "…
+  nézd meg a Hetek nézetben") and opens Weeks on the month of the day in view.
+- All of the above reads correctly in Hungarian and English, in both the light and the dark theme.
+
+## Time Months View (Year Calendar)
+
+The Months tab of `/time` shows one year as twelve small month calendars: each day shaded by the
+hours tracked on it, a total per month, declared hours and the contractor's timesheet status, with
+earlier years loaded below as you scroll.
+
+- Days shade in five steps: nothing logged, under 4 h, 4–8 h, 8–10 h, and over 10 h in the warning
+  colour. A weekday with nothing logged has a faint fill; a weekend with nothing logged has none.
+  The legend under the grid matches the squares in both themes.
+- Today is ringed, days after today have a dashed outline, the current month's card is outlined in
+  the primary colour and months after it are dimmed. Use a member in a timezone where the date
+  differs from the server's (e.g. Pacific/Auckland) and confirm "today" follows the member.
+- Each month's total equals the month total on the Weeks/Month level for the same month, including
+  declared hours, and a declared entry is not counted twice. A month with declared hours shows
+  "+ Nimbus 24 h declared" (or "+ 24 h declared · 2 projects" for several); a long project name is
+  shortened with an ellipsis while the hours stay visible.
+- A contractor sees the stored timesheet status on each month (Submitted, Approved, Paid, Invoice
+  rejected …, using the same labels as `/timesheets`) and "Open" on the current month and on any
+  earlier month that holds hours but has no timesheet. An employee sees no badges at all.
+- Days on leave carry a small dot and the legend gains a Leave entry; half-day leave is announced
+  as such by a screen reader.
+- The period bar shows the year and its total ("this year", or "in total" for an earlier year);
+  ‹ and › step a year, › is disabled on the current year, and Today returns to it.
+- Clicking anywhere on a card outside the day squares opens that month in Weeks; clicking a day
+  opens that day in Days. With the keyboard, Tab reaches each month's header (announced as e.g. "November
+  2026, 46.3 hours, Open") and then its days as one stop: the arrow keys move between days without
+  also stepping the year, Home and End jump to the first and last, Enter opens the day.
+- Scrolling to the bottom loads the previous year under its own heading and total, with a skeleton
+  while it loads; the "Show 2025" button below does the same without scrolling.
+- Nothing overflows its card or the window at 1440, 1280, 1024, 768 and 390 px, in Hungarian and
+  English: four columns on a wide screen, then three, two, and one on a phone. Check with a large
+  hours-and-minutes total, a long declared project name and the longest Hungarian status
+  ("Számla elutasítva").
+- Everything above reads correctly in Hungarian and English, in light and dark themes.
+
+## Time View Public Holidays
+
+Hungarian public holidays come from the leave calendar's holiday cache (Nager.Date, stored in
+`public_holidays`). On `/time` they are display only: a holiday is never flagged as a missed day,
+and it still takes entries.
+
+Set-up: on the dev database open a past month with a weekday holiday, e.g. October 2026 (the 23rd
+is a Friday) or April 2026 (Good Friday, Easter Monday). The seed may have logged hours on it, so
+delete one holiday's entries to see the empty case, and keep an ordinary empty workday in the
+same month to compare.
+
+- Weeks (768 px and wider): the empty holiday's cell has a rose wash, a rose day number and the
+  holiday's name ("1956 Revolution Memorial Day", HU "Nemzeti ünnep"), and no "⚠ nothing logged".
+  An empty ordinary workday in the same month still shows "⚠ nothing logged".
+- A screen reader names the cell "Friday, October 23, public holiday: 1956 Revolution Memorial Day"
+  (HU "október 23., péntek, ünnepnap: Nemzeti ünnep"); a worked holiday adds its hours, e.g.
+  "…, public holiday: 1956 Revolution Memorial Day, 6 hours".
+- A worked holiday keeps the wash and the name above its chips, and its hours count in the day,
+  week and month totals exactly as on any other day.
+- A holiday among the neighbouring month's striped days (1 November in the October grid) shows no
+  name on screen, but a screen reader still announces it.
+- Weeks on a phone (390 px): a weekday holiday's row carries its name in a rose tag and no warning.
+  An empty holiday on a weekend is left out of the list like any other empty weekend day.
+- Days: an empty holiday folds to a one-line row like an empty weekend, showing its date and the
+  holiday's name in rose, with no "Nothing logged on a workday". A worked holiday keeps its card
+  and entries, with the name beside the date. The day's region is named "Friday, October 23, 2026,
+  public holiday: 1956 Revolution Memorial Day", ending in ", Today" when the holiday is today.
+- A holiday still takes entries: + on it in Days opens the entry dialog and saving works, and a
+  click on it in Weeks or Months opens it in Days as on any other day.
+- Months: an empty past holiday takes the rose wash instead of the empty-day fill, a worked one
+  keeps its hour shade, and an upcoming one keeps the dashed outline over the wash. Hovering a
+  holiday shows its name, a screen reader reads e.g. "Friday, October 23, 2026, public holiday:
+  1956 Revolution Memorial Day", and the legend gains "Public holiday" (HU "Ünnepnap").
+- Timesheets, reports, exports and the dashboard are unchanged: holidays alter no total, and a
+  submitted timesheet revision shows exactly what it showed before.
+- With the holiday API unreachable and a year never cached, `/time` still loads; that year shows no
+  holidays and its empty weekdays warn as before.
+- Everything above reads correctly in Hungarian and English, in the light and the dark theme.
+
+## Resource Saver
+
+Settings → Preferences has a Resource saver switch for browsers that spend CPU on the animated
+background. It is stored in a cookie, so it applies to the browser it was set in, not the account.
+
+- Turning it on hides the drifting background shapes and grain at once, without a reload, and they
+  stay hidden on `/time`, `/dashboard` and the sign-in screen after navigating or reloading.
+- With it on, nothing on `/time` animates: changing scope or lens swaps the view instantly, and the
+  running-timer dot does not pulse. Spinners still appear while something loads.
+- With it on, an idle `/time` tab in Firefox stays near 0% CPU in the task manager; with it off the
+  same tab shows the background's steady cost.
+- Turning it off restores the background and animations; a second browser signed in as the same
+  member is unaffected either way.
+- The label and description read correctly in Hungarian and English, in both themes.
+
+## Label In Name: Account Menu And Date Fields
+
+WCAG 2.5.3: the text printed on a control is part of its accessible name, so a speech-input user
+can say what they see. The account menu and the date, month and period pickers used to name
+themselves by purpose alone ("User menu", "Date") and hid what they show; `pnpm e2e:a11y` enforces
+this from `@axe-core/playwright` 4.14 on (`label-content-name-mismatch`).
+
+Set-up: VoiceOver on macOS (or the browser's accessibility inspector), signed in as an admin.
+
+- Account menu, 1024 px and wider: the button reads "<name> <role> User menu", e.g. "Admin User
+  Admin User menu" on the seed (HU "… Felhasználói menü"). The initials circle adds nothing to it,
+  and neither does an uploaded profile picture: the name is not read twice.
+- Account menu on a phone (390 px), where only the initials show: the button reads just "User menu"
+  (HU "Felhasználói menü"). It opens the same menu, and Sign out still asks first.
+- With macOS Voice Control on, saying "Click Admin User" opens the account menu.
+- `/time` → New entry: the date field reads "Date: Dec 3, 2026" (HU "Dátum: 2026. dec. 3."), and
+  after picking another day it reads the new date, not just "Date".
+- The same holds wherever a date, month or period picker shows a value: Reports (period start and
+  end, month, date), Approvals and admin Leave (month), Audit log (period), Rates and Projects
+  (valid from / start and end), and the leave request form. Each reads "<label>: <what it shows>",
+  e.g. "Month: November 2026", "Period: Nov 1, 2026 - Nov 30, 2026"; with nothing chosen it reads
+  "<label>: <placeholder>", or just the label when the label is what it shows.
+- Nothing changes on screen: the buttons look exactly as before, in both themes and both languages.
+
 ## Regression Checklist For Every Release
 
 - An employee can record vacation and sick leave from yesterday on, a half day only on a single
@@ -4338,6 +4682,8 @@ word used to come out as the family name ("Hi, Szabó!").
 - Reports and exports total only the tracked hours, and state how many members and projects of
   declared hours they left out — counts, never amounts.
 - Editing a tracked report line dated the 1st of a month that holds a declared figure still saves.
+- Removing a report row leaves it out of the report and the PDF without touching recorded time;
+  only `Save to recorded time` deletes the entry, and it is refused in a locked period.
 - The MCP connector connects from Claude with the URL alone, and the consent screen is complete in
   both languages.
 - An agent can read and write only its own member's hours, and is refused on a locked month, a
@@ -4374,3 +4720,9 @@ word used to come out as the family name ("Hi, Szabó!").
   and reuses that wording instead of inventing its own.
 - The e-mail field on `/login` shows a neutral `te@example.com` / `you@example.com` placeholder in
   Hungarian and English, never a real company domain.
+- `/time` opens on Days, the tabs switch views, old `?scope=`/`?lens=`/`?zoom=`/`?week=` links land
+  on the matching tab, and ▷ on any row starts (or switches to) a timer without an error.
+- On `/time` a past public holiday with nothing logged is named, never flagged "nothing logged", in
+  Days, Weeks and Months, and it still takes entries.
+- The account menu's accessible name contains the name and role printed on it, and every date,
+  month and period picker's name contains the value it shows (`pnpm e2e:a11y` on axe 4.14).

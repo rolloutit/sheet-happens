@@ -178,8 +178,13 @@ Time entry:
   input source: grid, form, timer, or declared.
 - Project is mandatory.
 - The source records are not individually approved.
-- Warnings such as more than 24 hours/day, overlaps, future dates, or very long sessions are data
-  quality signals, not hard database blocks.
+- Warnings such as more than 8 hours/day, overlaps, or very long sessions are data quality signals,
+  not hard database blocks.
+- A work date after today, in the member's own timezone, is refused (`DATE_IN_FUTURE`): creating an
+  entry on it, moving an entry onto it, restoring a deleted entry on it, and copy/duplicate skip it.
+  The rule lives in `src/server/time-tracking`, so the web app and MCP share it. Entries that were
+  already future-dated when the rule arrived are not touched: they stay in the day log, count toward
+  their month as before, and can be edited in place, moved to today or earlier, or deleted.
 
 Editable period rule:
 
@@ -430,6 +435,10 @@ Model:
   five years from today; the notification dispatcher refreshes this year and next every 30 days.
   If the API is down the calendar shows no holidays for that year and nothing else breaks.
   Hungarian transferred workdays are not modelled.
+- `/time` reads the same cache to mark holidays in Days, Weeks and Months
+  (`src/server/time-tracking/day-holidays.ts`). Display only: a past holiday is never flagged as a
+  "nothing logged" gap, but it still takes entries, and timesheets, reports and the dashboard ignore
+  holidays entirely.
 
 Rules:
 

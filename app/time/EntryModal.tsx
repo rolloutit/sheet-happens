@@ -70,7 +70,10 @@ export type EntryModalState =
 
 export type EntryModalProps = {
   state: NonNullable<EntryModalState>;
-  week: TimeGridWeek;
+  /** The entries a day total is projected from, and the bounds of the date picker. */
+  week: Pick<TimeGridWeek, "entries" | "weekStart" | "weekEnd">;
+  /** Today in the member's timezone: the last day the picker offers, as the domain refuses later. */
+  todayIso: string;
   projects: TimeGridAssignedProject[];
   /** The member's own recent descriptions, scoped here to whichever project is selected. */
   suggestions: DescriptionSuggestionsController;
@@ -82,6 +85,7 @@ export type EntryModalProps = {
 export function EntryModal({
   state,
   week,
+  todayIso,
   projects,
   suggestions,
   onClose,
@@ -94,6 +98,11 @@ export function EntryModal({
   const [isPending, startTransition] = useTransition();
   const initialProjectId = state.mode === "edit" ? state.entry.projectId : state.projectId;
   const initialLocalDate = state.mode === "edit" ? state.entry.localDate : state.localDate;
+  /* No later than today — except for an entry that already sits on a future day, which keeps its
+     own date so it can be corrected without being forced to move. */
+  const latestDate = week.weekEnd < todayIso ? week.weekEnd : todayIso;
+  const maxLocalDate =
+    state.mode === "edit" && initialLocalDate > latestDate ? initialLocalDate : latestDate;
   const initialDuration =
     state.mode === "edit" ? state.entry.durationMinutes : state.durationMinutes;
   const initialTimingMode: TimeEntryTimingMode =
@@ -446,7 +455,7 @@ export function EntryModal({
                   locale={locale}
                   value={localDate}
                   min={week.weekStart}
-                  max={week.weekEnd}
+                  max={maxLocalDate}
                   aria-describedby={describedBy}
                   invalid={invalid}
                   required={required}

@@ -6,7 +6,7 @@ Prisma/Postgres, Better Auth, Tailwind v4, next-intl (HU/EN), Storybook.
 
 ## Commands
 
-pnpm only — `packageManager: pnpm@11.5.3`, Node `24.14.0` (`.nvmrc`). Never npm or yarn.
+pnpm only — `packageManager: pnpm@11.5.3`, Node `24.23.0` (`.nvmrc`). Never npm or yarn.
 
 Dependency specifiers are caret ranges on the major in use (`^4.5.4`), never `latest`: `pnpm
 install` and `pnpm update` move minors and patches, a major only ever moves on a deliberate
@@ -157,13 +157,14 @@ unique accessible name, a change can be read back as text instead of eyeballed.
 - Visual baselines in `visual/storybook.spec.ts-snapshots/` are checked in and platform-suffixed
   (`-darwin`). Refresh with `pnpm test:visual:update` **only** for an intentional visual change, and
   say so in the commit.
-- `vitest` and `@vitest/browser-playwright` are **pinned exactly to 4.1.11**, tighter than the
-  caret range everything else gets. Not a compatibility problem in our code — the whole chain is green on 5.0.0 once
-  `vitest.storybook.config.ts` declares a viewport, which it now does. The blocker is
-  `@storybook/addon-vitest`: every published version, up to `11.0.0-alpha.0`, declares
-  `vitest: ^3 || ^4` and `@vitest/browser-playwright: ^4`, so vitest 5 leaves a second
-  `@vitest/browser@4` in the tree and the story runner peer-mismatched. Lift the pins when that
-  addon ships a release accepting vitest 5, and check `pnpm peers check` before believing it.
+- `vitest` and `@vitest/browser-playwright` are on caret ranges (`^5`) like everything else, and
+  must resolve to the same version: the provider declares `vitest` as an exact peer, so they move
+  together (Dependabot's minor-and-patch group does that). A vitest **major** drags three packages
+  along: `@vitest/browser-playwright`; `@storybook/addon-vitest`, whose peer range has to name the
+  new major or a second `@vitest/browser` lands in the tree; and `@testing-library/jest-dom`, whose
+  majors track vitest's (8 is the vitest 5 line). jest-dom 7 still installed and typechecked under
+  vitest 5 — its `Assertion` augmentation clashes, but `skipLibCheck` hides that — so read the
+  addon's and jest-dom's peer ranges rather than trusting a clean `pnpm peers check`.
 - User-visible changes get a matching scenario appended to `docs/manual-qa-test-plan.md`, committed
   separately as `docs(qa): ...` (established repo convention).
 

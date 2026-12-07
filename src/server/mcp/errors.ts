@@ -36,6 +36,7 @@ export type McpErrorCode =
   | "ENTRY_IS_DECLARED"
   | "PERIOD_LOCKED"
   | "DAY_ON_LEAVE"
+  | "DATE_IN_FUTURE"
   | "TIMER_ALREADY_RUNNING"
   | "NO_TIMER_RUNNING"
   | "TIMER_DISCARDED_DAILY_LIMIT"
@@ -68,6 +69,7 @@ const DOMAIN_CODE_TO_MCP = {
   // omitted so a later toolset cannot accidentally surface it as INTERNAL.
   WEEK_LOCKED: "PERIOD_LOCKED",
   DAY_ON_LEAVE: "DAY_ON_LEAVE",
+  DATE_IN_FUTURE: "DATE_IN_FUTURE",
   PROJECT_REQUIRED: "PROJECT_REQUIRED",
   PROJECT_NOT_AVAILABLE: "PROJECT_NOT_AVAILABLE",
   PROJECT_NOT_ASSIGNED_FOR_WEEK: "PROJECT_NOT_AVAILABLE",
@@ -106,6 +108,7 @@ export const DOMAIN_MESSAGE_TO_MCP: Record<string, McpErrorCode> = {
   "This period is locked by a submitted timesheet.": "PERIOD_LOCKED",
   "This week touches a locked period.": "PERIOD_LOCKED",
   "This day is covered by leave.": "DAY_ON_LEAVE",
+  "Time cannot be logged on a future date.": "DATE_IN_FUTURE",
   "Choose a project.": "PROJECT_REQUIRED",
   "This project is not active for the selected date.": "PROJECT_NOT_AVAILABLE",
   "This project is not assigned for the selected week.": "PROJECT_NOT_AVAILABLE",
@@ -140,6 +143,8 @@ const MESSAGE_OVERRIDES: Partial<Record<McpErrorCode, string>> = {
   ENTRY_LOCKED: "That entry is locked by a submitted timesheet and can no longer be changed.",
   DAY_ON_LEAVE:
     "The member is on full-day leave that day, so no time can be logged on it. A half-day leave does not block the day.",
+  DATE_IN_FUTURE:
+    "That date is after today in the member's timezone, and time can only be logged for today or earlier. Call time_get_context for today's date.",
   ENTRY_IS_DECLARED:
     "That entry belongs to a declared month, which is corrected on the month level rather than per entry.",
   CURSOR_INVALID:

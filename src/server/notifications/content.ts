@@ -130,6 +130,22 @@ export function buildNotificationContent(
         `Your payslip for ${month} is now available.`,
       );
     case "TIME_ENTRY_ADMIN_MODIFIED":
+      // `time_entry.admin_deleted` rides on the same type; its audit payload is the only one with
+      // a `deletedAt`, and "changed" would undersell an entry that is gone.
+      if (textValue(metadata.deletedAt)) {
+        return workflowContent(
+          hu,
+          "Admin törölte az időbejegyzésedet",
+          reason
+            ? `Egy admin törölte az egyik időbejegyzésedet. Indok: ${reason}`
+            : "Egy admin törölte az egyik időbejegyzésedet.",
+          "An admin deleted your time entry",
+          reason
+            ? `An admin deleted one of your time entries. Reason: ${reason}`
+            : "An admin deleted one of your time entries.",
+        );
+      }
+
       return workflowContent(
         hu,
         "Admin módosította az időbejegyzésedet",

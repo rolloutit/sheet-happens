@@ -15,6 +15,7 @@ function createEntry(overrides: Record<string, unknown> = {}) {
     localDate: new Date("2026-08-18T00:00:00.000Z"),
     durationMinutes: 120,
     description: "Original work",
+    source: "GRID",
     startedAt: new Date("2026-08-18T08:00:00.000Z"),
     endedAt: new Date("2026-08-18T10:00:00.000Z"),
     lockedByTimesheetRevisionId: null,
@@ -25,10 +26,14 @@ function createEntry(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function createDb(entry = createEntry(), dayEntries: Array<Record<string, unknown>> = [entry]) {
+function createDb(
+  entry: ReturnType<typeof createEntry> | Array<ReturnType<typeof createEntry>> = createEntry(),
+  dayEntries: Array<Record<string, unknown>> = Array.isArray(entry) ? entry : [entry],
+) {
+  const entries = Array.isArray(entry) ? entry : [entry];
   const tx = {
     timeEntry: {
-      findMany: vi.fn().mockResolvedValueOnce([entry]).mockResolvedValueOnce(dayEntries),
+      findMany: vi.fn().mockResolvedValueOnce(entries).mockResolvedValueOnce(dayEntries),
       update: vi.fn().mockResolvedValue({ id: ENTRY_ID }),
     },
     periodLock: {
@@ -60,7 +65,12 @@ describe("saveAdminReportLineEdits", () => {
       { db: db as never, now: () => now },
     );
 
-    expect(result).toEqual({ savedCount: 1, memberIds: [MEMBER_ID] });
+    expect(result).toEqual({
+      savedCount: 1,
+      updatedCount: 1,
+      removedCount: 0,
+      memberIds: [MEMBER_ID],
+    });
     expect(tx.timeEntry.update).toHaveBeenCalledWith({
       where: { id: ENTRY_ID },
       data: {
@@ -161,5 +171,126 @@ describe("saveAdminReportLineEdits", () => {
 
     expect(dayQuery.where.source).toEqual({ not: "DECLARED" });
     expect(tx.timeEntry.update).toHaveBeenCalledTimes(1);
+  });
+
+  describe("removed lines", () => {
+    it("soft-deletes the entry with the admin's provenance and its own audit action", async () => {
+      const now = new Date("2026-12-02T10:00:00.000Z");
+      const { db, tx } = createDb();
+
+      const result = await saveAdminReportLineEdits(
+        {
+          actorMemberId: ADMIN_ID,
+          edits: [{ id: ENTRY_ID, removed: true }],
+          reason: "Not billable to the customer",
+        },
+        { db: db as never, now: () => now },
+      );
+
+      expect(result).toEqual({
+        savedCount: 1,
+        updatedCount: 0,
+        removedCount: 1,
+        memberIds: [MEMBER_ID],
+      });
+      expect(tx.timeEntry.update).toHaveBeenCalledWith({
+        where: { id: ENTRY_ID },
+        data: {
+          deletedAt: now,
+          updatedByMemberId: ADMIN_ID,
+          adminModifiedAt: now,
+          adminModifiedByMemberId: ADMIN_ID,
+          adminModificationReason: "Not billable to the customer",
+        },
+        select: { id: true },
+      });
+      expect(tx.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            action: "time_entry.admin_deleted",
+            targetId: ENTRY_ID,
+            // `memberId` is what the notification dispatcher addresses the member by.
+            before: expect.objectContaining({ memberId: MEMBER_ID, durationMinutes: 120 }),
+            after: expect.objectContaining({
+              deletedAt: now.toISOString(),
+              adminModificationReason: "Not billable to the customer",
+            }),
+          }),
+        }),
+      );
+    });
+
+    it("ignores whatever else was typed into a removed row", async () => {
+      const { db, tx } = createDb();
+
+      await saveAdminReportLineEdits(
+        {
+          actorMemberId: ADMIN_ID,
+          // An empty description alone would be INVALID_DESCRIPTION; on a removed row it is moot.
+          edits: [{ id: ENTRY_ID, description: " ", durationMinutes: 30, removed: true }],
+          reason: "Not billable",
+        },
+        { db: db as never },
+      );
+
+      expect(tx.timeEntry.update).toHaveBeenCalledTimes(1);
+      expect(tx.timeEntry.update.mock.calls[0]?.[0].data).not.toHaveProperty("description");
+      expect(tx.timeEntry.update.mock.calls[0]?.[0].data).not.toHaveProperty("durationMinutes");
+    });
+
+    it("refuses to delete an entry a submitted timesheet locks", async () => {
+      const { db, tx } = createDb(createEntry({ lockedByTimesheetRevisionId: "revision-1" }));
+
+      await expect(
+        saveAdminReportLineEdits(
+          { actorMemberId: ADMIN_ID, edits: [{ id: ENTRY_ID, removed: true }], reason: "Remove" },
+          { db: db as never },
+        ),
+      ).rejects.toMatchObject({
+        code: "ENTRY_LOCKED",
+      } satisfies Partial<ReportLinePersistenceError>);
+      expect(tx.timeEntry.update).not.toHaveBeenCalled();
+      expect(tx.auditLog.create).not.toHaveBeenCalled();
+    });
+
+    it("refuses to delete a declared figure", async () => {
+      const { db, tx } = createDb(createEntry({ source: "DECLARED" }));
+
+      await expect(
+        saveAdminReportLineEdits(
+          { actorMemberId: ADMIN_ID, edits: [{ id: ENTRY_ID, removed: true }], reason: "Remove" },
+          { db: db as never },
+        ),
+      ).rejects.toMatchObject({
+        code: "ENTRY_NOT_FOUND",
+      } satisfies Partial<ReportLinePersistenceError>);
+      expect(tx.timeEntry.update).not.toHaveBeenCalled();
+    });
+
+    it("counts a removed entry as zero minutes in the day it leaves", async () => {
+      const removedId = "77777777-7777-4777-8777-777777777777";
+      const kept = createEntry({ durationMinutes: 600 });
+      const removed = createEntry({ id: removedId, durationMinutes: 900 });
+      const { db, tx } = createDb([kept, removed]);
+
+      // 600 + 900 is already 25 h; raising the kept line to 20 h only fits once the other is gone.
+      const result = await saveAdminReportLineEdits(
+        {
+          actorMemberId: ADMIN_ID,
+          edits: [
+            { id: ENTRY_ID, durationMinutes: 1_200 },
+            { id: removedId, removed: true },
+          ],
+          reason: "Merge the day into one line",
+        },
+        { db: db as never },
+      );
+
+      expect(result).toMatchObject({ savedCount: 2, updatedCount: 1, removedCount: 1 });
+      expect(tx.auditLog.create.mock.calls.map((call) => call[0].data.action)).toEqual([
+        "time_entry.admin_updated",
+        "time_entry.admin_deleted",
+      ]);
+    });
   });
 });

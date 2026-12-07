@@ -24,6 +24,21 @@ import { focusChromeClassName } from "./focusRing";
 export const controlTriggerClassName = `inline-flex h-10 min-w-0 w-full items-center justify-between gap-2 rounded-[var(--radius-md)] border border-input bg-surface-inset px-3 font-ui text-sm text-foreground shadow-inner outline-none transition disabled:cursor-not-allowed disabled:opacity-55 data-[placeholder]:text-muted-foreground aria-[invalid=true]:border-destructive data-[invalid=true]:border-destructive ${focusChromeClassName}`;
 
 /**
+ * The accessible name of a trigger that shows its value as its text: the field label, then what
+ * the trigger shows. `aria-label` overrides the button's own text, so a name of just the field
+ * label hides the chosen value from a screen reader, and a speech-input user who says the date
+ * they can see addresses nothing — WCAG 2.5.3 (label in name), which axe enforces from 4.14 as
+ * `label-content-name-mismatch`. That rule compares words, so the label-only fallback is fine
+ * when the trigger shows nothing but the label.
+ *
+ * Used by the date pickers, whose triggers are plain buttons. `Combobox` composes its name the
+ * same way inline; its `combobox` role does not take its name from content, so the rule skips it.
+ */
+export function controlTriggerName(label: string, shown: string) {
+  return shown && shown !== label ? `${label}: ${shown}` : label;
+}
+
+/**
  * Keeps a popover panel the width of the control that opened it, with a floor so a narrow
  * filter in a table header still has room for a search field and option labels.
  */

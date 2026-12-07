@@ -728,6 +728,7 @@ Codes are a closed union (`McpErrorCode`) mapped from the domain's error message
 | `DESCRIPTION_REQUIRED` · `DESCRIPTION_TOO_LONG`                              | the description messages                                                                                                       |
 | `ENTRY_NOT_FOUND` · `ENTRY_LOCKED` · `PERIOD_LOCKED` · `ENTRY_IS_DECLARED`   | "Time entry not found." · "locked by a submitted timesheet" (entry) · (period) · "corrected on the month level"                |
 | `DAY_ON_LEAVE`                                                               | "This day is covered by leave." (a full-day leave; a half day does not block)                                                  |
+| `DATE_IN_FUTURE`                                                             | "Time cannot be logged on a future date." (after today in the member's timezone)                                               |
 | `TIMER_ALREADY_RUNNING` · `NO_TIMER_RUNNING` · `TIMER_DISCARDED_DAILY_LIMIT` | "Stop the running timer…" · "No timer is running." · `{ discarded: true }`                                                     |
 | `INTERNAL`                                                                   | anything unmapped; logged with a correlation id, message is generic                                                            |
 
