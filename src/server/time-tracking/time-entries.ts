@@ -27,6 +27,8 @@ import {
   type DescriptionSuggestion,
 } from "./description-suggestions";
 import { findFullDayLeaveDates, lockMemberRow } from "./leave-guard";
+import { listLiveTimeReopenings, type TimeReopeningView } from "./reopenings";
+import { findLockedDates, getClosedThrough, getDateCutoff } from "./time-lock";
 import { resolveTrackingMode, type TrackingMode, type TrackingModeMember } from "./tracking-mode";
 
 /**
@@ -147,6 +149,8 @@ export type TimeGridWeek = {
   thisWeek: string;
   weekLabel: string;
   lockedMonthStarts: string[];
+  closedThrough: string | null;
+  reopenings: TimeReopeningView[];
   days: TimeGridDay[];
   projects: TimeGridAssignedProject[];
   recentProjects: TimeGridAssignedProject[];
@@ -234,6 +238,8 @@ export type InactiveProjectWeekInput = {
   weekStartDate: Date;
   note?: string | null;
   requestMetadata?: TimeTrackingRequestMetadata;
+  /** The clock the weekly lock reads; tests pin it. */
+  now?: Date;
 };
 
 export type CopyPreviousDayEntriesInput = {
@@ -345,6 +351,8 @@ export type TimeTrackingErrorCode =
   | "WEEK_LOCKED"
   | "DAY_ON_LEAVE"
   | "DATE_IN_FUTURE"
+  /** Past the weekly Monday-midnight deadline and not reopened by an admin. */
+  | "DATE_CLOSED"
   | "PROJECT_REQUIRED"
   | "PROJECT_NOT_AVAILABLE"
   | "PROJECT_NOT_ASSIGNED_FOR_WEEK"
@@ -447,11 +455,14 @@ export async function getMemberWeeklyTimeGrid(input: {
     thisWeek: formatDateOnly(thisWeekStart),
     weekLabel: formatWeekRange(weekStart),
     lockedMonthStarts: [...shared.lockedMonthStarts],
+    closedThrough: shared.closedThrough,
+    reopenings: shared.reopenings,
     days: buildWeekDays({
       weekStart,
       todayIso,
       lockedMonthStarts: shared.lockedMonthStarts,
       leaveDates: shared.leaveDates,
+      closedDates: shared.closedDates,
     }),
     projects: shared.projects,
     recentProjects: shared.recentProjects,
@@ -549,6 +560,12 @@ export async function loadRangeEntries(input: {
 export type TrackingRangeContext = {
   lockedMonthStarts: Set<string>;
   leaveDates: Set<string>;
+  /** Dates in the range the weekly lock holds closed for this member right now. */
+  closedDates: Set<string>;
+  /** The last date the weekly lock has closed, `null` while it is not live. */
+  closedThrough: string | null;
+  /** The member's live reopenings — the UI shows when each closes again. */
+  reopenings: TimeReopeningView[];
   projects: TimeGridAssignedProject[];
   recentProjects: TimeGridAssignedProject[];
   runningTimer: RunningTimerView | null;
@@ -577,6 +594,8 @@ export async function loadTrackingRangeContext(input: {
     entryDraft,
     suggestionRows,
     leaveDates,
+    closedDates,
+    reopenings,
   ] = await Promise.all([
     loadLockedMonthStarts({ memberId: member.id, monthStarts }),
     loadAssignedProjects({ memberId: member.id, member, from, to }),
@@ -618,6 +637,14 @@ export async function loadTrackingRangeContext(input: {
        March should be offered what they were writing in March. */
     loadDescriptionSuggestionRows({ memberId: member.id, windowEnd: to }),
     findFullDayLeaveDates(prisma, member.id, formatDateOnly(from), formatDateOnly(to)),
+    findLockedDates(prisma, {
+      memberId: member.id,
+      dates: Array.from(
+        { length: Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1 },
+        (_, index) => addDays(from, index),
+      ),
+    }),
+    listLiveTimeReopenings({ memberId: member.id }),
   ]);
 
   const projectsById = new Map(projectRows.map((project) => [project.projectId, project]));
@@ -628,6 +655,9 @@ export async function loadTrackingRangeContext(input: {
   return {
     lockedMonthStarts,
     leaveDates,
+    closedDates,
+    closedThrough: getClosedThrough(),
+    reopenings,
     projects: projectRows,
     recentProjects,
     runningTimer,
@@ -648,6 +678,7 @@ export async function createTimeEntry(input: TimeEntryMutationInput) {
     const timezone = await getMemberTimezone(tx, input.memberId);
     assertDateNotInFuture(normalized.localDate, timezone, input.now);
     await assertDateOpen(tx, input.memberId, normalized.localDate);
+    await assertDatesNotClosed(tx, input.memberId, [normalized.localDate], input.now);
     await assertDateNotOnLeave(tx, input.memberId, normalized.localDate);
     const assignment = await findAssignmentForDate(tx, {
       memberId: input.memberId,
@@ -782,6 +813,8 @@ export async function updateTimeEntry(input: TimeEntryUpdateInput) {
         };
 
     await assertDateOpen(tx, input.memberId, nextLocalDate);
+    // A closed week is closed in both directions: nothing leaves it and nothing moves into it.
+    await assertDatesNotClosed(tx, input.memberId, [current.localDate, nextLocalDate], input.now);
     /* Only a move onto a leave day or a future day is refused. An entry already there stays
        editable, which is how a future-dated entry from before the rule gets corrected or moved
        back. */
@@ -892,6 +925,7 @@ export async function deleteTimeEntry(input: TimeEntryDeleteInput) {
     }
 
     await assertDateOpen(tx, input.memberId, current.localDate);
+    await assertDatesNotClosed(tx, input.memberId, [current.localDate], input.now);
 
     await tx.timeEntry.update({
       where: {
@@ -978,6 +1012,7 @@ export async function restoreTimeEntry(input: TimeEntryRestoreInput) {
       input.now,
     );
     await assertDateOpen(tx, input.memberId, current.localDate);
+    await assertDatesNotClosed(tx, input.memberId, [current.localDate], input.now);
     await assertDateNotOnLeave(tx, input.memberId, current.localDate);
     await assertAssignmentStillTracked(tx, current.projectAssignmentId);
     await assertDailyTotalWithinHardLimit(tx, {
@@ -1051,6 +1086,7 @@ async function startRunningTimerInTx(tx: TimeTrackingTransaction, input: Running
   const localDate = parseDateOnly(getTodayIsoInTimezone(timezone, now));
 
   await assertDateOpen(tx, input.memberId, localDate);
+  await assertDatesNotClosed(tx, input.memberId, [localDate], now);
   await assertDateNotOnLeave(tx, input.memberId, localDate);
 
   const assignment = await findAssignmentForDate(tx, {
@@ -1115,8 +1151,47 @@ export async function stopRunningTimer(input: RunningTimerStopInput) {
   return prisma.$transaction((tx) => stopRunningTimerInTx(tx, input));
 }
 
-async function stopRunningTimerInTx(tx: TimeTrackingTransaction, input: RunningTimerStopInput) {
-  const endedAt = input.now ?? new Date();
+/**
+ * Stops every running timer whose day's week has closed, at the deadline. Called by the
+ * notification dispatcher's tick, so a timer left running over the weekend ends at Tuesday 00:00
+ * Budapest rather than whenever someone notices. Each stop is its own transaction and follows the
+ * ordinary stop path, so the 24-hour daily cap still discards an over-long one. The audit actor is
+ * empty: the system stopped it, not the member.
+ */
+export async function stopRunningTimersPastCutoff(input: { now?: Date } = {}) {
+  const now = input.now ?? new Date();
+  const timers = await prisma.runningTimer.findMany({
+    select: { memberId: true, startedAt: true, timezone: true },
+  });
+  let stoppedCount = 0;
+
+  for (const timer of timers) {
+    const localDate = parseDateOnly(getTodayIsoInTimezone(timer.timezone, timer.startedAt));
+    const cutoff = getDateCutoff(localDate);
+    if (!cutoff || cutoff > now) continue;
+
+    try {
+      await prisma.$transaction((tx) =>
+        stopRunningTimerInTx(tx, { memberId: timer.memberId, actorMemberId: null, now }),
+      );
+      stoppedCount += 1;
+    } catch (error) {
+      // A timer stopped by the member in the meantime is not an error; anything else is logged
+      // and retried on the next tick.
+      if (!(error instanceof TimeTrackingError && error.code === "NO_TIMER_RUNNING")) {
+        console.error("[time-lock] Could not stop a timer at the weekly cutoff.", error);
+      }
+    }
+  }
+
+  return stoppedCount;
+}
+
+async function stopRunningTimerInTx(
+  tx: TimeTrackingTransaction,
+  input: Omit<RunningTimerStopInput, "actorMemberId"> & { actorMemberId: string | null },
+) {
+  const requestedEndedAt = input.now ?? new Date();
 
   const timer = await tx.runningTimer.findUnique({
     where: {
@@ -1137,11 +1212,18 @@ async function stopRunningTimerInTx(tx: TimeTrackingTransaction, input: RunningT
     throw new TimeTrackingError("No timer is running.", "NO_TIMER_RUNNING");
   }
 
+  const localDate = parseDateOnly(getTodayIsoInTimezone(timer.timezone, timer.startedAt));
+  /* A timer still running when its day's week closes stops at the deadline, whoever stops it: the
+     member a minute late, or the dispatcher's sweep. The entry lands on a closed date on purpose —
+     it is the week's last write, not a new one — so the weekly guard is not asked here. */
+  const cutoff = getDateCutoff(localDate);
+  const stoppedAtCutoff = cutoff !== null && requestedEndedAt > cutoff;
+  const endedAt = stoppedAtCutoff ? cutoff : requestedEndedAt;
+
   if (endedAt <= timer.startedAt) {
     throw new TimeTrackingError("Timer end time must be after start time.", "END_BEFORE_START");
   }
 
-  const localDate = parseDateOnly(getTodayIsoInTimezone(timer.timezone, timer.startedAt));
   await assertDateOpen(tx, input.memberId, localDate);
   await assertDateNotOnLeave(tx, input.memberId, localDate);
   /* A timer cannot be *started* on a declared assignment, but the mode-switch guard counts
@@ -1187,6 +1269,7 @@ async function stopRunningTimerInTx(tx: TimeTrackingTransaction, input: RunningT
         after: {
           saved: false,
           reason: "daily_total_limit",
+          stoppedAtCutoff,
         },
         ...input.requestMetadata,
       },
@@ -1244,6 +1327,7 @@ async function stopRunningTimerInTx(tx: TimeTrackingTransaction, input: RunningT
         durationMinutes,
         endedAt: endedAt.toISOString(),
         source: "TIMER",
+        stoppedAtCutoff,
       },
       ...input.requestMetadata,
     },
@@ -1344,6 +1428,7 @@ export async function markInactiveProjectWeek(input: InactiveProjectWeekInput) {
 
   return prisma.$transaction(async (tx) => {
     await assertWeekOpen(tx, input.memberId, weekStartDate, weekEndDate);
+    await assertDatesNotClosed(tx, input.memberId, weekDates(weekStartDate), input.now);
     await findAssignmentForWeek(tx, {
       memberId: input.memberId,
       projectId: input.projectId,
@@ -1420,6 +1505,7 @@ export async function unmarkInactiveProjectWeek(input: InactiveProjectWeekInput)
 
   return prisma.$transaction(async (tx) => {
     await assertWeekOpen(tx, input.memberId, weekStartDate, weekEndDate);
+    await assertDatesNotClosed(tx, input.memberId, weekDates(weekStartDate), input.now);
 
     const deleted = await tx.inactiveProjectWeek.deleteMany({
       where: {
@@ -1540,6 +1626,12 @@ async function copyEntriesByDateShift(input: {
     for (const targetDate of targetDates) {
       await assertDateOpen(tx, input.memberId, parseDateOnly(targetDate));
     }
+    // Like a leave or a future day, a closed day is skipped rather than failing the whole copy.
+    const closedDates = await findLockedDates(tx, {
+      memberId: input.memberId,
+      dates: targetDates,
+      now: input.now,
+    });
 
     await lockMemberRow(tx, input.memberId);
     const sortedTargetDates = [...targetDates].sort();
@@ -1562,6 +1654,7 @@ async function copyEntriesByDateShift(input: {
         // A copy never lands on a future day; like a leave day it is skipped, not an error.
         targetDateIso > todayIso ||
         leaveDates.has(targetDateIso) ||
+        closedDates.has(targetDateIso) ||
         occupiedTargetCells.has(copiedEntryCellKey(sourceEntry.projectId, targetDateIso))
       ) {
         skippedCount += 1;
@@ -1785,6 +1878,31 @@ async function assertDateOpen(tx: TimeTrackingTransaction, memberId: string, loc
   if (lockedPeriod) {
     throw new TimeTrackingError("This period is locked by a submitted timesheet.", "PERIOD_LOCKED");
   }
+}
+
+/**
+ * The weekly lock (`./time-lock.ts`): every date given must be before its Monday-midnight deadline
+ * or inside a live admin reopening. Checked beside {@link assertDateOpen}, never instead of it —
+ * the monthly lock of a submitted timesheet still applies on top.
+ */
+async function assertDatesNotClosed(
+  tx: TimeTrackingTransaction,
+  memberId: string,
+  dates: Date[],
+  now?: Date,
+) {
+  const locked = await findLockedDates(tx, { memberId, dates, now });
+
+  if (locked.size > 0) {
+    throw new TimeTrackingError(
+      "This week is closed for time logging. Ask an admin to reopen it.",
+      "DATE_CLOSED",
+    );
+  }
+}
+
+function weekDates(weekStartDate: Date) {
+  return Array.from({ length: 7 }, (_, index) => addDays(weekStartDate, index));
 }
 
 /**

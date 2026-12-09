@@ -10,12 +10,21 @@ import {
   type NotificationRecipient,
 } from "./delivery";
 import { refreshStalePublicHolidays } from "@/src/server/leave/holidays";
+import { stopRunningTimersPastCutoff } from "@/src/server/time-tracking/time-entries";
+import { getDateCutoff, getTimeLockStartsAt } from "@/src/server/time-tracking/time-lock";
 import {
   getInvoiceReminderOccurrence,
   getMonthEndLeaveReminderOccurrence,
-  getWeeklyOccurrence,
+  getWeekClosedOccurrence,
+  getWeeklyReminderOccurrence,
   LEAVE_REMINDER_TIME,
 } from "./schedule";
+import {
+  buildMissingRows,
+  loadTrackedWeekStatus,
+  missingProjects,
+  type MemberWeekStatus,
+} from "./week-status";
 
 const JOB_NAME = "notification_dispatch";
 const JOB_HEARTBEAT_KEY = `${JOB_NAME}:heartbeat`;
@@ -70,16 +79,29 @@ async function runLockedNotificationDispatcher(now: Date) {
         : (storedConfiguration?.createdAt ?? now);
     const rules = new Map(configuration.rules.map((rule) => [rule.type, rule])) as RuleMap;
 
-    const [workflowCount, weeklyCount, invoiceCount, leaveCount] = await Promise.all([
-      projectWorkflowNotifications({ since, now, rules }),
-      projectWeeklyReminders({ now, configuration, rules }),
-      projectInvoiceReminders({ now, configuration, rules }),
-      projectLeaveReminders({ now, configuration, rules }),
-    ]);
+    // Timers still running past their week's deadline stop first, so the reminders and the
+    // Tuesday summary below already count the hours they wrote.
+    const stoppedTimerCount = await stopRunningTimersPastCutoff({ now });
+    const [workflowCount, weeklyCount, weekClosedCount, invoiceCount, leaveCount] =
+      await Promise.all([
+        projectWorkflowNotifications({ since, now, rules }),
+        projectWeeklyReminders({ now, configuration, rules }),
+        projectWeekClosedNotifications({ now, configuration, rules }),
+        projectInvoiceReminders({ now, configuration, rules }),
+        projectLeaveReminders({ now, configuration, rules }),
+      ]);
     const deliveries = await processQueuedNotificationEmails({ now });
     refreshHolidaysInBackground(now);
 
-    const result = { workflowCount, weeklyCount, invoiceCount, leaveCount, deliveries };
+    const result = {
+      workflowCount,
+      weeklyCount,
+      weekClosedCount,
+      invoiceCount,
+      leaveCount,
+      stoppedTimerCount,
+      deliveries,
+    };
     await prisma.jobRun.update({
       where: { id: job.id },
       data: {
@@ -137,12 +159,14 @@ const auditNotificationTypes = {
   "time_entry.admin_updated": "TIME_ENTRY_ADMIN_MODIFIED",
   "time_entry.admin_deleted": "TIME_ENTRY_ADMIN_MODIFIED",
   "leave.created": "LEAVE_RECORDED_BY_ADMIN",
+  "time.reopened": "TIME_REOPENED",
 } as const satisfies Record<string, NotificationType>;
 
 const auditNotificationUrls = {
   PAYSLIP_AVAILABLE: "/payslips",
   TIME_ENTRY_ADMIN_MODIFIED: "/time",
   LEAVE_RECORDED_BY_ADMIN: "/leave?view=list",
+  TIME_REOPENED: "/time",
 } as const satisfies Record<
   (typeof auditNotificationTypes)[keyof typeof auditNotificationTypes],
   string
@@ -212,6 +236,10 @@ async function projectWorkflowNotifications(input: { since: Date; now: Date; rul
     const type = auditNotificationTypes[event.action as keyof typeof auditNotificationTypes];
     const memberId = text(data.employeeMemberId) || text(data.memberId);
     if (!type || !memberId) continue;
+    if (type === "TIME_REOPENED") {
+      count += await notifyTimeReopened({ event, data, memberId, admins, rules: input.rules });
+      continue;
+    }
     // Recording your own leave is not news to you; only someone else's recording is.
     if (type === "LEAVE_RECORDED_BY_ADMIN" && event.actorMemberId === memberId) continue;
     const member = await prisma.member.findUnique({
@@ -240,6 +268,64 @@ async function projectWorkflowNotifications(input: { since: Date; now: Date; rul
   return count;
 }
 
+/**
+ * A reopening concerns the member it opened and every admin: the member so they know they can log,
+ * the admins so nobody reopens time unseen. Each recipient gets one notification per reopening.
+ */
+async function notifyTimeReopened(input: {
+  event: { id: string; actorMemberId: string | null; createdAt: Date };
+  data: Record<string, unknown>;
+  memberId: string;
+  admins: NotificationRecipient[];
+  rules: RuleMap;
+}) {
+  const rule = input.rules.get("TIME_REOPENED");
+  if (!rule || (!rule.emailEnabled && !rule.inAppEnabled)) return 0;
+
+  const [member, actor] = await Promise.all([
+    prisma.member.findUnique({
+      where: { id: input.memberId },
+      select: { id: true, email: true, locale: true, displayName: true },
+    }),
+    input.event.actorMemberId
+      ? prisma.member.findUnique({
+          where: { id: input.event.actorMemberId },
+          select: { displayName: true },
+        })
+      : null,
+  ]);
+  if (!member) return 0;
+
+  const recipients = new Map<string, NotificationRecipient>([
+    [member.id, toRecipient(member)],
+    ...input.admins.map((admin) => [admin.memberId, admin] as const),
+  ]);
+  const fromDate = text(input.data.fromDate);
+  for (const recipient of recipients.values()) {
+    await enqueueNotification({
+      recipient,
+      type: "TIME_REOPENED",
+      idempotencyKey: `audit-event:${input.event.id}:${recipient.memberId}`,
+      actionUrl: recipient.memberId === member.id ? `/time?week=${fromDate}` : "/admin/people",
+      metadata: {
+        ...input.data,
+        memberName: member.displayName,
+        openedByName: actor?.displayName ?? "",
+      },
+      emailEnabled: rule.emailEnabled,
+      inAppEnabled: rule.inAppEnabled,
+      createdAt: input.event.createdAt,
+    });
+  }
+  return recipients.size;
+}
+
+/**
+ * The Friday and Monday reminders (the old Friday afternoon one before the new rhythm starts).
+ * Every member with a tracked assignment hears about the week, with their hours per project so far;
+ * a week covered by leave and public holidays is skipped. The old reminder still goes only to
+ * members with an empty project, as it always has.
+ */
 async function projectWeeklyReminders(input: {
   now: Date;
   configuration: Awaited<ReturnType<typeof getNotificationConfiguration>>;
@@ -247,86 +333,141 @@ async function projectWeeklyReminders(input: {
 }) {
   const rule = input.rules.get("WEEKLY_HOURS_REMINDER");
   if (!rule || (!rule.emailEnabled && !rule.inAppEnabled)) return 0;
-  const occurrence = getWeeklyOccurrence({
+  const occurrence = getWeeklyReminderOccurrence({
     now: input.now,
-    timezone: input.configuration.companyTimezone,
-    weekday: input.configuration.weeklyWeekday,
-    time: input.configuration.weeklyTime,
+    companyTimezone: input.configuration.companyTimezone,
+    lockConfigured: getTimeLockStartsAt() !== null,
   });
   if (!occurrence) return 0;
 
-  const assignments = await prisma.projectAssignment.findMany({
-    where: {
-      active: true,
-      validFrom: { lte: occurrence.weekEnd },
-      OR: [{ validTo: null }, { validTo: { gte: occurrence.weekStart } }],
-      member: { status: "ACTIVE", deletedAt: null },
-      project: { status: "ACTIVE", deletedAt: null },
-    },
-    select: {
-      memberId: true,
-      projectId: true,
-      member: { select: { id: true, email: true, locale: true } },
-      project: { select: { name: true } },
-    },
+  const statuses = await loadTrackedWeekStatus({
+    weekStart: occurrence.weekStart,
+    weekEnd: occurrence.weekEnd,
+    now: input.now,
   });
-  if (assignments.length === 0) return 0;
+  const closesAt = getDateCutoff(occurrence.weekStart);
+  let count = 0;
 
-  const [entries, inactiveWeeks] = await Promise.all([
-    prisma.timeEntry.findMany({
-      where: {
-        memberId: { in: unique(assignments.map(({ memberId }) => memberId)) },
-        projectId: { in: unique(assignments.map(({ projectId }) => projectId)) },
-        localDate: { gte: occurrence.weekStart, lte: occurrence.weekEnd },
-        deletedAt: null,
-      },
-      select: { memberId: true, projectId: true },
-    }),
-    prisma.inactiveProjectWeek.findMany({
-      where: {
-        memberId: { in: unique(assignments.map(({ memberId }) => memberId)) },
-        projectId: { in: unique(assignments.map(({ projectId }) => projectId)) },
-        weekStartDate: occurrence.weekStart,
-      },
-      select: { memberId: true, projectId: true },
-    }),
-  ]);
-  const covered = new Set([
-    ...entries.map(({ memberId, projectId }) => `${memberId}:${projectId}`),
-    ...inactiveWeeks.map(({ memberId, projectId }) => `${memberId}:${projectId}`),
-  ]);
-  const missingByMember = new Map<
-    string,
-    { recipient: NotificationRecipient; projectNames: string[] }
-  >();
-  for (const assignment of assignments) {
-    if (covered.has(`${assignment.memberId}:${assignment.projectId}`)) continue;
-    const current = missingByMember.get(assignment.memberId) ?? {
-      recipient: toRecipient(assignment.member),
-      projectNames: [],
-    };
-    current.projectNames.push(assignment.project.name);
-    missingByMember.set(assignment.memberId, current);
-  }
+  for (const status of statuses) {
+    if (status.leaveCovered) continue;
+    const missing = missingProjects(status);
+    if (occurrence.kind === "legacy" && missing.length === 0) continue;
 
-  for (const { recipient, projectNames } of missingByMember.values()) {
     await enqueueNotification({
-      recipient,
+      recipient: statusRecipient(status),
       type: "WEEKLY_HOURS_REMINDER",
-      idempotencyKey: `${occurrence.key}:${recipient.memberId}`,
+      idempotencyKey: `${occurrence.key}:${status.memberId}`,
       actionUrl: `/time?week=${formatDateOnly(occurrence.weekStart)}`,
       metadata: {
+        kind: occurrence.kind,
         weekStart: formatDateOnly(occurrence.weekStart),
         weekEnd: formatDateOnly(occurrence.weekEnd),
-        projectNames: unique(projectNames),
+        closesAt: closesAt?.toISOString() ?? null,
+        projectNames: missing.map((project) => project.projectName),
+        ...hoursMetadata(status),
       },
       emailEnabled: rule.emailEnabled,
       inAppEnabled: rule.inAppEnabled,
       createdAt: input.now,
     });
+    count += 1;
   }
 
-  return missingByMember.size;
+  return count;
+}
+
+/**
+ * Tuesday 09:00, after a week closed at midnight: every member with a tracked assignment gets the
+ * week's hours per project (empty weeks too), with the support address in the body and as the
+ * email's Reply-To; every admin gets the list of who left a project empty, when anyone did.
+ */
+async function projectWeekClosedNotifications(input: {
+  now: Date;
+  configuration: Awaited<ReturnType<typeof getNotificationConfiguration>>;
+  rules: RuleMap;
+}) {
+  const summaryRule = input.rules.get("WEEK_CLOSED_SUMMARY");
+  const digestRule = input.rules.get("CLOSED_WEEK_MISSING_DIGEST");
+  const summaryOn = Boolean(summaryRule && (summaryRule.emailEnabled || summaryRule.inAppEnabled));
+  const digestOn = Boolean(digestRule && (digestRule.emailEnabled || digestRule.inAppEnabled));
+  if (!summaryOn && !digestOn) return 0;
+
+  const occurrence = getWeekClosedOccurrence({
+    now: input.now,
+    lockStartsAt: getTimeLockStartsAt(),
+  });
+  if (!occurrence) return 0;
+
+  const statuses = await loadTrackedWeekStatus({
+    weekStart: occurrence.weekStart,
+    weekEnd: occurrence.weekEnd,
+    now: input.now,
+  });
+  const weekStart = formatDateOnly(occurrence.weekStart);
+  const weekEnd = formatDateOnly(occurrence.weekEnd);
+  let count = 0;
+
+  if (summaryRule && summaryOn) {
+    const supportEmail = input.configuration.supportEmail;
+    for (const status of statuses) {
+      if (status.leaveCovered) continue;
+      await enqueueNotification({
+        recipient: statusRecipient(status),
+        type: "WEEK_CLOSED_SUMMARY",
+        idempotencyKey: `${occurrence.key}:summary:${status.memberId}`,
+        actionUrl: `/time?week=${weekStart}`,
+        metadata: {
+          weekStart,
+          weekEnd,
+          supportEmail,
+          replyTo: supportEmail,
+          ...hoursMetadata(status),
+        },
+        emailEnabled: summaryRule.emailEnabled,
+        inAppEnabled: summaryRule.inAppEnabled,
+        createdAt: input.now,
+      });
+      count += 1;
+    }
+  }
+
+  const rows = buildMissingRows(statuses);
+  if (digestRule && digestOn && rows.length > 0) {
+    const admins = await getActiveAdmins();
+    for (const admin of admins) {
+      await enqueueNotification({
+        recipient: admin,
+        type: "CLOSED_WEEK_MISSING_DIGEST",
+        idempotencyKey: `${occurrence.key}:digest:${admin.memberId}`,
+        actionUrl: "/dashboard",
+        metadata: {
+          weekStart,
+          weekEnd,
+          rows: rows.map((row) => ({ memberName: row.memberName, projectNames: row.projectNames })),
+        },
+        emailEnabled: digestRule.emailEnabled,
+        inAppEnabled: digestRule.inAppEnabled,
+        createdAt: input.now,
+      });
+      count += 1;
+    }
+  }
+
+  return count;
+}
+
+function hoursMetadata(status: MemberWeekStatus) {
+  return {
+    projects: status.projects.map((project) => ({
+      name: project.projectName,
+      minutes: project.minutes,
+    })),
+    totalMinutes: status.projects.reduce((sum, project) => sum + project.minutes, 0),
+  };
+}
+
+function statusRecipient(status: MemberWeekStatus): NotificationRecipient {
+  return { memberId: status.memberId, email: status.email, locale: status.locale };
 }
 
 /**
@@ -467,8 +608,4 @@ function asObject(value: unknown): Record<string, unknown> {
 
 function text(value: unknown) {
   return typeof value === "string" ? value : "";
-}
-
-function unique<T>(values: T[]) {
-  return [...new Set(values)];
 }

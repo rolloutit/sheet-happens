@@ -38,6 +38,20 @@ describe("notification configuration", () => {
     ).toThrow(NotificationConfigurationError);
   });
 
+  it("requires a plausible support email address", () => {
+    expect(() =>
+      validateNotificationConfiguration({
+        ...notificationConfigurationDefaults,
+        supportEmail: "support@example.com",
+      }),
+    ).not.toThrow();
+    for (const supportEmail of ["", "hello", "hello@rolloutit", "a b@example.com"]) {
+      expect(() =>
+        validateNotificationConfiguration({ ...notificationConfigurationDefaults, supportEmail }),
+      ).toThrow(NotificationConfigurationError);
+    }
+  });
+
   it("requires every configurable notification rule exactly once", () => {
     expect(() =>
       validateNotificationConfiguration({

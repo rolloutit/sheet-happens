@@ -23,6 +23,7 @@ model Timesheet {
   invoices        ContractorInvoice[]
   locks           PeriodLock[]
   revisions       TimesheetRevision[]       @relation("TimesheetRevisions")
+  timeReopenings  TimeReopening[]
 
   @@unique([contractorMemberId, periodStart])
   @@index([status, periodStart])

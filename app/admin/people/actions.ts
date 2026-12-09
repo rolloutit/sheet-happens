@@ -35,9 +35,19 @@ import {
   softDeleteMember,
   updateMemberDetails,
 } from "@/src/server/users";
-import { TrackingModeSwitchError, type TrackingModeConflict } from "@/src/server/time-tracking";
+import {
+  isTimeLockActive,
+  listLiveTimeReopenings,
+  reopenMemberTime,
+  TimeReopeningError,
+  TrackingModeSwitchError,
+  type TimeReopeningErrorCode,
+  type TrackingModeConflict,
+} from "@/src/server/time-tracking";
 import type {
   AdminPeopleActionState,
+  ListMemberReopeningsActionState,
+  ReopenMemberTimeActionInput,
   InviteMemberActionState,
   InviteMemberField,
   ScheduleProfileTransitionActionInput,
@@ -625,4 +635,89 @@ function isDateInputValue(value: string) {
  */
 function parseDateInputValue(value: string) {
   return parseDateValue(value)!;
+}
+
+const reopenErrorKeys = {
+  MEMBER_NOT_FOUND: "reopen.errors.memberNotFound",
+  REASON_REQUIRED: "reopen.errors.reasonRequired",
+  NOTHING_CLOSED: "reopen.errors.nothingClosed",
+  MONTH_SUBMITTED: "reopen.errors.monthSubmitted",
+} as const satisfies Record<TimeReopeningErrorCode, string>;
+
+const reopenMemberTimeSchema = z.object({
+  memberId: z.string().trim().min(1),
+  scope: z.enum(["week", "month"]),
+  day: z.string().trim().refine(isDateInputValue).transform(parseDateInputValue),
+  reason: z.string().trim().min(1),
+});
+
+/** Opens one member's closed week or month for 24 hours (`docs/weekly-time-lock.md`). */
+export async function reopenMemberTimeAction(
+  input: ReopenMemberTimeActionInput,
+): Promise<AdminPeopleActionState> {
+  const t = await getTranslations("AdminPeopleActions");
+  const parsed = reopenMemberTimeSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues.some((issue) => issue.path[0] === "reason")
+        ? t("reopen.errors.reasonRequired")
+        : t("errors.fixFields"),
+    };
+  }
+
+  try {
+    const { member: admin } = await requireAdminAppMemberForAction();
+    const { memberId, scope, day, reason } = parsed.data;
+    await reopenMemberTime({
+      actorMemberId: admin.id,
+      memberId,
+      reason,
+      scope:
+        scope === "week" ? { kind: "week", weekStart: day } : { kind: "month", monthStart: day },
+    });
+
+    revalidatePath("/admin/people");
+    revalidatePath("/time");
+
+    return { status: "success", message: t("reopen.success") };
+  } catch (error) {
+    if (error instanceof TimeReopeningError) {
+      return { status: "error", message: t(reopenErrorKeys[error.code]) };
+    }
+    if (error instanceof AuthenticationError || error instanceof AuthorizationError) {
+      return { status: "error", message: error.message };
+    }
+    return { status: "error", message: t("reopen.errors.failed") };
+  }
+}
+
+export async function listMemberReopeningsAction(
+  memberId: string,
+): Promise<ListMemberReopeningsActionState> {
+  const t = await getTranslations("AdminPeopleActions");
+
+  try {
+    await requireAdminAppMemberForAction();
+    const reopenings = await listLiveTimeReopenings({ memberId });
+    return {
+      status: "success",
+      lockActive: isTimeLockActive(),
+      reopenings: reopenings.map((reopening) => ({
+        id: reopening.id,
+        fromDate: reopening.fromDate,
+        toDate: reopening.toDate,
+        closesAt: reopening.closesAt,
+        reason: reopening.reason,
+        openedByName: reopening.openedByName,
+        source: reopening.source,
+      })),
+    };
+  } catch (error) {
+    if (error instanceof AuthenticationError || error instanceof AuthorizationError) {
+      return { status: "error", message: error.message };
+    }
+    return { status: "error", message: t("reopen.errors.failed") };
+  }
 }

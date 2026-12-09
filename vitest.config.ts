@@ -20,6 +20,9 @@ export default defineConfig({
     // this it would also run here in jsdom, where the browser APIs it tests do not exist.
     exclude: [...configDefaults.exclude, "**/*.browser.{test,spec}.{ts,tsx}"],
     setupFiles: ["./vitest.setup.ts"],
+    // The weekly time lock would close every fixed past date the domain tests write to. Lock tests
+    // switch it back on with `vi.stubEnv` (src/server/time-tracking/time-lock.test.ts).
+    env: { TIME_LOCK_STARTS_AT: "off" },
     coverage: {
       reporter: ["text", "html"],
     },

@@ -7,6 +7,11 @@ export type TimeGridDay = {
   dayNumber: string;
   state: TimeGridDayState;
   locked: boolean;
+  /**
+   * The weekly lock has closed the day and no live reopening covers it (`time-lock.ts`). Separate
+   * from `locked`, which is the submitted timesheet's lock, because the UI explains them differently.
+   */
+  closed: boolean;
   /** A full-day leave covers the day; see `leave-guard.ts`. */
   onLeave: boolean;
 };
@@ -210,6 +215,7 @@ export function buildWeekDays(input: {
   todayIso: string;
   lockedMonthStarts: Set<string>;
   leaveDates?: Set<string>;
+  closedDates?: Set<string>;
 }) {
   return Array.from({ length: 7 }, (_, dayIndex): TimeGridDay => {
     const date = addDays(input.weekStart, dayIndex);
@@ -224,6 +230,7 @@ export function buildWeekDays(input: {
       dayNumber: String(date.getUTCDate()),
       state,
       locked: input.lockedMonthStarts.has(formatDateOnly(getMonthStart(date))),
+      closed: input.closedDates?.has(isoDate) ?? false,
       onLeave: input.leaveDates?.has(isoDate) ?? false,
     };
   });

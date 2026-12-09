@@ -101,8 +101,9 @@ active assignment in that week and neither an entry nor an inactive-week marker.
 member who logged on one project and forgot another, not only a fully empty week. On top of the
 existing rule, a member whose every workday that week is covered by full-day leave or a public
 holiday is left out; declared pairs are not passed in (they keep their monthly rhythm on the
-dashboard as today). The digest lists member, project and the member's total for the week. The
-first one (2027-01-05) covers 2026-12-28…2027-01-03 only, like every later one.
+dashboard as today). The digest lists each member with the projects they left empty, and is only
+sent when someone did; the dashboard shows the same list, empty or not. The first one (2027-01-05)
+covers 2026-12-28…2027-01-03 only, like every later one.
 
 ### Deliberately left out
 
@@ -123,20 +124,22 @@ One migration (needs sign-off per `CLAUDE.md`):
 - `notification_type`: add `TIME_REOPENED`, `WEEK_CLOSED_SUMMARY`, `CLOSED_WEEK_MISSING_DIGEST`.
 - `notification_configuration`: drop `weekly_weekday`, `weekly_time`; add `support_email`
   (`citext`, not null, default `hello@rolloutit.net`).
-- Audit actions: `time.reopened`, `running_timer.stopped_at_cutoff`.
+- Audit actions: `time.reopened`; a timer stopped at the cutoff keeps its existing
+  `running_timer.stopped` / `running_timer.discarded_daily_limit` row with `stoppedAtCutoff: true`.
 
 ## Code map
 
 | Area                                                       | Change                                                                                                                                                           |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/server/time-tracking/time-lock.ts` (new)              | `getWeekCutoff`, `isDateClosed`, `assertDatesWritable(tx, memberId, dates, now)`; one query for reopenings                                                       |
-| `time-entries.ts`                                          | call the guard next to `assertDateOpen` / `assertWeekOpen` (13 call sites), inactive-week markers, timer start/stop cap                                          |
+| `src/server/time-tracking/time-lock.ts` (new)              | `getWeekCutoff`, `getClosedThrough`, `isDatePastCutoff`, `findLockedDates(tx, …)`; one query for reopenings, only when a date is past its cutoff                 |
+| `src/server/time-tracking/reopenings.ts` (new)             | `reopenMemberTime`, `openRejectedTimesheetMonth`, `listLiveTimeReopenings`                                                                                       |
+| `time-entries.ts`                                          | `assertDatesNotClosed` next to `assertDateOpen` on every write path, copy skips, timer stop cap, `stopRunningTimersPastCutoff` sweep                             |
 | `timesheets/admin-review.ts`                               | rejection inserts a month reopening in the same transaction                                                                                                      |
 | `notifications/schedule.ts`, `dispatcher.ts`, `content.ts` | Fri/Mon/Tue occurrences, timer cutoff sweep, reopen notifications, closed-week summary, digest; declared + leave exclusions; `Reply-To` support in the mailer    |
-| `dashboard.ts`                                             | reuse `deriveFlaggedUsers` for the last closed week (tracked pairs only, leave-covered members skipped); dashboard list                                          |
+| `notifications/week-status.ts` (new), `dashboard.ts`       | one per-member week status (tracked pairs only, leave-covered members flagged) behind the reminders, summary, digest and the dashboard's last-closed-week list   |
 | `notifications/configuration.ts`, `/settings`              | `supportEmail` in the configuration value, Zod email validation, audit `before`/`after`; field in `NotificationSettingsClient` replacing the weekday/time fields |
-| `/time`                                                    | closed/reopened state per day, disabled controls, banner with closing countdown                                                                                  |
-| `/admin/people` member drawer, timesheet review            | reopen form (week/month + reason), live reopenings with expiry                                                                                                   |
+| `/time`                                                    | closed state per day (`TimeGridDay.closed`, `DayLog` read-only rows), banner with each live reopening's closing time                                             |
+| `/admin/people` member drawer                              | reopen form (week/month + reason), live reopenings with expiry; a submitted month points to rejecting the timesheet instead                                      |
 | `src/server/mcp`                                           | `time_get_context` gains `closedThrough` and `reopenings`; `DATE_CLOSED` error text; `docs/mcp-server.md`                                                        |
 | i18n                                                       | every new string in `messages/hu.json` and `messages/en.json`                                                                                                    |
 | Docs                                                       | `domain-model.md` (editable period rule, notifications), `manual-qa-test-plan.md`                                                                                |
@@ -149,5 +152,7 @@ One migration (needs sign-off per `CLAUDE.md`):
   cutoff; rejection opens the month.
 - Notifications: occurrence keys idempotent per week, recipients with declared/leave exclusions.
 - e2e: the frozen week (2025-03-03) is in the past, so the e2e server runs with
-  `TIME_LOCK_STARTS_AT` far in the future. The closed and reopened day states are covered by
-  Storybook stories with `play` tests rather than e2e, since the env value is per server process.
+  `TIME_LOCK_STARTS_AT=off` (`playwright.config.ts`, `pnpm dev:e2e`), as do the unit tests
+  (`vitest.config.ts`; lock tests switch it on with `vi.stubEnv`). The closed day state is covered
+  by the `DayLog` `ClosedWeek` stories with a `play` test rather than e2e, since the env value is
+  per server process.

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   getInvoiceReminderOccurrence,
   getMonthEndLeaveReminderOccurrence,
+  getWeekClosedOccurrence,
   getWeeklyOccurrence,
+  getWeeklyReminderOccurrence,
 } from "./schedule";
 
 describe("notification schedules", () => {
@@ -97,5 +99,88 @@ describe("notification schedules", () => {
         time: "00:00",
       }),
     ).toEqual({ key: "leave-month-end:2026-03", month: "2026-03" });
+  });
+});
+
+describe("weekly lock schedules", () => {
+  const GO_LIVE = new Date("2027-01-04T23:00:00.000Z");
+
+  it("keeps the old Friday afternoon reminder until the new rhythm starts", () => {
+    const friday = new Date("2026-12-18T15:00:00.000Z"); // 16:00 Budapest
+    expect(
+      getWeeklyReminderOccurrence({
+        now: friday,
+        companyTimezone: "Europe/Budapest",
+        lockConfigured: true,
+      }),
+    ).toMatchObject({ kind: "legacy", key: "weekly-hours:2026-12-18" });
+    expect(
+      getWeeklyReminderOccurrence({
+        now: new Date("2026-12-18T08:00:00.000Z"),
+        companyTimezone: "Europe/Budapest",
+        lockConfigured: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("sends Friday 09:00 about this week and Monday 09:00 about last week from 1 January 2027", () => {
+    const friday = getWeeklyReminderOccurrence({
+      now: new Date("2027-01-01T08:00:00.000Z"),
+      companyTimezone: "Europe/Budapest",
+      lockConfigured: true,
+    });
+    expect(friday?.kind).toBe("friday");
+    expect(friday?.weekStart.toISOString().slice(0, 10)).toBe("2026-12-28");
+
+    const monday = getWeeklyReminderOccurrence({
+      now: new Date("2027-01-04T08:30:00.000Z"),
+      companyTimezone: "Europe/Budapest",
+      lockConfigured: true,
+    });
+    expect(monday?.kind).toBe("monday");
+    expect(monday?.weekStart.toISOString().slice(0, 10)).toBe("2026-12-28");
+    expect(monday?.weekEnd.toISOString().slice(0, 10)).toBe("2027-01-03");
+
+    expect(
+      getWeeklyReminderOccurrence({
+        now: new Date("2027-01-04T07:59:00.000Z"),
+        companyTimezone: "Europe/Budapest",
+        lockConfigured: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("stays on the old reminder while the lock is switched off", () => {
+    expect(
+      getWeeklyReminderOccurrence({
+        now: new Date("2027-01-08T15:00:00.000Z"),
+        companyTimezone: "Europe/Budapest",
+        lockConfigured: false,
+      })?.kind,
+    ).toBe("legacy");
+  });
+
+  it("summarises the week that closed at midnight, on Tuesday from 09:00, once the lock is live", () => {
+    const first = getWeekClosedOccurrence({
+      now: new Date("2027-01-05T08:00:00.000Z"),
+      lockStartsAt: GO_LIVE,
+    });
+    expect(first?.key).toBe("week-closed:2026-12-28");
+    expect(first?.weekEnd.toISOString().slice(0, 10)).toBe("2027-01-03");
+
+    // Summer time: Tuesday 09:00 Budapest is 07:00 UTC.
+    expect(
+      getWeekClosedOccurrence({ now: new Date("2027-06-15T07:00:00.000Z"), lockStartsAt: GO_LIVE })
+        ?.key,
+    ).toBe("week-closed:2027-06-07");
+    expect(
+      getWeekClosedOccurrence({ now: new Date("2027-01-05T07:59:00.000Z"), lockStartsAt: GO_LIVE }),
+    ).toBeNull();
+    expect(
+      getWeekClosedOccurrence({ now: new Date("2026-12-29T09:00:00.000Z"), lockStartsAt: GO_LIVE }),
+    ).toBeNull();
+    expect(
+      getWeekClosedOccurrence({ now: new Date("2027-01-05T09:00:00.000Z"), lockStartsAt: null }),
+    ).toBeNull();
   });
 });

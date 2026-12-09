@@ -22,6 +22,7 @@ import {
   type TimeGridEntry,
 } from "./time-entries";
 import type { DescriptionSuggestion } from "./description-suggestions";
+import type { TimeReopeningView } from "./reopenings";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -66,6 +67,8 @@ export type MemberTimeDays = {
   /** Whether anything was logged before `rangeStart`, which is what keeps the scroll going. */
   hasEarlier: boolean;
   lockedMonthStarts: string[];
+  closedThrough: string | null;
+  reopenings: TimeReopeningView[];
   projects: TimeGridAssignedProject[];
   recentProjects: TimeGridAssignedProject[];
   runningTimer: RunningTimerView | null;
@@ -144,6 +147,7 @@ export async function getMemberTimeDays(input: {
     todayIso,
     lockedMonthStarts: context.lockedMonthStarts,
     leaveDates: context.leaveDates,
+    closedDates: context.closedDates,
     holidays,
     entries,
   });
@@ -163,6 +167,8 @@ export async function getMemberTimeDays(input: {
     weeks,
     hasEarlier: earlier !== null,
     lockedMonthStarts: [...context.lockedMonthStarts],
+    closedThrough: context.closedThrough,
+    reopenings: context.reopenings,
     projects: context.projects,
     recentProjects: context.recentProjects,
     runningTimer: context.runningTimer,
@@ -180,6 +186,7 @@ export function buildTimeDaysWeeks(input: {
   todayIso: string;
   lockedMonthStarts: Set<string>;
   leaveDates: Set<string>;
+  closedDates?: Set<string>;
   holidays?: ReadonlyMap<string, DayHoliday>;
   entries: readonly TimeGridEntry[];
 }): TimeDaysWeek[] {
@@ -197,6 +204,7 @@ export function buildTimeDaysWeeks(input: {
         todayIso: input.todayIso,
         lockedMonthStarts: input.lockedMonthStarts,
         leaveDates: input.leaveDates,
+        closedDates: input.closedDates,
       })
         .filter((day) => day.state !== "future" || entriesByDay.has(day.isoDate))
         .reverse()
