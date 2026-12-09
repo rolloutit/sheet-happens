@@ -4541,6 +4541,49 @@ Set-up: VoiceOver on macOS (or the browser's accessibility inspector), signed in
   "<label>: <placeholder>", or just the label when the label is what it shows.
 - Nothing changes on screen: the buttons look exactly as before, in both themes and both languages.
 
+## Weekly Time Lock
+
+`docs/weekly-time-lock.md`. A week (Mon–Sun) closes at Monday 24:00 Budapest; only an admin
+reopening, or a timesheet rejection, opens closed time again, for 24 hours.
+
+Set-up: run the app with `TIME_LOCK_STARTS_AT` set to an instant in the past (for example
+`2026-01-01T00:00:00Z`) so the lock is live on dev data. Sign in once as a contractor with a tracked
+project and once as an admin, in separate browsers. Dispatcher notifications land in the console
+(or the outbox with `pnpm dev:e2e`).
+
+- `/time` as the contractor: under the composer, "Weeks close at Monday 24:00 Budapest time. Closed
+  through <last Sunday>." (HU "A hetek hétfő éjfélkor (budapesti idő) zárulnak. Lezárva eddig: …").
+- Every day up to that Sunday shows a lock read as "Week closed — ask an admin to reopen it" (HU "A
+  hét lezárva – kérd egy admin visszanyitását"), no `+`, and its entries open no edit dialog and
+  offer no delete. ▷ on such an entry still starts a timer today. The current week is unchanged.
+- An empty workday in a closed week is not flagged "Nothing logged on a workday".
+- Duplicate last week into this week works; copying onto a closed day is skipped, not an error.
+- The same write over MCP (`time_create_entry` on a closed date) is refused with `DATE_CLOSED`, and
+  `time_get_context` reports `closedThrough` and `reopenings`.
+- `/admin/people` → the contractor → "Reopen closed time": the reason is prefilled "For time
+  correction" (HU "Órakorrekció céljából"). Reopen the last closed week. The form lists it under live
+  reopenings with its closing time 24 hours from now, and both the contractor and every admin get a
+  "Time reopened" notification naming the admin, the contractor, the dates, the closing time and
+  the reason.
+- The contractor's `/time` now shows "Reopened for you: <dates>. You can log time there until
+  <time>." and that week takes entries again; the week before it is still closed.
+- Reopening a month with a submitted timesheet is refused with "Reject the timesheet to open the
+  month". Rejecting that timesheet opens the month for 24 hours and notifies as above, with the
+  rejection reason.
+- Reopening the current week is refused: "Nothing in this period is closed yet."
+- A timer started on a Sunday evening and left running is stopped at Tuesday 00:00 Budapest by the
+  dispatcher; one over the 24-hour daily cap is discarded as before.
+- `/settings` → notifications: the weekly reminder states its Friday/Monday 09:00 timing, the week
+  closed summary has a support e-mail field (default `hello@rolloutit.net`) that rejects an invalid
+  address, and "Time reopened" and "Missing hours in the closed week" have workflow toggles. Both
+  languages, both themes.
+- `/dashboard` as an admin: "Last closed week: <dates>" lists every member who left a tracked
+  project empty, without declared projects or members on leave all week, or says everyone logged.
+- Tuesday 09:00 Budapest: each tracked member gets the week's hours per project and the total, with
+  the support address; replying goes to that address. Admins get the missing list when it is not
+  empty. Friday and Monday 09:00 reminders list the hours so far and the closing time.
+- With `TIME_LOCK_STARTS_AT=off` nothing above appears and the old Friday 16:00 reminder runs.
+
 ## Regression Checklist For Every Release
 
 - An employee can record vacation and sick leave from yesterday on, a half day only on a single
