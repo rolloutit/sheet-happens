@@ -4572,7 +4572,8 @@ project and once as an admin, in separate browsers. Dispatcher notifications lan
   rejection reason.
 - Reopening the current week is refused: "Nothing in this period is closed yet."
 - A timer started on a Sunday evening and left running is stopped at Tuesday 00:00 Budapest by the
-  dispatcher; one over the 24-hour daily cap is discarded as before.
+  dispatcher, and its hours are kept: one entry on Sunday up to midnight and one full day on Monday,
+  each within the 24-hour daily cap.
 - `/settings` → notifications: the weekly reminder states its Friday/Monday 09:00 timing, the week
   closed summary has a support e-mail field (default `hello@rolloutit.net`) that rejects an invalid
   address, and "Time reopened" and "Missing hours in the closed week" have workflow toggles. Both
