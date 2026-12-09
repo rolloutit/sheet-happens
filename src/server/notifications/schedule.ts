@@ -26,6 +26,86 @@ export function getWeeklyOccurrence(input: {
   };
 }
 
+/**
+ * The weekly-lock rhythm (`docs/weekly-time-lock.md`, "Reminders"). Every time is Budapest wall
+ * time, the same zone the lock closes in, and none is configurable.
+ *
+ * Before `WEEKLY_LOCK_REMINDERS_START_ON` the old Friday afternoon reminder still runs, on the
+ * fixed time its dropped settings columns used to default to. From that date: Friday 09:00 about
+ * the current week, Monday 09:00 about the previous week (which closes that night).
+ */
+export const WEEKLY_LOCK_NOTIFICATION_TIMEZONE = "Europe/Budapest";
+export const WEEKLY_LOCK_NOTIFICATION_TIME = "09:00";
+export const WEEKLY_LOCK_REMINDERS_START_ON = "2027-01-01";
+export const LEGACY_WEEKLY_REMINDER = { weekday: 5, time: "16:00" } as const;
+
+export type WeeklyReminderOccurrence = {
+  key: string;
+  kind: "legacy" | "friday" | "monday";
+  weekStart: Date;
+  weekEnd: Date;
+};
+
+export function getWeeklyReminderOccurrence(input: {
+  now: Date;
+  companyTimezone: string;
+  /** `false` when the weekly lock is switched off: only the old reminder runs then. */
+  lockConfigured: boolean;
+}): WeeklyReminderOccurrence | null {
+  const budapest = getZonedMinute(input.now, WEEKLY_LOCK_NOTIFICATION_TIMEZONE);
+  const newRhythm = input.lockConfigured && budapest.date >= WEEKLY_LOCK_REMINDERS_START_ON;
+
+  if (!newRhythm) {
+    const legacy = getWeeklyOccurrence({
+      now: input.now,
+      timezone: input.companyTimezone,
+      ...LEGACY_WEEKLY_REMINDER,
+    });
+    return legacy ? { ...legacy, kind: "legacy" } : null;
+  }
+
+  if (budapest.minuteOfDay < parseClockMinutes(WEEKLY_LOCK_NOTIFICATION_TIME)) return null;
+  const localDate = parseDateOnly(budapest.date);
+  if (budapest.weekday === 5) {
+    const weekStart = getMonday(localDate);
+    return {
+      key: `weekly-hours:${budapest.date}`,
+      kind: "friday",
+      weekStart,
+      weekEnd: addDays(weekStart, 6),
+    };
+  }
+  if (budapest.weekday === 1) {
+    const weekStart = addDays(localDate, -7);
+    return {
+      key: `weekly-hours:${budapest.date}`,
+      kind: "monday",
+      weekStart,
+      weekEnd: addDays(weekStart, 6),
+    };
+  }
+  return null;
+}
+
+/**
+ * Tuesday 09:00 Budapest: the week that closed at midnight gets its member summary and its admin
+ * digest. Only once the lock is live, so the first one (5 January 2027) covers 28 December – 3
+ * January, the week that closed at go-live together with everything before it.
+ */
+export function getWeekClosedOccurrence(input: { now: Date; lockStartsAt: Date | null }) {
+  if (!input.lockStartsAt || input.now < input.lockStartsAt) return null;
+  const budapest = getZonedMinute(input.now, WEEKLY_LOCK_NOTIFICATION_TIMEZONE);
+  if (budapest.weekday !== 2) return null;
+  if (budapest.minuteOfDay < parseClockMinutes(WEEKLY_LOCK_NOTIFICATION_TIME)) return null;
+
+  const weekStart = addDays(parseDateOnly(budapest.date), -8);
+  return {
+    key: `week-closed:${formatDateOnly(weekStart)}`,
+    weekStart,
+    weekEnd: addDays(weekStart, 6),
+  };
+}
+
 /** The wall time the month-end leave reminder goes out, in the company time zone. */
 export const LEAVE_REMINDER_TIME = "09:00";
 

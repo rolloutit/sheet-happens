@@ -291,6 +291,9 @@ function AdminDashboard({
           width its four columns need — in the old 1.5fr/1fr split it scrolled sideways at every
           viewport size, including a 2000px one. */}
       <StatusDistribution segments={dashboard.statusSegments} t={t} />
+      {dashboard.closedWeekMissing ? (
+        <ClosedWeekMissingPanel closedWeek={dashboard.closedWeekMissing} locale={locale} t={t} />
+      ) : null}
       <FlaggedUsersPanel
         users={dashboard.flaggedUsers}
         period={dashboard.period}
@@ -298,6 +301,54 @@ function AdminDashboard({
         t={t}
       />
     </>
+  );
+}
+
+/** Who left a tracked project empty in the last closed week — the Tuesday digest's list. */
+function ClosedWeekMissingPanel({
+  closedWeek,
+  locale,
+  t,
+}: {
+  closedWeek: NonNullable<AdminDashboardData["closedWeekMissing"]>;
+  locale: string;
+  t: DashboardTranslator;
+}) {
+  const title = t("admin.closedWeek.title", {
+    range: formatDateRange(closedWeek.weekStart, closedWeek.weekEnd, locale),
+  });
+
+  return (
+    <DashboardPanel className="overflow-hidden p-0" aria-label={title}>
+      <div className="border-b border-border p-5">
+        <p className="mb-3 font-ui text-[11px] font-bold uppercase tracking-[0.16em] text-accent">
+          {title}
+        </p>
+        <p className="max-w-[44rem] text-sm leading-6 text-muted-foreground">
+          {t("admin.closedWeek.description")}
+        </p>
+      </div>
+      {closedWeek.rows.length === 0 ? (
+        <div className="p-5 text-sm text-muted-foreground">{t("admin.closedWeek.empty")}</div>
+      ) : (
+        <ul className="divide-y divide-border">
+          {closedWeek.rows.map((row) => (
+            <li
+              key={row.memberId}
+              className="grid min-w-0 gap-1 px-5 py-3 text-sm sm:grid-cols-[minmax(12rem,1fr)_2fr]"
+            >
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                <span className="block font-semibold text-foreground">{row.memberName}</span>
+                <span className="block text-xs text-muted-foreground">{row.email}</span>
+              </span>
+              <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">
+                {row.projectNames.join(", ")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </DashboardPanel>
   );
 }
 

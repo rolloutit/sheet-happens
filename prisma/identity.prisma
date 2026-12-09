@@ -60,6 +60,8 @@ model Member {
   timeEntries                       TimeEntry[]
   adminTimeEntryEdits               TimeEntry[]                 @relation("TimeEntryAdminModifiedBy")
   timeEntryDrafts                   TimeEntryDraft[]
+  timeReopenings                    TimeReopening[]             @relation("TimeReopeningMember")
+  timeReopeningsOpened              TimeReopening[]             @relation("TimeReopeningOpenedBy")
   timesheets                        Timesheet[]                 @relation("TimesheetContractor")
   periodLocks                       PeriodLock[]
   timesheetSnapshotLines            TimesheetSnapshotLine[]

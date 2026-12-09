@@ -6,6 +6,7 @@ import {
   dayLogLabels,
   dayLogRunningTimer,
   dayLogWeeks,
+  closedDayLogWeeks,
   holidayDayLogWeeks,
   lockedDayLogWeeks,
 } from "./DayLog.fixtures";
@@ -55,6 +56,32 @@ export const RunningTimer: Story = { args: { runningTimer: dayLogRunningTimer } 
 
 /** A submitted month: no edit, no delete, no `+`; ▷ still starts a new timer today. */
 export const Locked: Story = { args: { weeks: lockedDayLogWeeks } };
+
+/**
+ * A week the weekly lock has closed: no `+`, no edit, no delete, and the lock says the week is
+ * closed rather than blaming a timesheet. ▷ still starts a new timer today.
+ */
+export const ClosedWeek: Story = {
+  args: { weeks: closedDayLogWeeks, hasMore: false },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryAllByRole("button", { name: /^Add entry on/ })).toHaveLength(0);
+    await expect(canvas.queryAllByRole("button", { name: /^Edit / })).toHaveLength(0);
+    await expect(
+      canvas.getAllByRole("img", { name: "Week closed — ask an admin to reopen it" }).length,
+    ).toBeGreaterThan(0);
+    await expect(
+      canvas.queryAllByRole("img", { name: "Locked by a submitted timesheet" }),
+    ).toHaveLength(0);
+  },
+};
+
+export const ClosedWeekLight: Story = { ...ClosedWeek, globals: { theme: "light" } };
+
+export const ClosedWeekPhone: Story = {
+  ...ClosedWeek,
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+};
 
 export const LoadingEarlier: Story = { args: { loadingMore: true } };
 

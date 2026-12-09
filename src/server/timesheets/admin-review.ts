@@ -1,6 +1,7 @@
 import { isProjectColorToken, projectColorValues } from "@/src/lib/project-colors";
 import { firstSearchParam, listSearchParam, uniqueValues } from "@/src/lib/search-params";
 import { prisma } from "@/src/server/db/client";
+import { openRejectedTimesheetMonth } from "@/src/server/time-tracking/reopenings";
 import type { Prisma } from "@/src/server/db/generated/client";
 import {
   formatDateOnly,
@@ -824,6 +825,18 @@ export async function rejectTimesheetForAdmin(
       reason,
       metadata,
       createdAt: now,
+    });
+
+    // The weekly lock would keep most of a past month closed even after the timesheet lock is
+    // gone, so the rejection opens the month for 24 hours, the same window an admin reopening gets.
+    await openRejectedTimesheetMonth(tx, {
+      memberId: timesheet.contractorMemberId,
+      timesheetId: timesheet.id,
+      periodStart: timesheet.periodStart,
+      actorMemberId: input.actorMemberId,
+      reason,
+      now,
+      requestMetadata: input.requestMetadata,
     });
 
     await createReviewAuditLog(tx, {

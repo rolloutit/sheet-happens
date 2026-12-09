@@ -11,6 +11,7 @@ export {
   saveTimeEntryDraft,
   startRunningTimer,
   stopRunningTimer,
+  stopRunningTimersPastCutoff,
   switchRunningTimer,
   TimeTrackingError,
   unmarkInactiveProjectWeek,
@@ -190,3 +191,24 @@ export type {
   MemberTimeSummaryProject,
   TimeSummaryClient,
 } from "./summary";
+export {
+  findLockedDates,
+  getClosedThrough,
+  getDateCutoff,
+  getReopeningRange,
+  getTimeLockStartsAt,
+  getWeekCutoff,
+  isDatePastCutoff,
+  TIME_LOCK_TIMEZONE,
+  TIME_REOPENING_DURATION_MS,
+} from "./time-lock";
+export type { TimeReopeningWindow } from "./time-lock";
+export {
+  DEFAULT_REOPENING_REASON,
+  isTimeLockActive,
+  listLiveTimeReopenings,
+  openRejectedTimesheetMonth,
+  reopenMemberTime,
+  TimeReopeningError,
+} from "./reopenings";
+export type { TimeReopeningErrorCode, TimeReopeningScope, TimeReopeningView } from "./reopenings";

@@ -1,3 +1,7 @@
+import {
+  getLastClosedWeekMissing,
+  type ClosedWeekMissing,
+} from "@/src/server/notifications/week-status";
 import { isProjectColorToken, projectColorValues } from "@/src/lib/project-colors";
 import { prisma } from "@/src/server/db/client";
 import {
@@ -212,6 +216,11 @@ export type AdminDashboardData = {
   priorityMetrics: AdminPriorityMetric[];
   statusSegments: AdminStatusSegment[];
   flaggedUsers: DashboardFlaggedUser[];
+  /**
+   * The most recently closed week and who left a tracked project empty in it — the same list the
+   * Tuesday admin digest sends. `null` while the weekly lock is not live.
+   */
+  closedWeekMissing: ClosedWeekMissing | null;
   drilldown: AdminDashboardDrilldown | null;
 };
 
@@ -832,10 +841,11 @@ async function getAdminDashboard(
   period: DashboardPeriod,
   requestedDrilldown: AdminDashboardDrilldownId | null,
 ): Promise<AdminDashboardData> {
-  const [statusCounts, missingCount, flaggedUsers] = await Promise.all([
+  const [statusCounts, missingCount, flaggedUsers, closedWeekMissing] = await Promise.all([
     getAdminTimesheetStatusCounts(period),
     getMissingTimesheetCount(period),
     getFlaggedUsers(period),
+    getLastClosedWeekMissing(),
   ]);
   const drilldown = await getAdminDashboardDrilldown(period, requestedDrilldown, flaggedUsers);
   const getStatusCount = (status: string) => statusCounts.get(status) ?? 0;
@@ -874,6 +884,7 @@ async function getAdminDashboard(
     ],
     statusSegments,
     flaggedUsers,
+    closedWeekMissing,
     drilldown,
   };
 }
