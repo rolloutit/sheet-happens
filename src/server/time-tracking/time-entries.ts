@@ -14,6 +14,7 @@ import {
   getMonthStartsInRange,
   getTodayIsoInTimezone,
   getWeekEnd,
+  localDateTimeToUtc,
   localIntervalToUtc,
   normalizeDateOnly,
   parseDateOnly,
@@ -1224,6 +1225,10 @@ async function stopRunningTimerInTx(
     throw new TimeTrackingError("Timer end time must be after start time.", "END_BEFORE_START");
   }
 
+  if (stoppedAtCutoff) {
+    return stopTimerAtCutoffInTx(tx, { ...input, timer, endedAt });
+  }
+
   await assertDateOpen(tx, input.memberId, localDate);
   await assertDateNotOnLeave(tx, input.memberId, localDate);
   /* A timer cannot be *started* on a declared assignment, but the mode-switch guard counts
@@ -1337,6 +1342,133 @@ async function stopRunningTimerInTx(
     id: entry.id,
     saved: true as const,
   };
+}
+
+type StoppableTimer = {
+  id: string;
+  memberId: string;
+  projectId: string;
+  projectAssignmentId: string;
+  description: string;
+  startedAt: Date;
+  timezone: string;
+};
+
+/**
+ * A timer still running at its week's deadline. Such a timer has always run for more than a day —
+ * its day is at the latest the Sunday before a Tuesday 00:00 deadline — so the ordinary stop path
+ * would discard it under the 24-hour daily cap. The hours are kept instead: the run is cut at each
+ * local midnight in the timer's timezone and every day gets its own entry, trimmed to what that
+ * day still has room for under the cap. A day the member cannot log on anyway (a submitted month,
+ * a full-day leave) is skipped rather than failing the whole stop, so the dispatcher's sweep never
+ * retries forever. The audit row lists what was written and what was skipped.
+ */
+async function stopTimerAtCutoffInTx(
+  tx: TimeTrackingTransaction,
+  input: Omit<RunningTimerStopInput, "actorMemberId"> & {
+    actorMemberId: string | null;
+    timer: StoppableTimer;
+    endedAt: Date;
+  },
+) {
+  const { timer, endedAt } = input;
+  await assertAssignmentStillTracked(tx, timer.projectAssignmentId);
+  const description = timer.description.trim() || "Tracked with timer";
+
+  const written: { entryId: string; localDate: string; durationMinutes: number }[] = [];
+  const skipped: { localDate: string; reason: string }[] = [];
+  let day = parseDateOnly(getTodayIsoInTimezone(timer.timezone, timer.startedAt));
+
+  for (let guard = 0; guard < 31; guard += 1) {
+    const dayStart = localDateTimeToUtc({
+      localDate: day,
+      localTime: "00:00",
+      timezone: timer.timezone,
+    });
+    if (dayStart >= endedAt) break;
+    const nextDayStart = localDateTimeToUtc({
+      localDate: addDays(day, 1),
+      localTime: "00:00",
+      timezone: timer.timezone,
+    });
+    const pieceStart = timer.startedAt > dayStart ? timer.startedAt : dayStart;
+    const pieceEnd = endedAt < nextDayStart ? endedAt : nextDayStart;
+    const localDateIso = formatDateOnly(day);
+    const currentDay = day;
+    day = addDays(day, 1);
+    if (pieceEnd <= pieceStart) continue;
+
+    try {
+      await assertDateOpen(tx, input.memberId, currentDay);
+      await assertDateNotOnLeave(tx, input.memberId, currentDay);
+    } catch (error) {
+      if (!(error instanceof TimeTrackingError)) throw error;
+      skipped.push({ localDate: localDateIso, reason: error.code });
+      continue;
+    }
+
+    const room =
+      DAILY_HARD_LIMIT_MINUTES -
+      (await getDailyLoggedMinutes(tx, { memberId: input.memberId, localDate: currentDay }));
+    const wanted = Math.max(1, Math.ceil((pieceEnd.getTime() - pieceStart.getTime()) / 60_000));
+    if (room <= 0) {
+      skipped.push({ localDate: localDateIso, reason: "DAILY_LIMIT" });
+      continue;
+    }
+    const durationMinutes = Math.min(wanted, room);
+    const entry = await tx.timeEntry.create({
+      data: {
+        memberId: input.memberId,
+        projectId: timer.projectId,
+        projectAssignmentId: timer.projectAssignmentId,
+        localDate: currentDay,
+        timezone: timer.timezone,
+        startedAt: pieceStart,
+        endedAt:
+          durationMinutes < wanted
+            ? new Date(pieceStart.getTime() + durationMinutes * 60_000)
+            : pieceEnd,
+        durationMinutes,
+        description,
+        source: "TIMER",
+        createdByMemberId: input.actorMemberId,
+        updatedByMemberId: input.actorMemberId,
+      },
+      select: { id: true },
+    });
+    written.push({ entryId: entry.id, localDate: localDateIso, durationMinutes });
+  }
+
+  await tx.runningTimer.delete({ where: { id: timer.id }, select: { id: true } });
+
+  const first = written[0];
+  await tx.auditLog.create({
+    data: {
+      actorMemberId: input.actorMemberId,
+      action: first ? "running_timer.stopped" : "running_timer.discarded_daily_limit",
+      targetType: first ? "time_entry" : "running_timer",
+      targetId: first ? first.entryId : timer.id,
+      before: {
+        runningTimerId: timer.id,
+        projectId: timer.projectId,
+        projectAssignmentId: timer.projectAssignmentId,
+        startedAt: timer.startedAt.toISOString(),
+      },
+      after: {
+        endedAt: endedAt.toISOString(),
+        source: "TIMER",
+        stoppedAtCutoff: true,
+        saved: Boolean(first),
+        entries: written,
+        skipped,
+      },
+      ...input.requestMetadata,
+    },
+  });
+
+  return first
+    ? { id: first.entryId, saved: true as const }
+    : { discarded: true as const, reason: "DAILY_LIMIT" as const };
 }
 
 export async function copyPreviousDayEntries(

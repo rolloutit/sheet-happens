@@ -48,8 +48,12 @@ only if **both** locks are open.
 
 A timer whose start date becomes closed is stopped at the cutoff instant: by the dispatcher tick
 (every 15 s), or by the stop path itself if the member stops it first (`endedAt = min(now,
-cutoff)`). The stop goes through the existing path, so the existing 24-hour daily cap still
-discards an over-long timer, with its existing audit row.
+cutoff)`). Such a timer has always run for more than a day (its day is at the latest the Sunday
+before the Tuesday 00:00 deadline), so the ordinary stop path would discard it under the 24-hour
+daily cap. Its hours are kept instead: the run is cut at each local midnight in the timer's time
+zone and every day gets its own `TIMER` entry, trimmed to the room that day still has under the
+cap. A day the member cannot log on anyway (a submitted month, a full-day leave) is skipped. The
+`running_timer.stopped` audit row lists the entries written and the days skipped.
 
 ### Reopening
 
@@ -111,8 +115,8 @@ covers 2026-12-28…2027-01-03 only, like every later one.
   reopening notification.
 - No admin setting for the reminder schedule: Friday and Monday 09:00 Budapest are constants, like
   `LEAVE_REMINDER_TIME`.
-- No notification when a timer is stopped at the cutoff: the resulting entry, or for a discarded
-  timer the existing audit row, is the record.
+- No notification when a timer is stopped at the cutoff: the resulting entries and their audit
+  row are the record.
 
 ## Data model
 
@@ -124,8 +128,9 @@ One migration (needs sign-off per `CLAUDE.md`):
 - `notification_type`: add `TIME_REOPENED`, `WEEK_CLOSED_SUMMARY`, `CLOSED_WEEK_MISSING_DIGEST`.
 - `notification_configuration`: drop `weekly_weekday`, `weekly_time`; add `support_email`
   (`citext`, not null, default `hello@rolloutit.net`).
-- Audit actions: `time.reopened`; a timer stopped at the cutoff keeps its existing
-  `running_timer.stopped` / `running_timer.discarded_daily_limit` row with `stoppedAtCutoff: true`.
+- Audit actions: `time.reopened`; a timer stopped at the cutoff writes its existing
+  `running_timer.stopped` row with `stoppedAtCutoff: true` and the per-day `entries` and `skipped`
+  days.
 
 ## Code map
 
@@ -133,7 +138,7 @@ One migration (needs sign-off per `CLAUDE.md`):
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/server/time-tracking/time-lock.ts` (new)              | `getWeekCutoff`, `getClosedThrough`, `isDatePastCutoff`, `findLockedDates(tx, …)`; one query for reopenings, only when a date is past its cutoff                 |
 | `src/server/time-tracking/reopenings.ts` (new)             | `reopenMemberTime`, `openRejectedTimesheetMonth`, `listLiveTimeReopenings`                                                                                       |
-| `time-entries.ts`                                          | `assertDatesNotClosed` next to `assertDateOpen` on every write path, copy skips, timer stop cap, `stopRunningTimersPastCutoff` sweep                             |
+| `time-entries.ts`                                          | `assertDatesNotClosed` next to `assertDateOpen` on every write path, copy skips, timer stop at the cutoff split per day, `stopRunningTimersPastCutoff` sweep     |
 | `timesheets/admin-review.ts`                               | rejection inserts a month reopening in the same transaction                                                                                                      |
 | `notifications/schedule.ts`, `dispatcher.ts`, `content.ts` | Fri/Mon/Tue occurrences, timer cutoff sweep, reopen notifications, closed-week summary, digest; declared + leave exclusions; `Reply-To` support in the mailer    |
 | `notifications/week-status.ts` (new), `dashboard.ts`       | one per-member week status (tracked pairs only, leave-covered members flagged) behind the reminders, summary, digest and the dashboard's last-closed-week list   |

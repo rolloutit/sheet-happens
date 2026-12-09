@@ -201,7 +201,8 @@ Editable period rule:
   timesheet rejection opens the rejected month the same way. A month with a submitted timesheet
   cannot be reopened; rejecting the timesheet is the way in.
 - Declared hours (`saveMonthlyHourDeclaration`), leave recording and the admin report write-back
-  are not gated by the weekly lock. A timer still running at its week's deadline stops there.
+  are not gated by the weekly lock. A timer still running at its week's deadline stops there and keeps its hours,
+  split into one entry per day within the 24-hour daily cap.
 
 Inactive project week:
 

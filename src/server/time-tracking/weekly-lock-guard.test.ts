@@ -191,30 +191,73 @@ describe("the weekly lock on time entries", () => {
 
 describe("a timer running past its week's deadline", () => {
   /* The deadline is Tuesday 00:00 and the timer's day is at the latest the Sunday before, so a
-     timer still running at the deadline is always over the 24-hour daily cap: it is discarded, as
-     an over-long timer always has been, and the audit row records that the deadline stopped it. */
-  it("stops at the deadline and, being over a day long, is discarded", async () => {
-    tx.runningTimer.findUnique.mockResolvedValue({
-      id: "timer-1",
-      memberId: "member-1",
-      projectId: "project-1",
-      projectAssignmentId: "assignment-1",
-      description: "Forgot it",
-      startedAt: new Date("2027-02-08T22:00:00.000Z"), // Monday 23:00 Budapest of the 8th week
-      timezone: "Europe/Budapest",
-    });
+     timer still running at the deadline has always run for more than a day. Its hours are kept:
+     one entry per local day, each within the 24-hour daily cap. */
+  const lateTimer = {
+    id: "timer-1",
+    memberId: "member-1",
+    projectId: "project-1",
+    projectAssignmentId: "assignment-1",
+    description: "Late shift",
+    startedAt: new Date("2027-02-14T21:00:00.000Z"), // Sunday 22:00 Budapest
+    timezone: "Europe/Budapest",
+  };
 
-    await stopRunningTimer({
-      ...base,
-      now: new Date("2027-02-16T08:00:00.000Z"), // the next Tuesday morning
-    });
+  it("stops at the deadline and keeps the hours, one entry per day", async () => {
+    tx.runningTimer.findUnique.mockResolvedValue(lateTimer);
 
-    expect(tx.timeEntry.create).not.toHaveBeenCalled();
+    await expect(
+      stopRunningTimer({ ...base, now: new Date("2027-02-16T08:00:00.000Z") }),
+    ).resolves.toMatchObject({ saved: true });
+
+    expect(tx.timeEntry.create).toHaveBeenCalledTimes(2);
+    expect(tx.timeEntry.create).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        data: expect.objectContaining({
+          localDate: day("2027-02-14"),
+          startedAt: new Date("2027-02-14T21:00:00.000Z"),
+          endedAt: new Date("2027-02-14T23:00:00.000Z"),
+          durationMinutes: 120,
+        }),
+      }),
+    );
+    expect(tx.timeEntry.create).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        data: expect.objectContaining({
+          localDate: day("2027-02-15"),
+          endedAt: new Date("2027-02-15T23:00:00.000Z"),
+          durationMinutes: 24 * 60,
+        }),
+      }),
+    );
     expect(tx.auditLog.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          action: "running_timer.discarded_daily_limit",
-          after: expect.objectContaining({ stoppedAtCutoff: true }),
+          action: "running_timer.stopped",
+          after: expect.objectContaining({ stoppedAtCutoff: true, skipped: [] }),
+        }),
+      }),
+    );
+  });
+
+  it("trims a day to the room left under the daily cap", async () => {
+    tx.runningTimer.findUnique.mockResolvedValue(lateTimer);
+    tx.timeEntry.aggregate
+      .mockResolvedValueOnce({ _sum: { durationMinutes: 0 } })
+      .mockResolvedValueOnce({ _sum: { durationMinutes: 1400 } });
+
+    await stopRunningTimer({ ...base, now: new Date("2027-02-16T08:00:00.000Z") });
+
+    expect(tx.timeEntry.create).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        data: expect.objectContaining({
+          localDate: day("2027-02-15"),
+          startedAt: new Date("2027-02-14T23:00:00.000Z"),
+          endedAt: new Date("2027-02-14T23:40:00.000Z"),
+          durationMinutes: 40,
         }),
       }),
     );
