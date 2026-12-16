@@ -86,6 +86,9 @@ export default defineConfig({
       // only reaches a server Playwright starts itself; a reused `pnpm dev:e2e` sets it from
       // `node scripts/dev-db.mjs test-url` instead.
       DATABASE_URL: e2eDatabaseUrl(),
+      // The weekly time lock would close the frozen 2025 week the specs write to
+      // (docs/weekly-time-lock.md, "Testing"). `pnpm dev:e2e` sets the same.
+      TIME_LOCK_STARTS_AT: "off",
       BETTER_AUTH_URL: baseURL,
       NEXT_PUBLIC_APP_URL: baseURL,
       NEXT_PUBLIC_BETTER_AUTH_URL: baseURL,

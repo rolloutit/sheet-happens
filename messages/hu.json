@@ -695,6 +695,11 @@
           "paid": "Kifizetve",
           "missing": "Hiányzó"
         }
+      },
+      "closedWeek": {
+        "title": "Legutóbb lezárt hét: {range}",
+        "description": "Akik a legutóbb lezárt héten egy követett projektjükre sem időt nem rögzítettek, sem inaktív hetet nem jelöltek. A deklarált projektek és a szabadsággal lefedett hetek kimaradnak.",
+        "empty": "Mindenki rögzített időt minden követett projektjére."
       }
     },
     "timesheetStatus": {
@@ -1292,6 +1297,20 @@
       "description": "A kitöltött adatok nem lesznek elmentve.",
       "confirm": "Elvetés",
       "cancel": "Szerkesztés folytatása"
+    },
+    "reopen": {
+      "title": "Lezárt idő visszanyitása",
+      "description": "A tag egy lezárt hetét vagy egy naptári hónapjának napjait nyitja vissza 24 órára. A tag és minden admin értesítést kap.",
+      "liveTitle": "Élő visszanyitások",
+      "liveRow": "{range} – nyitva eddig: {until} ({by})",
+      "scope": "Visszanyitás",
+      "scopeWeek": "A hét",
+      "scopeMonth": "A naptári hónap",
+      "day": "Ezt a napot tartalmazó",
+      "dayHint": "A visszanyitandó hét vagy hónap bármely napja.",
+      "reason": "Indok",
+      "submit": "Visszanyitás 24 órára",
+      "defaultReason": "Órakorrekció céljából"
     }
   },
   "AdminPeopleActions": {
@@ -1350,6 +1369,16 @@
       "validEffectiveDate": "Válassz érvényes hatálybalépési dátumot.",
       "reasonMax": "Az indoklás legfeljebb 500 karakter lehet.",
       "validTrackingMode": "Válaszd ki, hogyan rögzíti az órákat ez a tag."
+    },
+    "reopen": {
+      "success": "Visszanyitva 24 órára. A tagot és az adminokat értesítettük.",
+      "errors": {
+        "memberNotFound": "A tag nem található.",
+        "reasonRequired": "Add meg a visszanyitás indokát.",
+        "nothingClosed": "Ebben az időszakban még nincs lezárt nap.",
+        "monthSubmitted": "Ennek a hónapnak a timesheetje be van küldve. A hónap megnyitásához utasítsd el a timesheetet.",
+        "failed": "Nem sikerült visszanyitni. Próbáld újra."
+      }
     }
   },
   "AdminProjects": {
@@ -2034,7 +2063,8 @@
         "leave__hr_unprocessed": "Feldolgozás visszavonva",
         "leave__attachment_uploaded": "Igazolás feltöltve",
         "leave__attachment_removed": "Igazolás törölve",
-        "leave__attachment_read": "Igazolás megnyitva"
+        "leave__attachment_read": "Igazolás megnyitva",
+        "time__reopened": "Idő visszanyitva"
       },
       "targets": {
         "assignment_rate_period": "Projektóradíj",
@@ -2056,7 +2086,8 @@
         "time_entries": "Időbejegyzések",
         "time_entry": "Időbejegyzés",
         "timesheet": "Timesheet",
-        "leave": "Szabadság"
+        "leave": "Szabadság",
+        "time_reopening": "Idő-visszanyitás"
       }
     },
     "client": {
@@ -2414,7 +2445,13 @@
     "grid": {},
     "help": {},
     "source": {},
-    "breakdown": {}
+    "breakdown": {},
+    "lock": {
+      "regionLabel": "Heti időzár",
+      "reopened": "Visszanyitva neked: {range}. Eddig rögzíthetsz rá időt: {until}.",
+      "closedThrough": "A hetek hétfő éjfélkor (budapesti idő) zárulnak. Lezárva eddig: {date}.",
+      "dayClosed": "A hét lezárva – kérd egy admin visszanyitását"
+    }
   },
   "TimeTrackingActions": {
     "success": {
@@ -2468,7 +2505,8 @@
       "declaredCorrectedAtMonth": "A bevallott órákat a Hónap nézetben lehet javítani.",
       "timeEntryRestoreFailed": "Az időbejegyzést nem sikerült visszaállítani.",
       "monthCalendarLoadFailed": "A hónapot nem sikerült betölteni.",
-      "yearOverviewLoadFailed": "Nem sikerült betölteni ezt az évet. Próbáld újra."
+      "yearOverviewLoadFailed": "Nem sikerült betölteni ezt az évet. Próbáld újra.",
+      "dateClosed": "Ez a hét már le van zárva. Kérd meg egy admint, hogy nyissa vissza."
     },
     "fields": {
       "chooseProject": "Válassz projektet.",
@@ -2665,20 +2703,10 @@
       "save": "Értesítési beállítások mentése",
       "hoursAsDays": "{days} nap ({hours} óra)",
       "hoursUnit": "Eltelt órák",
-      "weekdays": {
-        "1": "Hétfő",
-        "2": "Kedd",
-        "3": "Szerda",
-        "4": "Csütörtök",
-        "5": "Péntek",
-        "6": "Szombat",
-        "7": "Vasárnap"
-      },
       "weekly": {
         "title": "Heti hiányzóóra-emlékeztető",
-        "description": "Az aktív hozzárendeléssel rendelkező tagokat értesíti, ha nincs rögzített idejük és inaktív hét jelölésük.",
-        "day": "Küldés napja",
-        "time": "Időpont"
+        "description": "Minden követett projekttel rendelkező tagnak szól a hétről, az eddig projektenként rögzített órákkal.",
+        "timing": "Péntek 9:00-kor az aktuális hétről, hétfő 9:00-kor az előző hétről, amely aznap éjfélkor zárul (budapesti idő). 2027. január 1-ig: péntek 16:00."
       },
       "invoice": {
         "title": "Számlafeltöltési emlékeztető",
@@ -2703,7 +2731,10 @@
         "PAYSLIP_AVAILABLE": "Bérjegyzék elérhető",
         "TIME_ENTRY_ADMIN_MODIFIED": "Admin módosította az időbejegyzést",
         "LEAVE_MONTH_END_REMINDER": "Havi szabadság-emlékeztető",
-        "LEAVE_RECORDED_BY_ADMIN": "Admin rögzítette a szabadságot"
+        "LEAVE_RECORDED_BY_ADMIN": "Admin rögzítette a szabadságot",
+        "TIME_REOPENED": "Idő visszanyitva",
+        "WEEK_CLOSED_SUMMARY": "Heti zárási összesítő",
+        "CLOSED_WEEK_MISSING_DIGEST": "Hiányzó órák a lezárt héten"
       },
       "typeDescriptions": {
         "TIMESHEET_SUBMITTED": "Az aktív adminokat értesíti, amikor egy kontraktor beküld vagy újraküld egy timesheetet jóváhagyásra.",
@@ -2716,12 +2747,22 @@
         "PAYSLIP_AVAILABLE": "Az alkalmazottat értesíti, amikor egy admin feltölti vagy lecseréli a bérjegyzékét.",
         "TIME_ENTRY_ADMIN_MODIFIED": "Az érintett munkatársat értesíti, amikor egy admin véglegesen módosítja valamelyik rögzített időbejegyzését.",
         "LEAVE_MONTH_END_REMINDER": "Az alkalmazottakat a hónap utolsó előtti napján emlékezteti a szabadságok és betegszabik rögzítésére.",
-        "LEAVE_RECORDED_BY_ADMIN": "Az érintett alkalmazottat értesíti, amikor egy admin szabadságot rögzít neki."
+        "LEAVE_RECORDED_BY_ADMIN": "Az érintett alkalmazottat értesíti, amikor egy admin szabadságot rögzít neki.",
+        "TIME_REOPENED": "A tagot és minden admint értesít, amikor lezárt időt nyitnak vissza (admin vagy timesheet-elutasítás): ki, kinek, mely napokat, meddig és miért.",
+        "WEEK_CLOSED_SUMMARY": "Minden követett projekttel rendelkező tagnak elküldi a lezárt hét óráit projektenként.",
+        "CLOSED_WEEK_MISSING_DIGEST": "Kedd reggel minden adminnak elküldi, ki hagyott üresen követett projektet az épp lezárt héten."
       },
       "leave": {
         "title": "Havi szabadság-emlékeztető",
         "description": "A hónap utolsó előtti napján minden aktív alkalmazottnak szól, hogy ellenőrizze a havi szabadságait és betegszabijait.",
         "timing": "Kiküldés a hónap utolsó előtti napján 9:00-kor, a céges időzóna szerint."
+      },
+      "weekClosed": {
+        "title": "Heti zárási összesítő",
+        "description": "A hét lezárása után minden követett projekttel rendelkező tagnak elküldi a hét óráit projektenként, és hogy hova írhat, ha valami nem stimmel.",
+        "supportEmail": "Support e-mail-cím",
+        "supportEmailHint": "Megjelenik az összesítőben, és erre a címre mennek a válaszok (Reply-To).",
+        "timing": "Kedden 9:00-kor (budapesti idő) megy ki, amint a heti időzár él."
       }
     },
     "setupBanner": {

@@ -149,6 +149,17 @@ export const lockedDayLogWeeks: DayLogWeek[] = dayLogWeeks.map((item) => ({
   })),
 }));
 
+/** The same fortnight after the weekly lock closed it: read-only, explained as a closed week. */
+export const closedDayLogWeeks: DayLogWeek[] = dayLogWeeks.map((item) => ({
+  ...item,
+  days: item.days.map((entryDay) => ({
+    ...entryDay,
+    today: false,
+    closed: true,
+    entries: entryDay.entries.map((entry) => ({ ...entry, closed: true })),
+  })),
+}));
+
 export const dayLogRunningTimer = {
   description: "Map layer performance",
   projectName: "Atlas Platform",
@@ -166,6 +177,7 @@ export const dayLogLabels: DayLogLabels = {
   continue: (entry) => `Continue ${entry.description}`,
   more: (entry) => `More actions for ${entry.description}`,
   locked: "Locked by a submitted timesheet",
+  closed: "Week closed — ask an admin to reopen it",
   adminModified: "Changed by an administrator",
   onLeave: "On leave",
   holiday: (name) => `public holiday: ${name}`,

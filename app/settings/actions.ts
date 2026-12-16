@@ -51,8 +51,7 @@ export async function updateNotificationSettingsAction(
       actorMemberId: member.id,
       value: {
         companyTimezone: String(formData.get("companyTimezone") ?? ""),
-        weeklyWeekday: Number(formData.get("weeklyWeekday")),
-        weeklyTime: String(formData.get("weeklyTime") ?? ""),
+        supportEmail: String(formData.get("supportEmail") ?? "").trim(),
         invoiceInitialDelayHours: Number(formData.get("invoiceInitialDelayHours")),
         invoiceRepeatIntervalHours: Number(formData.get("invoiceRepeatIntervalHours")),
         rules: configurableNotificationTypes.map((type) => ({

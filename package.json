@@ -27,7 +27,7 @@
     "pnpm": ">=11.5.0"
   },
   "scripts": {
-    "dev:e2e": "AUTH_EMAIL_DELIVERY_MODE=file AUTH_EMAIL_FILE=.mail/e2e-outbox.jsonl AUTH_SECURITY_SETUP_MODE=optional DATABASE_URL=\"$(node scripts/dev-db.mjs test-url)\" pnpm dev",
+    "dev:e2e": "AUTH_EMAIL_DELIVERY_MODE=file AUTH_EMAIL_FILE=.mail/e2e-outbox.jsonl AUTH_SECURITY_SETUP_MODE=optional TIME_LOCK_STARTS_AT=off DATABASE_URL=\"$(node scripts/dev-db.mjs test-url)\" pnpm dev",
     "dev": "next dev --turbopack",
     "build": "next build && node scripts/copy-standalone-assets.mjs",
     "start": "node .next/standalone/server.js",

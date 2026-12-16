@@ -695,6 +695,11 @@
           "paid": "Paid",
           "missing": "Missing"
         }
+      },
+      "closedWeek": {
+        "title": "Last closed week: {range}",
+        "description": "Members who logged nothing and marked nothing for a tracked project in the week that closed last. Declared projects and weeks covered by leave are left out.",
+        "empty": "Everyone logged time for every tracked project."
       }
     },
     "timesheetStatus": {
@@ -1292,6 +1297,20 @@
       "description": "The details you filled in will not be saved.",
       "confirm": "Discard",
       "cancel": "Keep editing"
+    },
+    "reopen": {
+      "title": "Reopen closed time",
+      "description": "Opens this member's closed week, or one calendar month's dates, for 24 hours. The member and every admin are notified.",
+      "liveTitle": "Live reopenings",
+      "liveRow": "{range} — open until {until} (by {by})",
+      "scope": "Reopen",
+      "scopeWeek": "The week",
+      "scopeMonth": "The calendar month",
+      "day": "Containing the day",
+      "dayHint": "Any day of the week or month to reopen.",
+      "reason": "Reason",
+      "submit": "Reopen for 24 hours",
+      "defaultReason": "For time correction"
     }
   },
   "AdminPeopleActions": {
@@ -1350,6 +1369,16 @@
       "validEffectiveDate": "Choose a valid effective date.",
       "reasonMax": "Reason must be 500 characters or less.",
       "validTrackingMode": "Choose how this member records hours."
+    },
+    "reopen": {
+      "success": "Reopened for 24 hours. The member and the admins have been notified.",
+      "errors": {
+        "memberNotFound": "This member could not be found.",
+        "reasonRequired": "Enter a reason for reopening.",
+        "nothingClosed": "Nothing in this period is closed yet.",
+        "monthSubmitted": "This month's timesheet is submitted. Reject the timesheet to open the month.",
+        "failed": "The time could not be reopened. Try again."
+      }
     }
   },
   "AdminProjects": {
@@ -2034,7 +2063,8 @@
         "leave__hr_unprocessed": "Processed mark removed",
         "leave__attachment_uploaded": "Sick note uploaded",
         "leave__attachment_removed": "Sick note removed",
-        "leave__attachment_read": "Sick note opened"
+        "leave__attachment_read": "Sick note opened",
+        "time__reopened": "Time reopened"
       },
       "targets": {
         "assignment_rate_period": "Project rate",
@@ -2056,7 +2086,8 @@
         "time_entries": "Time entries",
         "time_entry": "Time entry",
         "timesheet": "Timesheet",
-        "leave": "Leave"
+        "leave": "Leave",
+        "time_reopening": "Time reopening"
       }
     },
     "client": {
@@ -2414,7 +2445,13 @@
     "grid": {},
     "help": {},
     "source": {},
-    "breakdown": {}
+    "breakdown": {},
+    "lock": {
+      "regionLabel": "Weekly time lock",
+      "reopened": "Reopened for you: {range}. You can log time there until {until}.",
+      "closedThrough": "Weeks close at Monday 24:00 Budapest time. Closed through {date}.",
+      "dayClosed": "Week closed — ask an admin to reopen it"
+    }
   },
   "TimeTrackingActions": {
     "success": {
@@ -2468,7 +2505,8 @@
       "declaredCorrectedAtMonth": "Declared hours are corrected on the month level.",
       "timeEntryRestoreFailed": "The time entry could not be restored.",
       "monthCalendarLoadFailed": "The month could not be loaded.",
-      "yearOverviewLoadFailed": "Could not load that year. Try again."
+      "yearOverviewLoadFailed": "Could not load that year. Try again.",
+      "dateClosed": "This week is closed for time logging. Ask an admin to reopen it."
     },
     "fields": {
       "chooseProject": "Choose a project.",
@@ -2665,20 +2703,10 @@
       "save": "Save notification settings",
       "hoursAsDays": "{days, plural, one {# day} other {# days}} ({hours} hours)",
       "hoursUnit": "Elapsed hours",
-      "weekdays": {
-        "1": "Monday",
-        "2": "Tuesday",
-        "3": "Wednesday",
-        "4": "Thursday",
-        "5": "Friday",
-        "6": "Saturday",
-        "7": "Sunday"
-      },
       "weekly": {
         "title": "Weekly missing-hours reminder",
-        "description": "Notifies members who have an active assignment but no time and no inactive-week marker.",
-        "day": "Send on",
-        "time": "At"
+        "description": "Reminds every member with a tracked project about the week, with the hours logged per project so far.",
+        "timing": "Sent Friday at 9:00 about the current week and Monday at 9:00 about the previous week, which closes that night (Budapest time). Until 1 January 2027: Friday at 16:00."
       },
       "invoice": {
         "title": "Invoice upload reminder",
@@ -2703,7 +2731,10 @@
         "PAYSLIP_AVAILABLE": "Payslip available",
         "TIME_ENTRY_ADMIN_MODIFIED": "Time entry changed by admin",
         "LEAVE_MONTH_END_REMINDER": "Monthly leave reminder",
-        "LEAVE_RECORDED_BY_ADMIN": "Leave recorded by admin"
+        "LEAVE_RECORDED_BY_ADMIN": "Leave recorded by admin",
+        "TIME_REOPENED": "Time reopened",
+        "WEEK_CLOSED_SUMMARY": "Week closed summary",
+        "CLOSED_WEEK_MISSING_DIGEST": "Missing hours in the closed week"
       },
       "typeDescriptions": {
         "TIMESHEET_SUBMITTED": "Notifies active admins when a contractor submits or resubmits a timesheet for review.",
@@ -2716,12 +2747,22 @@
         "PAYSLIP_AVAILABLE": "Notifies the employee when an admin uploads or replaces their payslip.",
         "TIME_ENTRY_ADMIN_MODIFIED": "Notifies the affected member when an admin permanently changes one of their recorded time entries.",
         "LEAVE_MONTH_END_REMINDER": "Reminds employees on the second-to-last day of the month to record their vacation and sick leave.",
-        "LEAVE_RECORDED_BY_ADMIN": "Notifies the employee when an admin records leave for them."
+        "LEAVE_RECORDED_BY_ADMIN": "Notifies the employee when an admin records leave for them.",
+        "TIME_REOPENED": "Notifies the member and every admin when closed time is reopened, by an admin or by a timesheet rejection: who, whose time, which dates, until when and why.",
+        "WEEK_CLOSED_SUMMARY": "Sends every member with a tracked project the closed week's hours per project.",
+        "CLOSED_WEEK_MISSING_DIGEST": "Tells every admin on Tuesday morning who left a tracked project empty in the week that just closed."
       },
       "leave": {
         "title": "Monthly leave reminder",
         "description": "On the second-to-last day of the month, asks every active employee to check their vacation and sick leave for the month.",
         "timing": "Sent at 9:00 on the second-to-last day of the month, in the company time zone."
+      },
+      "weekClosed": {
+        "title": "Week closed summary",
+        "description": "After a week closes, sends every member with a tracked project the week's hours per project and the address to write to if something is wrong.",
+        "supportEmail": "Support email",
+        "supportEmailHint": "Shown in the summary and used as its Reply-To address.",
+        "timing": "Sent Tuesday at 9:00 Budapest time, once the weekly time lock is live."
       }
     },
     "setupBanner": {

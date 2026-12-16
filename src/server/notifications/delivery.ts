@@ -104,6 +104,9 @@ export async function processQueuedNotificationEmails(input: { now?: Date; limit
         subject: content.emailSubject,
         text: `${content.body}${actionUrl ? `\n\n${actionUrl}` : ""}`,
         html: `<p>${escapeHtml(content.body).replaceAll("\n", "<br>")}</p>${actionUrl ? `<p><a href="${escapeHtml(actionUrl)}">${locale === "hu" ? "Megnyitás" : "Open Sheet Happens"}</a></p>` : ""}`,
+        ...(typeof metadata.replyTo === "string" && metadata.replyTo
+          ? { replyTo: metadata.replyTo }
+          : {}),
       });
       await prisma.notificationDelivery.update({
         where: { id: delivery.id },

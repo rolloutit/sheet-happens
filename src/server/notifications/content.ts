@@ -1,5 +1,5 @@
 import type { AppLocale } from "@/src/i18n/locales";
-import { formatDateRangeLabel } from "@/src/lib/formatting";
+import { formatDateRangeLabel, formatDateTime, formatHoursWithUnit } from "@/src/lib/formatting";
 import type { NotificationType } from "@/src/server/db/generated/enums";
 
 export type NotificationMetadata = Record<string, unknown>;
@@ -22,21 +22,13 @@ export function buildNotificationContent(
 
   switch (type) {
     case "WEEKLY_HOURS_REMINDER":
-      return hu
-        ? {
-            title: "Hiányzó heti időbejegyzések",
-            body: projects.length
-              ? `Még nincs rögzített időd erre a hétre: ${projects.join(", ")}.`
-              : "Még nincs rögzített időd erre a hétre.",
-            emailSubject: "Sheet Happens: hiányzó heti időbejegyzések",
-          }
-        : {
-            title: "Missing weekly time entries",
-            body: projects.length
-              ? `You have not logged time this week for: ${projects.join(", ")}.`
-              : "You have not logged time for this week yet.",
-            emailSubject: "Sheet Happens: missing weekly time entries",
-          };
+      return weeklyReminderContent(locale, metadata, projects);
+    case "TIME_REOPENED":
+      return timeReopenedContent(locale, metadata);
+    case "WEEK_CLOSED_SUMMARY":
+      return weekClosedSummaryContent(locale, metadata);
+    case "CLOSED_WEEK_MISSING_DIGEST":
+      return closedWeekDigestContent(locale, metadata);
     case "MONTHLY_INVOICE_REMINDER":
       return hu
         ? {
@@ -209,6 +201,213 @@ export function buildNotificationContent(
             emailSubject: "Sheet Happens notification",
           };
   }
+}
+
+/** The zone every weekly-lock deadline is stated in, whoever reads it. */
+const LOCK_TIMEZONE = "Europe/Budapest";
+
+function weeklyReminderContent(
+  locale: AppLocale,
+  metadata: NotificationMetadata,
+  missingProjectNames: string[],
+): NotificationContent {
+  const hu = locale === "hu";
+  const kind = textValue(metadata.kind);
+
+  // Before the weekly lock's reminder rhythm starts, the old Friday afternoon text still goes out.
+  if (kind !== "friday" && kind !== "monday") {
+    return hu
+      ? {
+          title: "Hiányzó heti időbejegyzések",
+          body: missingProjectNames.length
+            ? `Még nincs rögzített időd erre a hétre: ${missingProjectNames.join(", ")}.`
+            : "Még nincs rögzített időd erre a hétre.",
+          emailSubject: "Sheet Happens: hiányzó heti időbejegyzések",
+        }
+      : {
+          title: "Missing weekly time entries",
+          body: missingProjectNames.length
+            ? `You have not logged time this week for: ${missingProjectNames.join(", ")}.`
+            : "You have not logged time for this week yet.",
+          emailSubject: "Sheet Happens: missing weekly time entries",
+        };
+  }
+
+  const week = formatWeek(metadata, locale);
+  const closesAt = formatDeadline(metadata.closesAt, locale);
+  const hours = hoursBlock(metadata, locale);
+
+  if (kind === "friday") {
+    return hu
+      ? {
+          title: "Rögzítsd a heti óráidat",
+          body: [
+            `Szia! Kérlek, nézd át és rögzítsd a heti óráidat (${week}).`,
+            `A hét ${closesAt} zárul, utána már csak admin nyithatja vissza.`,
+            hours,
+          ].join("\n\n"),
+          emailSubject: `Sheet Happens: heti órák rögzítése (${week})`,
+        }
+      : {
+          title: "Log this week's hours",
+          body: [
+            `Hi! Please review and log your hours for this week (${week}).`,
+            `The week closes ${closesAt}; after that only an admin can reopen it.`,
+            hours,
+          ].join("\n\n"),
+          emailSubject: `Sheet Happens: log your hours (${week})`,
+        };
+  }
+
+  return hu
+    ? {
+        title: "Ma éjfélkor zárul a múlt hét",
+        body: [
+          `Szia! A múlt hét (${week}) ma éjfélkor (${closesAt}) zárul.`,
+          "Ha még hiányzik valami, most rögzítsd: utána már csak admin nyithatja vissza.",
+          hours,
+        ].join("\n\n"),
+        emailSubject: `Sheet Happens: ma éjfélkor zárul a múlt hét (${week})`,
+      }
+    : {
+        title: "Last week closes tonight",
+        body: [
+          `Hi! Last week (${week}) closes tonight at midnight (${closesAt}).`,
+          "If anything is missing, log it now: after that only an admin can reopen it.",
+          hours,
+        ].join("\n\n"),
+        emailSubject: `Sheet Happens: last week closes tonight (${week})`,
+      };
+}
+
+function timeReopenedContent(locale: AppLocale, metadata: NotificationMetadata) {
+  const hu = locale === "hu";
+  const member = textValue(metadata.memberName) || (hu ? "egy tag" : "a member");
+  const openedBy = textValue(metadata.openedByName) || (hu ? "Egy admin" : "An admin");
+  const range = formatDateRangeLabel(
+    textValue(metadata.fromDate),
+    textValue(metadata.toDate) || textValue(metadata.fromDate),
+    locale,
+  );
+  const closesAt = formatDeadline(metadata.closesAt, locale);
+  const reason = textValue(metadata.reason);
+  const byRejection = metadata.source === "TIMESHEET_REJECTION";
+
+  return hu
+    ? {
+        title: "Időrögzítés visszanyitva",
+        body: [
+          byRejection
+            ? `${openedBy} elutasította ${member} timesheetjét, ezért a hónap újra nyitva: ${range}.`
+            : `${openedBy} visszanyitotta ${member} időrögzítését: ${range}.`,
+          `Nyitva marad eddig: ${closesAt}. Utána automatikusan újra zárul.`,
+          reason ? `Indok: ${reason}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        emailSubject: `Sheet Happens: időrögzítés visszanyitva (${member}, ${range})`,
+      }
+    : {
+        title: "Time logging reopened",
+        body: [
+          byRejection
+            ? `${openedBy} rejected ${member}'s timesheet, so the month is open again: ${range}.`
+            : `${openedBy} reopened time logging for ${member}: ${range}.`,
+          `It stays open until ${closesAt}, then closes again by itself.`,
+          reason ? `Reason: ${reason}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        emailSubject: `Sheet Happens: time logging reopened (${member}, ${range})`,
+      };
+}
+
+function weekClosedSummaryContent(locale: AppLocale, metadata: NotificationMetadata) {
+  const hu = locale === "hu";
+  const week = formatWeek(metadata, locale);
+  const hours = hoursBlock(metadata, locale);
+  const support = textValue(metadata.supportEmail);
+
+  return hu
+    ? {
+        title: "Lezárult a heted",
+        body: [
+          `Szia! A rendszer lezárta a(z) ${week} hetet. Ezeket az órákat rögzítetted:`,
+          hours,
+          support
+            ? `Ha valami nem stimmel, írj nekünk: ${support} (vagy egyszerűen válaszolj erre az emailre).`
+            : "Ha valami nem stimmel, szólj egy adminnak.",
+        ].join("\n\n"),
+        emailSubject: `Sheet Happens: lezárult a heted (${week})`,
+      }
+    : {
+        title: "Your week is closed",
+        body: [
+          `Hi! The week of ${week} is now closed. These are the hours you logged:`,
+          hours,
+          support
+            ? `If anything looks wrong, write to us at ${support} (or just reply to this email).`
+            : "If anything looks wrong, let an admin know.",
+        ].join("\n\n"),
+        emailSubject: `Sheet Happens: your week is closed (${week})`,
+      };
+}
+
+function closedWeekDigestContent(locale: AppLocale, metadata: NotificationMetadata) {
+  const hu = locale === "hu";
+  const week = formatWeek(metadata, locale);
+  const rows = Array.isArray(metadata.rows) ? metadata.rows : [];
+  const lines = rows.flatMap((row) => {
+    const value = row && typeof row === "object" ? (row as Record<string, unknown>) : {};
+    const name = textValue(value.memberName);
+    return name ? [`• ${name}: ${stringList(value.projectNames).join(", ")}`] : [];
+  });
+
+  return hu
+    ? {
+        title: "Hiányzó órák a lezárt héten",
+        body: [`Lezárult a(z) ${week} hét. Nem rögzítettek órát:`, ...lines].join("\n"),
+        emailSubject: `Sheet Happens: hiányzó órák (${week})`,
+      }
+    : {
+        title: "Missing hours in the closed week",
+        body: [`The week of ${week} is closed. No hours were logged by:`, ...lines].join("\n"),
+        emailSubject: `Sheet Happens: missing hours (${week})`,
+      };
+}
+
+function formatWeek(metadata: NotificationMetadata, locale: AppLocale) {
+  const start = textValue(metadata.weekStart);
+  if (!start) return locale === "hu" ? "ez a hét" : "this week";
+  return formatDateRangeLabel(start, textValue(metadata.weekEnd) || start, locale);
+}
+
+function formatDeadline(value: unknown, locale: AppLocale) {
+  const instant = textValue(value);
+  if (!instant || Number.isNaN(new Date(instant).getTime())) {
+    return locale === "hu" ? "hétfő éjfélkor" : "at midnight on Monday";
+  }
+  return formatDateTime(instant, locale === "hu" ? "hu-HU" : "en-GB", {
+    timeZone: LOCK_TIMEZONE,
+    timeZoneName: "short",
+  });
+}
+
+/** `• Project: 12 h` lines and a total, from `metadata.projects` / `metadata.totalMinutes`. */
+function hoursBlock(metadata: NotificationMetadata, locale: AppLocale) {
+  const hu = locale === "hu";
+  const projects = Array.isArray(metadata.projects) ? metadata.projects : [];
+  const lines = projects.flatMap((project) => {
+    const value =
+      project && typeof project === "object" ? (project as Record<string, unknown>) : {};
+    const name = textValue(value.name);
+    const minutes = typeof value.minutes === "number" ? value.minutes : 0;
+    return name ? [`• ${name}: ${formatHoursWithUnit(minutes, locale)}`] : [];
+  });
+  const total = typeof metadata.totalMinutes === "number" ? metadata.totalMinutes : 0;
+  return [...lines, `${hu ? "Összesen" : "Total"}: ${formatHoursWithUnit(total, locale)}`].join(
+    "\n",
+  );
 }
 
 function workflowContent(

@@ -1,6 +1,7 @@
 "use client";
 
 import type { Route } from "next";
+import { LockOpen } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -14,6 +15,8 @@ import {
 import { TimerComposer, type TimerComposerValue } from "@/src/components/sheet/TimerComposer";
 import {
   formatDateLabel,
+  formatDateRangeLabel,
+  formatDateTime,
   formatDayCardLabel,
   formatShortDateRangeLabel,
 } from "@/src/lib/formatting";
@@ -176,10 +179,14 @@ export function DaysView({ days, actions }: DaysViewProps) {
       future: day.state === "future",
       weekend: isWeekendIso(day.isoDate),
       locked: day.locked,
+      closed: day.closed,
       onLeave: day.onLeave,
       holiday: day.holiday ? holidayNameFor(day.holiday, locale) : null,
       totalMinutes: day.totalMinutes,
-      entries: day.entries.map((entry) => describeEntry(entry, day.entries)),
+      entries: day.entries.map((entry) => ({
+        ...describeEntry(entry, day.entries),
+        closed: day.closed,
+      })),
     })),
   }));
 
@@ -232,8 +239,40 @@ export function DaysView({ days, actions }: DaysViewProps) {
     </Link>
   );
 
+  const lockNotice =
+    days.reopenings.length > 0 || days.closedThrough ? (
+      <section
+        aria-label={t("lock.regionLabel")}
+        className="grid min-w-0 gap-1 px-1 text-xs text-muted-foreground"
+      >
+        {days.reopenings.map((reopening) => (
+          <p
+            key={reopening.id}
+            role="status"
+            className="flex min-w-0 items-start gap-2 rounded-[var(--radius-sm)] border border-accent-line bg-accent-soft px-2.5 py-1.5 text-[13px] text-foreground [overflow-wrap:anywhere]"
+          >
+            <LockOpen className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden="true" />
+            <span>
+              {t("lock.reopened", {
+                range: formatDateRangeLabel(reopening.fromDate, reopening.toDate, locale),
+                until: formatDateTime(reopening.closesAt, locale),
+              })}
+            </span>
+          </p>
+        ))}
+        {days.closedThrough ? (
+          <p className="[overflow-wrap:anywhere]">
+            {t("lock.closedThrough", {
+              date: formatDateLabel(days.closedThrough, locale),
+            })}
+          </p>
+        ) : null}
+      </section>
+    ) : null;
+
   const header = (
     <div className="grid min-w-0 gap-2 px-2.5 pt-3 sm:px-4 sm:pt-3.5">
+      {lockNotice}
       {tracked.length ? (
         <TimerComposer
           projects={composerProjects}
@@ -293,6 +332,7 @@ export function DaysView({ days, actions }: DaysViewProps) {
         continue: (entry) => t("card.continue", { description: entry.description }),
         more: (entry) => t("card.more", { description: entry.description }),
         locked: t("card.locked"),
+        closed: t("lock.dayClosed"),
         adminModified: t("days.adminModified"),
         onLeave: t("days.onLeave"),
         holiday: (name) => t("days.holiday", { holiday: name }),

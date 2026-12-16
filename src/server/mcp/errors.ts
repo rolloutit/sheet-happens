@@ -37,6 +37,7 @@ export type McpErrorCode =
   | "PERIOD_LOCKED"
   | "DAY_ON_LEAVE"
   | "DATE_IN_FUTURE"
+  | "DATE_CLOSED"
   | "TIMER_ALREADY_RUNNING"
   | "NO_TIMER_RUNNING"
   | "TIMER_DISCARDED_DAILY_LIMIT"
@@ -70,6 +71,7 @@ const DOMAIN_CODE_TO_MCP = {
   WEEK_LOCKED: "PERIOD_LOCKED",
   DAY_ON_LEAVE: "DAY_ON_LEAVE",
   DATE_IN_FUTURE: "DATE_IN_FUTURE",
+  DATE_CLOSED: "DATE_CLOSED",
   PROJECT_REQUIRED: "PROJECT_REQUIRED",
   PROJECT_NOT_AVAILABLE: "PROJECT_NOT_AVAILABLE",
   PROJECT_NOT_ASSIGNED_FOR_WEEK: "PROJECT_NOT_AVAILABLE",
@@ -109,6 +111,7 @@ export const DOMAIN_MESSAGE_TO_MCP: Record<string, McpErrorCode> = {
   "This week touches a locked period.": "PERIOD_LOCKED",
   "This day is covered by leave.": "DAY_ON_LEAVE",
   "Time cannot be logged on a future date.": "DATE_IN_FUTURE",
+  "This week is closed for time logging. Ask an admin to reopen it.": "DATE_CLOSED",
   "Choose a project.": "PROJECT_REQUIRED",
   "This project is not active for the selected date.": "PROJECT_NOT_AVAILABLE",
   "This project is not assigned for the selected week.": "PROJECT_NOT_AVAILABLE",
@@ -145,6 +148,8 @@ const MESSAGE_OVERRIDES: Partial<Record<McpErrorCode, string>> = {
     "The member is on full-day leave that day, so no time can be logged on it. A half-day leave does not block the day.",
   DATE_IN_FUTURE:
     "That date is after today in the member's timezone, and time can only be logged for today or earlier. Call time_get_context for today's date.",
+  DATE_CLOSED:
+    "That date is in a closed week. Weeks close at Monday 24:00 Budapest time, and only an admin can reopen one, for 24 hours. Call time_get_context for the last closed date and any live reopenings.",
   ENTRY_IS_DECLARED:
     "That entry belongs to a declared month, which is corrected on the month level rather than per entry.",
   CURSOR_INVALID:

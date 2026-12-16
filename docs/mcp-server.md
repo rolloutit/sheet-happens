@@ -585,6 +585,10 @@ agent is acting for and everything needed to make valid calls:
     },
   ],
   "lockedMonths": ["2026-07"],
+  "closedThrough": "2027-01-10",
+  "reopenings": [
+    { "fromDate": "2027-01-04", "toDate": "2027-01-10", "closesAt": "2027-01-13T09:00:00.000Z" },
+  ],
   "runningTimer": null,
   "scopes": ["time:read", "time:write"],
 }
@@ -593,7 +597,10 @@ agent is acting for and everything needed to make valid calls:
 `projects` contains the member's active assignments with the **resolved** tracking mode
 (`resolveTrackingMode(member, assignment)`); `canLogTime` is false for `DECLARED` projects and the
 description says why. `lockedMonths` comes from `PeriodLock` rows, the same source
-`getMemberWeeklyTimeGrid` uses for `lockedMonthStarts`.
+`getMemberWeeklyTimeGrid` uses for `lockedMonthStarts`. `closedThrough` is the last date the
+weekly time lock has closed (`getClosedThrough`, `null` before go-live or with the lock off) and
+`reopenings` the member's live reopenings (`listLiveTimeReopenings`); see
+`docs/weekly-time-lock.md`.
 
 `recentDescriptions` is up to five of the member's **own** past descriptions on that project, most
 useful first, from `buildDescriptionSuggestions` — the same ranking and the same rules the composer
@@ -729,6 +736,7 @@ Codes are a closed union (`McpErrorCode`) mapped from the domain's error message
 | `ENTRY_NOT_FOUND` · `ENTRY_LOCKED` · `PERIOD_LOCKED` · `ENTRY_IS_DECLARED`   | "Time entry not found." · "locked by a submitted timesheet" (entry) · (period) · "corrected on the month level"                |
 | `DAY_ON_LEAVE`                                                               | "This day is covered by leave." (a full-day leave; a half day does not block)                                                  |
 | `DATE_IN_FUTURE`                                                             | "Time cannot be logged on a future date." (after today in the member's timezone)                                               |
+| `DATE_CLOSED`                                                                | "This week is closed for time logging…" (weekly lock; only an admin reopening opens it again)                                  |
 | `TIMER_ALREADY_RUNNING` · `NO_TIMER_RUNNING` · `TIMER_DISCARDED_DAILY_LIMIT` | "Stop the running timer…" · "No timer is running." · `{ discarded: true }`                                                     |
 | `INTERNAL`                                                                   | anything unmapped; logged with a correlation id, message is generic                                                            |
 

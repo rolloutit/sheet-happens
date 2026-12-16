@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Clock3, Info, Mail, MonitorDot, Palmtree, Save, Users } from "lucide-react";
+import { Bell, Clock3, Info, Lock, Mail, MonitorDot, Palmtree, Save, Users } from "lucide-react";
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -32,6 +32,8 @@ const workflowTypes = [
   "PAYSLIP_AVAILABLE",
   "TIME_ENTRY_ADMIN_MODIFIED",
   "LEAVE_RECORDED_BY_ADMIN",
+  "TIME_REOPENED",
+  "CLOSED_WEEK_MISSING_DIGEST",
 ] as const satisfies readonly ConfigurableNotificationType[];
 
 export function NotificationSettingsClient({
@@ -78,30 +80,34 @@ export function NotificationSettingsClient({
         inAppEnabled={rules.get("WEEKLY_HOURS_REMINDER")?.inAppEnabled ?? true}
         t={t}
       >
-        <label className="grid gap-2 text-sm font-semibold">
-          {t("weekly.day")}
-          <select
-            name="weeklyWeekday"
-            defaultValue={value.weeklyWeekday}
-            className={selectClassName}
-          >
-            {Array.from({ length: 7 }, (_, index) => index + 1).map((day) => (
-              <option key={day} value={day}>
-                {t(`weekdays.${day}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-2 text-sm font-semibold">
-          {t("weekly.time")}
+        <p className="sm:col-span-2 text-xs text-muted-foreground">{t("weekly.timing")}</p>
+      </ScheduleRule>
+
+      <ScheduleRule
+        icon={Lock}
+        title={t("weekClosed.title")}
+        description={t("weekClosed.description")}
+        type="WEEK_CLOSED_SUMMARY"
+        emailEnabled={rules.get("WEEK_CLOSED_SUMMARY")?.emailEnabled ?? true}
+        inAppEnabled={rules.get("WEEK_CLOSED_SUMMARY")?.inAppEnabled ?? true}
+        t={t}
+      >
+        <label className="grid gap-2 text-sm font-semibold sm:col-span-2">
+          {t("weekClosed.supportEmail")}
           <input
-            name="weeklyTime"
-            type="time"
-            defaultValue={value.weeklyTime}
+            name="supportEmail"
+            type="email"
+            autoComplete="off"
+            maxLength={254}
+            defaultValue={value.supportEmail}
             className={selectClassName}
             required
           />
+          <span className="text-xs font-normal text-muted-foreground">
+            {t("weekClosed.supportEmailHint")}
+          </span>
         </label>
+        <p className="sm:col-span-2 text-xs text-muted-foreground">{t("weekClosed.timing")}</p>
       </ScheduleRule>
 
       <ScheduleRule
