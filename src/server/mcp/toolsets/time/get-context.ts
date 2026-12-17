@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { getMemberTrackingContext } from "@/src/server/time-tracking";
+import {
+  getClosedThrough,
+  getMemberTrackingContext,
+  listLiveTimeReopenings,
+} from "@/src/server/time-tracking";
 
 import { MCP_LIMITS } from "../../config";
 import { ok, runTool } from "../../results";
@@ -34,6 +38,10 @@ const outputSchema = z
       .strict(),
     projects: z.array(projectRef),
     lockedMonths: z.array(z.string()),
+    closedThrough: z.string().nullable(),
+    reopenings: z.array(
+      z.object({ fromDate: z.string(), toDate: z.string(), closesAt: z.string() }).strict(),
+    ),
     runningTimer: runningTimerView.nullable(),
     scopes: z.array(z.string()),
   })
@@ -41,7 +49,9 @@ const outputSchema = z
 
 const DESCRIPTION = `Who you are acting for, and everything needed to make a valid call. Call this first.
 
-Returns the member's timezone and today's date in it, the current week and month, the project ids you may log against, which months are locked by a submitted timesheet, any running timer, and the argument limits every other tool enforces.
+Returns the member's timezone and today's date in it, the current week and month, the project ids you may log against, which months are locked by a submitted timesheet, the last date closed by the weekly lock (\`closedThrough\`) with any live admin reopenings, any running timer, and the argument limits every other tool enforces.
+
+Weeks close at Monday 24:00 Budapest time. Every date up to \`closedThrough\` refuses writes unless a reopening in \`reopenings\` covers it until its \`closesAt\`; only an admin can reopen one.
 
 Dates in this API are never relative: work out YYYY-MM-DD yourself from \`today\`. Projects are addressed by \`id\` — names are not accepted. A project with \`canLogTime: false\` declares its hours a month at a time and will refuse individual entries.
 
@@ -62,7 +72,11 @@ export const getContextTool: McpTool = {
       },
       async () =>
         runTool("time_get_context", async () => {
-          const context = await getMemberTrackingContext({ memberId: actor.member.id });
+          const [context, reopenings] = await Promise.all([
+            getMemberTrackingContext({ memberId: actor.member.id }),
+            listLiveTimeReopenings({ memberId: actor.member.id }),
+          ]);
+          const closedThrough = getClosedThrough();
 
           const runningTimer = context.runningTimer
             ? {
@@ -106,6 +120,12 @@ export const getContextTool: McpTool = {
               recentDescriptions: project.recentDescriptions,
             })),
             lockedMonths: context.lockedMonths,
+            closedThrough,
+            reopenings: reopenings.map((reopening) => ({
+              fromDate: reopening.fromDate,
+              toDate: reopening.toDate,
+              closesAt: reopening.closesAt,
+            })),
             runningTimer,
             // The granted scopes, so an agent can tell a read-only connection from a writable one
             // before it tries a mutation and collects a 403.
@@ -126,6 +146,15 @@ export const getContextTool: McpTool = {
             context.lockedMonths.length
               ? `Locked months: ${context.lockedMonths.join(", ")}`
               : "No locked months.",
+            closedThrough
+              ? `Weeks are closed through ${closedThrough}.${
+                  reopenings.length
+                    ? ` Reopened: ${reopenings
+                        .map((r) => `${r.fromDate}..${r.toDate} until ${r.closesAt}`)
+                        .join("; ")}.`
+                    : ""
+                }`
+              : "No week is closed yet.",
             runningTimer
               ? `Timer running on ${runningTimer.projectName} for ${durationText(runningTimer.elapsedMinutes, actor)}.`
               : "No timer is running.",

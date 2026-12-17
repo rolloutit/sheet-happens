@@ -21,6 +21,7 @@ const lineEditSchema = z.object({
     .min(1)
     .max(24 * 60)
     .optional(),
+  removed: z.literal(true).optional(),
 });
 
 const saveSchema = z.object({
@@ -57,9 +58,19 @@ export async function saveReportLineEditsAction(input: {
     revalidatePath("/admin/reports");
     revalidatePath("/time");
 
+    const message =
+      result.removedCount === 0
+        ? t("success", { count: result.updatedCount })
+        : [
+            result.updatedCount > 0 ? t("success", { count: result.updatedCount }) : null,
+            t("successRemoved", { count: result.removedCount }),
+          ]
+            .filter(Boolean)
+            .join(" ");
+
     return {
       status: "success",
-      message: t("success", { count: result.savedCount }),
+      message,
       savedCount: result.savedCount,
     };
   } catch (error) {

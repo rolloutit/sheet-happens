@@ -55,7 +55,11 @@ export const Hungarian: Story = {
   globals: { locale: "hu" },
   render: () => <ControlledMonth locale="hu" />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: /month/i })).toHaveTextContent("2026. június");
+    const trigger = canvas.getByRole("button", { name: /month/i });
+
+    await expect(trigger).toHaveTextContent("2026. június");
+    // Label in name (WCAG 2.5.3): what the trigger shows is part of what it is called.
+    await expect(trigger).toHaveAccessibleName("Month: 2026. június");
   },
 };
 

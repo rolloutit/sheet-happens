@@ -10,6 +10,8 @@ export type EmailMessage = {
   subject: string;
   text: string;
   html?: string;
+  /** Where a reply goes instead of the sender, e.g. the support address on the week summary. */
+  replyTo?: string;
 };
 
 export type Mailer = {
@@ -47,6 +49,7 @@ function createConsoleMailer(): Mailer {
         [
           `[email] To: ${message.to}`,
           `[email] Subject: ${message.subject}`,
+          message.replyTo ? `[email] Reply-To: ${message.replyTo}` : "",
           message.text,
           message.html ? `[email] HTML: ${message.html}` : "",
         ]
@@ -98,6 +101,7 @@ function createSmtpMailer(): Mailer {
         subject: message.subject,
         text: message.text,
         html: message.html,
+        ...(message.replyTo ? { replyTo: message.replyTo } : {}),
       });
     },
   };

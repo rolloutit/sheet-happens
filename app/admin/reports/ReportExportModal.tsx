@@ -106,6 +106,7 @@ export function ReportExportModal({
   // Serialized so the effect depends on a value rather than on the prop object's identity.
   const filterQuery = useMemo(() => new URLSearchParams(exportFields).toString(), [exportFields]);
   const serializedEdits = useMemo(() => serializeReportLineEdits(lineEdits), [lineEdits]);
+  const removedCount = lineEdits.filter((edit) => edit.removed).length;
   const generatedTitles = useMemo(() => new Set(Object.values(defaultTitles)), [defaultTitles]);
 
   function changeLocale(value: string) {
@@ -412,6 +413,9 @@ export function ReportExportModal({
                       {lineEdits.length > 0
                         ? t("persistence.exportOptionHint", { count: lineEdits.length })
                         : t("persistence.exportOptionEmpty")}
+                      {removedCount > 0
+                        ? ` ${t("persistence.exportOptionRemovals", { count: removedCount })}`
+                        : null}
                     </span>
                   </span>
                 </label>

@@ -11,6 +11,8 @@ export {
   saveTimeEntryDraft,
   startRunningTimer,
   stopRunningTimer,
+  stopRunningTimersPastCutoff,
+  switchRunningTimer,
   TimeTrackingError,
   unmarkInactiveProjectWeek,
   updateTimeEntry,
@@ -37,6 +39,11 @@ export type {
   TimeTrackingErrorCode,
   TimeTrackingRequestMetadata,
 } from "./time-entries";
+export { getMemberTimeFrame } from "./time-frame";
+export type { MemberTimeFrame } from "./time-frame";
+export { buildTimeDaysWeeks, getMemberTimeDays, TIME_DAYS_PAGE_WEEKS } from "./time-days";
+export type { MemberTimeDays, TimeDaysDay, TimeDaysWeek } from "./time-days";
+export type { DayHoliday } from "./day-holidays";
 export {
   buildDescriptionSuggestions,
   loadDescriptionSuggestionRows,
@@ -69,11 +76,33 @@ export type {
   BuildMonthOverviewInput,
   MemberMonthOverview,
   MonthOverviewAssignment,
+  MonthOverviewDayTotal,
   MonthOverviewDeclaration,
   MonthOverviewDeclarationProof,
   MonthOverviewDeclarationRow,
   MonthOverviewProject,
 } from "./month-overview";
+export { buildMonthCalendar, getMemberMonthCalendar } from "./month-calendar";
+export type {
+  BuildMonthCalendarInput,
+  MemberMonthCalendar,
+  MonthCalendarDay,
+  MonthCalendarEntry,
+  MonthCalendarEntryRow,
+  MonthCalendarWeek,
+} from "./month-calendar";
+export { buildYearOverview, getMemberYearOverview, yearMonthStarts } from "./year-overview";
+export type {
+  BuildYearOverviewInput,
+  MemberYearOverview,
+  YearOverviewClient,
+  YearOverviewDeclared,
+  YearOverviewHoliday,
+  YearOverviewLeaveDay,
+  YearOverviewMonth,
+  YearOverviewProfile,
+  YearOverviewTimesheetStatus,
+} from "./year-overview";
 export {
   buildHoursProofObjectKey,
   DeclarationError,
@@ -162,3 +191,24 @@ export type {
   MemberTimeSummaryProject,
   TimeSummaryClient,
 } from "./summary";
+export {
+  findLockedDates,
+  getClosedThrough,
+  getDateCutoff,
+  getReopeningRange,
+  getTimeLockStartsAt,
+  getWeekCutoff,
+  isDatePastCutoff,
+  TIME_LOCK_TIMEZONE,
+  TIME_REOPENING_DURATION_MS,
+} from "./time-lock";
+export type { TimeReopeningWindow } from "./time-lock";
+export {
+  DEFAULT_REOPENING_REASON,
+  isTimeLockActive,
+  listLiveTimeReopenings,
+  openRejectedTimesheetMonth,
+  reopenMemberTime,
+  TimeReopeningError,
+} from "./reopenings";
+export type { TimeReopeningErrorCode, TimeReopeningScope, TimeReopeningView } from "./reopenings";

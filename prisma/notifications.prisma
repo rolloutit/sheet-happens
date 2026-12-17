@@ -15,8 +15,7 @@ model NotificationPreference {
 model NotificationConfiguration {
   id                         String   @id @default("system") @db.VarChar(32)
   companyTimezone            String   @default("Europe/Budapest") @map("company_timezone")
-  weeklyWeekday              Int      @default(5) @map("weekly_weekday")
-  weeklyTime                 String   @default("16:00") @map("weekly_time") @db.VarChar(5)
+  supportEmail               String   @default("hello@rolloutit.net") @map("support_email") @db.Citext
   invoiceInitialDelayHours   Int      @default(72) @map("invoice_initial_delay_hours")
   invoiceRepeatIntervalHours Int      @default(24) @map("invoice_repeat_interval_hours")
   updatedByMemberId          String?  @map("updated_by_member_id") @db.Uuid

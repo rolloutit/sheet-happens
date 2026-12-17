@@ -178,15 +178,31 @@ Time entry:
   input source: grid, form, timer, or declared.
 - Project is mandatory.
 - The source records are not individually approved.
-- Warnings such as more than 24 hours/day, overlaps, future dates, or very long sessions are data
-  quality signals, not hard database blocks.
+- Warnings such as more than 8 hours/day, overlaps, or very long sessions are data quality signals,
+  not hard database blocks.
+- A work date after today, in the member's own timezone, is refused (`DATE_IN_FUTURE`): creating an
+  entry on it, moving an entry onto it, restoring a deleted entry on it, and copy/duplicate skip it.
+  The rule lives in `src/server/time-tracking`, so the web app and MCP share it. Entries that were
+  already future-dated when the rule arrived are not touched: they stay in the day log, count toward
+  their month as before, and can be edited in place, moved to today or earlier, or deleted.
 
 Editable period rule:
 
-- Users can edit open periods.
+- Users can edit open periods. A date is open only when **both** locks below are open.
 - Once a contractor submits a monthly timesheet, that member/month is locked.
 - Locked source time entries cannot be edited by the member.
 - Admin rejection or admin unlock is required for corrections.
+- **Weekly time lock** (`docs/weekly-time-lock.md`): from 2027-01-05 00:00 Budapest, a week
+  (Mon–Sun) closes at Monday 24:00 Budapest, the same instant for every member and for admins too.
+  A closed date refuses every write path (`DATE_CLOSED`): create, edit (old and new date), move,
+  delete, restore, timer start, inactive-week mark/unmark; copy/duplicate skip it. The lock is
+  derived from the date and the clock, never stored; only reopenings are (`time_reopenings`).
+- An admin reopens one member's week, or one calendar month's dates, for 24 hours with a reason. A
+  timesheet rejection opens the rejected month the same way. A month with a submitted timesheet
+  cannot be reopened; rejecting the timesheet is the way in.
+- Declared hours (`saveMonthlyHourDeclaration`), leave recording and the admin report write-back
+  are not gated by the weekly lock. A timer still running at its week's deadline stops there and keeps its hours,
+  split into one entry per day within the 24-hour daily cap.
 
 Inactive project week:
 
@@ -350,7 +366,13 @@ Email notification types:
 
 - Invitation.
 - Password reset or activation.
-- Weekly time-entry reminder for all members.
+- Weekly time-entry reminder: Friday 09:00 (this week) and Monday 09:00 (last week, closes that
+  night) Budapest, to every member with a tracked assignment. Before 2027-01-01 the old Friday
+  16:00 reminder.
+- Time reopened (member and every admin).
+- Week closed summary, Tuesday 09:00 Budapest: hours per tracked project and the support address,
+  which is also the Reply-To.
+- Closed-week missing-hours digest to every admin, Tuesday 09:00 Budapest, also on the dashboard.
 - Monthly invoice reminder for contractors.
 - Timesheet submitted.
 - Timesheet approved.
@@ -430,6 +452,10 @@ Model:
   five years from today; the notification dispatcher refreshes this year and next every 30 days.
   If the API is down the calendar shows no holidays for that year and nothing else breaks.
   Hungarian transferred workdays are not modelled.
+- `/time` reads the same cache to mark holidays in Days, Weeks and Months
+  (`src/server/time-tracking/day-holidays.ts`). Display only: a past holiday is never flagged as a
+  "nothing logged" gap, but it still takes entries, and timesheets, reports and the dashboard ignore
+  holidays entirely.
 
 Rules:
 

@@ -14,6 +14,7 @@ import {
   getMonthStartsInRange,
   getTodayIsoInTimezone,
   getWeekEnd,
+  localDateTimeToUtc,
   localIntervalToUtc,
   normalizeDateOnly,
   parseDateOnly,
@@ -27,6 +28,8 @@ import {
   type DescriptionSuggestion,
 } from "./description-suggestions";
 import { findFullDayLeaveDates, lockMemberRow } from "./leave-guard";
+import { listLiveTimeReopenings, type TimeReopeningView } from "./reopenings";
+import { findLockedDates, getClosedThrough, getDateCutoff } from "./time-lock";
 import { resolveTrackingMode, type TrackingMode, type TrackingModeMember } from "./tracking-mode";
 
 /**
@@ -147,6 +150,8 @@ export type TimeGridWeek = {
   thisWeek: string;
   weekLabel: string;
   lockedMonthStarts: string[];
+  closedThrough: string | null;
+  reopenings: TimeReopeningView[];
   days: TimeGridDay[];
   projects: TimeGridAssignedProject[];
   recentProjects: TimeGridAssignedProject[];
@@ -177,6 +182,8 @@ export type TimeEntryMutationInput = {
   description: string;
   source?: Extract<TimeEntrySource, "GRID" | "FORM" | "MCP">;
   requestMetadata?: TimeTrackingRequestMetadata;
+  /** The clock the future-date rule reads; tests pin it. */
+  now?: Date;
 };
 
 export type TimeEntryUpdateInput = Partial<
@@ -195,6 +202,7 @@ export type TimeEntryUpdateInput = Partial<
   actorMemberId: string;
   timeEntryId: string;
   requestMetadata?: TimeTrackingRequestMetadata;
+  now?: Date;
 };
 
 export type TimeEntryDeleteInput = {
@@ -202,6 +210,8 @@ export type TimeEntryDeleteInput = {
   actorMemberId: string;
   timeEntryId: string;
   requestMetadata?: TimeTrackingRequestMetadata;
+  /** Read by a restore only, for the future-date rule. */
+  now?: Date;
 };
 
 export type TimeEntryRestoreInput = TimeEntryDeleteInput;
@@ -229,6 +239,8 @@ export type InactiveProjectWeekInput = {
   weekStartDate: Date;
   note?: string | null;
   requestMetadata?: TimeTrackingRequestMetadata;
+  /** The clock the weekly lock reads; tests pin it. */
+  now?: Date;
 };
 
 export type CopyPreviousDayEntriesInput = {
@@ -264,6 +276,7 @@ export type DeleteTimeEntryDraftInput = {
 
 type TimeTrackingDeps = {
   db?: typeof prisma;
+  now?: Date;
 };
 
 type AssignmentForMutation = {
@@ -338,6 +351,9 @@ export type TimeTrackingErrorCode =
   | "PERIOD_LOCKED"
   | "WEEK_LOCKED"
   | "DAY_ON_LEAVE"
+  | "DATE_IN_FUTURE"
+  /** Past the weekly Monday-midnight deadline and not reopened by an admin. */
+  | "DATE_CLOSED"
   | "PROJECT_REQUIRED"
   | "PROJECT_NOT_AVAILABLE"
   | "PROJECT_NOT_ASSIGNED_FOR_WEEK"
@@ -407,9 +423,74 @@ export async function getMemberWeeklyTimeGrid(input: {
   weekStart?: Date | null;
   now?: Date;
 }): Promise<TimeGridWeek> {
+  const member = await loadTrackingMember(input.memberId);
+  const todayIso = getTodayIsoInTimezone(member.timezone, input.now);
+  const thisWeekStart = getMonday(parseDateOnly(todayIso));
+  const weekStart = getMonday(input.weekStart ?? thisWeekStart);
+  const weekEnd = getWeekEnd(weekStart);
+
+  const [shared, entries, inactiveWeeks] = await Promise.all([
+    loadTrackingRangeContext({ member, from: weekStart, to: weekEnd }),
+    loadRangeEntries({ memberId: member.id, from: weekStart, to: weekEnd }),
+    prisma.inactiveProjectWeek.findMany({
+      where: {
+        memberId: member.id,
+        weekStartDate: weekStart,
+      },
+      select: {
+        projectId: true,
+        weekStartDate: true,
+        note: true,
+      },
+    }),
+  ]);
+
+  return {
+    memberId: member.id,
+    timezone: member.timezone,
+    todayIso,
+    weekStart: formatDateOnly(weekStart),
+    weekEnd: formatDateOnly(weekEnd),
+    previousWeek: formatDateOnly(addDays(weekStart, -7)),
+    nextWeek: formatDateOnly(addDays(weekStart, 7)),
+    thisWeek: formatDateOnly(thisWeekStart),
+    weekLabel: formatWeekRange(weekStart),
+    lockedMonthStarts: [...shared.lockedMonthStarts],
+    closedThrough: shared.closedThrough,
+    reopenings: shared.reopenings,
+    days: buildWeekDays({
+      weekStart,
+      todayIso,
+      lockedMonthStarts: shared.lockedMonthStarts,
+      leaveDates: shared.leaveDates,
+      closedDates: shared.closedDates,
+    }),
+    projects: shared.projects,
+    recentProjects: shared.recentProjects,
+    entries,
+    runningTimer: shared.runningTimer,
+    inactiveWeeks: inactiveWeeks.map((inactiveWeek) => ({
+      projectId: inactiveWeek.projectId,
+      weekStartDate: formatDateOnly(inactiveWeek.weekStartDate),
+      note: inactiveWeek.note,
+    })),
+    entryDraft: shared.entryDraft,
+    descriptionSuggestions: shared.descriptionSuggestions,
+  };
+}
+
+export type TrackingMember = {
+  id: string;
+  timezone: string;
+  deletedAt: Date | null;
+  defaultTrackingMode: TrackingModeMember["defaultTrackingMode"];
+};
+
+/** The member every `/time` read starts from; a deleted member reads as missing. */
+export async function loadTrackingMember(memberId: string): Promise<TrackingMember> {
   const member = await prisma.member.findUnique({
     where: {
-      id: input.memberId,
+      id: memberId,
     },
     select: {
       id: true,
@@ -423,66 +504,102 @@ export async function getMemberWeeklyTimeGrid(input: {
     throw new TimeTrackingError("Member not found.", "MEMBER_NOT_FOUND");
   }
 
-  const todayIso = getTodayIsoInTimezone(member.timezone, input.now);
-  const thisWeekStart = getMonday(parseDateOnly(todayIso));
-  const weekStart = getMonday(input.weekStart ?? thisWeekStart);
-  const weekEnd = getWeekEnd(weekStart);
-  const monthStarts = getMonthStartsInRange(weekStart, weekEnd);
+  return member;
+}
+
+/**
+ * The tracked entries in `[from, to]`, oldest first.
+ *
+ * §4 item 3, and the reason it is a `where` rather than a filter on the way out: a declared month
+ * is one 52-hour entry sitting on the 1st, and every `/time` aggregate and warning would absorb it.
+ * Excluding it here means the finer views literally cannot see one.
+ */
+export async function loadRangeEntries(input: {
+  memberId: string;
+  from: Date;
+  to: Date;
+}): Promise<TimeGridEntry[]> {
+  const entries = await prisma.timeEntry.findMany({
+    where: {
+      memberId: input.memberId,
+      deletedAt: null,
+      source: {
+        not: "DECLARED",
+      },
+      localDate: {
+        gte: input.from,
+        lte: input.to,
+      },
+    },
+    orderBy: [{ localDate: "asc" }, { createdAt: "asc" }],
+    select: {
+      id: true,
+      projectId: true,
+      projectAssignmentId: true,
+      localDate: true,
+      durationMinutes: true,
+      description: true,
+      source: true,
+      startedAt: true,
+      endedAt: true,
+      timezone: true,
+      lockedByTimesheetRevisionId: true,
+      updatedAt: true,
+      adminModifiedAt: true,
+      adminModificationReason: true,
+      adminModifiedBy: {
+        select: {
+          displayName: true,
+        },
+      },
+    },
+  });
+
+  return entries.map(mapTimeEntry);
+}
+
+export type TrackingRangeContext = {
+  lockedMonthStarts: Set<string>;
+  leaveDates: Set<string>;
+  /** Dates in the range the weekly lock holds closed for this member right now. */
+  closedDates: Set<string>;
+  /** The last date the weekly lock has closed, `null` while it is not live. */
+  closedThrough: string | null;
+  /** The member's live reopenings — the UI shows when each closes again. */
+  reopenings: TimeReopeningView[];
+  projects: TimeGridAssignedProject[];
+  recentProjects: TimeGridAssignedProject[];
+  runningTimer: RunningTimerView | null;
+  entryDraft: TimeEntryDraftView | null;
+  descriptionSuggestions: DescriptionSuggestion[];
+};
+
+/**
+ * Everything a `/time` view needs about a date range besides its entries: locks, leave, the
+ * assignments, the recent-project chips, the timer, the draft and the description suggestions.
+ * Shared by the week grid and the day log so the two can never disagree about any of them.
+ */
+export async function loadTrackingRangeContext(input: {
+  member: TrackingMember;
+  from: Date;
+  to: Date;
+}): Promise<TrackingRangeContext> {
+  const { member, from, to } = input;
+  const monthStarts = getMonthStartsInRange(from, to);
 
   const [
     lockedMonthStarts,
     projectRows,
-    entries,
     recentEntries,
     runningTimer,
-    inactiveWeeks,
     entryDraft,
     suggestionRows,
     leaveDates,
+    closedDates,
+    reopenings,
   ] = await Promise.all([
     loadLockedMonthStarts({ memberId: member.id, monthStarts }),
-    loadAssignedProjects({ memberId: member.id, member, from: weekStart, to: weekEnd }),
-    prisma.timeEntry.findMany({
-      where: {
-        memberId: member.id,
-        deletedAt: null,
-        /* §4 item 3, and the reason it is a `where` rather than a filter on the way out: a
-             declared month is one 52-hour entry sitting on the 1st, and every `/time` aggregate
-             and warning — the 8h soft target, the 24h hard limit, `getCellWarnings`,
-             `getEntryWarnings`, `hasOverlaps`, every day and week total — would absorb it.
-             Excluding it here means L1-L3 literally cannot see one, so no downstream filter can be
-             forgotten later. The month reports declarations separately. */
-        source: {
-          not: "DECLARED",
-        },
-        localDate: {
-          gte: weekStart,
-          lte: weekEnd,
-        },
-      },
-      orderBy: [{ localDate: "asc" }, { createdAt: "asc" }],
-      select: {
-        id: true,
-        projectId: true,
-        projectAssignmentId: true,
-        localDate: true,
-        durationMinutes: true,
-        description: true,
-        source: true,
-        startedAt: true,
-        endedAt: true,
-        timezone: true,
-        lockedByTimesheetRevisionId: true,
-        updatedAt: true,
-        adminModifiedAt: true,
-        adminModificationReason: true,
-        adminModifiedBy: {
-          select: {
-            displayName: true,
-          },
-        },
-      },
-    }),
+    loadAssignedProjects({ memberId: member.id, member, from, to }),
     prisma.timeEntry.findMany({
       where: {
         memberId: member.id,
@@ -493,8 +610,8 @@ export async function getMemberWeeklyTimeGrid(input: {
           not: "DECLARED",
         },
         localDate: {
-          gte: addDays(weekEnd, -90),
-          lte: weekEnd,
+          gte: addDays(to, -90),
+          lte: to,
         },
       },
       distinct: ["projectId"],
@@ -504,17 +621,6 @@ export async function getMemberWeeklyTimeGrid(input: {
       },
     }),
     getRunningTimerForMember(member.id),
-    prisma.inactiveProjectWeek.findMany({
-      where: {
-        memberId: member.id,
-        weekStartDate: weekStart,
-      },
-      select: {
-        projectId: true,
-        weekStartDate: true,
-        note: true,
-      },
-    }),
     prisma.timeEntryDraft.findUnique({
       where: {
         memberId_draftKey: {
@@ -528,11 +634,18 @@ export async function getMemberWeeklyTimeGrid(input: {
         updatedAt: true,
       },
     }),
-    /* Anchored to the week being looked at, not to today: someone adding a forgotten entry in March
-       should be offered what they were writing in March. It also means the window over a fixed past
-       week is a fixed set of rows, which is what makes the e2e assertion possible. */
-    loadDescriptionSuggestionRows({ memberId: member.id, windowEnd: weekEnd }),
-    findFullDayLeaveDates(prisma, member.id, formatDateOnly(weekStart), formatDateOnly(weekEnd)),
+    /* Anchored to the range being looked at, not to today: someone adding a forgotten entry in
+       March should be offered what they were writing in March. */
+    loadDescriptionSuggestionRows({ memberId: member.id, windowEnd: to }),
+    findFullDayLeaveDates(prisma, member.id, formatDateOnly(from), formatDateOnly(to)),
+    findLockedDates(prisma, {
+      memberId: member.id,
+      dates: Array.from(
+        { length: Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1 },
+        (_, index) => addDays(from, index),
+      ),
+    }),
+    listLiveTimeReopenings({ memberId: member.id }),
   ]);
 
   const projectsById = new Map(projectRows.map((project) => [project.projectId, project]));
@@ -541,37 +654,19 @@ export async function getMemberWeeklyTimeGrid(input: {
     .filter((project): project is TimeGridAssignedProject => Boolean(project));
 
   return {
-    memberId: member.id,
-    timezone: member.timezone,
-    todayIso,
-    weekStart: formatDateOnly(weekStart),
-    weekEnd: formatDateOnly(weekEnd),
-    previousWeek: formatDateOnly(addDays(weekStart, -7)),
-    nextWeek: formatDateOnly(addDays(weekStart, 7)),
-    thisWeek: formatDateOnly(thisWeekStart),
-    weekLabel: formatWeekRange(weekStart),
-    lockedMonthStarts: [...lockedMonthStarts],
-    days: buildWeekDays({
-      weekStart,
-      todayIso,
-      lockedMonthStarts,
-      leaveDates,
-    }),
+    lockedMonthStarts,
+    leaveDates,
+    closedDates,
+    closedThrough: getClosedThrough(),
+    reopenings,
     projects: projectRows,
     recentProjects,
-    entries: entries.map(mapTimeEntry),
     runningTimer,
-    inactiveWeeks: inactiveWeeks.map((inactiveWeek) => ({
-      projectId: inactiveWeek.projectId,
-      weekStartDate: formatDateOnly(inactiveWeek.weekStartDate),
-      note: inactiveWeek.note,
-    })),
     entryDraft: mapTimeEntryDraft(entryDraft),
-    // Intersected against the assignments here, the same way `recentProjects` is: the read beside
-    // them could not know which projects this member has, and a suggestion for a project with no
-    // chip has nowhere to be used.
+    // Intersected against the assignments, like `recentProjects`: a suggestion for a project with
+    // no chip has nowhere to be used.
     descriptionSuggestions: buildDescriptionSuggestions(suggestionRows, {
-      anchor: weekEnd,
+      anchor: to,
       projectIds: projectRows.map((project) => project.projectId),
     }),
   };
@@ -581,14 +676,16 @@ export async function createTimeEntry(input: TimeEntryMutationInput) {
   const normalized = normalizeTimeEntryMutationBase(input);
 
   return prisma.$transaction(async (tx) => {
+    const timezone = await getMemberTimezone(tx, input.memberId);
+    assertDateNotInFuture(normalized.localDate, timezone, input.now);
     await assertDateOpen(tx, input.memberId, normalized.localDate);
+    await assertDatesNotClosed(tx, input.memberId, [normalized.localDate], input.now);
     await assertDateNotOnLeave(tx, input.memberId, normalized.localDate);
     const assignment = await findAssignmentForDate(tx, {
       memberId: input.memberId,
       projectId: normalized.projectId,
       localDate: normalized.localDate,
     });
-    const timezone = await getMemberTimezone(tx, input.memberId);
     const timing = normalizeTimeEntryTiming({
       localDate: normalized.localDate,
       timezone,
@@ -717,8 +814,13 @@ export async function updateTimeEntry(input: TimeEntryUpdateInput) {
         };
 
     await assertDateOpen(tx, input.memberId, nextLocalDate);
-    // Only a move onto a leave day is refused; an entry already on that day stays editable.
+    // A closed week is closed in both directions: nothing leaves it and nothing moves into it.
+    await assertDatesNotClosed(tx, input.memberId, [current.localDate, nextLocalDate], input.now);
+    /* Only a move onto a leave day or a future day is refused. An entry already there stays
+       editable, which is how a future-dated entry from before the rule gets corrected or moved
+       back. */
     if (nextLocalDate.getTime() !== normalizeDateOnly(current.localDate).getTime()) {
+      assertDateNotInFuture(nextLocalDate, await getMemberTimezone(tx, input.memberId), input.now);
       await assertDateNotOnLeave(tx, input.memberId, nextLocalDate);
     }
     await assertDailyTotalWithinHardLimit(tx, {
@@ -824,6 +926,7 @@ export async function deleteTimeEntry(input: TimeEntryDeleteInput) {
     }
 
     await assertDateOpen(tx, input.memberId, current.localDate);
+    await assertDatesNotClosed(tx, input.memberId, [current.localDate], input.now);
 
     await tx.timeEntry.update({
       where: {
@@ -868,7 +971,8 @@ export async function deleteTimeEntry(input: TimeEntryDeleteInput) {
  *
  * Re-validated as if the entry were being created now, because the world may have moved in the
  * meantime: the month may have been submitted, the assignment may have switched to declared hours,
- * and the day may have filled up past the hard limit with another entry. Each of those refuses the
+ * and the day may have filled up past the hard limit with another entry. A deleted entry on a
+ * future day — one that predates the future-date rule — is refused for the same reason. Each of those refuses the
  * restore with the same message the create would have given.
  */
 export async function restoreTimeEntry(input: TimeEntryRestoreInput) {
@@ -903,7 +1007,13 @@ export async function restoreTimeEntry(input: TimeEntryRestoreInput) {
       throw new TimeTrackingError("This entry is locked by a submitted timesheet.", "ENTRY_LOCKED");
     }
 
+    assertDateNotInFuture(
+      current.localDate,
+      await getMemberTimezone(tx, input.memberId),
+      input.now,
+    );
     await assertDateOpen(tx, input.memberId, current.localDate);
+    await assertDatesNotClosed(tx, input.memberId, [current.localDate], input.now);
     await assertDateNotOnLeave(tx, input.memberId, current.localDate);
     await assertAssignmentStillTracked(tx, current.projectAssignmentId);
     await assertDailyTotalWithinHardLimit(tx, {
@@ -946,179 +1056,198 @@ export async function restoreTimeEntry(input: TimeEntryRestoreInput) {
 }
 
 export async function startRunningTimer(input: RunningTimerStartInput) {
-  const description = normalizeDescription(input.description);
+  return prisma.$transaction((tx) => startRunningTimerInTx(tx, input));
+}
+
+/**
+ * Starts a timer, stopping the running one first if there is one — one transaction, so a failed
+ * start (a locked day, a leave day) leaves the old timer running rather than lost. Continue and
+ * the day log's composer use it so a member never meets "stop the running timer first".
+ */
+export async function switchRunningTimer(input: RunningTimerStartInput) {
   const now = input.now ?? new Date();
 
   return prisma.$transaction(async (tx) => {
-    const timezone = await getMemberTimezone(tx, input.memberId);
-    const localDate = parseDateOnly(getTodayIsoInTimezone(timezone, now));
-
-    await assertDateOpen(tx, input.memberId, localDate);
-    await assertDateNotOnLeave(tx, input.memberId, localDate);
-
-    const assignment = await findAssignmentForDate(tx, {
-      memberId: input.memberId,
-      projectId: input.projectId,
-      localDate,
+    const running = await tx.runningTimer.findUnique({
+      where: { memberId: input.memberId },
+      select: { id: true },
     });
+    const stopped = running ? await stopRunningTimerInTx(tx, { ...input, now }) : null;
+    const started = await startRunningTimerInTx(tx, { ...input, now });
 
-    const existing = await tx.runningTimer.findUnique({
-      where: {
-        memberId: input.memberId,
-      },
-      select: {
-        id: true,
-      },
-    });
-
-    if (existing) {
-      throw new TimeTrackingError(
-        "Stop the running timer before starting another one.",
-        "TIMER_ALREADY_RUNNING",
-      );
-    }
-
-    const timer = await tx.runningTimer.create({
-      data: {
-        memberId: input.memberId,
-        projectId: assignment.projectId,
-        projectAssignmentId: assignment.id,
-        description,
-        startedAt: now,
-        timezone,
-      },
-      select: {
-        id: true,
-      },
-    });
-
-    await tx.auditLog.create({
-      data: {
-        actorMemberId: input.actorMemberId,
-        action: "running_timer.started",
-        targetType: "running_timer",
-        targetId: timer.id,
-        after: {
-          projectId: assignment.projectId,
-          projectAssignmentId: assignment.id,
-          description,
-          startedAt: now.toISOString(),
-          timezone,
-        },
-        ...input.requestMetadata,
-      },
-    });
-
-    return {
-      id: timer.id,
-    };
+    return { stopped, started };
   });
 }
 
-export async function stopRunningTimer(input: RunningTimerStopInput) {
-  const endedAt = input.now ?? new Date();
+async function startRunningTimerInTx(tx: TimeTrackingTransaction, input: RunningTimerStartInput) {
+  const description = normalizeDescription(input.description);
+  const now = input.now ?? new Date();
 
-  return prisma.$transaction(async (tx) => {
-    const timer = await tx.runningTimer.findUnique({
-      where: {
-        memberId: input.memberId,
-      },
-      select: {
-        id: true,
-        memberId: true,
-        projectId: true,
-        projectAssignmentId: true,
-        description: true,
-        startedAt: true,
-        timezone: true,
-      },
-    });
+  const timezone = await getMemberTimezone(tx, input.memberId);
+  const localDate = parseDateOnly(getTodayIsoInTimezone(timezone, now));
 
-    if (!timer || timer.memberId !== input.memberId) {
-      throw new TimeTrackingError("No timer is running.", "NO_TIMER_RUNNING");
-    }
+  await assertDateOpen(tx, input.memberId, localDate);
+  await assertDatesNotClosed(tx, input.memberId, [localDate], now);
+  await assertDateNotOnLeave(tx, input.memberId, localDate);
 
-    if (endedAt <= timer.startedAt) {
-      throw new TimeTrackingError("Timer end time must be after start time.", "END_BEFORE_START");
-    }
+  const assignment = await findAssignmentForDate(tx, {
+    memberId: input.memberId,
+    projectId: input.projectId,
+    localDate,
+  });
 
-    const localDate = parseDateOnly(getTodayIsoInTimezone(timer.timezone, timer.startedAt));
-    await assertDateOpen(tx, input.memberId, localDate);
-    await assertDateNotOnLeave(tx, input.memberId, localDate);
-    /* A timer cannot be *started* on a declared assignment, but the mode-switch guard counts
-       entries and a running timer is not one yet — so the assignment can change under a timer that
-       is already running. Re-reading it here is the last point before the entry is written. */
-    await assertAssignmentStillTracked(tx, timer.projectAssignmentId);
-
-    const durationMinutes = Math.max(
-      1,
-      Math.ceil((endedAt.getTime() - timer.startedAt.getTime()) / 60_000),
-    );
-    const description = timer.description.trim() || "Tracked with timer";
-
-    const currentDailyMinutes = await getDailyLoggedMinutes(tx, {
+  const existing = await tx.runningTimer.findUnique({
+    where: {
       memberId: input.memberId,
-      localDate,
-    });
+    },
+    select: {
+      id: true,
+    },
+  });
 
-    if (currentDailyMinutes + durationMinutes > DAILY_HARD_LIMIT_MINUTES) {
-      await tx.runningTimer.delete({
-        where: {
-          id: timer.id,
-        },
-        select: {
-          id: true,
-        },
-      });
+  if (existing) {
+    throw new TimeTrackingError(
+      "Stop the running timer before starting another one.",
+      "TIMER_ALREADY_RUNNING",
+    );
+  }
 
-      await tx.auditLog.create({
-        data: {
-          actorMemberId: input.actorMemberId,
-          action: "running_timer.discarded_daily_limit",
-          targetType: "running_timer",
-          targetId: timer.id,
-          before: {
-            projectId: timer.projectId,
-            projectAssignmentId: timer.projectAssignmentId,
-            startedAt: timer.startedAt.toISOString(),
-            endedAt: endedAt.toISOString(),
-            durationMinutes,
-            currentDailyMinutes,
-          },
-          after: {
-            saved: false,
-            reason: "daily_total_limit",
-          },
-          ...input.requestMetadata,
-        },
-      });
+  const timer = await tx.runningTimer.create({
+    data: {
+      memberId: input.memberId,
+      projectId: assignment.projectId,
+      projectAssignmentId: assignment.id,
+      description,
+      startedAt: now,
+      timezone,
+    },
+    select: {
+      id: true,
+    },
+  });
 
-      return {
-        discarded: true as const,
-        reason: "DAILY_LIMIT" as const,
-      };
-    }
-
-    const entry = await tx.timeEntry.create({
-      data: {
-        memberId: input.memberId,
-        projectId: timer.projectId,
-        projectAssignmentId: timer.projectAssignmentId,
-        localDate,
-        timezone: timer.timezone,
-        startedAt: timer.startedAt,
-        endedAt,
-        durationMinutes,
+  await tx.auditLog.create({
+    data: {
+      actorMemberId: input.actorMemberId,
+      action: "running_timer.started",
+      targetType: "running_timer",
+      targetId: timer.id,
+      after: {
+        projectId: assignment.projectId,
+        projectAssignmentId: assignment.id,
         description,
-        source: "TIMER",
-        createdByMemberId: input.actorMemberId,
-        updatedByMemberId: input.actorMemberId,
+        startedAt: now.toISOString(),
+        timezone,
       },
-      select: {
-        id: true,
-      },
-    });
+      ...input.requestMetadata,
+    },
+  });
 
+  return {
+    id: timer.id,
+  };
+}
+
+export async function stopRunningTimer(input: RunningTimerStopInput) {
+  return prisma.$transaction((tx) => stopRunningTimerInTx(tx, input));
+}
+
+/**
+ * Stops every running timer whose day's week has closed, at the deadline. Called by the
+ * notification dispatcher's tick, so a timer left running over the weekend ends at Tuesday 00:00
+ * Budapest rather than whenever someone notices. Each stop is its own transaction and follows the
+ * ordinary stop path, so the 24-hour daily cap still discards an over-long one. The audit actor is
+ * empty: the system stopped it, not the member.
+ */
+export async function stopRunningTimersPastCutoff(input: { now?: Date } = {}) {
+  const now = input.now ?? new Date();
+  const timers = await prisma.runningTimer.findMany({
+    select: { memberId: true, startedAt: true, timezone: true },
+  });
+  let stoppedCount = 0;
+
+  for (const timer of timers) {
+    const localDate = parseDateOnly(getTodayIsoInTimezone(timer.timezone, timer.startedAt));
+    const cutoff = getDateCutoff(localDate);
+    if (!cutoff || cutoff > now) continue;
+
+    try {
+      await prisma.$transaction((tx) =>
+        stopRunningTimerInTx(tx, { memberId: timer.memberId, actorMemberId: null, now }),
+      );
+      stoppedCount += 1;
+    } catch (error) {
+      // A timer stopped by the member in the meantime is not an error; anything else is logged
+      // and retried on the next tick.
+      if (!(error instanceof TimeTrackingError && error.code === "NO_TIMER_RUNNING")) {
+        console.error("[time-lock] Could not stop a timer at the weekly cutoff.", error);
+      }
+    }
+  }
+
+  return stoppedCount;
+}
+
+async function stopRunningTimerInTx(
+  tx: TimeTrackingTransaction,
+  input: Omit<RunningTimerStopInput, "actorMemberId"> & { actorMemberId: string | null },
+) {
+  const requestedEndedAt = input.now ?? new Date();
+
+  const timer = await tx.runningTimer.findUnique({
+    where: {
+      memberId: input.memberId,
+    },
+    select: {
+      id: true,
+      memberId: true,
+      projectId: true,
+      projectAssignmentId: true,
+      description: true,
+      startedAt: true,
+      timezone: true,
+    },
+  });
+
+  if (!timer || timer.memberId !== input.memberId) {
+    throw new TimeTrackingError("No timer is running.", "NO_TIMER_RUNNING");
+  }
+
+  const localDate = parseDateOnly(getTodayIsoInTimezone(timer.timezone, timer.startedAt));
+  /* A timer still running when its day's week closes stops at the deadline, whoever stops it: the
+     member a minute late, or the dispatcher's sweep. The entry lands on a closed date on purpose —
+     it is the week's last write, not a new one — so the weekly guard is not asked here. */
+  const cutoff = getDateCutoff(localDate);
+  const stoppedAtCutoff = cutoff !== null && requestedEndedAt > cutoff;
+  const endedAt = stoppedAtCutoff ? cutoff : requestedEndedAt;
+
+  if (endedAt <= timer.startedAt) {
+    throw new TimeTrackingError("Timer end time must be after start time.", "END_BEFORE_START");
+  }
+
+  if (stoppedAtCutoff) {
+    return stopTimerAtCutoffInTx(tx, { ...input, timer, endedAt });
+  }
+
+  await assertDateOpen(tx, input.memberId, localDate);
+  await assertDateNotOnLeave(tx, input.memberId, localDate);
+  /* A timer cannot be *started* on a declared assignment, but the mode-switch guard counts
+     entries and a running timer is not one yet — so the assignment can change under a timer that
+     is already running. Re-reading it here is the last point before the entry is written. */
+  await assertAssignmentStillTracked(tx, timer.projectAssignmentId);
+
+  const durationMinutes = Math.max(
+    1,
+    Math.ceil((endedAt.getTime() - timer.startedAt.getTime()) / 60_000),
+  );
+  const description = timer.description.trim() || "Tracked with timer";
+
+  const currentDailyMinutes = await getDailyLoggedMinutes(tx, {
+    memberId: input.memberId,
+    localDate,
+  });
+
+  if (currentDailyMinutes + durationMinutes > DAILY_HARD_LIMIT_MINUTES) {
     await tx.runningTimer.delete({
       where: {
         id: timer.id,
@@ -1131,30 +1260,215 @@ export async function stopRunningTimer(input: RunningTimerStopInput) {
     await tx.auditLog.create({
       data: {
         actorMemberId: input.actorMemberId,
-        action: "running_timer.stopped",
-        targetType: "time_entry",
-        targetId: entry.id,
+        action: "running_timer.discarded_daily_limit",
+        targetType: "running_timer",
+        targetId: timer.id,
         before: {
-          runningTimerId: timer.id,
           projectId: timer.projectId,
           projectAssignmentId: timer.projectAssignmentId,
           startedAt: timer.startedAt.toISOString(),
+          endedAt: endedAt.toISOString(),
+          durationMinutes,
+          currentDailyMinutes,
         },
         after: {
-          localDate: formatDateOnly(localDate),
-          durationMinutes,
-          endedAt: endedAt.toISOString(),
-          source: "TIMER",
+          saved: false,
+          reason: "daily_total_limit",
+          stoppedAtCutoff,
         },
         ...input.requestMetadata,
       },
     });
 
     return {
-      id: entry.id,
-      saved: true as const,
+      discarded: true as const,
+      reason: "DAILY_LIMIT" as const,
     };
+  }
+
+  const entry = await tx.timeEntry.create({
+    data: {
+      memberId: input.memberId,
+      projectId: timer.projectId,
+      projectAssignmentId: timer.projectAssignmentId,
+      localDate,
+      timezone: timer.timezone,
+      startedAt: timer.startedAt,
+      endedAt,
+      durationMinutes,
+      description,
+      source: "TIMER",
+      createdByMemberId: input.actorMemberId,
+      updatedByMemberId: input.actorMemberId,
+    },
+    select: {
+      id: true,
+    },
   });
+
+  await tx.runningTimer.delete({
+    where: {
+      id: timer.id,
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  await tx.auditLog.create({
+    data: {
+      actorMemberId: input.actorMemberId,
+      action: "running_timer.stopped",
+      targetType: "time_entry",
+      targetId: entry.id,
+      before: {
+        runningTimerId: timer.id,
+        projectId: timer.projectId,
+        projectAssignmentId: timer.projectAssignmentId,
+        startedAt: timer.startedAt.toISOString(),
+      },
+      after: {
+        localDate: formatDateOnly(localDate),
+        durationMinutes,
+        endedAt: endedAt.toISOString(),
+        source: "TIMER",
+        stoppedAtCutoff,
+      },
+      ...input.requestMetadata,
+    },
+  });
+
+  return {
+    id: entry.id,
+    saved: true as const,
+  };
+}
+
+type StoppableTimer = {
+  id: string;
+  memberId: string;
+  projectId: string;
+  projectAssignmentId: string;
+  description: string;
+  startedAt: Date;
+  timezone: string;
+};
+
+/**
+ * A timer still running at its week's deadline. Such a timer has always run for more than a day —
+ * its day is at the latest the Sunday before a Tuesday 00:00 deadline — so the ordinary stop path
+ * would discard it under the 24-hour daily cap. The hours are kept instead: the run is cut at each
+ * local midnight in the timer's timezone and every day gets its own entry, trimmed to what that
+ * day still has room for under the cap. A day the member cannot log on anyway (a submitted month,
+ * a full-day leave) is skipped rather than failing the whole stop, so the dispatcher's sweep never
+ * retries forever. The audit row lists what was written and what was skipped.
+ */
+async function stopTimerAtCutoffInTx(
+  tx: TimeTrackingTransaction,
+  input: Omit<RunningTimerStopInput, "actorMemberId"> & {
+    actorMemberId: string | null;
+    timer: StoppableTimer;
+    endedAt: Date;
+  },
+) {
+  const { timer, endedAt } = input;
+  await assertAssignmentStillTracked(tx, timer.projectAssignmentId);
+  const description = timer.description.trim() || "Tracked with timer";
+
+  const written: { entryId: string; localDate: string; durationMinutes: number }[] = [];
+  const skipped: { localDate: string; reason: string }[] = [];
+  let day = parseDateOnly(getTodayIsoInTimezone(timer.timezone, timer.startedAt));
+
+  for (let guard = 0; guard < 31; guard += 1) {
+    const dayStart = localDateTimeToUtc({
+      localDate: day,
+      localTime: "00:00",
+      timezone: timer.timezone,
+    });
+    if (dayStart >= endedAt) break;
+    const nextDayStart = localDateTimeToUtc({
+      localDate: addDays(day, 1),
+      localTime: "00:00",
+      timezone: timer.timezone,
+    });
+    const pieceStart = timer.startedAt > dayStart ? timer.startedAt : dayStart;
+    const pieceEnd = endedAt < nextDayStart ? endedAt : nextDayStart;
+    const localDateIso = formatDateOnly(day);
+    const currentDay = day;
+    day = addDays(day, 1);
+    if (pieceEnd <= pieceStart) continue;
+
+    try {
+      await assertDateOpen(tx, input.memberId, currentDay);
+      await assertDateNotOnLeave(tx, input.memberId, currentDay);
+    } catch (error) {
+      if (!(error instanceof TimeTrackingError)) throw error;
+      skipped.push({ localDate: localDateIso, reason: error.code });
+      continue;
+    }
+
+    const room =
+      DAILY_HARD_LIMIT_MINUTES -
+      (await getDailyLoggedMinutes(tx, { memberId: input.memberId, localDate: currentDay }));
+    const wanted = Math.max(1, Math.ceil((pieceEnd.getTime() - pieceStart.getTime()) / 60_000));
+    if (room <= 0) {
+      skipped.push({ localDate: localDateIso, reason: "DAILY_LIMIT" });
+      continue;
+    }
+    const durationMinutes = Math.min(wanted, room);
+    const entry = await tx.timeEntry.create({
+      data: {
+        memberId: input.memberId,
+        projectId: timer.projectId,
+        projectAssignmentId: timer.projectAssignmentId,
+        localDate: currentDay,
+        timezone: timer.timezone,
+        startedAt: pieceStart,
+        endedAt:
+          durationMinutes < wanted
+            ? new Date(pieceStart.getTime() + durationMinutes * 60_000)
+            : pieceEnd,
+        durationMinutes,
+        description,
+        source: "TIMER",
+        createdByMemberId: input.actorMemberId,
+        updatedByMemberId: input.actorMemberId,
+      },
+      select: { id: true },
+    });
+    written.push({ entryId: entry.id, localDate: localDateIso, durationMinutes });
+  }
+
+  await tx.runningTimer.delete({ where: { id: timer.id }, select: { id: true } });
+
+  const first = written[0];
+  await tx.auditLog.create({
+    data: {
+      actorMemberId: input.actorMemberId,
+      action: first ? "running_timer.stopped" : "running_timer.discarded_daily_limit",
+      targetType: first ? "time_entry" : "running_timer",
+      targetId: first ? first.entryId : timer.id,
+      before: {
+        runningTimerId: timer.id,
+        projectId: timer.projectId,
+        projectAssignmentId: timer.projectAssignmentId,
+        startedAt: timer.startedAt.toISOString(),
+      },
+      after: {
+        endedAt: endedAt.toISOString(),
+        source: "TIMER",
+        stoppedAtCutoff: true,
+        saved: Boolean(first),
+        entries: written,
+        skipped,
+      },
+      ...input.requestMetadata,
+    },
+  });
+
+  return first
+    ? { id: first.entryId, saved: true as const }
+    : { discarded: true as const, reason: "DAILY_LIMIT" as const };
 }
 
 export async function copyPreviousDayEntries(
@@ -1173,6 +1487,7 @@ export async function copyPreviousDayEntries(
     auditAction: "time_entries.copy_previous_day",
     requestMetadata: input.requestMetadata,
     db: deps.db,
+    now: deps.now,
   });
 }
 
@@ -1191,6 +1506,7 @@ export async function duplicatePreviousWeek(
     auditAction: "time_entries.duplicate_previous_week",
     requestMetadata: input.requestMetadata,
     db: deps.db,
+    now: deps.now,
   });
 }
 
@@ -1244,6 +1560,7 @@ export async function markInactiveProjectWeek(input: InactiveProjectWeekInput) {
 
   return prisma.$transaction(async (tx) => {
     await assertWeekOpen(tx, input.memberId, weekStartDate, weekEndDate);
+    await assertDatesNotClosed(tx, input.memberId, weekDates(weekStartDate), input.now);
     await findAssignmentForWeek(tx, {
       memberId: input.memberId,
       projectId: input.projectId,
@@ -1320,6 +1637,7 @@ export async function unmarkInactiveProjectWeek(input: InactiveProjectWeekInput)
 
   return prisma.$transaction(async (tx) => {
     await assertWeekOpen(tx, input.memberId, weekStartDate, weekEndDate);
+    await assertDatesNotClosed(tx, input.memberId, weekDates(weekStartDate), input.now);
 
     const deleted = await tx.inactiveProjectWeek.deleteMany({
       where: {
@@ -1359,6 +1677,7 @@ async function copyEntriesByDateShift(input: {
   auditAction: string;
   requestMetadata?: TimeTrackingRequestMetadata;
   db?: typeof prisma;
+  now?: Date;
 }): Promise<CopyTimeEntriesResult> {
   const db = input.db ?? prisma;
   const sourceStartDate = normalizeDateOnly(input.sourceStartDate);
@@ -1403,6 +1722,7 @@ async function copyEntriesByDateShift(input: {
     }
 
     const timezone = await getMemberTimezone(tx, input.memberId);
+    const todayIso = getTodayIsoInTimezone(timezone, input.now);
     const targetDates = unique(
       sourceEntries.map((entry) => formatDateOnly(addDays(entry.localDate, input.dayShift))),
     );
@@ -1438,6 +1758,12 @@ async function copyEntriesByDateShift(input: {
     for (const targetDate of targetDates) {
       await assertDateOpen(tx, input.memberId, parseDateOnly(targetDate));
     }
+    // Like a leave or a future day, a closed day is skipped rather than failing the whole copy.
+    const closedDates = await findLockedDates(tx, {
+      memberId: input.memberId,
+      dates: targetDates,
+      now: input.now,
+    });
 
     await lockMemberRow(tx, input.memberId);
     const sortedTargetDates = [...targetDates].sort();
@@ -1457,7 +1783,10 @@ async function copyEntriesByDateShift(input: {
       const targetDateIso = formatDateOnly(targetDate);
 
       if (
+        // A copy never lands on a future day; like a leave day it is skipped, not an error.
+        targetDateIso > todayIso ||
         leaveDates.has(targetDateIso) ||
+        closedDates.has(targetDateIso) ||
         occupiedTargetCells.has(copiedEntryCellKey(sourceEntry.projectId, targetDateIso))
       ) {
         skippedCount += 1;
@@ -1680,6 +2009,42 @@ async function assertDateOpen(tx: TimeTrackingTransaction, memberId: string, loc
 
   if (lockedPeriod) {
     throw new TimeTrackingError("This period is locked by a submitted timesheet.", "PERIOD_LOCKED");
+  }
+}
+
+/**
+ * The weekly lock (`./time-lock.ts`): every date given must be before its Monday-midnight deadline
+ * or inside a live admin reopening. Checked beside {@link assertDateOpen}, never instead of it —
+ * the monthly lock of a submitted timesheet still applies on top.
+ */
+async function assertDatesNotClosed(
+  tx: TimeTrackingTransaction,
+  memberId: string,
+  dates: Date[],
+  now?: Date,
+) {
+  const locked = await findLockedDates(tx, { memberId, dates, now });
+
+  if (locked.size > 0) {
+    throw new TimeTrackingError(
+      "This week is closed for time logging. Ask an admin to reopen it.",
+      "DATE_CLOSED",
+    );
+  }
+}
+
+function weekDates(weekStartDate: Date) {
+  return Array.from({ length: 7 }, (_, index) => addDays(weekStartDate, index));
+}
+
+/**
+ * Time is logged for work that has happened, so a day after today — today in the member's own
+ * timezone — takes no entry. Enforced here rather than in a form so the web app, MCP and anything
+ * later all meet the same rule.
+ */
+function assertDateNotInFuture(localDate: Date, timezone: string, now?: Date) {
+  if (formatDateOnly(localDate) > getTodayIsoInTimezone(timezone, now)) {
+    throw new TimeTrackingError("Time cannot be logged on a future date.", "DATE_IN_FUTURE");
   }
 }
 

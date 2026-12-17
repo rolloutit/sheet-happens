@@ -52,7 +52,7 @@ export async function saveAdminReportLineEdits(
   }
 
   const edits = normalizeEdits(input.edits);
-  if (edits.length === 0) return { savedCount: 0, memberIds: [] as string[] };
+  if (edits.length === 0) return emptyResult();
 
   return db.$transaction(
     async (tx) => {
@@ -69,6 +69,7 @@ export async function saveAdminReportLineEdits(
           localDate: true,
           durationMinutes: true,
           description: true,
+          source: true,
           startedAt: true,
           endedAt: true,
           lockedByTimesheetRevisionId: true,
@@ -86,10 +87,37 @@ export async function saveAdminReportLineEdits(
       }
 
       const editsById = new Map(edits.map((edit) => [edit.id, edit]));
+
+      /*
+       * A declared figure is one row per member, project and month, and the timesheet chain reads
+       * it by that key — deleting it would quietly zero a month. The report never shows one
+       * (`buildReportTimeEntryWhere` leaves declared lines out), so only a hand-built request can
+       * name one here, and it gets the answer a vanished entry would.
+       */
+      if (
+        entries.some((entry) => entry.source === "DECLARED" && editsById.get(entry.id)?.removed)
+      ) {
+        throw new ReportLinePersistenceError(
+          "ENTRY_NOT_FOUND",
+          "One or more time entries no longer exist.",
+        );
+      }
+
       const changedEntries = entries
         .map((entry) => {
           const edit = editsById.get(entry.id);
           if (!edit) return null;
+
+          if (edit.removed) {
+            // Counts as zero minutes in the day totals below: removing can only make a day shorter.
+            return {
+              entry,
+              removed: true as const,
+              description: entry.description,
+              durationMinutes: 0,
+              durationChanged: false,
+            };
+          }
 
           const description = edit.description ?? entry.description;
           const durationMinutes = edit.durationMinutes ?? entry.durationMinutes;
@@ -97,12 +125,12 @@ export async function saveAdminReportLineEdits(
 
           if (description === entry.description && !durationChanged) return null;
 
-          return { entry, description, durationMinutes, durationChanged };
+          return { entry, removed: false as const, description, durationMinutes, durationChanged };
         })
         .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
 
       if (changedEntries.length === 0) {
-        return { savedCount: 0, memberIds: [] as string[] };
+        return emptyResult();
       }
 
       if (changedEntries.some(({ entry }) => entry.lockedByTimesheetRevisionId)) {
@@ -115,8 +143,54 @@ export async function saveAdminReportLineEdits(
       await assertPeriodsOpen(tx, changedEntries);
       await assertDailyTotals(tx, changedEntries);
 
-      for (const { entry, description, durationMinutes, durationChanged } of changedEntries) {
+      for (const {
+        entry,
+        removed,
+        description,
+        durationMinutes,
+        durationChanged,
+      } of changedEntries) {
         const before = serializeEntry(entry);
+
+        if (removed) {
+          /*
+           * A soft delete, as everywhere else a time entry goes away, stamped with the same
+           * provenance an admin correction carries so the row itself still says who removed it and
+           * why. Its own audit action keeps "removed" and "corrected" apart in the audit log; the
+           * notification dispatcher maps both to `TIME_ENTRY_ADMIN_MODIFIED`.
+           */
+          await tx.timeEntry.update({
+            where: { id: entry.id },
+            data: {
+              deletedAt: now,
+              updatedByMemberId: input.actorMemberId,
+              adminModifiedAt: now,
+              adminModifiedByMemberId: input.actorMemberId,
+              adminModificationReason: reason,
+            },
+            select: { id: true },
+          });
+
+          await tx.auditLog.create({
+            data: {
+              actorMemberId: input.actorMemberId,
+              action: "time_entry.admin_deleted",
+              targetType: "time_entry",
+              targetId: entry.id,
+              before,
+              after: {
+                ...before,
+                deletedAt: now.toISOString(),
+                adminModifiedAt: now.toISOString(),
+                adminModifiedByMemberId: input.actorMemberId,
+                adminModificationReason: reason,
+              },
+              ...input.requestMetadata,
+            },
+          });
+
+          continue;
+        }
 
         await tx.timeEntry.update({
           where: { id: entry.id },
@@ -155,8 +229,12 @@ export async function saveAdminReportLineEdits(
         });
       }
 
+      const removedCount = changedEntries.filter(({ removed }) => removed).length;
+
       return {
         savedCount: changedEntries.length,
+        updatedCount: changedEntries.length - removedCount,
+        removedCount,
         memberIds: [...new Set(changedEntries.map(({ entry }) => entry.memberId))],
       };
     },
@@ -164,11 +242,21 @@ export async function saveAdminReportLineEdits(
   );
 }
 
+function emptyResult() {
+  return { savedCount: 0, updatedCount: 0, removedCount: 0, memberIds: [] as string[] };
+}
+
 function normalizeEdits(edits: ReportLineEdit[]) {
   const normalized = new Map<string, ReportLineEdit>();
 
   for (const edit of edits) {
     if (!edit.id) continue;
+
+    // A removal deletes the entry, so whatever else was typed into the row has nothing to apply to.
+    if (edit.removed) {
+      normalized.set(edit.id, { id: edit.id, removed: true });
+      continue;
+    }
 
     const next: ReportLineEdit = { id: edit.id };
 
