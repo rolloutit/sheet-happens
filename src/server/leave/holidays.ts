@@ -165,6 +165,31 @@ export async function getPublicHolidaysInRange(
   return rows.map(toHolidayValue);
 }
 
+/**
+ * The holidays between two dates plus the years in that range whose holidays are not known: never
+ * fetched and not fetchable right now (an outage, the failure backoff, or further from today than
+ * on-demand fetching reaches). A cached year never becomes missing again, since a failed refresh
+ * keeps its rows. For callers that must not mistake "no holidays" for "unknown", such as the
+ * allowance check; display-only callers keep using `getPublicHolidaysInRange`.
+ */
+export async function getHolidayCoverage(
+  start: string,
+  end: string,
+  deps: HolidayDeps = {},
+): Promise<{ holidays: PublicHolidayValue[]; missingYears: number[] }> {
+  const holidays = await getPublicHolidaysInRange(start, end, deps);
+  const cachedYears = await prisma.publicHolidayYear.findMany({
+    where: { year: { in: yearsBetween(start, end) } },
+    select: { year: true },
+  });
+  const cached = new Set(cachedYears.map(({ year }) => year));
+
+  return {
+    holidays,
+    missingYears: yearsBetween(start, end).filter((year) => !cached.has(year)),
+  };
+}
+
 function toHolidayValue(row: { date: Date; localName: string; name: string }) {
   return { date: formatDateOnly(row.date), localName: row.localName, name: row.name };
 }

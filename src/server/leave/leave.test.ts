@@ -17,6 +17,20 @@ const db = vi.hoisted(() => ({
     updateMany: vi.fn(),
   },
   publicHolidayYear: { findMany: vi.fn(async () => [{ year: 2026 }]) },
+  // Everyone is full time since 2020, so workdays are Monday to Friday as before schedules.
+  employmentSchedule: {
+    findMany: vi.fn(async ({ where }: { where: { memberId: { in: string[] } } }) =>
+      where.memberId.in.map((memberId) => ({
+        id: `schedule-${memberId}`,
+        memberId,
+        preset: "FULL_40",
+        validFrom: new Date("2020-01-01T00:00:00.000Z"),
+        validTo: null,
+        needsReview: false,
+      })),
+    ),
+  },
+  leaveAllowance: { findMany: vi.fn(async () => []) },
   publicHoliday: {
     // Honours the range like the real query, so a lookup that misses the 23rd sees no holiday.
     findMany: vi.fn(async ({ where }: { where?: { date: { gte: Date; lte: Date } } }) =>
@@ -51,6 +65,7 @@ vi.mock("@/src/server/db/client", () => ({ prisma: db }));
 
 const {
   buildLeaveAttachmentKey,
+  cancelOwnLeave,
   createLeave,
   createLeaveForAdmin,
   getLeaveEarliestStartDate,
@@ -334,6 +349,7 @@ describe("createLeaveForAdmin", () => {
     await expect(createLeaveForAdmin(input, { now })).resolves.toEqual({
       leaveId: "leave-new",
       workdays: 2,
+      warnings: [],
     });
   });
 
@@ -468,6 +484,7 @@ describe("a sick note racing an admin edit", () => {
 
   it("refuses a change to vacation when a note arrived after the check", async () => {
     db.leave.findFirst
+      .mockResolvedValueOnce({ memberId: "member-own" })
       .mockResolvedValueOnce({
         id: "leave-1",
         memberId: "member-own",
@@ -548,6 +565,147 @@ describe("deleteLeaveForAdmin", () => {
 
     expect(db.document.update).not.toHaveBeenCalled();
     expect(storage.deleteObject).not.toHaveBeenCalled();
+  });
+});
+
+describe("cancelOwnLeave", () => {
+  const storage = { deleteObject: vi.fn(async () => undefined) };
+  const now = new Date("2026-10-13T10:00:00.000Z");
+
+  beforeEach(() => {
+    db.$transaction.mockImplementation((callback: (tx: typeof db) => unknown) => callback(db));
+    db.leave.findFirst.mockReset();
+    db.leave.update.mockResolvedValue({ attachmentDocument: null });
+    db.auditLog.create.mockClear();
+  });
+
+  function ownLeave(startDate: string) {
+    return {
+      id: "leave-1",
+      memberId: "member-own",
+      type: "VACATION",
+      startDate: new Date(`${startDate}T00:00:00.000Z`),
+      endDate: new Date(`${startDate}T00:00:00.000Z`),
+      dayPart: "FULL",
+      note: null,
+      hrProcessedAt: null,
+      member: { timezone: "Europe/Budapest" },
+    };
+  }
+
+  it("cancels a leave starting yesterday, looking only at the employee's own leave", async () => {
+    db.leave.findFirst.mockResolvedValue(ownLeave("2026-10-12"));
+
+    await cancelOwnLeave(
+      { leaveId: "leave-1", memberId: "member-own" },
+      { storage: storage as never, now },
+    );
+
+    expect(db.leave.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "leave-1", deletedAt: null, memberId: "member-own" },
+      }),
+    );
+    expect(db.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ action: "leave.deleted", actorMemberId: "member-own" }),
+      }),
+    );
+  });
+
+  it("refuses a leave that started before yesterday", async () => {
+    db.leave.findFirst.mockResolvedValue(ownLeave("2026-10-11"));
+
+    await expect(
+      cancelOwnLeave(
+        { leaveId: "leave-1", memberId: "member-own" },
+        { storage: storage as never, now },
+      ),
+    ).rejects.toMatchObject({ code: "CANCEL_TOO_LATE" });
+    expect(db.leave.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateLeaveForAdmin and the HR tick", () => {
+  beforeEach(() => {
+    db.$transaction.mockImplementation((callback: (tx: typeof db) => unknown) => callback(db));
+    db.leave.findFirst.mockReset();
+    db.leave.findMany.mockResolvedValue([]);
+    db.leave.updateMany.mockReset();
+    db.leave.updateMany.mockResolvedValue({ count: 1 });
+    db.timeEntry.findFirst.mockResolvedValue(null);
+    db.runningTimer.findUnique.mockResolvedValue(null);
+    db.auditLog.create.mockClear();
+  });
+
+  function registered() {
+    return {
+      id: "leave-1",
+      memberId: "member-own",
+      type: "VACATION",
+      startDate: new Date("2026-10-12T00:00:00.000Z"),
+      endDate: new Date("2026-10-13T00:00:00.000Z"),
+      dayPart: "FULL",
+      note: null,
+      attachmentDocumentId: null,
+      hrProcessedAt: new Date("2026-10-14T00:00:00.000Z"),
+    };
+  }
+  const edit = {
+    leaveId: "leave-1",
+    actorMemberId: "admin",
+    type: "VACATION" as const,
+    startDate: "2026-10-12",
+    endDate: "2026-10-13",
+    dayPart: "FULL" as const,
+    note: null,
+  };
+
+  it("clears the tick when the dates change and audits why", async () => {
+    db.leave.findFirst
+      .mockResolvedValueOnce({ memberId: "member-own" })
+      .mockResolvedValueOnce(registered());
+
+    await updateLeaveForAdmin({ ...edit, endDate: "2026-10-14" });
+
+    expect(db.leave.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ hrProcessedAt: null, hrProcessedByMemberId: null }),
+      }),
+    );
+    expect(db.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          action: "leave.hr_reset",
+          after: { memberId: "member-own", changedFields: ["endDate"] },
+        }),
+      }),
+    );
+    // The dispatcher needs the employee on the update row to tell them.
+    expect(db.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          action: "leave.updated",
+          before: expect.objectContaining({ memberId: "member-own" }),
+          after: expect.objectContaining({ memberId: "member-own" }),
+        }),
+      }),
+    );
+  });
+
+  it("keeps the tick when only the note changes", async () => {
+    db.leave.findFirst
+      .mockResolvedValueOnce({ memberId: "member-own" })
+      .mockResolvedValueOnce(registered());
+
+    await updateLeaveForAdmin({ ...edit, note: "Balaton" });
+
+    expect(db.leave.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.not.objectContaining({ hrProcessedAt: null }),
+      }),
+    );
+    expect(db.auditLog.create).toHaveBeenCalledTimes(1);
   });
 });
 

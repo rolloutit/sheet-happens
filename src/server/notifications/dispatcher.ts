@@ -156,6 +156,12 @@ async function withDispatcherLock<T>(work: () => Promise<T>) {
   }
 }
 
+/** Leave changes the employee made themself are not news to them; only someone else's are. */
+const selfActorSkippedTypes = new Set<NotificationType>([
+  "LEAVE_RECORDED_BY_ADMIN",
+  "LEAVE_CHANGED_BY_ADMIN",
+]);
+
 /** Audit actions that notify the member they are about, and where the notification links. */
 const auditNotificationTypes = {
   "payslip.uploaded": "PAYSLIP_AVAILABLE",
@@ -163,6 +169,8 @@ const auditNotificationTypes = {
   "time_entry.admin_updated": "TIME_ENTRY_ADMIN_MODIFIED",
   "time_entry.admin_deleted": "TIME_ENTRY_ADMIN_MODIFIED",
   "leave.created": "LEAVE_RECORDED_BY_ADMIN",
+  "leave.updated": "LEAVE_CHANGED_BY_ADMIN",
+  "leave.deleted": "LEAVE_CHANGED_BY_ADMIN",
   "time.reopened": "TIME_REOPENED",
 } as const satisfies Record<string, NotificationType>;
 
@@ -170,6 +178,7 @@ const auditNotificationUrls = {
   PAYSLIP_AVAILABLE: "/payslips",
   TIME_ENTRY_ADMIN_MODIFIED: "/time",
   LEAVE_RECORDED_BY_ADMIN: "/leave?view=list",
+  LEAVE_CHANGED_BY_ADMIN: "/leave?view=list",
   TIME_REOPENED: "/time",
 } as const satisfies Record<
   (typeof auditNotificationTypes)[keyof typeof auditNotificationTypes],
@@ -239,13 +248,15 @@ async function projectWorkflowNotifications(input: { since: Date; now: Date; rul
     const data = { ...asObject(event.before), ...asObject(event.after) };
     const type = auditNotificationTypes[event.action as keyof typeof auditNotificationTypes];
     const memberId = text(data.employeeMemberId) || text(data.memberId);
+    if (event.action === "leave.created" || event.action === "leave.updated") {
+      count += await notifyHolidaysUnavailable({ event, data, admins, rules: input.rules });
+    }
     if (!type || !memberId) continue;
     if (type === "TIME_REOPENED") {
       count += await notifyTimeReopened({ event, data, memberId, admins, rules: input.rules });
       continue;
     }
-    // Recording your own leave is not news to you; only someone else's recording is.
-    if (type === "LEAVE_RECORDED_BY_ADMIN" && event.actorMemberId === memberId) continue;
+    if (selfActorSkippedTypes.has(type) && event.actorMemberId === memberId) continue;
     const member = await prisma.member.findUnique({
       where: { id: memberId },
       select: { id: true, email: true, locale: true },
@@ -261,6 +272,9 @@ async function projectWorkflowNotifications(input: { since: Date; now: Date; rul
       metadata: {
         ...data,
         reason: text(data.adminModificationReason),
+        ...(type === "LEAVE_CHANGED_BY_ADMIN"
+          ? { change: event.action === "leave.deleted" ? "deleted" : "updated" }
+          : {}),
       },
       emailEnabled: rule.emailEnabled,
       inAppEnabled: rule.inAppEnabled,
@@ -269,6 +283,49 @@ async function projectWorkflowNotifications(input: { since: Date; now: Date; rul
     count += 1;
   }
 
+  return count;
+}
+
+/**
+ * A leave whose allowance could not be checked because a year's holidays are missing tells every
+ * active admin, once per year: the idempotency key is the year, not the audit row, so the next
+ * leave of the same year finds the notification already queued.
+ */
+async function notifyHolidaysUnavailable(input: {
+  event: { createdAt: Date };
+  data: Record<string, unknown>;
+  admins: NotificationRecipient[];
+  rules: RuleMap;
+}) {
+  const unchecked = Array.isArray(input.data.allowanceUnchecked)
+    ? input.data.allowanceUnchecked.map(asObject)
+    : [];
+  const years = [
+    ...new Set(
+      unchecked
+        .filter((item) => item.reason === "holidays" && typeof item.year === "number")
+        .map((item) => item.year as number),
+    ),
+  ];
+  const rule = input.rules.get("LEAVE_HOLIDAYS_UNAVAILABLE");
+  if (years.length === 0 || !rule || (!rule.emailEnabled && !rule.inAppEnabled)) return 0;
+
+  let count = 0;
+  for (const year of years) {
+    for (const admin of input.admins) {
+      await enqueueNotification({
+        recipient: admin,
+        type: "LEAVE_HOLIDAYS_UNAVAILABLE",
+        idempotencyKey: `leave-holidays-unavailable:${year}:${admin.memberId}`,
+        actionUrl: "/admin/leave",
+        metadata: { year },
+        emailEnabled: rule.emailEnabled,
+        inAppEnabled: rule.inAppEnabled,
+        createdAt: input.event.createdAt,
+      });
+      count += 1;
+    }
+  }
   return count;
 }
 

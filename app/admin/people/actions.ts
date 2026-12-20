@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { isDateValue, parseDateValue } from "@/src/lib/date-values";
 import { formatList, formatMonthLabel } from "@/src/lib/formatting";
+import { WORK_SCHEDULE_PRESETS } from "@/src/lib/work-schedules";
 
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
@@ -83,6 +84,25 @@ function createInviteMemberSchema(t: AdminPeopleActionsTranslator) {
       .string()
       .transform(normalizeLocale)
       .refine(isSupportedLocale, t("validation.supportedLanguage")),
+    // Employees only; read when the profile is EMPLOYEE.
+    schedulePreset: z
+      .enum(WORK_SCHEDULE_PRESETS, { error: t("validation.validSchedule") })
+      .optional(),
+    employmentStart: z
+      .string()
+      .trim()
+      .refine((value) => value === "" || isDateInputValue(value), t("validation.validStartDate"))
+      .optional(),
+    allowanceDays: z
+      .string()
+      .trim()
+      .refine((value) => {
+        if (value === "") return true;
+        const days = Number(value);
+        return Number.isFinite(days) && days >= 0 && days <= 100 && Number.isInteger(days * 2);
+      }, t("validation.validAllowance"))
+      .optional(),
+    allowanceNote: z.string().trim().max(500, t("validation.reasonMax")).optional(),
   });
 }
 
@@ -139,6 +159,10 @@ export async function inviteMemberAction(
     defaultCurrencyCode: getFormString(formData, "defaultCurrencyCode"),
     timezone: getFormString(formData, "timezone"),
     locale: getFormString(formData, "locale"),
+    schedulePreset: getFormString(formData, "schedulePreset") || undefined,
+    employmentStart: getFormString(formData, "employmentStart"),
+    allowanceDays: getFormString(formData, "allowanceDays"),
+    allowanceNote: getFormString(formData, "allowanceNote"),
   });
 
   if (!parsed.success) {
@@ -149,11 +173,35 @@ export async function inviteMemberAction(
     };
   }
 
+  const { schedulePreset, employmentStart, allowanceDays, allowanceNote, ...invite } = parsed.data;
+  if (invite.profile === "EMPLOYEE" && !employmentStart) {
+    const message = t("validation.validStartDate");
+    return {
+      status: "error",
+      message: t("errors.fixFields"),
+      fieldErrors: { employmentStart: message },
+    };
+  }
+
   try {
     const { member: admin } = await requireAdminAppMemberForAction();
     const invitation = await inviteMember({
-      ...parsed.data,
+      ...invite,
       invitedByMemberId: admin.id,
+      employment:
+        invite.profile === "EMPLOYEE" && employmentStart
+          ? {
+              preset: schedulePreset ?? "FULL_40",
+              startDate: employmentStart,
+              allowance: allowanceDays
+                ? {
+                    year: Number.parseInt(employmentStart.slice(0, 4), 10),
+                    halfDays: Math.round(Number(allowanceDays) * 2),
+                    note: allowanceNote || null,
+                  }
+                : null,
+            }
+          : null,
     });
 
     revalidatePath("/admin/people");
@@ -605,7 +653,11 @@ function isInviteMemberField(field: unknown): field is InviteMemberField {
     field === "role" ||
     field === "defaultCurrencyCode" ||
     field === "timezone" ||
-    field === "locale"
+    field === "locale" ||
+    field === "schedulePreset" ||
+    field === "employmentStart" ||
+    field === "allowanceDays" ||
+    field === "allowanceNote"
   );
 }
 

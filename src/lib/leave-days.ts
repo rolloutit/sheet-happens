@@ -4,11 +4,13 @@
  * Client-safe on purpose: the leave form shows the same workday count the server stores rules
  * against, so both import this one module rather than keeping two counters in step.
  *
- * A workday is Monday to Friday minus the public holidays passed in. Hungarian transferred
+ * A workday is a day the member's work schedule has a slot on (Monday to Friday for full time,
+ * fewer for some part-time presets) minus the public holidays passed in. Hungarian transferred
  * workdays (a Saturday worked to bridge a holiday) are not modelled.
  */
 
 import { addUtcDays, toDateValue } from "./date-values";
+import { isEmployedOn, scheduleSlotOn, type SchedulePeriod } from "./work-schedules";
 
 /** The longest note a leave takes; the form's limit and the server's check share it. */
 export const LEAVE_NOTE_MAX_LENGTH = 500;
@@ -39,31 +41,47 @@ export function isWeekendDateValue(value: string) {
   return weekday === 0 || weekday === 6;
 }
 
-/**
- * How many workdays a leave takes, a half day counting as `0.5`. `skippedHolidays` is the number
- * of holidays that would otherwise have been workdays, which the form reports back to the user.
- */
-export function countLeaveWorkdays(input: LeaveRange & { holidayDates?: Iterable<string> }): {
+export type LeaveWorkdayCount = {
+  /** Workdays the leave takes, a half day counting as `0.5`. */
   workdays: number;
+  /** The same, per calendar year, so each year's allowance is charged with its own dates. */
+  workdaysByYear: Record<number, number>;
+  /** Holidays that would otherwise have been workdays, which the form reports back. */
   skippedHolidays: number;
-} {
+  /** Dates of the range no schedule period covers: the member is not employed then. */
+  outsideEmploymentDays: number;
+};
+
+/**
+ * How many workdays a leave takes for a member with the given schedule periods. A date counts when
+ * the schedule has a slot on it and it is not a holiday; a half day counts `0.5`.
+ */
+export function countLeaveWorkdays(
+  input: LeaveRange & { holidayDates?: Iterable<string>; schedule: readonly SchedulePeriod[] },
+): LeaveWorkdayCount {
   const holidays = new Set(input.holidayDates ?? []);
+  const unit = input.dayPart === "FULL" ? 1 : 0.5;
+  const workdaysByYear: Record<number, number> = {};
   let workdays = 0;
   let skippedHolidays = 0;
+  let outsideEmploymentDays = 0;
 
   for (const day of eachDateValue(input.startDate, input.endDate)) {
-    if (isWeekendDateValue(day)) continue;
+    if (!isEmployedOn(input.schedule, day)) {
+      outsideEmploymentDays += 1;
+      continue;
+    }
+    if (!scheduleSlotOn(input.schedule, day)) continue;
     if (holidays.has(day)) {
       skippedHolidays += 1;
       continue;
     }
-    workdays += 1;
+    workdays += unit;
+    const year = Number.parseInt(day.slice(0, 4), 10);
+    workdaysByYear[year] = (workdaysByYear[year] ?? 0) + unit;
   }
 
-  return {
-    workdays: input.dayPart === "FULL" ? workdays : workdays / 2,
-    skippedHolidays,
-  };
+  return { workdays, workdaysByYear, skippedHolidays, outsideEmploymentDays };
 }
 
 /** Whether two leaves claim the same time. A morning and an afternoon of the same day do not. */

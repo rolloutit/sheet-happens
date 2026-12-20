@@ -6,6 +6,7 @@ const db = vi.hoisted(() => ({
   $transaction: vi.fn(async (operations: Promise<unknown>[]) => Promise.all(operations)),
   auditLog: { findMany: vi.fn(), create: vi.fn(async () => ({})) },
   leave: { findMany: vi.fn() },
+  employmentSchedule: { findMany: vi.fn() },
   notificationConfiguration: { findUnique: vi.fn() },
   jobRun: { findUnique: vi.fn(), create: vi.fn(async () => ({})), upsert: vi.fn(async () => ({})) },
   leaveExternalSync: {
@@ -60,6 +61,7 @@ const { GoogleCalendarError } = await import("./google-calendar");
 
 const now = new Date("2026-12-21T09:00:00.000Z");
 const leaveId = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
+const memberId = "7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d";
 const eventId = "sh0f1e2d3c4b5a69788796a5b4c3d2e1f0";
 const serviceAccount = { clientEmail: "sa@example.iam.gserviceaccount.com", privateKey: "key" };
 const config: LeaveSyncConfig = {
@@ -76,9 +78,27 @@ function leaveRecord(overrides: Record<string, unknown> = {}) {
     endDate: new Date("2027-01-08T00:00:00.000Z"),
     dayPart: "FULL",
     deletedAt: null,
+    memberId,
     member: { email: "anna@example.com", displayName: "Eszter Anna", timezone: "Europe/Budapest" },
     ...overrides,
   };
+}
+
+/** An employment schedule row as `listSchedulePeriods` reads it, open since 2020. */
+function schedulePeriod(preset: string, overrides: Record<string, unknown> = {}) {
+  return {
+    id: `period-${preset}`,
+    memberId,
+    preset,
+    validFrom: new Date("2020-01-01T00:00:00.000Z"),
+    validTo: null,
+    needsReview: false,
+    ...overrides,
+  };
+}
+
+function postedText() {
+  return (slack.postSlackMessage.mock.calls.at(-1) as unknown as [{ text: string }])[0].text;
 }
 
 function syncRow(overrides: Record<string, unknown> = {}) {
@@ -113,6 +133,7 @@ beforeEach(() => {
   for (const mock of [
     db.auditLog.findMany,
     db.leave.findMany,
+    db.employmentSchedule.findMany,
     db.leaveExternalSync.findMany,
     db.notificationConfiguration.findUnique,
   ]) {
@@ -120,6 +141,7 @@ beforeEach(() => {
   }
   db.auditLog.findMany.mockResolvedValue([]);
   db.leave.findMany.mockResolvedValue([leaveRecord()]);
+  db.employmentSchedule.findMany.mockResolvedValue([schedulePeriod("FULL_40")]);
   db.leaveExternalSync.findMany.mockResolvedValue([]);
   syncState = null;
   backfillDone = true;
@@ -687,6 +709,55 @@ describe("Slack", () => {
       action: "leave.slack_posted",
       after: { channel: "slack", slackChannelId: "C0OOO", messageTs: "1797800000.000100" },
     });
+  });
+
+  it("counts the workdays on the member's own work schedule", async () => {
+    // 32 hours a week has Friday off: Mon, Tue and Thu remain once the Wednesday holiday is out.
+    db.employmentSchedule.findMany.mockResolvedValueOnce([schedulePeriod("PART_32")]);
+    await processOne(syncRow({ channel: "SLACK" }));
+    expect(db.employmentSchedule.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { memberId: { in: [memberId] } } }),
+    );
+    expect(postedText()).toMatch(/Mon, Jan 4 – Fri, Jan 8, 2027 · 3 working days$/);
+    expect(rowUpdate()).toMatchObject({ externalId: "1797800000.000100" });
+  });
+
+  it("counts only the days a schedule change leaves on", async () => {
+    // Full time until Wednesday, then 32 hours: the Friday drops out, the holiday stays out.
+    db.employmentSchedule.findMany.mockResolvedValueOnce([
+      schedulePeriod("FULL_40", { validTo: new Date("2027-01-06T00:00:00.000Z") }),
+      schedulePeriod("PART_32", { validFrom: new Date("2027-01-07T00:00:00.000Z") }),
+    ]);
+    await processOne(syncRow({ channel: "SLACK" }));
+    expect(postedText()).toMatch(/· 3 working days$/);
+  });
+
+  it("falls back to Monday to Friday for a member with no schedule", async () => {
+    db.employmentSchedule.findMany.mockResolvedValueOnce([]);
+    await processOne(syncRow({ channel: "SLACK" }));
+    expect(postedText()).toMatch(/· 4 working days$/);
+  });
+
+  it("still posts, counting Monday to Friday, when the schedule lookup fails", async () => {
+    db.employmentSchedule.findMany.mockRejectedValueOnce(new Error("connection reset"));
+    const result = await processOne(syncRow({ channel: "SLACK" }));
+    expect(postedText()).toMatch(/· 4 working days$/);
+    expect(result).toMatchObject({ synced: 1, retrying: 0, failed: 0 });
+  });
+
+  it("does not repost a published leave when only the schedule changed", async () => {
+    // The count is not part of what was published, so a schedule edit alone changes nothing.
+    db.employmentSchedule.findMany.mockResolvedValueOnce([schedulePeriod("PART_32")]);
+    await processOne(
+      syncRow({
+        channel: "SLACK",
+        externalId: "1",
+        externalTarget: "C0OOO",
+        published: publishedWeek,
+      }),
+    );
+    expect(slack.updateSlackMessage).not.toHaveBeenCalled();
+    expect(slack.postSlackMessage).not.toHaveBeenCalled();
   });
 
   it("edits the post and names the old dates in its thread", async () => {
