@@ -2064,6 +2064,12 @@
         "leave__attachment_uploaded": "Igazolás feltöltve",
         "leave__attachment_removed": "Igazolás törölve",
         "leave__attachment_read": "Igazolás megnyitva",
+        "leave__calendar_created": "Naptáresemény létrehozva",
+        "leave__calendar_updated": "Naptáresemény módosítva",
+        "leave__calendar_removed": "Naptáresemény törölve",
+        "leave__slack_posted": "Slackre kiküldve",
+        "leave__slack_updated": "Slack-üzenet módosítva",
+        "leave__slack_cancelled": "Slack-üzenet visszavontként jelölve",
         "time__reopened": "Idő visszanyitva"
       },
       "targets": {
@@ -2169,6 +2175,9 @@
         },
         "notificationDispatcher": {
           "title": "Értesítésküldő folyamat"
+        },
+        "leaveSync": {
+          "title": "Szabadság-szinkron (Google Naptár, Slack)"
         }
       }
     },
@@ -2187,7 +2196,10 @@
       "typstProbeFailed": "A Typst nem tudta lefordítani a PDF próbadokumentumot. A riport PDF export nem fog működni, amíg a renderelő nem elérhető.",
       "notificationDispatcherNeverRun": "Az alkalmazás indulása óta még nem fejeződött be az alkalmazáson belüli értesítésküldő folyamat.",
       "notificationDispatcherStale": "Az alkalmazáson belüli értesítésküldő folyamat az elmúlt egy percben nem fejeződött be.",
-      "notificationDispatcherFailed": "Az értesítésküldő folyamat legutóbbi futása sikertelen."
+      "notificationDispatcherFailed": "Az értesítésküldő folyamat legutóbbi futása sikertelen.",
+      "leaveSyncDisabled": "Sem a Google Naptár, sem a Slack nincs beállítva, így a rögzített szabadság nem jelenik meg a Sheet Happensen kívül.",
+      "leaveSyncInvalidConfig": "Egy szinkron-csatorna csak részben van beállítva; amíg a változói hiányosak, ki van kapcsolva.",
+      "leaveSyncFailures": "Néhány szabadságot minden újrapróbálkozás után sem sikerült kiküldeni. A hibás sorok a leave_external_syncs táblában vannak."
     },
     "details": {
       "checkedAt": "Ellenőrizve",
@@ -2199,7 +2211,11 @@
       "probePdf": "PDF próba",
       "lastRun": "Utolsó futás",
       "jobStatus": "Folyamat állapota",
-      "ageSeconds": "Eltelt másodperc"
+      "ageSeconds": "Eltelt másodperc",
+      "googleCalendar": "Google Naptár",
+      "slack": "Slack",
+      "workspaceDomains": "Workspace-domainek",
+      "failedSyncs": "Sikertelen szinkronok"
     },
     "duration": "{durationMs} ms",
     "missingEnv": "Hiányzik: {names}"

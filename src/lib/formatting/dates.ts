@@ -137,6 +137,31 @@ export function formatShortDateRangeLabel(start: string, end: string, locale: st
     .replace(/[\u2009\u202f]/g, " ");
 }
 
+function weekdayDateFormat(locale: string) {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** `Wed, Jan 13, 2027` (EN) or `2027. jan. 13., Sze` (HU): one day with its weekday and year. */
+export function formatWeekdayDateLabel(isoDate: string, locale: string) {
+  return weekdayDateFormat(locale).format(dateOnlyToInstant(isoDate));
+}
+
+/**
+ * `Mon, Jan 4 – Fri, Jan 8, 2027` (EN) or `2027. jan. 4., H – 8., P` (HU): a range whose ends both
+ * name their weekday, as an out-of-office post shows it. The parts the two ends share are dropped.
+ */
+export function formatWeekdayDateRangeLabel(start: string, end: string, locale: string) {
+  return weekdayDateFormat(locale)
+    .formatRange(dateOnlyToInstant(start), dateOnlyToInstant(end))
+    .replace(/[\u2009\u202f]/g, " ");
+}
+
 /** `Tue, Nov 10` (EN) or `nov. 10., kedd` (HU): a day as a day card names it. */
 export function formatDayCardLabel(isoDate: string, locale: string) {
   return new Intl.DateTimeFormat(locale, {

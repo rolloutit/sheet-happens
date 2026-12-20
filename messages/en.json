@@ -2064,6 +2064,12 @@
         "leave__attachment_uploaded": "Sick note uploaded",
         "leave__attachment_removed": "Sick note removed",
         "leave__attachment_read": "Sick note opened",
+        "leave__calendar_created": "Calendar event created",
+        "leave__calendar_updated": "Calendar event updated",
+        "leave__calendar_removed": "Calendar event removed",
+        "leave__slack_posted": "Posted to Slack",
+        "leave__slack_updated": "Slack post updated",
+        "leave__slack_cancelled": "Slack post marked cancelled",
         "time__reopened": "Time reopened"
       },
       "targets": {
@@ -2169,6 +2175,9 @@
         },
         "notificationDispatcher": {
           "title": "Notification dispatcher"
+        },
+        "leaveSync": {
+          "title": "Leave sync (Google Calendar, Slack)"
         }
       }
     },
@@ -2187,7 +2196,10 @@
       "typstProbeFailed": "Typst could not compile the PDF probe. Report PDF exports will fail until the renderer is available.",
       "notificationDispatcherNeverRun": "The in-service notification scheduler has not completed a run since the application started.",
       "notificationDispatcherStale": "The in-service notification scheduler has not completed within the last minute.",
-      "notificationDispatcherFailed": "The latest notification dispatcher run failed."
+      "notificationDispatcherFailed": "The latest notification dispatcher run failed.",
+      "leaveSyncDisabled": "Neither Google Calendar nor Slack is configured, so recorded leave is not published outside Sheet Happens.",
+      "leaveSyncInvalidConfig": "A leave sync channel is only partly configured; it stays off until its variables are complete.",
+      "leaveSyncFailures": "Some leave could not be published after every retry. The failed rows are in leave_external_syncs."
     },
     "details": {
       "checkedAt": "Checked at",
@@ -2199,7 +2211,11 @@
       "probePdf": "PDF probe",
       "lastRun": "Last run",
       "jobStatus": "Job status",
-      "ageSeconds": "Age in seconds"
+      "ageSeconds": "Age in seconds",
+      "googleCalendar": "Google Calendar",
+      "slack": "Slack",
+      "workspaceDomains": "Workspace domains",
+      "failedSyncs": "Failed syncs"
     },
     "duration": "{durationMs} ms",
     "missingEnv": "Missing: {names}"

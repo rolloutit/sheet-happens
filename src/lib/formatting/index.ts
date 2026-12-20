@@ -9,6 +9,8 @@ export {
   formatPeriodRange,
   formatShortDateRangeLabel,
   formatTimestamp,
+  formatWeekdayDateLabel,
+  formatWeekdayDateRangeLabel,
   formatWeekdayLabel,
 } from "./dates";
 export type {

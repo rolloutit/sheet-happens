@@ -4,6 +4,7 @@ import type { ObjectStorage } from "@/src/server/storage";
 import {
   runEmailCheck,
   runGoogleOAuthCheck,
+  runLeaveSyncCheck,
   runNotificationDispatcherCheck,
   runObjectStorageCheck,
   runSystemChecks,
@@ -12,6 +13,46 @@ import {
 
 const checkedAt = "2026-07-30T00:00:00.000Z";
 const now = new Date(checkedAt);
+
+describe("leave sync check", () => {
+  const slackEnv = { LEAVE_SYNC_SLACK_BOT_TOKEN: "xoxb-1", LEAVE_SYNC_SLACK_CHANNEL_ID: "C1" };
+
+  it("warns while neither channel is configured, without touching the database", async () => {
+    const leaveSyncs = { count: vi.fn() };
+    const result = await runLeaveSyncCheck({ env: {}, checkedAt, leaveSyncs });
+
+    expect(result).toMatchObject({ id: "leaveSync", status: "warning", code: "leaveSyncDisabled" });
+    expect(leaveSyncs.count).not.toHaveBeenCalled();
+  });
+
+  it("fails a half-configured channel and names what is missing", async () => {
+    const result = await runLeaveSyncCheck({
+      env: { LEAVE_SYNC_SLACK_BOT_TOKEN: "xoxb-1" },
+      checkedAt,
+      leaveSyncs: { count: vi.fn() },
+    });
+
+    expect(result).toMatchObject({ status: "fail", code: "leaveSyncInvalidConfig" });
+    expect(result.error).toContain("LEAVE_SYNC_SLACK_CHANNEL_ID");
+  });
+
+  it("warns about syncs that gave up, and passes when there are none", async () => {
+    const failing = await runLeaveSyncCheck({
+      env: slackEnv,
+      checkedAt,
+      leaveSyncs: { count: vi.fn().mockResolvedValue(2) },
+    });
+    expect(failing).toMatchObject({ status: "warning", code: "leaveSyncFailures" });
+    expect(failing.details).toContainEqual({ label: "failedSyncs", value: "2" });
+
+    const passing = await runLeaveSyncCheck({
+      env: slackEnv,
+      checkedAt,
+      leaveSyncs: { count: vi.fn().mockResolvedValue(0) },
+    });
+    expect(passing).toMatchObject({ status: "pass", code: "ok" });
+  });
+});
 
 describe("system checks", () => {
   it("probes object storage with write, read, and delete", async () => {
@@ -231,7 +272,7 @@ describe("system checks", () => {
     });
 
     expect(summary.status).toBe("warning");
-    expect(summary.checks).toHaveLength(7);
+    expect(summary.checks).toHaveLength(8);
   });
 });
 

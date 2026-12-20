@@ -424,6 +424,33 @@ A leave page fetches each missing year it shows as soon as it is opened, and the
 fetches this year and next within six hours. The stored holidays stay in place until the new list
 replaces them, so a failed fetch changes nothing.
 
+### Leave → Google Calendar and Slack
+
+| Variable                                | Required | Default                       | Description                                                                                                        |
+| --------------------------------------- | -------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `LEAVE_SYNC_GOOGLE_SERVICE_ACCOUNT_KEY` | no       | empty                         | Service account JSON key, raw or base64. Turns on the out-of-office events in each employee's own Google Calendar. |
+| `LEAVE_SYNC_GOOGLE_DOMAINS`             | no       | `AUTH_GOOGLE_ALLOWED_DOMAINS` | Comma-separated Workspace domains; a member whose e-mail is elsewhere gets no calendar event.                      |
+| `LEAVE_SYNC_SLACK_BOT_TOKEN`            | no       | empty                         | Slack bot token (`xoxb-…`) with `chat:write`. Needs the channel id too.                                            |
+| `LEAVE_SYNC_SLACK_CHANNEL_ID`           | no       | empty                         | The channel the posts go to (`C…`); invite the bot into it.                                                        |
+| `LEAVE_SYNC_LOCALE`                     | no       | `en`                          | Language of the Slack posts and of the calendar's decline message, `en` or `hu`.                                   |
+
+Each channel is off until its variables are set, and `/admin/system` reports a half-configured one
+and any sync that gave up after its last retry. What gets published and when is in
+[`domain-model.md`](domain-model.md#leave) (External channels).
+
+**Google Calendar.** In a Google Cloud project, enable the Google Calendar API and create a service
+account with no roles; create a JSON key for it. In the Workspace Admin console (Security → Access
+and data control → API controls → Manage Domain Wide Delegation) add the service account's client
+id with the single scope `https://www.googleapis.com/auth/calendar.events`. The delegation lets the
+key write calendar events for any user in the domain, so treat it like a password, keep it only in
+the deployment's variables and rotate it. Out-of-office events are a Workspace feature: they only
+exist on primary calendars.
+
+**Slack.** Create a Slack app with the bot scope `chat:write`, install it to the workspace, copy the
+bot token, and invite the bot into the channel (`/invite @app-name`). The channel id is under the
+channel's name → About. A bot token rather than an incoming webhook, because a webhook post cannot
+be edited when the leave changes.
+
 ### Observability
 
 There is no built-in telemetry, tracing or error-reporting integration and no variable for one. Logs
