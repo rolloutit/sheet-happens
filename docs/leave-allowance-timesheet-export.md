@@ -28,20 +28,20 @@ Names: the screen and domain are **attendance** (`/admin/attendance`, `src/serve
 
 ## Decisions at a glance
 
-| Topic | Decision |
-|---|---|
-| Who | Employees only (`EMPLOYEE` profile), admins included when they are employees. The HR colleague is an admin; no new role. |
-| Default schedule | 09:00–17:00, 8 h, Monday–Friday. |
-| Part-time | Admin picks one preset: 32 h (Mon–Thu 9–17, Friday off), 30 h (Mon–Wed 9–17, Thu 9–15, Friday off), 20 h (Mon–Fri 9–13). No free-form hours. |
-| Record shows | The contracted schedule, not logged time entries. |
-| Allowance | One number per employee per year, in 0.5-day steps, plus a free note. No carry-over field, no pro-rata suggestion. Only vacation counts. Enforced from 2027. |
-| Over the allowance | An employee is refused. An admin may go over after an explicit confirmation. |
-| No allowance set | Recording still allowed; orange warning toast that the allowance could not be checked. |
-| Holidays unavailable | Recording still allowed; orange warning toast; admins get one email per year. |
-| Past months | No lock. The existing rule stays: an employee records from yesterday on, an admin any date. The preview shows what changed since the month was last acknowledged. |
-| Sick leave label | "Betegszabadság". |
-| xlsx library | `exceljs` (new dependency, approved). |
-| Email | Never automatic. To `accountant@example.com`, CC `office@rolloutit.net`, Reply-To the sending admin. Sending is blocked while a recipient is on `example.com`. Every send is audited and the sent file kept. |
+| Topic                | Decision                                                                                                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Who                  | Employees only (`EMPLOYEE` profile), admins included when they are employees. The HR colleague is an admin; no new role.                                                                                     |
+| Default schedule     | 09:00–17:00, 8 h, Monday–Friday.                                                                                                                                                                             |
+| Part-time            | Admin picks one preset: 32 h (Mon–Thu 9–17, Friday off), 30 h (Mon–Wed 9–17, Thu 9–15, Friday off), 20 h (Mon–Fri 9–13). No free-form hours.                                                                 |
+| Record shows         | The contracted schedule, not logged time entries.                                                                                                                                                            |
+| Allowance            | One number per employee per year, in 0.5-day steps, plus a free note. No carry-over field, no pro-rata suggestion. Only vacation counts. Enforced from 2027.                                                 |
+| Over the allowance   | An employee is refused. An admin may go over after an explicit confirmation.                                                                                                                                 |
+| No allowance set     | Recording still allowed; orange warning toast that the allowance could not be checked.                                                                                                                       |
+| Holidays unavailable | Recording still allowed; orange warning toast; admins get one email per year.                                                                                                                                |
+| Past months          | No lock. The existing rule stays: an employee records from yesterday on, an admin any date. The preview shows what changed since the month was last acknowledged.                                            |
+| Sick leave label     | "Betegszabadság".                                                                                                                                                                                            |
+| xlsx library         | `exceljs` (new dependency, approved).                                                                                                                                                                        |
+| Email                | Never automatic. To `accountant@example.com`, CC `office@rolloutit.net`, Reply-To the sending admin. Sending is blocked while a recipient is on `example.com`. Every send is audited and the sent file kept. |
 
 ## Conventions
 
@@ -64,12 +64,12 @@ Names: the screen and domain are **attendance** (`/admin/attendance`, `src/serve
 A schedule is one of four presets; the slots per weekday live in code (`src/lib/work-schedules.ts`,
 client-safe), not in the database.
 
-| Preset | Mon | Tue | Wed | Thu | Fri | h/week |
-|---|---|---|---|---|---|---|
-| `FULL_40` | 9–17 | 9–17 | 9–17 | 9–17 | 9–17 | 40 |
-| `PART_32` | 9–17 | 9–17 | 9–17 | 9–17 | — | 32 |
-| `PART_30` | 9–17 | 9–17 | 9–17 | 9–15 | — | 30 |
-| `PART_20` | 9–13 | 9–13 | 9–13 | 9–13 | 9–13 | 20 |
+| Preset    | Mon  | Tue  | Wed  | Thu  | Fri  | h/week |
+| --------- | ---- | ---- | ---- | ---- | ---- | ------ |
+| `FULL_40` | 9–17 | 9–17 | 9–17 | 9–17 | 9–17 | 40     |
+| `PART_32` | 9–17 | 9–17 | 9–17 | 9–17 | —    | 32     |
+| `PART_30` | 9–17 | 9–17 | 9–17 | 9–15 | —    | 30     |
+| `PART_20` | 9–13 | 9–13 | 9–13 | 9–13 | 9–13 | 20     |
 
 A 9–17 day counts 8 hours, as in today's sheet (the break is inside working time). Saturdays and
 Sundays are never scheduled. Storing a preset rather than a minute matrix keeps every consumer on
@@ -99,13 +99,13 @@ open schedule on the day before the new profile starts, in the same transaction.
 
 All admin-only, for anyone, each under the member lock and audited:
 
-| Operation | Effect | Audit |
-|---|---|---|
-| Start | Inserts the first or a new period after a gap | `employment_schedule.created` |
+| Operation          | Effect                                                                                                                                                   | Audit                         |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Start              | Inserts the first or a new period after a gap                                                                                                            | `employment_schedule.created` |
 | Change from a date | Ends the open period the day before, opens a new one with the new preset. If the date equals the open period's `valid_from`, updates it in place instead | `employment_schedule.changed` |
-| Correct | Edits a period's dates and/or preset in place (fixing a backfill, a typo) | `employment_schedule.updated` |
-| End | Sets `valid_to` on the open period (leaving) | `employment_schedule.ended` |
-| Delete | Removes a period entered by mistake | `employment_schedule.deleted` |
+| Correct            | Edits a period's dates and/or preset in place (fixing a backfill, a typo)                                                                                | `employment_schedule.updated` |
+| End                | Sets `valid_to` on the open period (leaving)                                                                                                             | `employment_schedule.ended`   |
+| Delete             | Removes a period entered by mistake                                                                                                                      | `employment_schedule.deleted` |
 
 Any operation that would leave a live leave day outside employment is refused, listing the leaves to
 fix first. An operation that changes past days (a backdated preset change, a corrected start date) is
@@ -196,12 +196,12 @@ the other live vacation, all read after the lock. A pure function in `leave-rule
 `checkAllowance({ allowanceHalfDays, bookedHalfDays, requestedHalfDays, missingYear })`, returns
 `ok | over(byHalfDays) | unset | unverifiable`.
 
-| Situation | Employee | Admin |
-|---|---|---|
-| Fits | Saved | Saved |
-| Over the allowance | Refused (`OVER_ALLOWANCE`, says by how much) | Confirmation "Ez X nappal túllépi Y keretét. Mégis rögzíted?"; the action then carries `confirmedOverage` (half days per year). Saved if the real overage is not larger than confirmed, otherwise asks again. Audit records `overAllowanceBy` per year |
-| No allowance for the year | Saved, orange toast "Nincs megadva szabadságkeret erre az évre, ezért nem tudtuk ellenőrizni." | Same |
-| Holidays for the year unavailable | Saved, orange toast "Az ünnepnaptár erre az évre nem érhető el, ezért nem tudtuk ellenőrizni a keretet."; admins notified | Same |
+| Situation                         | Employee                                                                                                                  | Admin                                                                                                                                                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Fits                              | Saved                                                                                                                     | Saved                                                                                                                                                                                                                                                  |
+| Over the allowance                | Refused (`OVER_ALLOWANCE`, says by how much)                                                                              | Confirmation "Ez X nappal túllépi Y keretét. Mégis rögzíted?"; the action then carries `confirmedOverage` (half days per year). Saved if the real overage is not larger than confirmed, otherwise asks again. Audit records `overAllowanceBy` per year |
+| No allowance for the year         | Saved, orange toast "Nincs megadva szabadságkeret erre az évre, ezért nem tudtuk ellenőrizni."                            | Same                                                                                                                                                                                                                                                   |
+| Holidays for the year unavailable | Saved, orange toast "Az ünnepnaptár erre az évre nem érhető el, ezért nem tudtuk ellenőrizni a keretet."; admins notified | Same                                                                                                                                                                                                                                                   |
 
 - Unverifiable is only reported when it matters: if the leave fits even when every holiday is
   counted as a workday (an upper bound), the result is `ok` with no warning.
@@ -228,11 +228,11 @@ the other live vacation, all read after the lock. A pure function in `leave-rule
 
 Today an employee only records (and adds a sick note); editing and deleting are admin-only. Changes:
 
-| Action | Employee | Admin |
-|---|---|---|
-| Record | From yesterday on; allowance enforced | Any date; may go over with confirmation |
-| Edit | No | Any date; every rule re-runs |
-| Cancel (delete) | **New:** own leave whose first day is yesterday or later, any type (the same window as recording, so a mistake can always be undone) | Any leave |
+| Action          | Employee                                                                                                                             | Admin                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| Record          | From yesterday on; allowance enforced                                                                                                | Any date; may go over with confirmation |
+| Edit            | No                                                                                                                                   | Any date; every rule re-runs            |
+| Cancel (delete) | **New:** own leave whose first day is yesterday or later, any type (the same window as recording, so a mistake can always be undone) | Any leave                               |
 
 Rules shared by edit and delete:
 
@@ -253,9 +253,11 @@ Rules shared by edit and delete:
   and `after` (today only `leave.created` and `leave.deleted` carry it, and the dispatcher skips rows
   without one), and the "actor is the employee, skip" check, hard-coded to `LEAVE_RECORDED_BY_ADMIN`
   today, applies to the new type too, so an employee's own cancellation notifies nobody.
-- **Calendar and Slack**: when the OoO sync (`leave-ooo` plan) is built, every create, edit and
-  delete updates or removes the calendar event and Slack post, and every calendar write is audited.
-  This feature changes nothing there; the hooks stay in the same three write paths.
+- **Calendar and Slack**: the OoO sync (`src/server/leave-sync`) publishes from the
+  `leave.created`, `.updated` and `.deleted` audit rows, so every create, edit and delete here keeps
+  writing exactly those rows, with `targetType: "leave"` and the leave's id. The one change on its
+  side: the Slack post's working-day count follows the member's work schedule, falling back to
+  Monday to Friday when there is none. Calendar event times stay as they were.
 - **Attendance**: a change in an already sent or acknowledged month shows up in the change marker
   (§5). Nothing is locked.
 
@@ -360,15 +362,15 @@ technical:
 `payroll_settings`, a singleton (`id = 'system'`, same pattern as `notification_configuration`),
 edited by admins on `/settings` in a new "Könyvelő" section:
 
-| Field | Default |
-|---|---|
-| `employer_name` | `Runios IT Kft.` |
-| `workplace` | `Remote / Székesfehérvár` |
-| `accountant_emails` (text[], lower-cased) | `accountant@example.com` |
-| `cc_emails` (text[], lower-cased) | `office@rolloutit.net` |
-| `language` (`hu`/`en`) | `hu` |
-| `subject_template` | `Munkaidőnapló {year} {months}` |
-| `body_template` | `Sziasztok!\n\nKüldöm a munkaidő nyilvántartást.\n\nÜdv,\nRollout Office` |
+| Field                                     | Default                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------- |
+| `employer_name`                           | `Runios IT Kft.`                                                          |
+| `workplace`                               | `Remote / Székesfehérvár`                                                 |
+| `accountant_emails` (text[], lower-cased) | `accountant@example.com`                                                  |
+| `cc_emails` (text[], lower-cased)         | `office@rolloutit.net`                                                    |
+| `language` (`hu`/`en`)                    | `hu`                                                                      |
+| `subject_template`                        | `Munkaidőnapló {year} {months}`                                           |
+| `body_template`                           | `Sziasztok!\n\nKüldöm a munkaidő nyilvántartást.\n\nÜdv,\nRollout Office` |
 
 Its own table because `notification_configuration` belongs to the dispatcher, which reads it on every
 run; employer and accountant data would be foreign there. Defaults live in code as well, so a missing
@@ -381,11 +383,11 @@ Two, in braces (angle brackets would vanish as HTML tags in an HTML email):
 - `{year}`: `2027`.
 - `{months}`: the selected months, lowercase, space-separated, in the settings' language.
 
-| Template | Months | Result |
-|---|---|---|
-| `Munkaidőnapló {year} {months}` | 1 | Munkaidőnapló 2027 január |
-| `Munkaidőnapló {year} {months}` | 1–3 | Munkaidőnapló 2027 január február március |
-| `Timesheet {year} {months}` | 1 | Timesheet 2027 january |
+| Template                        | Months | Result                                    |
+| ------------------------------- | ------ | ----------------------------------------- |
+| `Munkaidőnapló {year} {months}` | 1      | Munkaidőnapló 2027 január                 |
+| `Munkaidőnapló {year} {months}` | 1–3    | Munkaidőnapló 2027 január február március |
+| `Timesheet {year} {months}`     | 1      | Timesheet 2027 january                    |
 
 Saving refuses any other `{…}` token; the settings form shows the rendered subject for the current
 month as a live example. CR and LF are stripped from the rendered subject. The body is plain text; the
@@ -423,22 +425,22 @@ New file `prisma/attendance.prisma`, plus enum and relation additions (each new 
 named, as the schema does elsewhere):
 
 - `EmploymentSchedule`: `id, member_id, preset WorkSchedulePreset, valid_from date, valid_to date?,
-  needs_review bool default false, created_by_member_id? (null for the backfill), updated_by_member_id?,
-  created_at, updated_at`; index `(member_id, valid_from)`; check `valid_to >= valid_from`; partial
+needs_review bool default false, created_by_member_id? (null for the backfill), updated_by_member_id?,
+created_at, updated_at`; index `(member_id, valid_from)`; check `valid_to >= valid_from`; partial
   unique index on `(member_id) WHERE valid_to IS NULL` (raw SQL in the migration). Non-overlap is
   checked in code under the member lock.
 - `LeaveAllowance`: `id, member_id, year int, half_days int, note?, created_by_member_id,
-  updated_by_member_id, created_at, updated_at`; unique `(member_id, year)`; check `half_days >= 0`.
+updated_by_member_id, created_at, updated_at`; unique `(member_id, year)`; check `half_days >= 0`.
 - `Leave` gains `hr_cancellation_dismissed_at timestamptz?`.
 - `PayrollSettings`: as §6.
 - `AttendanceExport`: `id, year, months int[], recipients text[], cc text[], subject, status
-  (PENDING | SENT | FAILED), idempotency_key unique, model_hash, message_id?, error?,
-  document_id @unique, sent_by_member_id, created_at, finished_at?`; `Document` gets the back-relation.
+(PENDING | SENT | FAILED), idempotency_key unique, model_hash, message_id?, error?,
+document_id @unique, sent_by_member_id, created_at, finished_at?`; `Document` gets the back-relation.
 - `AttendanceMonthSnapshot`: `year, month` (composite id), `payload jsonb, payload_hash,
-  acknowledged_at, acknowledged_by_member_id`.
+acknowledged_at, acknowledged_by_member_id`.
 - Enums: `WorkSchedulePreset { FULL_40, PART_32, PART_30, PART_20 }`; `AttendanceExportStatus`;
   `DocumentType += ATTENDANCE_EXPORT`; `NotificationType += LEAVE_CHANGED_BY_ADMIN,
-  LEAVE_HOLIDAYS_UNAVAILABLE`.
+LEAVE_HOLIDAYS_UNAVAILABLE`.
 - `LeaveErrorCode += OVER_ALLOWANCE, OUTSIDE_EMPLOYMENT`.
 
 Two migrations: phase 1 (schedules with backfill, allowances, the leave column, notification enum
@@ -449,16 +451,16 @@ admin-only, kept until the GDPR scrubbing workflow named in `docs/domain-model.m
 
 ## 8. Audit
 
-| Action | Target | Payload |
-|---|---|---|
-| `employment_schedule.created` / `.changed` / `.updated` / `.ended` / `.deleted` | member | preset, dates, before/after |
-| `leave_allowance.set` | member | year, before, after, note |
-| `leave.created` / `.updated` / `.deleted` (existing) | leave | `memberId` on all three; add `overAllowanceBy` per year, `allowanceUnchecked: "unset" \| "holidays"` |
-| `leave.hr_reset` | leave | which field changed |
-| `attendance.downloaded` | year | months |
-| `attendance.acknowledged` | year | month |
-| `attendance_export.sent` / `.send_failed` | export | recipients, cc, months, subject, document id, message id / error |
-| `payroll_settings.updated` | settings | changed fields |
+| Action                                                                          | Target   | Payload                                                                                              |
+| ------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `employment_schedule.created` / `.changed` / `.updated` / `.ended` / `.deleted` | member   | preset, dates, before/after                                                                          |
+| `leave_allowance.set`                                                           | member   | year, before, after, note                                                                            |
+| `leave.created` / `.updated` / `.deleted` (existing)                            | leave    | `memberId` on all three; add `overAllowanceBy` per year, `allowanceUnchecked: "unset" \| "holidays"` |
+| `leave.hr_reset`                                                                | leave    | which field changed                                                                                  |
+| `attendance.downloaded`                                                         | year     | months                                                                                               |
+| `attendance.acknowledged`                                                       | year     | month                                                                                                |
+| `attendance_export.sent` / `.send_failed`                                       | export   | recipients, cc, months, subject, document id, message id / error                                     |
+| `payroll_settings.updated`                                                      | settings | changed fields                                                                                       |
 
 Calendar-sync audit actions belong to the OoO sync design.
 
@@ -496,21 +498,21 @@ enter the 2027 allowances (nothing blocks without them, but every recording warn
 
 ## 12. Code map
 
-| Area | Files |
-|---|---|
-| Presets, slots, half-day split | `src/lib/work-schedules.ts` (new, client-safe) |
-| Workday count | `src/lib/leave-days.ts` |
-| Schedules domain | `src/server/attendance/schedules.ts` (new); `src/server/users/profile-transition.ts`, `invitations.ts` |
-| Allowance | `src/server/leave/allowance.ts` (new), `leave-rules.ts`, `leave.ts` |
-| Holiday coverage | `src/server/leave/holidays.ts` |
-| Weekly-lock counting | `src/server/notifications/week-status.ts` |
-| Attendance model, xlsx, snapshots, send | `src/server/attendance/*` (new) |
-| Mailer | `src/server/email/mailer.ts` |
-| Notifications | `src/server/notifications/{dispatcher,content,configuration}.ts`, `app/settings/NotificationSettingsClient.tsx` |
-| Screens | `app/leave`, `app/admin/leave`, `app/admin/people`, `app/admin/attendance` (new), `app/settings` |
-| Download | `app/api/admin/attendance/route.ts` (new) |
-| Seeds | `scripts/dev-seed*.mjs`, `e2e/seed.ts` |
-| Docs to update when built | `docs/domain-model.md` § Leave (workdays, who may delete), `docs/database-schema.md`, `docs/manual-qa-test-plan.md` |
+| Area                                    | Files                                                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Presets, slots, half-day split          | `src/lib/work-schedules.ts` (new, client-safe)                                                                      |
+| Workday count                           | `src/lib/leave-days.ts`                                                                                             |
+| Schedules domain                        | `src/server/attendance/schedules.ts` (new); `src/server/users/profile-transition.ts`, `invitations.ts`              |
+| Allowance                               | `src/server/leave/allowance.ts` (new), `leave-rules.ts`, `leave.ts`                                                 |
+| Holiday coverage                        | `src/server/leave/holidays.ts`                                                                                      |
+| Weekly-lock counting                    | `src/server/notifications/week-status.ts`                                                                           |
+| Attendance model, xlsx, snapshots, send | `src/server/attendance/*` (new)                                                                                     |
+| Mailer                                  | `src/server/email/mailer.ts`                                                                                        |
+| Notifications                           | `src/server/notifications/{dispatcher,content,configuration}.ts`, `app/settings/NotificationSettingsClient.tsx`     |
+| Screens                                 | `app/leave`, `app/admin/leave`, `app/admin/people`, `app/admin/attendance` (new), `app/settings`                    |
+| Download                                | `app/api/admin/attendance/route.ts` (new)                                                                           |
+| Seeds                                   | `scripts/dev-seed*.mjs`, `e2e/seed.ts`                                                                              |
+| Docs to update when built               | `docs/domain-model.md` § Leave (workdays, who may delete), `docs/database-schema.md`, `docs/manual-qa-test-plan.md` |
 
 ## 13. Testing
 
