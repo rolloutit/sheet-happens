@@ -4658,12 +4658,58 @@ seconds.
 - Record twenty leaves at once with Google unreachable (for example a wrong key): notification
   e-mails still go out on time, and `/admin/system` does not report a stale dispatcher.
 
+## Leave Allowance And Work Schedules
+
+`docs/leave-allowance-timesheet-export.md` (phase 1). Each employee has a work schedule over time
+(their employment record) and a yearly vacation allowance, enforced from 2027.
+
+Set-up: `pnpm db:dev:seed` gives every seeded employee a schedule from 2024-01-01 (Bence Nagy on
+20 h, the rest on 40 h) and 25 days for this year and 2027. Sign in as an admin and as an employee
+in separate browsers.
+
+- `/leave` as the employee: "Vacation allowance" (HU "Szabadságkeret") shows a card per year with
+  allowance, taken, planned and remaining. A year without an allowance says so instead of numbers.
+- Add a 2027 vacation: under the workday count the form says how many days are left after it. Ask
+  for more than remains: the form shows how far over it is, and saving is refused with "This goes
+  over your vacation allowance by …". Nothing is recorded.
+- The same over-allowance leave entered by an admin for the employee on `/admin/leave` shows an
+  orange box "This goes over the allowance by … Record it anyway?" and records only after
+  "Record over the allowance". The audit row carries `overAllowanceBy`.
+- Lower an allowance below what is already booked: remaining goes negative and the row is
+  highlighted in the `/admin/leave` allowance table.
+- A 2027 vacation for an employee with no 2027 allowance is recorded with an orange warning toast
+  "No vacation allowance is set for 2027, so it could not be checked."
+- Bence Nagy (20 h): a full day counts as 1 workday and a half day as 0.5, the same as a full-timer;
+  a day outside his schedule periods is refused with "Some of these days fall outside your
+  employment period."
+- `/leave` → own leave starting today or later → Details → "Cancel this leave": confirm, the leave is
+  gone for everyone. A leave that started two days ago offers no cancel.
+- `/admin/leave` → tick a leave as processed, then edit its dates: the tick clears and the audit log
+  shows "Processed mark cleared by a change". Edit only the note: the tick stays.
+- Delete a processed leave: it appears under "1 registered leave was cancelled" until "Handled" is
+  pressed. The employee gets a "Leave changed by admin" notification for both the edit and the
+  delete.
+- `/admin/leave` allowance table: switch the year, edit an allowance with a note, the note shows
+  under the name. Both languages, both themes.
+- `/admin/people` → an employee → "Employment and work schedule": the periods are listed;
+  "Change the schedule from a date" ends the current period the day before and opens the new one;
+  correcting, ending and deleting a period work; a change that would leave recorded leave outside
+  the employment is refused and names that leave. Contractors have no such section.
+- Invite an employee: the Employment section (schedule, first working day defaulting to today in
+  the admin's time zone, optional allowance for the starting year with a note) appears only for the
+  Employee profile. After sending, the member drawer shows the schedule and the allowance.
+- Change an employee's profile to contractor from a date: their open schedule ends the day before.
+  Change back: a 40 h period opens marked "Needs check", and `/admin/leave` lists them until an
+  admin corrects the period.
+- Notification settings list "Leave changed by admin" and "Holiday calendar unavailable".
+
 ## Regression Checklist For Every Release
 
 - An employee can record vacation and sick leave from yesterday on, a half day only on a single
   date, and never an overlap.
 - Colleagues see each other's leave as `Away` only; the sick note is reachable by its owner and
   admins alone.
+- From 2027 an employee cannot record vacation over their allowance; an admin can, after confirming.
 - The admin can filter leave, tick it as processed, edit and delete it.
 - Invitation activation works for a new invited user.
 - Magic-link login works for an active user.
