@@ -4925,6 +4925,17 @@ Set-up: as for "Leave Allowance And Work Schedules". Sign in as an admin.
 - A non-admin opening `/admin/attendance` or `/api/admin/attendance` is refused.
 - Both languages and both themes; the xlsx labels follow the language set under Settings → Accountant
   (Hungarian by default), not the interface language.
+- Leave days are tinted in the leave colours: vacation mint, sick leave lavender. A half day fills
+  only the half taken (a morning on the left, an afternoon on the right); a day with both halves on
+  leave shows both colours. Weekends, holidays and worked days keep their own background.
+- Under "Hours" a "Logged hours" (HU "Loggolt óra") row shows what each person logged in their
+  timesheet that month, declared hours included, with utilization in brackets: logged ÷ the
+  record's hours, so a person with 80 h logged against 160.00 h shows "80.00 h (50%)". A month with
+  no scheduled hours shows no percentage. Hovering the cell, or clicking or tabbing to it and
+  pressing Enter, opens the projects behind the figure, largest first, with a total and a line
+  explaining the percentage; moving the mouse from the cell into the panel keeps it open.
+- Logging, editing or deleting a time entry changes "Logged hours" after a refresh but never the
+  xlsx, the change banner or the "Seen" state: it is not part of the accountant's record.
 
 ## Accountant Email
 
