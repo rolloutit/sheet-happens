@@ -63,7 +63,8 @@
       "info": "Information page",
       "settings": "Settings",
       "leave": "Leave",
-      "leaveAdmin": "Leave"
+      "leaveAdmin": "Leave",
+      "attendance": "Attendance"
     },
     "notifications": {
       "trigger": "Notifications",
@@ -2089,7 +2090,9 @@
         "employment_schedule__updated": "Work schedule corrected",
         "employment_schedule__ended": "Work schedule ended",
         "employment_schedule__deleted": "Work schedule deleted",
-        "time__reopened": "Time reopened"
+        "time__reopened": "Time reopened",
+        "attendance__downloaded": "Attendance record downloaded",
+        "attendance__acknowledged": "Attendance record marked as seen"
       },
       "targets": {
         "assignment_rate_period": "Project rate",
@@ -2112,7 +2115,8 @@
         "time_entry": "Time entry",
         "timesheet": "Timesheet",
         "leave": "Leave",
-        "time_reopening": "Time reopening"
+        "time_reopening": "Time reopening",
+        "attendance": "Attendance record"
       }
     },
     "client": {
@@ -3676,6 +3680,74 @@
       "NOT_FOUND": "This period no longer exists.",
       "saveFailed": "The work schedule could not be saved. Try again.",
       "loadFailed": "The employment details could not be loaded."
+    }
+  },
+  "Attendance": {
+    "title": "Attendance record",
+    "subtitle": "The monthly record for the accountant, built from work schedules, leave and public holidays.",
+    "year": "Year",
+    "months": "Months",
+    "download": "Download (xlsx)",
+    "notices": {
+      "unreviewed": "Backfilled work schedule nobody has checked yet: {names}.",
+      "noAllowance": "No {year} vacation allowance yet: {names}.",
+      "holidaysUnavailable": "The public holidays for {years} are not available yet, so the record would show them as workdays. Download is disabled until they load."
+    },
+    "table": {
+      "caption": "Attendance record, {month}",
+      "date": "Date",
+      "empty": "Nobody was employed in {month}.",
+      "openMember": "Open {name} in People",
+      "hours": "Hours",
+      "vacationDays": "Vacation (days)",
+      "sickDays": "Sick leave (days)"
+    },
+    "cells": {
+      "none": "not employed",
+      "weekend": "weekend",
+      "holiday": "public holiday",
+      "off": "day off",
+      "vacation": "Vacation",
+      "sick": "Sick leave",
+      "halfVacation": "½ vacation",
+      "halfSick": "½ sick leave",
+      "time": "{start}–{end}"
+    },
+    "changes": {
+      "title": "{month} changed since it was last seen",
+      "lastSeen": "Last seen by {name}, {date}.",
+      "noChanges": "Seen by {name}, {date}. No changes since.",
+      "never": "Nobody has marked {month} as seen yet. Mark it to be told about later changes.",
+      "memberAdded": "{name} joined the record",
+      "memberRemoved": "{name} left the record",
+      "cell": "{name} · {date}: {before} → {after}",
+      "more": "…and {count, plural, one {# more change} other {# more changes}}",
+      "acknowledge": "Seen",
+      "acknowledged": "{month} marked as seen.",
+      "stale": "The record changed while this page was open. It has been reloaded; check it again.",
+      "failed": "Could not mark it as seen. Try again."
+    },
+    "xlsx": {
+      "title": "ATTENDANCE RECORD",
+      "employer": "Employer: {name}",
+      "workplace": "Place of work: {place}",
+      "workTime": "Working time",
+      "workTimeShort": "Hours",
+      "date": "Date",
+      "day": "Day",
+      "start": "Start",
+      "end": "End",
+      "hours": "h",
+      "signature": "Employee signature",
+      "totalHours": "Total (hours)",
+      "vacationDays": "Vacation (days)",
+      "sickDays": "Sick leave (days)",
+      "vacation": "Vacation",
+      "sick": "Sick leave",
+      "halfVacation": "½ vacation",
+      "halfSick": "½ sick leave",
+      "legendHoliday": "Public holiday",
+      "legendHalfDay": "Half-day vacation or sick leave"
     }
   }
 }
