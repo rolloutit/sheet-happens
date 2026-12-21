@@ -4820,6 +4820,10 @@ in separate browsers.
   page; the same week for a 40 h employee says 5. Then change the 32 h employee's schedule to 40 h:
   the old post is not edited. An employee with no schedule at all still gets a Monday-to-Friday
   count, never 0.
+- Over-allowance remaining: on `/admin/leave` set an employee's allowance below what they have
+  used and planned. The row's Remaining reads negative (e.g. -2 workdays) in larger, bold red text,
+  not in the warning colour; a zero or positive Remaining stays the normal size and colour. The
+  employee's own allowance card on `/leave` shows the same negative figure in the same red.
 
 ## Attendance Record
 
