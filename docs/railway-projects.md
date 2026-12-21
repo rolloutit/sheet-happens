@@ -9,8 +9,7 @@ its Dockerfile builder, pre-deploy command (`pnpm db:migrate:deploy && pnpm rail
 start command, healthcheck (`/api/health`), the branch it deploys, its resource limits and its
 custom domain. Railway applies it only on `railway config apply`, never during a deploy; see
 [Infrastructure as Code](#infrastructure-as-code). Variables, Postgres and the bucket stay in the
-dashboard. `railway.json` (config as code) still carries the same build and deploy settings until
-the move below is finished.
+dashboard. `railway.json` (config as code) is gone: Railway stops reading it on 2027-01-01.
 
 ## Topology
 
@@ -168,16 +167,13 @@ how it is used here, checked with CLI 5.77.3 against both projects on 2026-12-21
   it stays whatever the service settings say.
 - The SDK the file imports is the `railway` devDependency.
 
-The move, one project at a time, dev first:
-
-1. `railway link` the repo to the project and environment, then `railway config plan`. It must
-   show exactly the five settings above changing from `null`, nothing added, nothing destroyed.
-2. `railway config apply`. It writes service settings only and starts no deployment; while
-   `railway.json` is still deployed it keeps overriding the same values, so nothing changes yet.
-3. Check the service's restart policy in the dashboard (Settings → Deploy): `On Failure`, 10
-   retries, as `railway.json` had it.
-4. Once both projects are applied, delete `railway.json` in a commit of its own and let it reach
-   `develop` (dev deploys) and then `main` (prod). Watch each deploy run the pre-deploy command.
+Both projects were moved on 2026-12-21, dev first: `railway config plan` showed exactly the five
+settings above changing from `null`, `railway config apply` wrote them (no deployment started), a
+second plan reported the configuration up to date, and the live service settings carried them.
+`railway.json` was deleted afterwards, in a commit of its own. The restart policy has no value of
+its own on either service, so Railway's default applies; `railway.json` asked for `On Failure` with
+10 retries, so check it once in the dashboard (Settings → Deploy). To repeat the move for another
+project: link it, plan, apply, plan again.
 
 Rerun `railway config plan` against both projects after any change to the file or to the service
 settings in the dashboard; a setting changed by hand shows up as drift there.
