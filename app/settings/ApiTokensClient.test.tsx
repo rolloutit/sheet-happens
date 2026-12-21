@@ -127,7 +127,7 @@ describe("ApiTokensClient", () => {
       expiry: "365",
     });
     expect(await screen.findByText("sh_pat_plaintextsecret")).toBeInTheDocument();
-    expect(screen.getByLabelText("Try it")).toHaveTextContent(
+    expect(screen.getByLabelText("Try it").textContent).toMatch(
       /curl -H "Authorization: Bearer sh_pat_plaintextsecret".*https:\/\/app\.example\.com\/api\/v1\/hours\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/s,
     );
     expect(screen.getByText(/You won't see this token again/)).toBeInTheDocument();
