@@ -4623,6 +4623,19 @@ seconds.
   then with growing gaps, and after the last try `/admin/system` warns about failed syncs.
 - First start with the calendar enabled: every live leave that has not ended yet gets its event,
   once; Slack does not announce old leave.
+- Put the bot back into the channel after the warning: within a day the failed post appears and the
+  warning clears. Change `LEAVE_SYNC_SLACK_CHANNEL_ID` (or the token) instead, redeploy, and the
+  failed posts are tried again within a minute.
+- Unset `LEAVE_SYNC_SLACK_BOT_TOKEN`, redeploy, record a leave, edit another and delete a third,
+  then set the token again and redeploy: the new leave is announced, the edited post changes and
+  the deleted one is struck through, nothing that happened meanwhile is skipped.
+- Stop Postgres for a few seconds while recording a leave (or block the database briefly), then
+  bring it back: the leave is still published on a later tick.
+- With `channels:history` on the bot, cut the network right after a post is sent (or kill the app
+  just after the post appears) and restart: the post is not repeated. Without the scope the app
+  logs that it cannot look and may post again.
+- Record twenty leaves at once with Google unreachable (for example a wrong key): notification
+  e-mails still go out on time, and `/admin/system` does not report a stale dispatcher.
 
 ## Regression Checklist For Every Release
 
