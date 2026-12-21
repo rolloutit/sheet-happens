@@ -16,6 +16,11 @@ import { resourceSaverCookieName, resourceSaverMaxAgeSeconds } from "@/src/lib/r
 import { prisma } from "@/src/server/db/client";
 import { disconnectMcpConnection } from "@/src/server/mcp/connections";
 import {
+  parseEmailList,
+  PayrollSettingsError,
+  updatePayrollSettings,
+} from "@/src/server/attendance/payroll-settings";
+import {
   deleteMemberAvatar,
   MemberPreferenceError,
   updateMemberDurationDisplayFormat,
@@ -33,6 +38,7 @@ import type {
   DisconnectConnectedAppActionInput,
   MemberPreferenceActionState,
   NotificationSettingsActionState,
+  PayrollSettingsActionState,
   RenamePasskeyActionInput,
   SecuritySettingsActionState,
 } from "./actions.types";
@@ -130,6 +136,67 @@ export async function updateLeaveSlackChannelAction(
           : error instanceof AuthenticationError || error instanceof AuthorizationError
             ? translateSettingsActionMessage(error.message, t)
             : t("errors.leaveSlackChannelUpdateFailed"),
+    };
+  }
+}
+
+/** The raw form shape; the domain's `normalizePayrollSettings` does the real checks. */
+const payrollSettingsFormSchema = z.object({
+  employerName: z.string().max(1_000),
+  workplace: z.string().max(1_000),
+  accountantEmails: z.string().max(5_000),
+  ccEmails: z.string().max(5_000).default(""),
+  language: z.enum(["hu", "en"]),
+  subjectTemplate: z.string().max(1_000),
+  bodyTemplate: z.string().max(20_000),
+});
+
+/** The "Könyvelő" section: where the attendance record is sent and how the email reads. */
+export async function updatePayrollSettingsAction(
+  _state: PayrollSettingsActionState,
+  formData: FormData,
+): Promise<PayrollSettingsActionState> {
+  const t = await getTranslations("SettingsActions");
+
+  try {
+    const { member } = await requireAdminAppMemberForAction();
+    const parsed = payrollSettingsFormSchema.safeParse(Object.fromEntries(formData));
+    if (!parsed.success) {
+      return { status: "error", message: t("errors.payrollSettingsUpdateFailed") };
+    }
+    const requestHeaders = await headers();
+    await updatePayrollSettings({
+      actorMemberId: member.id,
+      value: {
+        ...parsed.data,
+        accountantEmails: parseEmailList(parsed.data.accountantEmails),
+        ccEmails: parseEmailList(parsed.data.ccEmails),
+      },
+      requestMetadata: getRequestMetadata(requestHeaders),
+    });
+    revalidatePath("/settings");
+    revalidatePath("/admin/attendance");
+    return { status: "success", message: t("success.payrollSettingsUpdated") };
+  } catch (error) {
+    if (error instanceof PayrollSettingsError) {
+      return {
+        status: "error",
+        field: error.field,
+        message: t(`errors.payroll.${error.code}`, {
+          field: t(`errors.payroll.fields.${error.field}`),
+          detail: error.detail ?? "",
+          // The template variables themselves, printed literally in the message.
+          year: "{year}",
+          months: "{months}",
+        }),
+      };
+    }
+    return {
+      status: "error",
+      message:
+        error instanceof AuthenticationError || error instanceof AuthorizationError
+          ? translateSettingsActionMessage(error.message, t)
+          : t("errors.payrollSettingsUpdateFailed"),
     };
   }
 }

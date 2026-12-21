@@ -477,7 +477,7 @@ Work schedules (`employment_schedules`, `src/server/attendance/schedules.ts`):
 - Audit: `employment_schedule.created`, `.changed`, `.updated`, `.ended`, `.deleted`.
 
 Attendance record (`/admin/attendance`, `src/server/attendance/attendance-month.ts`,
-`attendance.ts`, `attendance-xlsx.ts`):
+`attendance.ts`, `attendance-xlsx.ts`, `attendance-send.ts`):
 
 - The monthly "munkaidő-nyilvántartás" for the accountant, derived on demand from the schedules,
   live leave and public holidays. It shows the schedule, never logged time. Columns are every
@@ -496,6 +496,22 @@ Attendance record (`/admin/attendance`, `src/server/attendance/attendance-month.
   "Láttam" action (`attendance.acknowledged`) moves it forward, and only if the record is still the
   one the admin was shown (`STALE` otherwise). Past months are not locked: a later leave change
   simply shows up as a change.
+- Sending to the accountant (`src/server/attendance/attendance-send.ts`, `payroll-settings.ts`):
+  the recipients, employer, language and email templates live in `payroll_settings`, edited on
+  `/settings` (Könyvelő). The send dialog shows To and CC read-only and lets the admin edit this
+  email's subject and body; the action never takes addresses, so health data can only go where the
+  settings say. A send is refused while any recipient is on `example.com` (the default is a
+  placeholder), while a selected year's holidays are unknown, or while mail only goes to the
+  console; and when the record changed since the dialog was rendered (`STALE`, compared on the
+  hash of the month hashes). Each attempt is an `attendance_exports` row with its workbook stored
+  as an `ATTENDANCE_EXPORT` document, private and admin-only like a sick note, kept on failure too.
+  The dialog's idempotency key makes a retried request return the first attempt, reported as what
+  it was (sent, failed, or not finished), never as "already sent" unless it was. A successful send
+  moves the month snapshots forward, best effort and after the send is recorded. An attempt still
+  `PENDING` after ten minutes shows as "outcome unknown" in the send log. Audit:
+  `attendance_export.send_started` (written with the `PENDING` row, before the mail goes out),
+  `.sent`, `.send_failed`, `.file_read` (opening a stored workbook), `payroll_settings.updated`
+  (changed fields only).
 
 Vacation allowance (`leave_allowances`, `src/server/leave/allowance.ts`):
 

@@ -2,14 +2,6 @@ import { getTranslations } from "next-intl/server";
 
 import type { AttendanceXlsxLabels } from "./attendance-xlsx";
 
-/**
- * Employer and workplace printed on the record. Phase 3 of
- * docs/leave-allowance-timesheet-export.md moves them into the payroll settings; until then these
- * are the values the hand-kept sheet used.
- */
-export const ATTENDANCE_EMPLOYER_NAME = "Runios IT Kft.";
-export const ATTENDANCE_WORKPLACE = "Remote / Székesfehérvár";
-
 export type AttendanceLocale = "hu" | "en";
 
 export function parseAttendanceLocale(value: unknown): AttendanceLocale {
@@ -19,14 +11,15 @@ export function parseAttendanceLocale(value: unknown): AttendanceLocale {
 /** The record's own labels, in the language chosen for the document, not the interface. */
 export async function getAttendanceXlsxLabels(
   locale: AttendanceLocale,
+  employer: { employerName: string; workplace: string },
 ): Promise<AttendanceXlsxLabels> {
   const t = await getTranslations({ locale, namespace: "Attendance.xlsx" });
 
   return {
     locale,
     title: t("title"),
-    employer: t("employer", { name: ATTENDANCE_EMPLOYER_NAME }),
-    workplace: t("workplace", { place: ATTENDANCE_WORKPLACE }),
+    employer: t("employer", { name: employer.employerName }),
+    workplace: t("workplace", { place: employer.workplace }),
     workTime: t("workTime"),
     workTimeShort: t("workTimeShort"),
     date: t("date"),

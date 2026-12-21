@@ -107,7 +107,8 @@ Recommended logical enums:
 - `timesheet_correction_status`: `open`, `cancellation_required`, `correction_in_progress`,
   `corrected_invoice_required`, `closed`, `cancelled`
 - `rate_source`: `member_default`, `project_override`
-- `document_type`: `contractor_invoice`, `report_export`, `payslip`, `hours_proof`, `sick_note`
+- `document_type`: `contractor_invoice`, `report_export`, `payslip`, `hours_proof`, `sick_note`,
+  `attendance_export`
 - `document_status`: `pending`, `available`, `failed`, `deleted`
 - `invoice_role`: `original`, `replacement`, `cancellation`, `corrected`
 - `invoice_status`: `uploaded`, `accepted`, `rejected`, `replaced`, `cancelled`, `deleted`
@@ -121,6 +122,7 @@ Recommended logical enums:
 - `payslip_status`: `available`, `missing`, `processing`, `failed`
 - `leave_type`: `vacation`, `sick`
 - `leave_day_part`: `full`, `morning`, `afternoon`
+- `attendance_export_status`: `pending`, `sent`, `failed`
 
 Prisma can model these as enums. Postgres enum migrations are acceptable, but changing enum values
 later needs deliberate migrations.
@@ -933,8 +935,43 @@ last looked" banner on `/admin/attendance`.
 - `acknowledged_at timestamptz not null`
 - `acknowledged_by_member_id uuid not null references members(id)` (restrict on delete)
 
-Written only by the explicit acknowledge action (and, in phase 3, a successful send), never by a
-page view or a download.
+Written only by the explicit acknowledge action and by a successful send to the accountant, never by
+a page view or a download.
+
+### payroll_settings
+
+Who receives the attendance record and what it says: one row, edited on `/settings` (Könyvelő
+section). A missing row means the defaults in `src/server/attendance/payroll-settings.ts`.
+
+- `id varchar(32) primary key default 'system'`; check `id = 'system'`
+- `employer_name text not null`, `workplace text not null`: printed at the top of every sheet
+- `accountant_emails text[] not null`, `cc_emails text[] not null`: lower-cased, validated on save;
+  a send is refused while any of them is on `example.com`
+- `language varchar(2) not null default 'hu'`; check `language in ('hu', 'en')`: the xlsx labels and
+  the month names in the templates
+- `subject_template text not null`, `body_template text not null`: only `{year}` and `{months}`
+- `updated_by_member_id uuid references members(id)` (set null on delete)
+- `created_at`, `updated_at`
+
+### attendance_exports
+
+One attempt to send the attendance record to the accountant, kept whether it succeeded or not.
+
+- `id uuid primary key`
+- `year integer not null`, `months integer[] not null` (check non-empty)
+- `recipients text[] not null`, `cc text[] not null`, `subject text not null`: as sent, copied from
+  the settings at the time
+- `status attendance_export_status not null default 'pending'`
+- `idempotency_key text not null unique`: from the send dialog; a repeated request returns this row
+  instead of sending again
+- `model_hash text not null`: the record the admin reviewed (hash of the month hashes)
+- `message_id text`: the SMTP `Message-ID`; null for file and console delivery
+- `error text`: the mail server's refusal, for `failed`
+- `document_id uuid not null unique references documents(id)` (restrict on delete): the workbook,
+  a private `attendance_export` document that holds sick-leave days
+- `sent_by_member_id uuid not null references members(id)` (restrict on delete)
+- `created_at timestamptz not null`, `finished_at timestamptz`
+- Index `(year, created_at)` for the send log on `/admin/attendance`.
 
 ### public_holidays
 

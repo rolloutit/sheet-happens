@@ -5,7 +5,15 @@ import {
   getAttendanceOverview,
   parseAttendancePeriod,
 } from "@/src/server/attendance/attendance";
+import {
+  attendanceSendBlockers,
+  combinedAttendanceHash,
+  listAttendanceExports,
+} from "@/src/server/attendance/attendance-send";
+import { attendanceFilename } from "@/src/server/attendance/attendance-xlsx";
+import { getPayrollSettings } from "@/src/server/attendance/payroll-settings";
 import { listMembersWithUnreviewedSchedule } from "@/src/server/attendance/schedules";
+import { renderAttendanceSubject, renderAttendanceTemplate } from "@/src/lib/attendance-templates";
 import {
   mapMemberToShellProfile,
   mapMemberToShellUser,
@@ -43,10 +51,13 @@ export default async function AttendancePage({ searchParams }: AttendancePagePro
     period = { year: thisYear, months: [thisMonth] };
   }
 
-  const [overview, unreviewed] = await Promise.all([
+  const [overview, unreviewed, settings, exports] = await Promise.all([
     getAttendanceOverview(period),
     listMembersWithUnreviewedSchedule(),
+    getPayrollSettings(),
+    listAttendanceExports(period.year),
   ]);
+  const templateInput = { year: period.year, months: period.months, language: settings.language };
 
   const names = new Map<string, string>();
   for (const { month } of overview.months) {
@@ -84,6 +95,25 @@ export default async function AttendancePage({ searchParams }: AttendancePagePro
         withoutAllowanceNames={allowances
           .filter(({ allowanceHalfDays }) => allowanceHalfDays === null)
           .map(({ memberId }) => names.get(memberId) ?? memberId)}
+        sendDraft={{
+          year: period.year,
+          months: period.months,
+          hash: combinedAttendanceHash(overview.months.map(({ hash }) => hash)),
+          recipients: settings.accountantEmails,
+          cc: settings.ccEmails,
+          subject: renderAttendanceSubject(settings.subjectTemplate, templateInput),
+          body: renderAttendanceTemplate(settings.bodyTemplate, templateInput),
+          filename: attendanceFilename(period.year, period.months),
+          blockers: attendanceSendBlockers({
+            settings,
+            missingHolidayYears: overview.missingHolidayYears,
+          }),
+        }}
+        exports={exports.map((row) => ({
+          ...row,
+          createdAt: row.createdAt.toISOString(),
+          finishedAt: row.finishedAt?.toISOString() ?? null,
+        }))}
       />
     </AppShell>
   );

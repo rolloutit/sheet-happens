@@ -4745,7 +4745,58 @@ Set-up: as for "Leave Allowance And Work Schedules". Sign in as an admin.
   too (its tooltip says why), and an acknowledge forced through anyway is refused with "The holiday
   calendar is not available yet…" (HU "Az ünnepnaptár még nem érhető el…"); no snapshot is stored.
 - A non-admin opening `/admin/attendance` or `/api/admin/attendance` is refused.
-- Both languages and both themes; the xlsx labels stay Hungarian.
+- Both languages and both themes; the xlsx labels follow the language set under Settings → Accountant
+  (Hungarian by default), not the interface language.
+
+## Accountant Email
+
+`docs/leave-allowance-timesheet-export.md` (phase 3). The attendance record goes to the accountant
+from `/admin/attendance`; who receives it and what the email says is set on `/settings` in the
+"Accountant" section (HU "Könyvelő", `/settings?section=payroll`).
+
+Set-up: as for "Attendance Record". To actually receive the email, run with
+`AUTH_EMAIL_DELIVERY_MODE=smtp` and a test SMTP server (for example Mailpit); with `file` mode the
+email lands in `AUTH_EMAIL_FILE`. Sign in as an admin.
+
+- Settings → Accountant on a fresh database shows the defaults: Runios IT Kft., Remote /
+  Székesfehérvár, `accountant@example.com`, CC `office@rolloutit.net`, Hungarian, subject
+  `Munkaidőnapló {year} {months}`, and an orange warning that the address is a placeholder. The
+  subject line below the field renders this month's example ("Munkaidőnapló 2026 december") and
+  follows typing and the language switch.
+- Saving refuses an invalid address, an empty recipient list, more than 10 addresses, an unknown
+  variable such as `{month}`, and an empty subject or message, each with a message naming the field.
+  Addresses typed with capitals, commas or several per line are saved lower-cased, one each. The
+  audit log shows "Accountant settings updated" with only the changed fields.
+- Change the employer, the workplace or the language and download the xlsx: the header and the
+  labels follow.
+- On `/admin/attendance`, while an address is on `example.com`, "Send to accountant" (HU "Küldés a
+  könyvelőnek") is disabled with a note and a link to the settings. It is also disabled while a
+  selected year's public holidays are unavailable, and on a server whose mail goes to the console.
+- With a real address, the dialog shows To and CC read-only, the attachment name, and the subject
+  and message rendered for the selected months ("Munkaidőnapló 2026 január február" for two
+  months). Edit the subject and message, send: a toast confirms, the send log below the tables gets a
+  "Sent" row with the months, recipients, CC and sender, and the change banners of the sent months
+  read "no changes since". The email has the workbook attached, the edited subject and message,
+  Reply-To set to the sending admin, and the sender `AUTH_EMAIL_FROM`. The settings keep their
+  templates: the edit was for this email only.
+- The send log's link downloads exactly the workbook that was sent; the audit log shows "Sent
+  attendance record opened".
+- Open the dialog, change a leave in the month in another tab, then press Send: it refuses with "The
+  record changed since you opened this page" and nothing is sent.
+- Double-click Send, or send while the connection drops and press Send again: only one email goes
+  out and the log has one row.
+- With an SMTP server that refuses the message (or is unreachable), the dialog says the mail server
+  did not accept it, the log shows a "Failed" row with the error, the audit log shows "Sending the
+  attendance record failed", and the month snapshots do not move. Sending again creates a new row.
+- Every send shows two audit rows: "Sending the attendance record started" (written before the mail
+  leaves) and then "…sent" or "…failed" (HU "Munkaidő-nyilvántartás küldése elindítva").
+- Stop the server right after the mail leaves (or break the database connection then): the log row
+  stays "Sending"; after ten minutes it reads "Outcome unknown" (HU "Ismeretlen kimenetel"), and the
+  audit log still has the "started" row. Pressing Send again in the same dialog does not send: it
+  says the earlier attempt has not finished and to check the log and the mailbox.
+- A non-admin cannot reach the Accountant section, the send action or
+  `/api/admin/attendance/exports/<id>` (404/403).
+- Both languages and both themes, the dialog on a narrow window.
 
 ## Regression Checklist For Every Release
 
@@ -4757,6 +4808,8 @@ Set-up: as for "Leave Allowance And Work Schedules". Sign in as an admin.
 - The admin can filter leave, tick it as processed, edit and delete it.
 - `/admin/attendance` previews the month, flags changes since "Seen", and downloads an xlsx that
   opens in Excel.
+- "Send to accountant" stays disabled for a placeholder address, sends once to the addresses in
+  Settings → Accountant, and logs every attempt with its workbook.
 - Invitation activation works for a new invited user.
 - Magic-link login works for an active user.
 - Password setup, password login, and password reset work for active users.

@@ -14,6 +14,7 @@ model Document {
   deletedAt          DateTime?      @map("deleted_at") @db.Timestamptz(6)
   deletedByMemberId  String?        @map("deleted_by_member_id") @db.Uuid
 
+  attendanceExport  AttendanceExport?
   contractorInvoice ContractorInvoice?
   hoursDeclaration  MonthlyHourDeclaration?
   leave             Leave?

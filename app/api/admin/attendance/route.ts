@@ -10,6 +10,7 @@ import {
   getAttendanceXlsxLabels,
   parseAttendanceLocale,
 } from "@/src/server/attendance/attendance-labels";
+import { getPayrollSettings } from "@/src/server/attendance/payroll-settings";
 import {
   attendanceFilename,
   writeAttendanceWorkbook,
@@ -24,7 +25,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /**
- * The attendance record as xlsx: `GET ?year=2027&months=1,2&lang=hu`. Admin only, since it holds
+ * The attendance record as xlsx: `GET ?year=2027&months=1,2` (`&lang=hu|en` overrides the settings' language). Admin only, since it holds
  * sick-leave days. A download is audited but acknowledges nothing; that takes the explicit
  * "Láttam" action on the screen.
  */
@@ -58,9 +59,13 @@ export async function GET(request: Request) {
     return text("The public holiday calendar for this year is not available yet.", 409);
   }
 
+  const settings = await getPayrollSettings();
   const buffer = await writeAttendanceWorkbook({
     months: loaded.months,
-    labels: await getAttendanceXlsxLabels(parseAttendanceLocale(params.get("lang"))),
+    labels: await getAttendanceXlsxLabels(
+      parseAttendanceLocale(params.get("lang") ?? settings.language),
+      settings,
+    ),
   });
   await recordAttendanceDownload({
     ...period,

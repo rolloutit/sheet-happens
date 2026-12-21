@@ -2092,7 +2092,12 @@
         "employment_schedule__deleted": "Munkarend törölve",
         "time__reopened": "Idő visszanyitva",
         "attendance__downloaded": "Munkaidő-nyilvántartás letöltve",
-        "attendance__acknowledged": "Munkaidő-nyilvántartás látottnak jelölve"
+        "attendance__acknowledged": "Munkaidő-nyilvántartás látottnak jelölve",
+        "payroll_settings__updated": "Könyvelő beállításai módosítva",
+        "attendance_export__sent": "Munkaidő-nyilvántartás elküldve a könyvelőnek",
+        "attendance_export__send_failed": "A munkaidő-nyilvántartás küldése sikertelen",
+        "attendance_export__file_read": "Elküldött munkaidő-nyilvántartás megnyitva",
+        "attendance_export__send_started": "Munkaidő-nyilvántartás küldése elindítva"
       },
       "targets": {
         "assignment_rate_period": "Projektóradíj",
@@ -2116,7 +2121,9 @@
         "timesheet": "Timesheet",
         "leave": "Szabadság",
         "time_reopening": "Idő-visszanyitás",
-        "attendance": "Munkaidő-nyilvántartás"
+        "attendance": "Munkaidő-nyilvántartás",
+        "payroll_settings": "Könyvelő beállításai",
+        "attendance_export": "Munkaidő-nyilvántartás küldése"
       }
     },
     "client": {
@@ -2658,7 +2665,8 @@
       "security": "Biztonság és belépés",
       "connectedApps": "Összekötött alkalmazások",
       "preferences": "Beállítások",
-      "notifications": "Értesítések"
+      "notifications": "Értesítések",
+      "payroll": "Könyvelő"
     },
     "profile": {
       "title": "Profil",
@@ -2977,6 +2985,30 @@
       "copyFailed": "Nem sikerült másolni: {label}.",
       "currentPasswordRequired": "Add meg a jelenlegi jelszavad az authenticator alkalmazásos ellenőrzés kezeléséhez.",
       "invalidPassword": "A jelenlegi jelszó kötelező vagy hibás."
+    },
+    "payroll": {
+      "title": "Könyvelő",
+      "description": "Hova menjen a havi munkaidő-nyilvántartás, és mi álljon az e-mailben és a táblázatban.",
+      "placeholderWarning": "Valamelyik cím még helykitöltő (example.com). Amíg nem cseréled a könyvelő valódi címére, a nyilvántartás nem küldhető el.",
+      "record": "Munkaidő-nyilvántartás",
+      "employerName": "Munkáltató",
+      "workplace": "Munkavégzés helye",
+      "language": "Nyelv",
+      "languages": {
+        "hu": "Magyar",
+        "en": "Angol"
+      },
+      "languageHint": "A táblázat feliratai és a hónapnevek az e-mailben.",
+      "recipients": "Címzettek",
+      "accountantEmails": "A könyvelő címei",
+      "emailsHint": "Soronként egy cím, vagy vesszővel elválasztva.",
+      "ccEmails": "Másolat (CC)",
+      "email": "E-mail",
+      "variablesHint": "Változók: {year} az év, {months} a kiválasztott hónapok kisbetűvel, például „január február”.",
+      "subjectTemplate": "Tárgy",
+      "subjectExample": "Ebben a hónapban így néz ki: {subject}",
+      "bodyTemplate": "Üzenet",
+      "save": "Mentés"
     }
   },
   "AdminReports": {
@@ -3166,7 +3198,8 @@
       "connectedAppDisconnected": "Alkalmazás leválasztva.",
       "notificationSettingsUpdated": "Értesítési beállítások frissítve.",
       "leaveSlackChannelUpdated": "A szabadságok mostantól a #{channel} csatornába kerülnek ki.",
-      "leaveSlackChannelCleared": "A szabadságok már nem kerülnek ki a Slackre."
+      "leaveSlackChannelCleared": "A szabadságok már nem kerülnek ki a Slackre.",
+      "payrollSettingsUpdated": "A könyvelő beállításai elmentve."
     },
     "errors": {
       "avatarRequired": "Válassz profilképet.",
@@ -3195,7 +3228,25 @@
       "leaveSlackChannelSlackDisabled": "A szerveren nincs Slack csatlakoztatva, így nem választható csatorna.",
       "leaveSlackChannelUnavailable": "A bot nem tagja annak a csatornának. Hívd meg, töltsd újra az oldalt, és válaszd ki újra.",
       "leaveSlackChannelSlackUnreachable": "A Slack nem volt elérhető a csatorna ellenőrzéséhez. Próbáld újra egy perc múlva.",
-      "leaveSlackChannelUpdateFailed": "A Slack-csatornát nem sikerült menteni."
+      "leaveSlackChannelUpdateFailed": "A Slack-csatornát nem sikerült menteni.",
+      "payrollSettingsUpdateFailed": "A könyvelő beállításait nem sikerült menteni.",
+      "payroll": {
+        "REQUIRED": "{field}: kötelező.",
+        "TOO_LONG": "{field}: túl hosszú.",
+        "INVALID_EMAIL": "{field}: a(z) {detail} nem érvényes e-mail-cím.",
+        "TOO_MANY_EMAILS": "{field}: legfeljebb 10 cím adható meg.",
+        "UNKNOWN_TOKEN": "{field}: a(z) {detail} nem változó. Használható: {year}, {months}.",
+        "INVALID_LANGUAGE": "Válassz magyar vagy angol nyelvet.",
+        "fields": {
+          "employerName": "Munkáltató",
+          "workplace": "Munkavégzés helye",
+          "accountantEmails": "A könyvelő címei",
+          "ccEmails": "Másolat (CC)",
+          "language": "Nyelv",
+          "subjectTemplate": "Tárgy",
+          "bodyTemplate": "Üzenet"
+        }
+      }
     }
   },
   "Payslips": {
@@ -3749,6 +3800,54 @@
       "halfSick": "½ betegszabadság",
       "legendHoliday": "Munkaszüneti nap",
       "legendHalfDay": "Fél nap szabadság vagy betegszabadság"
+    },
+    "send": {
+      "open": "Küldés a könyvelőnek",
+      "title": "Munkaidő-nyilvántartás küldése a könyvelőnek",
+      "description": "A kiválasztott hónapok táblázata csatolmányként megy. A tárgy és az üzenet csak ehhez az e-mailhez módosítható.",
+      "to": "Címzett",
+      "cc": "Másolat",
+      "attachment": "Csatolmány",
+      "recipientsHint": "A címzettek a beállításokból jönnek.",
+      "settingsLink": "Könyvelő beállításai",
+      "subject": "Tárgy",
+      "body": "Üzenet",
+      "cancel": "Mégse",
+      "confirm": "Küldés",
+      "sending": "Küldés…",
+      "sent": "A munkaidő-nyilvántartás elment a könyvelőnek.",
+      "duplicate": "Ez az e-mail már elment, nem küldtük el újra.",
+      "errors": {
+        "network": "Megszakadt a kapcsolat. Próbáld újra: kétszer nem megy el.",
+        "failed": "A levelezőszerver nem fogadta el az e-mailt. A próbálkozás a küldési naplóban van, újrapróbálhatod.",
+        "pending": "Egy korábbi küldés ebből az ablakból még nem fejeződött be, vagy nem tudni, mi lett vele. Újraküldés előtt nézd meg a küldési naplót és a postafiókot; új próbálkozáshoz nyisd meg újra az ablakot.",
+        "stale": "A nyilvántartás változott, mióta megnyitottad az oldalt. Töltsd újra, és nézd át küldés előtt.",
+        "generic": "Az e-mailt nem sikerült elküldeni."
+      },
+      "blockers": {
+        "placeholderRecipient": "Előbb add meg a könyvelő valódi címét.",
+        "holidaysUnavailable": "Az év munkaszüneti napjai nem érhetők el.",
+        "deliveryUnavailable": "Ezen a szerveren nincs beállítva e-mail-küldés."
+      }
+    },
+    "exports": {
+      "title": "Könyvelőnek küldve, {year}",
+      "empty": "{year}-ben még semmi nem ment a könyvelőnek.",
+      "caption": "A könyvelőnek küldött munkaidő-nyilvántartások, {year}",
+      "when": "Időpont",
+      "months": "Hónapok",
+      "recipients": "Címzettek",
+      "sentBy": "Küldte",
+      "status": "Állapot",
+      "file": "Fájl",
+      "ccList": "Másolat: {cc}",
+      "statuses": {
+        "PENDING": "Küldés alatt",
+        "SENT": "Elküldve",
+        "FAILED": "Sikertelen",
+        "UNRESOLVED": "Ismeretlen kimenetel"
+      },
+      "download": "Táblázat ({months})"
     }
   }
 }
