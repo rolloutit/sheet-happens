@@ -14,6 +14,7 @@ export {
   deleteLeaveForAdmin,
   dismissHrCancellations,
   getLeaveEarliestStartDate,
+  getSickLeaveEarliestStartDate,
   listCancelledAfterRegistration,
   listLeaveCalendar,
   listLeaveForAdmin,
@@ -40,6 +41,7 @@ export {
   LEAVE_ATTACHMENT_MAX_BYTES,
   LEAVE_NOTE_MAX_LENGTH,
   LeaveError,
+  sickNoteRequired,
   validateLeaveAttachment,
   validateLeaveInput,
 } from "./leave-rules";

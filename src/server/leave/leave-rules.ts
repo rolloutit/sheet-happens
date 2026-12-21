@@ -17,6 +17,8 @@ export type LeaveErrorCode =
   | "HALF_DAY_RANGE"
   | "NO_WORKDAYS"
   | "BEFORE_YESTERDAY"
+  | "BEFORE_PREVIOUS_MONTH"
+  | "SICK_NOTE_REQUIRED"
   | "TOO_LONG"
   | "OVERLAP"
   | "TIME_ENTRIES_ON_DAYS"
@@ -87,7 +89,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * `earliestStartDate` is the employee's yesterday; an admin edit passes `null`
  * because correcting a past leave is exactly what the admin is for.
  */
-export function assertLeaveRangeShape(input: LeaveRange & { earliestStartDate: string | null }) {
+export function assertLeaveRangeShape(
+  input: LeaveRange & { earliestStartDate: string | null; type?: "VACATION" | "SICK" },
+) {
   if (!isDateValue(input.startDate) || !isDateValue(input.endDate)) {
     throw new LeaveError("Choose valid dates.", "INVALID_RANGE");
   }
@@ -101,7 +105,12 @@ export function assertLeaveRangeShape(input: LeaveRange & { earliestStartDate: s
   }
 
   if (input.earliestStartDate && input.startDate < input.earliestStartDate) {
-    throw new LeaveError("Leave can only be recorded from yesterday on.", "BEFORE_YESTERDAY");
+    throw input.type === "SICK"
+      ? new LeaveError(
+          "Sick leave can only be recorded from the first day of last month on.",
+          "BEFORE_PREVIOUS_MONTH",
+        )
+      : new LeaveError("Leave can only be recorded from yesterday on.", "BEFORE_YESTERDAY");
   }
 
   const spanDays =
@@ -120,6 +129,7 @@ export function assertLeaveRangeShape(input: LeaveRange & { earliestStartDate: s
  */
 export function validateLeaveInput(
   input: LeaveRange & {
+    type?: "VACATION" | "SICK";
     holidayDates: Iterable<string>;
     earliestStartDate: string | null;
     existing: readonly LeaveRange[];
@@ -144,6 +154,21 @@ export function validateLeaveInput(
   }
 
   return count;
+}
+
+/**
+ * An employee's sick leave that is already over must come with its sick note: in Hungary the
+ * doctor issues it when the illness ends, so by then it exists. A sick leave still running today
+ * or later records without one, and the reminders ask for it afterwards. Admins are never held to
+ * this, since they may be recording what an employee told them by phone.
+ */
+export function sickNoteRequired(input: {
+  type: "VACATION" | "SICK";
+  endDate: string;
+  today: string;
+  actorIsAdmin: boolean;
+}) {
+  return input.type === "SICK" && !input.actorIsAdmin && input.endDate < input.today;
 }
 
 export type LeaveAttachmentInput = {

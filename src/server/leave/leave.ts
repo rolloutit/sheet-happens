@@ -33,6 +33,7 @@ import {
 import { getPublicHolidaysInRange, type PublicHolidayValue } from "./holidays";
 import {
   assertLeaveRangeShape,
+  sickNoteRequired,
   type AllowanceOverage,
   LeaveError,
   validateLeaveAttachment,
@@ -133,6 +134,19 @@ export function getLeaveEarliestStartDate(timezone: string, now = new Date()) {
   return shiftDateValue(getTodayIsoInTimezone(timezone, now), -1);
 }
 
+/**
+ * The first day an employee may still record sick leave for: the first of last month, in their
+ * own time zone. The sick note arrives once the illness is over, so the leave often gets recorded
+ * afterwards; payroll for last month is still open then, anything older is the admin's.
+ */
+export function getSickLeaveEarliestStartDate(timezone: string, now = new Date()) {
+  const today = getTodayIsoInTimezone(timezone, now);
+  const year = Number.parseInt(today.slice(0, 4), 10);
+  const month = Number.parseInt(today.slice(5, 7), 10);
+  const previous = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
+  return `${previous.year}-${String(previous.month).padStart(2, "0")}-01`;
+}
+
 type CreateLeaveInput = LeaveFormInput & {
   memberId: string;
   file?: LeaveAttachmentInput | null;
@@ -185,8 +199,21 @@ async function recordLeave(
   const contentType = input.file ? validateLeaveAttachment(input.file) : null;
   const earliestStartDate = input.adminCorrection
     ? null
-    : getLeaveEarliestStartDate(member.timezone, now);
+    : input.type === "SICK"
+      ? getSickLeaveEarliestStartDate(member.timezone, now)
+      : getLeaveEarliestStartDate(member.timezone, now);
   assertLeaveRangeShape({ ...input, earliestStartDate });
+  if (
+    !input.file &&
+    sickNoteRequired({
+      type: input.type,
+      endDate: input.endDate,
+      today: getTodayIsoInTimezone(member.timezone, now),
+      actorIsAdmin: input.adminCorrection,
+    })
+  ) {
+    throw new LeaveError("A sick leave that is over needs its sick note.", "SICK_NOTE_REQUIRED");
+  }
   // Whole years, since the allowance check counts every leave of each year the dates touch.
   const holidaysByYear = await loadYearHolidays(yearsOf(input));
   const holidays = flattenHolidays(holidaysByYear);

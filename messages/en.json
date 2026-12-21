@@ -3443,7 +3443,10 @@
       "updated": "Leave updated.",
       "chooseFile": "Choose file",
       "noFile": "No file chosen",
-      "summaryNoSchedule": "No work schedule is recorded for these days."
+      "summaryNoSchedule": "No work schedule is recorded for these days.",
+      "datesHintSick": "You can record sick leave back to the first day of last month. For earlier days, ask an admin.",
+      "fileHintRequired": "This illness is already over, so the sick note is required. PDF, JPG or PNG, up to 10 MB.",
+      "fileHintLater": "The doctor issues the sick note when the illness is over. If you do not have it yet, upload it later; we will remind you by email until then. PDF, JPG or PNG, up to 10 MB."
     },
     "discardDialog": {
       "title": "Discard your changes?",
@@ -3502,7 +3505,9 @@
       "sickNoteAttached": "Remove the sick note before changing this leave to vacation.",
       "outsideEmployment": "Some of these days fall outside your employment period. Ask an admin to check your work schedule.",
       "overAllowance": "This goes over your vacation allowance by {overage}. Ask an admin if you need more days.",
-      "cancelTooLate": "Leave that started before yesterday can only be removed by an admin."
+      "cancelTooLate": "Leave that started before yesterday can only be removed by an admin.",
+      "beforePreviousMonth": "You can record sick leave back to the first day of last month. For earlier days, ask an admin.",
+      "sickNoteRequired": "Upload the sick note for a sick leave that is already over."
     },
     "admin": {
       "title": "Leave",

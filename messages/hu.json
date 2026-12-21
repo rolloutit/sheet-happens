@@ -3443,7 +3443,10 @@
       "updated": "Szabadság módosítva.",
       "chooseFile": "Fájl kiválasztása",
       "noFile": "Nincs kiválasztott fájl",
-      "summaryNoSchedule": "Ezekre a napokra nincs rögzített munkarend."
+      "summaryNoSchedule": "Ezekre a napokra nincs rögzített munkarend.",
+      "datesHintSick": "Betegszabadságot visszamenőleg az előző hónap 1-jéig vihetsz fel. Korábbi napokhoz szólj az adminnak.",
+      "fileHintRequired": "A betegség már véget ért, ezért az orvosi igazolás feltöltése kötelező. PDF, JPG vagy PNG, legfeljebb 10 MB.",
+      "fileHintLater": "Az orvosi igazolást az orvos a betegség végén adja ki. Ha most még nincs meg, utólag töltsd fel; addig e-mailben emlékeztetünk. PDF, JPG vagy PNG, legfeljebb 10 MB."
     },
     "discardDialog": {
       "title": "Elveted a változtatásokat?",
@@ -3502,7 +3505,9 @@
       "sickNoteAttached": "Előbb töröld az orvosi igazolást, csak utána lehet szabadságra váltani.",
       "outsideEmployment": "A napok egy része kívül esik a munkaviszonyodon. Kérd meg egy admint, hogy nézze meg a munkarendedet.",
       "overAllowance": "Ez {overage} túllépi a szabadságkeretedet. Ha több nap kell, szólj egy adminnak.",
-      "cancelTooLate": "A tegnapnál korábban kezdődött szabadságot csak admin törölheti."
+      "cancelTooLate": "A tegnapnál korábban kezdődött szabadságot csak admin törölheti.",
+      "beforePreviousMonth": "Betegszabadságot visszamenőleg az előző hónap 1-jéig vihetsz fel. Korábbi napokhoz szólj az adminnak.",
+      "sickNoteRequired": "A már lezárult betegszabadsághoz töltsd fel az orvosi igazolást."
     },
     "admin": {
       "title": "Szabadságok",

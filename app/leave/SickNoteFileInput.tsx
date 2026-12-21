@@ -17,12 +17,14 @@ export function SickNoteFileInput({
   name = "file",
   describedBy,
   invalid,
+  required,
   onFileChange,
 }: {
   id: string;
   name?: string;
   describedBy?: string;
   invalid?: boolean;
+  required?: boolean;
   onFileChange?: (filename: string | null) => void;
 }) {
   const t = useTranslations("Leave");
@@ -37,6 +39,7 @@ export function SickNoteFileInput({
         accept={SICK_NOTE_ACCEPT}
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
+        required={required}
         className="peer sr-only"
         onChange={(event) => {
           const next = event.target.files?.[0]?.name ?? null;
