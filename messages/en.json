@@ -3046,7 +3046,7 @@
       "sickNote": {
         "title": "Sick note reminder",
         "description": "Asks the employee for the sick note of a sick leave: on its first and last day, on their first workday back, then every workday until it is uploaded, up to the 6th of the following month.",
-        "timing": "Sent at 9:00 in the company time zone. After the leave it only goes out on workdays, for the last time on the month's last workday."
+        "timing": "Sent at 9:00 in the company time zone. After the leave it only goes out on workdays, for the last time on the last workday on or before the 6th of the following month."
       }
     },
     "setupBanner": {
