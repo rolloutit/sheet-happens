@@ -101,7 +101,9 @@ with a PAT answers `401`.
 | _domain actions_              | `timesheet.submitted`, `invoice.uploaded` … exactly as from the UI, written by them |
 
 Every audit row an API call writes carries `channel = "API"` and `client_id = "api_token:<token id>"`,
-so a scripted submission is distinguishable from a click. Usage is sampled hourly rather than per
+so a scripted submission is distinguishable from a click. Its `ip_address` is the right-most
+`X-Forwarded-For` entry, the one the edge proxy appended (`src/server/rest-api/client-ip.ts`): the
+entries left of it are whatever the client sent. Usage is sampled hourly rather than per
 request because own-data reads are low-risk and a polling script would otherwise flood the table;
 writes are already audited individually by the domain, and cross-member reads — the sensitive ones —
 are audited every time.

@@ -5,6 +5,7 @@ import {
 } from "@/src/server/api-tokens";
 import type { McpRateLimiter } from "@/src/server/mcp/rate-limit";
 
+import { clientIpFromHeaders } from "./client-ip";
 import { NO_STORE_HEADERS, RestApiError, restErrorResponse, toRestApiError } from "./errors";
 
 export type RestHandlerDeps = {
@@ -25,7 +26,7 @@ export async function handleApiRequest(
   try {
     const actor = await (deps.authenticate ?? authenticateApiToken)({
       authorization: request.headers.get("authorization"),
-      ipAddress: request.headers.get("x-forwarded-for"),
+      ipAddress: clientIpFromHeaders(request.headers),
       userAgent: request.headers.get("user-agent"),
     });
     const verdict = (deps.rateLimit ?? apiTokenRateLimit).check(actor.tokenId);
