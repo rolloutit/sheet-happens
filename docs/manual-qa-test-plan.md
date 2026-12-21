@@ -4788,6 +4788,12 @@ email lands in `AUTH_EMAIL_FILE`. Sign in as an admin.
 - With an SMTP server that refuses the message (or is unreachable), the dialog says the mail server
   did not accept it, the log shows a "Failed" row with the error, the audit log shows "Sending the
   attendance record failed", and the month snapshots do not move. Sending again creates a new row.
+- Every send shows two audit rows: "Sending the attendance record started" (written before the mail
+  leaves) and then "…sent" or "…failed" (HU "Munkaidő-nyilvántartás küldése elindítva").
+- Stop the server right after the mail leaves (or break the database connection then): the log row
+  stays "Sending"; after ten minutes it reads "Outcome unknown" (HU "Ismeretlen kimenetel"), and the
+  audit log still has the "started" row. Pressing Send again in the same dialog does not send: it
+  says the earlier attempt has not finished and to check the log and the mailbox.
 - A non-admin cannot reach the Accountant section, the send action or
   `/api/admin/attendance/exports/<id>` (404/403).
 - Both languages and both themes, the dialog on a narrow window.
