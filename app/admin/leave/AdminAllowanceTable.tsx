@@ -14,9 +14,11 @@ import {
 } from "@/src/components/ui/Dialog";
 import { IconButton } from "@/src/components/ui/IconButton";
 import { Select } from "@/src/components/ui/Select";
+import { formatMonthLabel } from "@/src/lib/formatting";
 import { cn } from "@/src/lib/utils";
 import { useLeaveText } from "@/app/leave/use-leave-labels";
 import { AllowanceForm } from "./AllowanceForm";
+import { PayslipReconcilePanel } from "./PayslipReconcilePanel";
 
 export type AdminAllowanceRow = {
   memberId: string;
@@ -26,6 +28,8 @@ export type AdminAllowanceRow = {
   usedHalfDays: number;
   plannedHalfDays: number;
   remainingHalfDays: number | null;
+  /** `YYYY-MM` of the payslip these numbers are based on, if any. */
+  statementMonth: string | null;
 };
 
 export type AdminAllowanceTableProps = {
@@ -45,7 +49,7 @@ export function AdminAllowanceTable({
   rows,
   holidaysUnknown,
 }: AdminAllowanceTableProps) {
-  const { t, workdays } = useLeaveText();
+  const { t, workdays, locale } = useLeaveText();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [editing, setEditing] = useState<AdminAllowanceRow | null>(null);
@@ -73,6 +77,7 @@ export function AdminAllowanceTable({
           options={years.map((option) => ({ value: String(option), label: String(option) }))}
         />
       </div>
+      <PayslipReconcilePanel />
       {holidaysUnknown ? (
         <p className="text-xs text-muted-foreground">{t("allowance.holidaysUnknown")}</p>
       ) : null}
@@ -114,6 +119,13 @@ export function AdminAllowanceTable({
                 >
                   <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">
                     {row.memberName}
+                    {row.statementMonth ? (
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {t("allowance.payslipBasis", {
+                          month: formatMonthLabel(`${row.statementMonth}-01`, locale),
+                        })}
+                      </span>
+                    ) : null}
                     {row.note ? (
                       <span className="block text-xs font-normal text-muted-foreground">
                         {row.note}

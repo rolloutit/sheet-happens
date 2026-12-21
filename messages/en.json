@@ -2137,6 +2137,7 @@
         "leave__hr_reset": "Processed mark cleared by a change",
         "leave__hr_cancellation_dismissed": "Cancellation after processing dismissed",
         "leave_allowance__set": "Leave allowance set",
+        "leave_balance__reconciled": "Leave balance aligned to payslip",
         "employment_schedule__created": "Work schedule added",
         "employment_schedule__changed": "Work schedule changed",
         "employment_schedule__updated": "Work schedule corrected",
@@ -3768,13 +3769,47 @@
       "saved": "Allowance saved.",
       "errors": {
         "invalid": "Give the allowance in days, in half-day steps, between 0 and 100."
-      }
+      },
+      "payslipBasis": "Per payslip, {month}"
     },
     "cancel": {
       "action": "Cancel this leave",
       "confirm": "Cancel this leave? It is removed from the calendar for everyone.",
       "confirmAction": "Yes, cancel it",
       "done": "Leave cancelled."
+    },
+    "payslipReconcile": {
+      "action": "Reconcile from the latest payslips",
+      "hint": "Aligns the vacation allowance and the days taken to each employee's latest uploaded payslip. Safe to run again: when everything already matches, nothing changes.",
+      "done": "Reconciliation finished.",
+      "failed": "The reconciliation failed. Try again.",
+      "resultTitle": "Reconciliation result",
+      "summary": "{matched} matched, {updated} changed, {skipped} skipped.",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "notSet": "not set",
+      "matched": "{month}: matches the payslip (allowance {total}, taken {used}, remaining {available}).",
+      "updated": "{month}: aligned to the payslip. {changes}",
+      "skipped": "Skipped: {reason}.",
+      "change": {
+        "allowanceSet": "Allowance set: {to}",
+        "allowanceChanged": "Allowance: {from} → {to}",
+        "used": "Taken: {from} → {to}",
+        "available": "Remaining: {from} → {to}"
+      },
+      "reasons": {
+        "unreadable": "the PDF could not be read",
+        "leave_block_missing": "the PDF has no “Fizetett szabadság” block",
+        "invalid_number": "the leave numbers are not valid",
+        "inconsistent_numbers": "the payslip numbers are inconsistent (total − used ≠ available)",
+        "period_missing": "the month could not be read from the PDF",
+        "name_missing": "the name could not be read from the PDF",
+        "name_mismatch": "the name on the PDF does not match the employee",
+        "month_mismatch": "the month on the PDF does not match the payslip's month",
+        "older_than_applied": "it is older than the payslip already applied",
+        "not_employee": "not an employee",
+        "no_payslip": "no payslip uploaded yet",
+        "failed": "an unexpected error occurred"
+      }
     }
   },
   "TwoFactorActions": {

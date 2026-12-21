@@ -2,13 +2,14 @@
 
 import { Palmtree } from "lucide-react";
 
+import { formatMonthLabel } from "@/src/lib/formatting";
 import { cn } from "@/src/lib/utils";
 import type { AllowanceSummary } from "@/src/server/leave/allowance";
 import { useLeaveText } from "./use-leave-labels";
 
 /** The employee's own vacation allowance: per year, what is set, used, planned and left. */
 export function AllowanceOverview({ allowances }: { allowances: AllowanceSummary[] }) {
-  const { t, workdays } = useLeaveText();
+  const { t, workdays, locale } = useLeaveText();
   if (allowances.length === 0) return null;
 
   return (
@@ -55,6 +56,16 @@ export function AllowanceOverview({ allowances }: { allowances: AllowanceSummary
                   </dd>
                 </dl>
               )}
+              {summary.statement ? (
+                <p className="text-xs text-muted-foreground">
+                  {t("allowance.payslipBasis", {
+                    month: formatMonthLabel(
+                      `${summary.statement.asOfMonth.slice(0, 7)}-01`,
+                      locale,
+                    ),
+                  })}
+                </p>
+              ) : null}
               {summary.holidaysUnknown ? (
                 <p className="text-xs text-muted-foreground">{t("allowance.holidaysUnknown")}</p>
               ) : null}

@@ -153,6 +153,7 @@ export default async function AdminLeavePage({ searchParams }: AdminLeavePagePro
               usedHalfDays: summary.usedHalfDays,
               plannedHalfDays: summary.plannedHalfDays,
               remainingHalfDays: summary.remainingHalfDays,
+              statementMonth: summary.statement?.asOfMonth.slice(0, 7) ?? null,
             }))
             .sort((left, right) => left.memberName.localeCompare(right.memberName, locale)),
         }}

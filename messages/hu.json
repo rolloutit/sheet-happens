@@ -2137,6 +2137,7 @@
         "leave__hr_reset": "Feldolgozás törölve módosítás miatt",
         "leave__hr_cancellation_dismissed": "Feldolgozás utáni törlés nyugtázva",
         "leave_allowance__set": "Szabadságkeret beállítva",
+        "leave_balance__reconciled": "Szabadságegyenleg a bérjegyzékhez igazítva",
         "employment_schedule__created": "Munkarend rögzítve",
         "employment_schedule__changed": "Munkarend módosítva",
         "employment_schedule__updated": "Munkarend javítva",
@@ -3768,13 +3769,47 @@
       "saved": "Keret elmentve.",
       "errors": {
         "invalid": "A keretet napokban add meg, fél napos lépésekben, 0 és 100 között."
-      }
+      },
+      "payslipBasis": "Bérjegyzék szerint, {month}"
     },
     "cancel": {
       "action": "Szabadság visszavonása",
       "confirm": "Visszavonod ezt a szabadságot? Mindenkinél eltűnik a naptárból.",
       "confirmAction": "Igen, visszavonom",
       "done": "Szabadság visszavonva."
+    },
+    "payslipReconcile": {
+      "action": "Egyeztetés a legutóbbi bérjegyzékekből",
+      "hint": "Minden alkalmazott legutóbb feltöltött bérjegyzéke alapján igazítja a szabadságkeretet és a kivett napokat. Többször is futtatható: ha már minden egyezik, nem változtat semmit.",
+      "done": "Az egyeztetés lefutott.",
+      "failed": "Az egyeztetés nem sikerült. Próbáld újra.",
+      "resultTitle": "Az egyeztetés eredménye",
+      "summary": "{matched} egyezett, {updated} módosult, {skipped} kimaradt.",
+      "days": "{count, plural, one {# nap} other {# nap}}",
+      "notSet": "nincs megadva",
+      "matched": "{month}: egyezik a bérjegyzékkel (keret {total}, kivett {used}, maradék {available}).",
+      "updated": "{month}: a bérjegyzékhez igazítva. {changes}",
+      "skipped": "Kimaradt: {reason}.",
+      "change": {
+        "allowanceSet": "Keret megadva: {to}",
+        "allowanceChanged": "Keret: {from} → {to}",
+        "used": "Kivett: {from} → {to}",
+        "available": "Maradék: {from} → {to}"
+      },
+      "reasons": {
+        "unreadable": "a PDF-et nem sikerült beolvasni",
+        "leave_block_missing": "a PDF-ben nem található a „Fizetett szabadság” blokk",
+        "invalid_number": "a szabadság számai nem érvényesek",
+        "inconsistent_numbers": "a bérjegyzék számai nem adnak ki egységes képet (összes − felhasznált ≠ felhasználható)",
+        "period_missing": "a PDF-ből nem olvasható ki a hónap",
+        "name_missing": "a PDF-ből nem olvasható ki a név",
+        "name_mismatch": "a PDF-en szereplő név nem egyezik az alkalmazottéval",
+        "month_mismatch": "a PDF hónapja nem egyezik a bérjegyzék hónapjával",
+        "older_than_applied": "régebbi, mint a már alkalmazott bérjegyzék",
+        "not_employee": "nem munkavállaló",
+        "no_payslip": "még nincs feltöltött bérjegyzék",
+        "failed": "váratlan hiba történt"
+      }
     }
   },
   "TwoFactorActions": {

@@ -15,6 +15,9 @@ import {
   readLeaveForm,
 } from "@/app/leave/leave-action-helpers";
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
+import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
+import { reconcileLeaveFromLatestPayslips } from "@/src/server/payslips";
+import type { ReconcileLeaveActionState } from "./reconcile-state";
 import {
   ALLOWANCE_MAX_HALF_DAYS,
   ALLOWANCE_NOTE_MAX_LENGTH,
@@ -276,5 +279,30 @@ export async function setLeaveAllowanceAction(
       return { status: "error", message };
     }
     return leaveErrorState(error, t, "allowance");
+  }
+}
+
+/**
+ * Aligns every employee's allowance and used days to their latest uploaded payslip. Admin only;
+ * safe to run again, a second run reports "matched" for everyone and writes nothing.
+ */
+export async function reconcileLeaveFromPayslipsAction(): Promise<ReconcileLeaveActionState> {
+  const t = await getTranslations("Leave");
+
+  try {
+    const { member } = await requireAdminAppMemberForAction();
+    const results = await reconcileLeaveFromLatestPayslips({
+      actorMemberId: member.id,
+      requestMetadata: await getLeaveRequestMetadata(),
+    });
+
+    revalidateLeave();
+    return { status: "success", message: t("payslipReconcile.done"), results };
+  } catch (error) {
+    if (error instanceof AuthenticationError || error instanceof AuthorizationError) {
+      return { status: "error", message: t("errors.notAllowed"), results: [] };
+    }
+    console.error("[leave] payslip reconciliation failed", error);
+    return { status: "error", message: t("payslipReconcile.failed"), results: [] };
   }
 }
