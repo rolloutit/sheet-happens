@@ -4741,7 +4741,9 @@ Set-up: as for "Leave Allowance And Work Schedules". Sign in as an admin.
 - A name such as `=1+1` stays text in the xlsx.
 - Notices above the table: employees with an unchecked backfilled schedule, employees without an
   allowance for the year. With a year whose public holidays could not be fetched, a red notice
-  appears and the download button is disabled; the API answers 409.
+  appears and the download button is disabled; the API answers 409. The "Seen" button is disabled
+  too (its tooltip says why), and an acknowledge forced through anyway is refused with "The holiday
+  calendar is not available yet…" (HU "Az ünnepnaptár még nem érhető el…"); no snapshot is stored.
 - A non-admin opening `/admin/attendance` or `/api/admin/attendance` is refused.
 - Both languages and both themes; the xlsx labels stay Hungarian.
 
