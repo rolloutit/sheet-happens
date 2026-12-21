@@ -55,3 +55,21 @@ export {
   setLeaveAllowance,
 } from "./allowance";
 export type { AllowanceSummary, AllowanceWarning } from "./allowance";
+export {
+  SICK_NOTE_EMAIL_MAX_BYTES,
+  SickNoteError,
+  buildSickNoteZip,
+  draftSickNoteEmail,
+  getSickNoteMonth,
+  getSickNoteOverview,
+  parseSickNoteMonth,
+  sendSickNotesToAccountant,
+  sickNoteSendBlockers,
+} from "./sick-notes";
+export type {
+  SickNoteExportSummary,
+  SickNoteMonth,
+  SickNoteMonthRow,
+  SickNoteSendBlocker,
+  SickNoteSendResult,
+} from "./sick-notes";
