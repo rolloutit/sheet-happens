@@ -15,6 +15,9 @@ export const configurableNotificationTypes = [
   "TIME_ENTRY_ADMIN_MODIFIED",
   "LEAVE_MONTH_END_REMINDER",
   "LEAVE_RECORDED_BY_ADMIN",
+  "TIME_REOPENED",
+  "WEEK_CLOSED_SUMMARY",
+  "CLOSED_WEEK_MISSING_DIGEST",
 ] as const satisfies readonly NotificationType[];
 
 export type ConfigurableNotificationType = (typeof configurableNotificationTypes)[number];
@@ -27,8 +30,8 @@ export type NotificationRuleValue = {
 
 export type NotificationConfigurationValue = {
   companyTimezone: string;
-  weeklyWeekday: number;
-  weeklyTime: string;
+  /** Shown in the week-closed summary and set as its `Reply-To`. */
+  supportEmail: string;
   invoiceInitialDelayHours: number;
   invoiceRepeatIntervalHours: number;
   rules: NotificationRuleValue[];
@@ -36,8 +39,7 @@ export type NotificationConfigurationValue = {
 
 export const notificationConfigurationDefaults: NotificationConfigurationValue = {
   companyTimezone: "Europe/Budapest",
-  weeklyWeekday: 5,
-  weeklyTime: "16:00",
+  supportEmail: "hello@rolloutit.net",
   invoiceInitialDelayHours: 72,
   invoiceRepeatIntervalHours: 24,
   rules: configurableNotificationTypes.map((type) => ({
@@ -46,6 +48,9 @@ export const notificationConfigurationDefaults: NotificationConfigurationValue =
     inAppEnabled: true,
   })),
 };
+
+/** Deliberately loose: one `@`, a dot in the domain, no spaces. The mail server is the real check. */
+const SUPPORT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export class NotificationConfigurationError extends Error {
   constructor(message: string) {
@@ -66,8 +71,7 @@ export async function getNotificationConfiguration(): Promise<NotificationConfig
   return {
     companyTimezone:
       configuration?.companyTimezone ?? notificationConfigurationDefaults.companyTimezone,
-    weeklyWeekday: configuration?.weeklyWeekday ?? notificationConfigurationDefaults.weeklyWeekday,
-    weeklyTime: configuration?.weeklyTime ?? notificationConfigurationDefaults.weeklyTime,
+    supportEmail: configuration?.supportEmail ?? notificationConfigurationDefaults.supportEmail,
     invoiceInitialDelayHours:
       configuration?.invoiceInitialDelayHours ??
       notificationConfigurationDefaults.invoiceInitialDelayHours,
@@ -103,16 +107,14 @@ export async function updateNotificationConfiguration(input: {
       create: {
         id: "system",
         companyTimezone: input.value.companyTimezone,
-        weeklyWeekday: input.value.weeklyWeekday,
-        weeklyTime: input.value.weeklyTime,
+        supportEmail: input.value.supportEmail,
         invoiceInitialDelayHours: input.value.invoiceInitialDelayHours,
         invoiceRepeatIntervalHours: input.value.invoiceRepeatIntervalHours,
         updatedByMemberId: input.actorMemberId,
       },
       update: {
         companyTimezone: input.value.companyTimezone,
-        weeklyWeekday: input.value.weeklyWeekday,
-        weeklyTime: input.value.weeklyTime,
+        supportEmail: input.value.supportEmail,
         invoiceInitialDelayHours: input.value.invoiceInitialDelayHours,
         invoiceRepeatIntervalHours: input.value.invoiceRepeatIntervalHours,
         updatedByMemberId: input.actorMemberId,
@@ -140,8 +142,7 @@ export async function updateNotificationConfiguration(input: {
         before: before
           ? {
               companyTimezone: before.companyTimezone,
-              weeklyWeekday: before.weeklyWeekday,
-              weeklyTime: before.weeklyTime,
+              supportEmail: before.supportEmail,
               invoiceInitialDelayHours: before.invoiceInitialDelayHours,
               invoiceRepeatIntervalHours: before.invoiceRepeatIntervalHours,
             }
@@ -162,15 +163,8 @@ export function validateNotificationConfiguration(value: NotificationConfigurati
     throw new NotificationConfigurationError("Choose a valid company timezone.");
   }
 
-  if (
-    !Number.isInteger(value.weeklyWeekday) ||
-    value.weeklyWeekday < 1 ||
-    value.weeklyWeekday > 7
-  ) {
-    throw new NotificationConfigurationError("Choose a valid weekly reminder day.");
-  }
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value.weeklyTime)) {
-    throw new NotificationConfigurationError("Choose a valid weekly reminder time.");
+  if (!SUPPORT_EMAIL_PATTERN.test(value.supportEmail) || value.supportEmail.length > 254) {
+    throw new NotificationConfigurationError("Enter a valid support email address.");
   }
   if (
     !Number.isInteger(value.invoiceInitialDelayHours) ||

@@ -62,6 +62,13 @@ enum TrackingMode {
   @@map("tracking_mode")
 }
 
+enum TimeReopeningSource {
+  ADMIN               @map("admin")
+  TIMESHEET_REJECTION @map("timesheet_rejection")
+
+  @@map("time_reopening_source")
+}
+
 enum TimesheetStatus {
   SUBMITTED        @map("submitted")
   REJECTED         @map("rejected")
@@ -172,21 +179,24 @@ enum InfoPageStatus {
 }
 
 enum NotificationType {
-  INVITE                    @map("invite")
-  PASSWORD_RESET            @map("password_reset")
-  WEEKLY_HOURS_REMINDER     @map("weekly_hours_reminder")
-  MONTHLY_INVOICE_REMINDER  @map("monthly_invoice_reminder")
-  TIMESHEET_SUBMITTED       @map("timesheet_submitted")
-  TIMESHEET_APPROVED        @map("timesheet_approved")
-  TIMESHEET_REJECTED        @map("timesheet_rejected")
-  INVOICE_UPLOADED          @map("invoice_uploaded")
-  INVOICE_REJECTED          @map("invoice_rejected")
-  INVOICE_ACCEPTED          @map("invoice_accepted")
-  TIMESHEET_PAID            @map("timesheet_paid")
-  PAYSLIP_AVAILABLE         @map("payslip_available")
-  TIME_ENTRY_ADMIN_MODIFIED @map("time_entry_admin_modified")
-  LEAVE_MONTH_END_REMINDER  @map("leave_month_end_reminder")
-  LEAVE_RECORDED_BY_ADMIN   @map("leave_recorded_by_admin")
+  INVITE                     @map("invite")
+  PASSWORD_RESET             @map("password_reset")
+  WEEKLY_HOURS_REMINDER      @map("weekly_hours_reminder")
+  MONTHLY_INVOICE_REMINDER   @map("monthly_invoice_reminder")
+  TIMESHEET_SUBMITTED        @map("timesheet_submitted")
+  TIMESHEET_APPROVED         @map("timesheet_approved")
+  TIMESHEET_REJECTED         @map("timesheet_rejected")
+  INVOICE_UPLOADED           @map("invoice_uploaded")
+  INVOICE_REJECTED           @map("invoice_rejected")
+  INVOICE_ACCEPTED           @map("invoice_accepted")
+  TIMESHEET_PAID             @map("timesheet_paid")
+  PAYSLIP_AVAILABLE          @map("payslip_available")
+  TIME_ENTRY_ADMIN_MODIFIED  @map("time_entry_admin_modified")
+  LEAVE_MONTH_END_REMINDER   @map("leave_month_end_reminder")
+  LEAVE_RECORDED_BY_ADMIN    @map("leave_recorded_by_admin")
+  TIME_REOPENED              @map("time_reopened")
+  WEEK_CLOSED_SUMMARY        @map("week_closed_summary")
+  CLOSED_WEEK_MISSING_DIGEST @map("closed_week_missing_digest")
 
   @@map("notification_type")
 }

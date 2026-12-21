@@ -9,7 +9,7 @@ import { Button } from "../Button";
 import { Calendar } from "../Calendar";
 import { useFormReset } from "../Combobox";
 import { Popover, PopoverContent, PopoverTrigger } from "../Popover";
-import { controlTriggerClassName } from "../controlSurface";
+import { controlTriggerClassName, controlTriggerName } from "../controlSurface";
 import type { DateRangePickerProps, DateRangeValue } from "./DateRangePicker.types";
 
 const emptyRange: DateRangeValue = {};
@@ -80,7 +80,7 @@ export function DateRangePicker({
             ref={setTrigger}
             id={triggerId}
             type="button"
-            aria-label={label}
+            aria-label={controlTriggerName(label, triggerLabel)}
             aria-describedby={ariaDescribedBy}
             data-invalid={invalid || undefined}
             disabled={disabled}

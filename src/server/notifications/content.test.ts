@@ -3,6 +3,21 @@ import { describe, expect, it } from "vitest";
 import { buildNotificationContent } from "./content";
 
 describe("notification content", () => {
+  it("says an admin deleted the entry when the audit payload carries a deletedAt", () => {
+    const deleted = { deletedAt: "2026-12-02T10:00:00.000Z", reason: "Not billable to Acme" };
+
+    const en = buildNotificationContent("TIME_ENTRY_ADMIN_MODIFIED", "en", deleted);
+    expect(en.title).toBe("An admin deleted your time entry");
+    expect(en.body).toBe("An admin deleted one of your time entries. Reason: Not billable to Acme");
+    expect(buildNotificationContent("TIME_ENTRY_ADMIN_MODIFIED", "hu", deleted).title).toBe(
+      "Admin törölte az időbejegyzésedet",
+    );
+    // A correction has no deletedAt and keeps the "changed" wording.
+    expect(
+      buildNotificationContent("TIME_ENTRY_ADMIN_MODIFIED", "en", { reason: "Typo" }).title,
+    ).toBe("An admin changed your time entry");
+  });
+
   it("renders weekly missing projects in both supported locales", () => {
     const metadata = { projectNames: ["Apollo", "Internal"] };
 
@@ -57,5 +72,68 @@ describe("notification content", () => {
     expect(buildNotificationContent("LEAVE_RECORDED_BY_ADMIN", "hu", half).body).toContain(
       "szabadság, 2026. szept. 14. (délelőtt)",
     );
+  });
+});
+
+describe("weekly lock notification content", () => {
+  const hours = {
+    weekStart: "2027-01-04",
+    weekEnd: "2027-01-10",
+    projects: [
+      { name: "Acme", minutes: 750 },
+      { name: "Globex", minutes: 0 },
+    ],
+    totalMinutes: 750,
+  };
+
+  it("lists the week's hours per project and the deadline on the Monday reminder", () => {
+    const content = buildNotificationContent("WEEKLY_HOURS_REMINDER", "en", {
+      ...hours,
+      kind: "monday",
+      closesAt: "2027-01-11T23:00:00.000Z",
+    });
+    expect(content.title).toBe("Last week closes tonight");
+    expect(content.body).toContain("• Acme: 12.5 h");
+    expect(content.body).toContain("• Globex: 0 h");
+    expect(content.body).toContain("Total: 12.5 h");
+    expect(content.body).toContain("12 Jan 2027, 00:00 CET");
+  });
+
+  it("keeps the old wording for the old reminder", () => {
+    expect(
+      buildNotificationContent("WEEKLY_HOURS_REMINDER", "hu", { projectNames: ["Acme"] }).body,
+    ).toBe("Még nincs rögzített időd erre a hétre: Acme.");
+  });
+
+  it("names who reopened whose time, which dates, until when and why", () => {
+    const content = buildNotificationContent("TIME_REOPENED", "hu", {
+      memberName: "Kiss Anna",
+      openedByName: "Nagy Péter",
+      fromDate: "2027-01-04",
+      toDate: "2027-01-10",
+      closesAt: "2027-01-13T09:00:00.000Z",
+      reason: "Órakorrekció céljából",
+      source: "ADMIN",
+    });
+    expect(content.body).toContain("Nagy Péter visszanyitotta Kiss Anna időrögzítését");
+    expect(content.body).toContain("Indok: Órakorrekció céljából");
+  });
+
+  it("puts the support address in the Tuesday summary", () => {
+    const content = buildNotificationContent("WEEK_CLOSED_SUMMARY", "en", {
+      ...hours,
+      supportEmail: "hello@rolloutit.net",
+    });
+    expect(content.body).toContain("hello@rolloutit.net");
+    expect(content.body).toContain("Total: 12.5 h");
+  });
+
+  it("lists every member with an empty project in the admin digest", () => {
+    const content = buildNotificationContent("CLOSED_WEEK_MISSING_DIGEST", "en", {
+      weekStart: "2027-01-04",
+      weekEnd: "2027-01-10",
+      rows: [{ memberName: "Kiss Anna", projectNames: ["Acme", "Globex"] }],
+    });
+    expect(content.body).toContain("• Kiss Anna: Acme, Globex");
   });
 });

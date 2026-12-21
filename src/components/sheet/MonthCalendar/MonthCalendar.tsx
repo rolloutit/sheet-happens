@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 
 import { formatDateLabel, formatHoursWithUnit, formatWeekdayLabel } from "@/src/lib/formatting";
+import { holidayNameFor } from "@/src/lib/holiday-names";
 import { cn } from "@/src/lib/utils";
 import { Skeleton } from "../../ui/Skeleton";
 import { buildListWeeks, isNothingLogged, MAX_VISIBLE_ENTRIES } from "./MonthCalendar.model";
@@ -66,9 +67,19 @@ function useDayFormatting(
     });
     const hours = (minutes: number) => formatHoursWithUnit(minutes, locale, durationDisplayFormat);
 
-    /** Unique per day, e.g. "Tuesday, November 10, 8 hours, locked". */
+    const holiday = (day: MonthCalendarDay) =>
+      day.holiday ? holidayNameFor(day.holiday, locale) : null;
+
+    /**
+     * Unique per day, e.g. "Tuesday, November 10, 8 hours, locked" or "Friday, October 23, public
+     * holiday: 1956 Revolution Memorial Day".
+     */
     const dayName = (day: MonthCalendarDay, gap: boolean) => {
-      const date = longDate.format(new Date(`${day.isoDate}T00:00:00.000Z`));
+      const plainDate = longDate.format(new Date(`${day.isoDate}T00:00:00.000Z`));
+      const holidayName = holiday(day);
+      const date = holidayName
+        ? t("dayNameHoliday", { date: plainDate, holiday: holidayName })
+        : plainDate;
       const name =
         day.totalMinutes > 0
           ? t("dayName", {
@@ -84,7 +95,7 @@ function useDayFormatting(
       return day.locked ? t("dayNameLocked", { name }) : name;
     };
 
-    return { t, hours, dayName };
+    return { t, hours, dayName, holiday };
   }, [durationDisplayFormat, locale, t]);
 }
 
@@ -95,7 +106,7 @@ function MonthGrid({
   onSelectDay,
   className,
 }: InnerProps) {
-  const { t, hours, dayName } = useDayFormatting(locale, durationDisplayFormat);
+  const { t, hours, dayName, holiday } = useDayFormatting(locale, durationDisplayFormat);
   const headerDays = calendar.weeks[0]?.days ?? [];
   const busyWeekend = calendar.weeks.some((week) =>
     week.days.some((day) => day.isWeekend && day.entries.length > 0),
@@ -147,6 +158,7 @@ function MonthGrid({
               day={day}
               locale={locale}
               name={dayName(day, day.inMonth && isNothingLogged(day))}
+              holiday={holiday(day)}
               hours={hours}
               onSelectDay={onSelectDay}
             />
@@ -169,12 +181,15 @@ function DayCell({
   day,
   locale,
   name,
+  holiday,
   hours,
   onSelectDay,
 }: {
   day: MonthCalendarDay;
   locale: string;
   name: string;
+  /** The holiday's name in the reader's language. */
+  holiday: string | null;
   hours: (minutes: number) => string;
   onSelectDay: (isoDate: string) => void;
 }) {
@@ -183,6 +198,9 @@ function DayCell({
   const more = day.entries.length - visible.length;
   const dayOfMonth = Number(day.isoDate.slice(8));
   const faded = !day.inMonth && "opacity-50";
+  // A neighbouring month's holiday is named only in the cell's accessible name: its content is
+  // faded with opacity, and rose ink has no contrast to spare for that.
+  const holidayLabel = day.inMonth ? holiday : null;
 
   return (
     <button
@@ -193,6 +211,7 @@ function DayCell({
         period: day.inMonth ? "current" : "adjacent",
         weekend: day.isWeekend,
         today: day.isToday,
+        holiday: holidayLabel !== null,
       })}
     >
       <span className={cn("flex min-w-0 flex-wrap items-center justify-between gap-x-1", faded)}>
@@ -203,6 +222,7 @@ function DayCell({
               day.isToday &&
                 "rounded-[var(--radius-pill)] bg-primary px-[7px] text-primary-foreground",
               day.isFuture && !day.isToday && "text-subtle-foreground",
+              holidayLabel && !day.isToday && "text-destructive-bright",
             )}
           >
             {dayOfMonth === 1
@@ -219,6 +239,15 @@ function DayCell({
           </span>
         ) : null}
       </span>
+
+      {holidayLabel ? (
+        <span
+          title={holidayLabel}
+          className="line-clamp-2 px-1 font-ui text-[11px] leading-snug font-semibold break-words text-destructive-bright"
+        >
+          {holidayLabel}
+        </span>
+      ) : null}
 
       {day.onLeave ? (
         <span
@@ -335,7 +364,7 @@ function WeekList({
   hasMore = true,
   className,
 }: InnerProps) {
-  const { t, hours, dayName } = useDayFormatting(locale, durationDisplayFormat);
+  const { t, hours, dayName, holiday } = useDayFormatting(locale, durationDisplayFormat);
   const weeks = useMemo(
     () => buildListWeeks([calendar, ...earlierCalendars]),
     [calendar, earlierCalendars],
@@ -352,6 +381,7 @@ function WeekList({
                 locale={locale}
                 hours={hours}
                 dayName={dayName}
+                holiday={holiday}
                 onSelectDay={onSelectDay}
               />
             </li>
@@ -383,12 +413,14 @@ function WeekSection({
   locale,
   hours,
   dayName,
+  holiday,
   onSelectDay,
 }: {
   week: MonthCalendarWeek;
   locale: string;
   hours: (minutes: number) => string;
   dayName: (day: MonthCalendarDay, gap: boolean) => string;
+  holiday: (day: MonthCalendarDay) => string | null;
   onSelectDay: (isoDate: string) => void;
 }) {
   const t = useTranslations("TimeWeeksView");
@@ -420,6 +452,7 @@ function WeekSection({
               day={day}
               locale={locale}
               name={dayName(day, isNothingLogged(day))}
+              holiday={holiday(day)}
               hours={hours}
               onSelectDay={onSelectDay}
             />
@@ -434,12 +467,15 @@ function DayRow({
   day,
   locale,
   name,
+  holiday,
   hours,
   onSelectDay,
 }: {
   day: MonthCalendarDay;
   locale: string;
   name: string;
+  /** The holiday's name in the reader's language. */
+  holiday: string | null;
   hours: (minutes: number) => string;
   onSelectDay: (isoDate: string) => void;
 }) {
@@ -478,6 +514,15 @@ function DayRow({
           </span>
         ) : null}
       </span>
+
+      {holiday ? (
+        <span
+          title={holiday}
+          className="w-fit max-w-full truncate rounded-[var(--radius-xs)] bg-[color-mix(in_srgb,var(--destructive-soft)_55%,var(--card))] px-1.5 py-0.5 text-xs font-semibold text-destructive-bright"
+        >
+          {holiday}
+        </span>
+      ) : null}
 
       {day.onLeave ? (
         <span className="w-fit max-w-full truncate rounded-[var(--radius-xs)] bg-verified-soft px-1.5 py-0.5 text-xs font-semibold text-foreground">

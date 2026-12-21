@@ -6,10 +6,12 @@ import {
   buildFixtureCalendar,
   currentMonth,
   emptyMonth,
+  holidayMonth,
   longTextMonth,
   previousMonth,
   septemberMonth,
   sundayStartMonth,
+  workedHolidayMonth,
 } from "./MonthCalendar.fixtures";
 
 /** November 2026 seen on the 10th: six rows, the 2nd left blank, October locked. */
@@ -120,4 +122,71 @@ export const PhoneEmpty: Story = {
     hasMore: false,
   },
   parameters: { viewport: { defaultViewport: "mobile1" } },
+};
+
+/**
+ * October 2026: the 23rd is a public holiday, washed rose and named, never "nothing logged"; the
+ * forgotten 22nd beside it still is. All Saints' Day on the trailing Sunday belongs to November,
+ * so it is named only to assistive technology.
+ */
+export const Holidays: Story = {
+  args: { calendar: holidayMonth },
+  play: async ({ args, canvas, userEvent }) => {
+    const holiday = canvas.getByRole("button", {
+      name: "Friday, October 23, public holiday: 1956 Revolution Memorial Day",
+    });
+    await expect(holiday).toHaveTextContent("1956 Revolution Memorial Day");
+    await expect(holiday).not.toHaveTextContent("nothing logged");
+    await expect(
+      canvas.getByRole("button", { name: "Thursday, October 22, nothing logged" }),
+    ).toBeVisible();
+
+    // Display only: a holiday opens like any other day.
+    await userEvent.click(holiday);
+    await expect(args.onSelectDay).toHaveBeenCalledWith("2026-10-23");
+  },
+};
+
+export const HolidaysLight: Story = {
+  ...Holidays,
+  globals: { theme: "light" },
+};
+
+/** Christmas 2026: Christmas Eve worked and still named, the two Christmas days off. */
+export const WorkedHoliday: Story = {
+  args: { calendar: workedHolidayMonth },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", {
+        name: /^Thursday, December 24, public holiday: Christmas Eve, /,
+      }),
+    ).toHaveTextContent("Christmas Eve");
+  },
+};
+
+export const HolidaysHungarian: Story = {
+  args: { calendar: holidayMonth, locale: "hu" },
+  globals: { locale: "hu" },
+};
+
+/** The phone list keeps an empty holiday, named in a rose tag, and does not flag it. */
+export const PhoneHolidays: Story = {
+  args: {
+    layout: "list",
+    calendar: workedHolidayMonth,
+    hasMore: false,
+  },
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+  play: async ({ canvas }) => {
+    const christmas = canvas.getByRole("button", {
+      name: "Friday, December 25, public holiday: Christmas Day",
+    });
+    await expect(christmas).toHaveTextContent("Christmas Day");
+    await expect(christmas).not.toHaveTextContent("nothing logged");
+  },
+};
+
+export const PhoneHolidaysLight: Story = {
+  ...PhoneHolidays,
+  globals: { theme: "light" },
 };

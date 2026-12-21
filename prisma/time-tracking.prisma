@@ -123,3 +123,27 @@ model InactiveProjectWeek {
   @@index([weekStartDate])
   @@map("inactive_project_weeks")
 }
+
+/// An admin's (or a timesheet rejection's) time-boxed exception to the weekly time lock: for one
+/// member, the dates `fromDate`..`toDate` (a week, or one calendar month's dates) take writes again
+/// until `closesAt`. Nothing else ever closes a week; see `src/server/time-tracking/time-lock.ts`.
+model TimeReopening {
+  id               String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId         String              @map("member_id") @db.Uuid
+  fromDate         DateTime            @map("from_date") @db.Date
+  toDate           DateTime            @map("to_date") @db.Date
+  source           TimeReopeningSource
+  timesheetId      String?             @map("timesheet_id") @db.Uuid
+  reason           String
+  openedAt         DateTime            @map("opened_at") @db.Timestamptz(6)
+  closesAt         DateTime            @map("closes_at") @db.Timestamptz(6)
+  openedByMemberId String              @map("opened_by_member_id") @db.Uuid
+
+  member    Member     @relation("TimeReopeningMember", fields: [memberId], references: [id], onDelete: Restrict)
+  openedBy  Member     @relation("TimeReopeningOpenedBy", fields: [openedByMemberId], references: [id], onDelete: Restrict)
+  timesheet Timesheet? @relation(fields: [timesheetId], references: [id], onDelete: SetNull)
+
+  @@index([memberId, closesAt])
+  @@index([closesAt])
+  @@map("time_reopenings")
+}

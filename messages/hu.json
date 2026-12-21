@@ -742,6 +742,11 @@
           "paid": "Kifizetve",
           "missing": "Hiányzó"
         }
+      },
+      "closedWeek": {
+        "title": "Legutóbb lezárt hét: {range}",
+        "description": "Akik a legutóbb lezárt héten egy követett projektjükre sem időt nem rögzítettek, sem inaktív hetet nem jelöltek. A deklarált projektek és a szabadsággal lefedett hetek kimaradnak.",
+        "empty": "Mindenki rögzített időt minden követett projektjére."
       }
     },
     "timesheetStatus": {
@@ -1339,6 +1344,20 @@
       "description": "A kitöltött adatok nem lesznek elmentve.",
       "confirm": "Elvetés",
       "cancel": "Szerkesztés folytatása"
+    },
+    "reopen": {
+      "title": "Lezárt idő visszanyitása",
+      "description": "A tag egy lezárt hetét vagy egy naptári hónapjának napjait nyitja vissza 24 órára. A tag és minden admin értesítést kap.",
+      "liveTitle": "Élő visszanyitások",
+      "liveRow": "{range} – nyitva eddig: {until} ({by})",
+      "scope": "Visszanyitás",
+      "scopeWeek": "A hét",
+      "scopeMonth": "A naptári hónap",
+      "day": "Ezt a napot tartalmazó",
+      "dayHint": "A visszanyitandó hét vagy hónap bármely napja.",
+      "reason": "Indok",
+      "submit": "Visszanyitás 24 órára",
+      "defaultReason": "Órakorrekció céljából"
     }
   },
   "AdminPeopleActions": {
@@ -1397,6 +1416,16 @@
       "validEffectiveDate": "Válassz érvényes hatálybalépési dátumot.",
       "reasonMax": "Az indoklás legfeljebb 500 karakter lehet.",
       "validTrackingMode": "Válaszd ki, hogyan rögzíti az órákat ez a tag."
+    },
+    "reopen": {
+      "success": "Visszanyitva 24 órára. A tagot és az adminokat értesítettük.",
+      "errors": {
+        "memberNotFound": "A tag nem található.",
+        "reasonRequired": "Add meg a visszanyitás indokát.",
+        "nothingClosed": "Ebben az időszakban még nincs lezárt nap.",
+        "monthSubmitted": "Ennek a hónapnak a timesheetje be van küldve. A hónap megnyitásához utasítsd el a timesheetet.",
+        "failed": "Nem sikerült visszanyitni. Próbáld újra."
+      }
     }
   },
   "AdminProjects": {
@@ -2064,6 +2093,7 @@
         "time_entries__copy_previous_day": "Előző nap másolva",
         "time_entries__duplicate_previous_week": "Előző hét másolva",
         "time_entry__admin_updated": "Admin által javítva",
+        "time_entry__admin_deleted": "Admin által törölve",
         "time_entry__created": "Létrehozva",
         "time_entry__deleted": "Törölve",
         "time_entry__restored": "Visszaállítva",
@@ -2085,7 +2115,15 @@
         "api_token__revoked": "API-token visszavonva",
         "api_token__used": "API-token használatban",
         "api_token__cross_member_read": "Tagok óráinak olvasása API-n",
-        "member__api_tokens_revoked": "API-tokenek visszavonva"
+        "member__api_tokens_revoked": "API-tokenek visszavonva",
+        "leave__calendar_created": "Naptáresemény létrehozva",
+        "leave__calendar_updated": "Naptáresemény módosítva",
+        "leave__calendar_removed": "Naptáresemény törölve",
+        "leave_sync__slack_channel_updated": "Szabadság Slack-csatornája módosítva",
+        "leave__slack_posted": "Slackre kiküldve",
+        "leave__slack_updated": "Slack-üzenet módosítva",
+        "leave__slack_cancelled": "Slack-üzenet visszavontként jelölve",
+        "time__reopened": "Idő visszanyitva"
       },
       "targets": {
         "assignment_rate_period": "Projektóradíj",
@@ -2108,7 +2146,8 @@
         "time_entry": "Időbejegyzés",
         "timesheet": "Timesheet",
         "leave": "Szabadság",
-        "api_token": "API-token"
+        "api_token": "API-token",
+        "time_reopening": "Idő-visszanyitás"
       }
     },
     "client": {
@@ -2190,6 +2229,9 @@
         },
         "notificationDispatcher": {
           "title": "Értesítésküldő folyamat"
+        },
+        "leaveSync": {
+          "title": "Szabadság-szinkron (Google Naptár, Slack)"
         }
       }
     },
@@ -2208,7 +2250,11 @@
       "typstProbeFailed": "A Typst nem tudta lefordítani a PDF próbadokumentumot. A riport PDF export nem fog működni, amíg a renderelő nem elérhető.",
       "notificationDispatcherNeverRun": "Az alkalmazás indulása óta még nem fejeződött be az alkalmazáson belüli értesítésküldő folyamat.",
       "notificationDispatcherStale": "Az alkalmazáson belüli értesítésküldő folyamat az elmúlt egy percben nem fejeződött be.",
-      "notificationDispatcherFailed": "Az értesítésküldő folyamat legutóbbi futása sikertelen."
+      "notificationDispatcherFailed": "Az értesítésküldő folyamat legutóbbi futása sikertelen.",
+      "leaveSyncDisabled": "Sem a Google Naptár, sem a Slack nincs beállítva, így a rögzített szabadság nem jelenik meg a Sheet Happensen kívül.",
+      "leaveSyncInvalidConfig": "Egy szinkron-csatorna csak részben van beállítva; amíg a változói hiányosak, ki van kapcsolva.",
+      "leaveSyncNoSlackChannel": "A Slack csatlakoztatva van, de még egy admin sem választott csatornát, így semmi nem kerül ki. Válassz egyet a Beállítások → Értesítések alatt.",
+      "leaveSyncFailures": "Néhány szabadságot minden újrapróbálkozás után sem sikerült kiküldeni. A hibás sorok a leave_external_syncs táblában vannak."
     },
     "details": {
       "checkedAt": "Ellenőrizve",
@@ -2220,7 +2266,12 @@
       "probePdf": "PDF próba",
       "lastRun": "Utolsó futás",
       "jobStatus": "Folyamat állapota",
-      "ageSeconds": "Eltelt másodperc"
+      "ageSeconds": "Eltelt másodperc",
+      "googleCalendar": "Google Naptár",
+      "slack": "Slack",
+      "workspaceDomains": "Workspace-domainek",
+      "slackChannel": "Slack-csatorna",
+      "failedSyncs": "Sikertelen szinkronok"
     },
     "duration": "{durationMs} ms",
     "missingEnv": "Hiányzik: {names}"
@@ -2441,6 +2492,7 @@
       "nothingLoggedWorkday": "Munkanapon nincs semmi rögzítve",
       "nothingLoggedToday": "Ma még nincs rögzítve semmi",
       "onLeave": "Szabadságon",
+      "holiday": "ünnepnap: {holiday}",
       "addEntry": "Bejegyzés hozzáadása: {day}",
       "progress": "{logged} / {target}",
       "now": "most",
@@ -2465,7 +2517,13 @@
     "grid": {},
     "help": {},
     "source": {},
-    "breakdown": {}
+    "breakdown": {},
+    "lock": {
+      "regionLabel": "Heti időzár",
+      "reopened": "Visszanyitva neked: {range}. Eddig rögzíthetsz rá időt: {until}.",
+      "closedThrough": "A hetek hétfő éjfélkor (budapesti idő) zárulnak. Lezárva eddig: {date}.",
+      "dayClosed": "A hét lezárva – kérd egy admin visszanyitását"
+    }
   },
   "TimeTrackingActions": {
     "success": {
@@ -2519,7 +2577,8 @@
       "declaredCorrectedAtMonth": "A bevallott órákat a Hónap nézetben lehet javítani.",
       "timeEntryRestoreFailed": "Az időbejegyzést nem sikerült visszaállítani.",
       "monthCalendarLoadFailed": "A hónapot nem sikerült betölteni.",
-      "yearOverviewLoadFailed": "Nem sikerült betölteni ezt az évet. Próbáld újra."
+      "yearOverviewLoadFailed": "Nem sikerült betölteni ezt az évet. Próbáld újra.",
+      "dateClosed": "Ez a hét már le van zárva. Kérd meg egy admint, hogy nyissa vissza."
     },
     "fields": {
       "chooseProject": "Válassz projektet.",
@@ -2801,20 +2860,10 @@
       "save": "Értesítési beállítások mentése",
       "hoursAsDays": "{days} nap ({hours} óra)",
       "hoursUnit": "Eltelt órák",
-      "weekdays": {
-        "1": "Hétfő",
-        "2": "Kedd",
-        "3": "Szerda",
-        "4": "Csütörtök",
-        "5": "Péntek",
-        "6": "Szombat",
-        "7": "Vasárnap"
-      },
       "weekly": {
         "title": "Heti hiányzóóra-emlékeztető",
-        "description": "Az aktív hozzárendeléssel rendelkező tagokat értesíti, ha nincs rögzített idejük és inaktív hét jelölésük.",
-        "day": "Küldés napja",
-        "time": "Időpont"
+        "description": "Minden követett projekttel rendelkező tagnak szól a hétről, az eddig projektenként rögzített órákkal.",
+        "timing": "Péntek 9:00-kor az aktuális hétről, hétfő 9:00-kor az előző hétről, amely aznap éjfélkor zárul (budapesti idő). 2027. január 1-ig: péntek 16:00."
       },
       "invoice": {
         "title": "Számlafeltöltési emlékeztető",
@@ -2839,7 +2888,10 @@
         "PAYSLIP_AVAILABLE": "Bérjegyzék elérhető",
         "TIME_ENTRY_ADMIN_MODIFIED": "Admin módosította az időbejegyzést",
         "LEAVE_MONTH_END_REMINDER": "Havi szabadság-emlékeztető",
-        "LEAVE_RECORDED_BY_ADMIN": "Admin rögzítette a szabadságot"
+        "LEAVE_RECORDED_BY_ADMIN": "Admin rögzítette a szabadságot",
+        "TIME_REOPENED": "Idő visszanyitva",
+        "WEEK_CLOSED_SUMMARY": "Heti zárási összesítő",
+        "CLOSED_WEEK_MISSING_DIGEST": "Hiányzó órák a lezárt héten"
       },
       "typeDescriptions": {
         "TIMESHEET_SUBMITTED": "Az aktív adminokat értesíti, amikor egy kontraktor beküld vagy újraküld egy timesheetet jóváhagyásra.",
@@ -2852,12 +2904,35 @@
         "PAYSLIP_AVAILABLE": "Az alkalmazottat értesíti, amikor egy admin feltölti vagy lecseréli a bérjegyzékét.",
         "TIME_ENTRY_ADMIN_MODIFIED": "Az érintett munkatársat értesíti, amikor egy admin véglegesen módosítja valamelyik rögzített időbejegyzését.",
         "LEAVE_MONTH_END_REMINDER": "Az alkalmazottakat a hónap utolsó előtti napján emlékezteti a szabadságok és betegszabik rögzítésére.",
-        "LEAVE_RECORDED_BY_ADMIN": "Az érintett alkalmazottat értesíti, amikor egy admin szabadságot rögzít neki."
+        "LEAVE_RECORDED_BY_ADMIN": "Az érintett alkalmazottat értesíti, amikor egy admin szabadságot rögzít neki.",
+        "TIME_REOPENED": "A tagot és minden admint értesít, amikor lezárt időt nyitnak vissza (admin vagy timesheet-elutasítás): ki, kinek, mely napokat, meddig és miért.",
+        "WEEK_CLOSED_SUMMARY": "Minden követett projekttel rendelkező tagnak elküldi a lezárt hét óráit projektenként.",
+        "CLOSED_WEEK_MISSING_DIGEST": "Kedd reggel minden adminnak elküldi, ki hagyott üresen követett projektet az épp lezárt héten."
       },
       "leave": {
         "title": "Havi szabadság-emlékeztető",
         "description": "A hónap utolsó előtti napján minden aktív alkalmazottnak szól, hogy ellenőrizze a havi szabadságait és betegszabijait.",
         "timing": "Kiküldés a hónap utolsó előtti napján 9:00-kor, a céges időzóna szerint."
+      },
+      "weekClosed": {
+        "title": "Heti zárási összesítő",
+        "description": "A hét lezárása után minden követett projekttel rendelkező tagnak elküldi a hét óráit projektenként, és hogy hova írhat, ha valami nem stimmel.",
+        "supportEmail": "Support e-mail-cím",
+        "supportEmailHint": "Megjelenik az összesítőben, és erre a címre mennek a válaszok (Reply-To).",
+        "timing": "Kedden 9:00-kor (budapesti idő) megy ki, amint a heti időzár él."
+      },
+      "leaveSlack": {
+        "title": "Szabadság a Slacken",
+        "description": "A rögzített szabadság és betegszabadság ebbe a csatornába kerül ki, módosításkor és törléskor a poszt is frissül. Minden környezet a saját csatornáját választja.",
+        "channel": "Slack-csatorna",
+        "none": "Nincs – ne kerüljön ki szabadság a Slackre",
+        "notMember": "{channel} (a bot már nem tagja)",
+        "hint": "Csak azok a csatornák látszanak, amelyekbe a Sheet Happens botot meghívták. Hívd meg a /invite @Sheet Happens paranccsal, majd töltsd újra az oldalt. Az új csatorna az új posztokra vonatkozik, a meglévők a helyükön maradnak.",
+        "noChannels": "A bot még egyik csatornának sem tagja. Hívd meg a /invite @Sheet Happens paranccsal a kívánt csatornába, majd töltsd újra az oldalt.",
+        "slackDisabled": "A Slack nincs csatlakoztatva: csatorna választásához állítsd be a szerveren a LEAVE_SYNC_SLACK_BOT_TOKEN változót.",
+        "slackInvalid": "A szerveren beállított Slack-token nem bot-token (xoxb-…), így nem választható csatorna.",
+        "slackError": "A Slack nem adta vissza a bot csatornáit ({code}). Ha a kód missing_scope, add hozzá a Slack-apphoz a channels:read és groups:read scope-ot, és telepítsd újra.",
+        "save": "Csatorna mentése"
       }
     },
     "setupBanner": {
@@ -3110,7 +3185,14 @@
       "editHint": "A módosítások ebben a riportban és az exportban maradnak, amíg külön nem mented őket a rögzített időbe.",
       "descriptionInput": "{name} bejegyzésének leírása",
       "hoursInput": "{name} bejegyzésének óraszáma",
-      "hoursInputHint": "Időt így adhatsz meg: 3.5, 3:30, 3h 20m vagy 200m."
+      "hoursInputHint": "Időt így adhatsz meg: 3.5, 3:30, 3h 20m vagy 200m.",
+      "removeLine": "{name} {date} napi bejegyzésének eltávolítása a riportból",
+      "removeLineHint": "Eltávolítás a riportból és az exportból",
+      "restore": "Visszaállítás",
+      "restoreLine": "Visszaállítás: {name} {date} napi bejegyzése vissza a riportba",
+      "removedTitle": "{count} tétel eltávolítva a riportból",
+      "removedDescription": "Nem szerepel a riportban, az összesítésekben és az exportban. A rögzített idő nem változik, amíg nem mented a módosításokat a rögzített időbe.",
+      "allRemoved": "A riport minden tételét eltávolítottad. Az exporthoz állíts vissza legalább egyet."
     },
     "persistence": {
       "unsavedTitle": "{count} mentetlen riportmódosítás",
@@ -3123,11 +3205,14 @@
       "reasonLabel": "Javítás indoka",
       "reasonPlaceholder": "Írd le, miért kell módosítani a rögzített időt",
       "memberVisibility": "Az érintett munkatársak látni fogják, ki és mikor módosította a bejegyzést, valamint ezt az indokot is.",
+      "removalWarning": "{count} eltávolított tétel törlődik az érintett munkatársak rögzített idejéből.",
       "confirm": "Végleges módosítások mentése",
       "exportOption": "Módosítások mentése a rögzített időbe",
       "exportOptionHint": "A PDF letöltése előtt {count} szerkesztett bejegyzés végleges módosítása.",
       "exportOptionEmpty": "A végleges mentéshez előbb szerkessz legalább egy riportsort.",
+      "exportOptionRemovals": "{count} eltávolított tétel törlődik a rögzített időből.",
       "success": "{count} időbejegyzés véglegesen módosítva.",
+      "successRemoved": "{count} időbejegyzés véglegesen törölve.",
       "errors": {
         "invalid": "Ellenőrizd a módosított értékeket, és add meg a javítás indokát.",
         "EMPTY_REASON": "Mentés előtt add meg a javítás indokát.",
@@ -3193,7 +3278,9 @@
       "connectedAppDisconnected": "Alkalmazás leválasztva.",
       "notificationSettingsUpdated": "Értesítési beállítások frissítve.",
       "apiTokenCreated": "API-token létrehozva.",
-      "apiTokenRevoked": "API-token visszavonva."
+      "apiTokenRevoked": "API-token visszavonva.",
+      "leaveSlackChannelUpdated": "A szabadságok mostantól a #{channel} csatornába kerülnek ki.",
+      "leaveSlackChannelCleared": "A szabadságok már nem kerülnek ki a Slackre."
     },
     "errors": {
       "avatarRequired": "Válassz profilképet.",
@@ -3230,7 +3317,11 @@
       "apiTokenTooMany": "Elérted a 20 aktív token korlátját. Vonj vissza egyet, amit már nem használsz.",
       "apiTokenNotFound": "Ez a token már nem létezik.",
       "apiTokenCreateFailed": "A tokent nem sikerült létrehozni.",
-      "apiTokenRevokeFailed": "A tokent nem sikerült visszavonni."
+      "apiTokenRevokeFailed": "A tokent nem sikerült visszavonni.",
+      "leaveSlackChannelSlackDisabled": "A szerveren nincs Slack csatlakoztatva, így nem választható csatorna.",
+      "leaveSlackChannelUnavailable": "A bot nem tagja annak a csatornának. Hívd meg, töltsd újra az oldalt, és válaszd ki újra.",
+      "leaveSlackChannelSlackUnreachable": "A Slack nem volt elérhető a csatorna ellenőrzéséhez. Próbáld újra egy perc múlva.",
+      "leaveSlackChannelUpdateFailed": "A Slack-csatornát nem sikerült menteni."
     }
   },
   "Payslips": {
@@ -3579,6 +3670,7 @@
     "dayName": "{date}, {hours}",
     "dayNameNothingLogged": "{date}, nincs rögzítve",
     "dayNameOnLeave": "{date}, szabadság",
+    "dayNameHoliday": "{date}, ünnepnap: {holiday}",
     "dayNameLocked": "{name}, lezárva",
     "calendarLabel": "{month}, hetenként",
     "listLabel": "Hetek, a legújabb elöl",
@@ -3594,6 +3686,7 @@
     "dayUpcoming": "{date}, még hátravan",
     "leaveFull": "szabadság",
     "leaveHalf": "félnapos szabadság",
+    "holiday": "ünnepnap: {holiday}",
     "today": "ma",
     "declaredOne": "+ <name>{project}</name> {hours} bevallva",
     "declaredMany": "+ {hours} bevallva · {count} projekt",
@@ -3607,6 +3700,7 @@
       "long": "> 10 h",
       "upcoming": "Hátralévő",
       "leave": "Szabadság",
+      "holiday": "Ünnepnap",
       "hint": "Egy hónapra kattintva a Hetek nézetben nyílik meg"
     },
     "loadYear": "{year} megjelenítése",

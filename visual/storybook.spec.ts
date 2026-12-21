@@ -350,9 +350,28 @@ const storyCases: StoryVisualCase[] = [
     locale: "en",
     projects: ["desktop"],
     prepare: async (page) => {
-      await page.getByRole("button", { name: /^month$/i }).click();
+      // The trigger is named "<label>: <what it shows>" (label in name, WCAG 2.5.3).
+      await page.getByRole("button", { name: /^month:/i }).click();
       await expect(page.getByRole("grid", { name: /select month/i })).toBeVisible();
     },
+  },
+  /**
+   * A week closed by the weekly time lock: lock icon and label in the day header, no add button,
+   * read-only rows. The phone case is the dark story at the mobile project's width; the light
+   * story pins its own theme global, as the comment above the light relight cases explains.
+   */
+  {
+    id: "sheet-daylog--closed-week",
+    slug: "day-log-closed-week-dark",
+    theme: "dark",
+    locale: "en",
+  },
+  {
+    id: "sheet-daylog--closed-week-light",
+    slug: "day-log-closed-week-light",
+    theme: "light",
+    locale: "en",
+    projects: ["desktop"],
   },
 ];
 

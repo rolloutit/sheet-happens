@@ -1689,6 +1689,32 @@ Expected result:
 - The details dialog, the admin list and `My leave` show the same workday count, with the holiday
   in the next month left out, although that holiday is not drawn on the starting month's calendar.
 
+### Christmas Eve Is A Public Holiday From 2026
+
+24 December is a public holiday from 2026 on (Act LXXII of 2026). The app takes it from the holiday
+API like every other holiday, so first confirm the instance has the current list: in the database,
+`SELECT date FROM public_holidays WHERE date = '2026-12-24'` returns one row. If it returns none,
+follow the cache refresh in `docs/self-hosting.md` (Leave calendar) before testing.
+
+1. As `{EMPLOYEE_EMAIL}`, open `https://{DOMAIN_NAME}/leave?month=2026-12`.
+2. Switch the language to Hungarian, then back to English.
+3. Click `Add leave` and pick 21 to 31 December 2026.
+4. Change the range to 24 December 2026 alone and try to submit.
+5. Open `https://{DOMAIN_NAME}/leave?month=2025-12`.
+
+If December 2026 is already in the past, run steps 3 and 4 as `{ADMIN_EMAIL}` from
+`/admin/leave` → `Add leave`, which takes any date.
+
+Expected result:
+
+- Thursday 24 December 2026 is drawn in rose like the 25th and 26th, named `Christmas Eve` in
+  English and `Szenteste` in Hungarian.
+- The summary for 21 to 31 December counts 7 workdays and says 2 public holidays were skipped.
+- A leave on 24 December alone is refused with `The selected days contain no workday.`
+- 24 December 2025 is not drawn as a holiday.
+- An existing leave that covers 24 December 2026 shows one workday fewer than before the holiday
+  arrived, in `My leave`, its details dialog and the admin list alike.
+
 ### No Time On A Full-Day Leave
 
 1. Sign in as `{EMPLOYEE_EMAIL}`. On `/leave`, record a full-day vacation for two workdays of the
@@ -2802,6 +2828,53 @@ Expected result:
   correction would make a day exceed 24 hours; the unsaved working copy remains available.
 - Hungarian and English modes translate the edit action, completion action, information banner,
   persistence controls, member correction notice, and accessible input labels.
+
+### Remove Report Rows Without Touching Recorded Time
+
+1. Sign in as `{ADMIN_EMAIL}` with TOTP enabled and verified.
+2. Open `https://{DOMAIN_NAME}/admin/reports` and choose filters that include several members and
+   at least one member with a single row in the period.
+3. Note the total hours, the people and projects counts, and one row's hours.
+4. Click `Edit` above the itemized breakdown and click the bin button at the end of the noted row.
+5. Remove the only row of the single-row member as well.
+6. Click `Editing done`.
+7. Click `Restore` on one of the two removed rows, then remove it again.
+8. Click `PDF export`, inspect the preview, leave `Save edits to recorded time` off, and download.
+9. Open the affected members' weeks on `/time` (or sign in as them).
+10. Refresh the report.
+11. Remove a row from an open period again, click `Save to recorded time`, enter a reason such as
+    `Not billable to the customer`, and confirm.
+12. Open the affected member's week on `/time` and their notifications.
+13. Open `/admin/audit` and find the event.
+14. Repeat step 11 on a row whose member has a submitted timesheet for that month.
+15. Remove every row in the report.
+
+Expected result:
+
+- Each row in edit mode has a bin button whose accessible name names the member and the date. A
+  removed row disappears from the itemized breakdown and every figure updates at once: total
+  hours, people and projects counts, group totals, the week bars, the donut and the breakdown bars.
+  Removing a member's only row removes their group and lowers the people count.
+- Removed rows are listed under `N items removed from this report`, struck through, with their
+  hours and a `Restore` button — in edit mode and after `Editing done` alike. Restoring puts the row
+  back with any description or hours edit it had before.
+- The unsaved-change bar counts each removal as a change, and `Discard changes` restores every row.
+- The PDF preview and the downloaded PDF leave the removed rows out of their lines and totals.
+- Without saving, the members' recorded time is unchanged: `/time` still shows the entries, and
+  refreshing the report brings every removed row back.
+- The save dialog and the export dialog's save option both say how many removed items will be
+  deleted from recorded time. Saving deletes those entries from the members' time (they no longer
+  appear on `/time`) and reports `N time entries were deleted permanently.`
+- The member gets an `An admin deleted your time entry` / `Admin törölte az időbejegyzésedet`
+  notification carrying the reason.
+- The audit log lists the event as `Admin deleted` (`time_entry.admin_deleted`), with the entry's
+  before values, the deletion time and the reason.
+- Saving a removal of an entry in a submitted/locked timesheet period is refused with the locked
+  message, nothing is deleted, and the unsaved working copy stays.
+- With every row removed the charts disappear, the breakdown says every item was removed, the
+  removed list still offers `Restore`, and `PDF export` is disabled.
+- Hungarian and English modes translate the bin and restore labels, the removed list, the dialog
+  warnings and the success message.
 
 ### Configure Export Dialog
 
@@ -4490,6 +4563,45 @@ earlier years loaded below as you scroll.
   ("Számla elutasítva").
 - Everything above reads correctly in Hungarian and English, in light and dark themes.
 
+## Time View Public Holidays
+
+Hungarian public holidays come from the leave calendar's holiday cache (Nager.Date, stored in
+`public_holidays`). On `/time` they are display only: a holiday is never flagged as a missed day,
+and it still takes entries.
+
+Set-up: on the dev database open a past month with a weekday holiday, e.g. October 2026 (the 23rd
+is a Friday) or April 2026 (Good Friday, Easter Monday). The seed may have logged hours on it, so
+delete one holiday's entries to see the empty case, and keep an ordinary empty workday in the
+same month to compare.
+
+- Weeks (768 px and wider): the empty holiday's cell has a rose wash, a rose day number and the
+  holiday's name ("1956 Revolution Memorial Day", HU "Nemzeti ünnep"), and no "⚠ nothing logged".
+  An empty ordinary workday in the same month still shows "⚠ nothing logged".
+- A screen reader names the cell "Friday, October 23, public holiday: 1956 Revolution Memorial Day"
+  (HU "október 23., péntek, ünnepnap: Nemzeti ünnep"); a worked holiday adds its hours, e.g.
+  "…, public holiday: 1956 Revolution Memorial Day, 6 hours".
+- A worked holiday keeps the wash and the name above its chips, and its hours count in the day,
+  week and month totals exactly as on any other day.
+- A holiday among the neighbouring month's striped days (1 November in the October grid) shows no
+  name on screen, but a screen reader still announces it.
+- Weeks on a phone (390 px): a weekday holiday's row carries its name in a rose tag and no warning.
+  An empty holiday on a weekend is left out of the list like any other empty weekend day.
+- Days: an empty holiday folds to a one-line row like an empty weekend, showing its date and the
+  holiday's name in rose, with no "Nothing logged on a workday". A worked holiday keeps its card
+  and entries, with the name beside the date. The day's region is named "Friday, October 23, 2026,
+  public holiday: 1956 Revolution Memorial Day", ending in ", Today" when the holiday is today.
+- A holiday still takes entries: + on it in Days opens the entry dialog and saving works, and a
+  click on it in Weeks or Months opens it in Days as on any other day.
+- Months: an empty past holiday takes the rose wash instead of the empty-day fill, a worked one
+  keeps its hour shade, and an upcoming one keeps the dashed outline over the wash. Hovering a
+  holiday shows its name, a screen reader reads e.g. "Friday, October 23, 2026, public holiday:
+  1956 Revolution Memorial Day", and the legend gains "Public holiday" (HU "Ünnepnap").
+- Timesheets, reports, exports and the dashboard are unchanged: holidays alter no total, and a
+  submitted timesheet revision shows exactly what it showed before.
+- With the holiday API unreachable and a year never cached, `/time` still loads; that year shows no
+  holidays and its empty weekdays warn as before.
+- Everything above reads correctly in Hungarian and English, in the light and the dark theme.
+
 ## Resource Saver
 
 Settings → Preferences has a Resource saver switch for browsers that spend CPU on the animated
@@ -4504,6 +4616,147 @@ background. It is stored in a cookie, so it applies to the browser it was set in
 - Turning it off restores the background and animations; a second browser signed in as the same
   member is unaffected either way.
 - The label and description read correctly in Hungarian and English, in both themes.
+
+## Label In Name: Account Menu And Date Fields
+
+WCAG 2.5.3: the text printed on a control is part of its accessible name, so a speech-input user
+can say what they see. The account menu and the date, month and period pickers used to name
+themselves by purpose alone ("User menu", "Date") and hid what they show; `pnpm e2e:a11y` enforces
+this from `@axe-core/playwright` 4.14 on (`label-content-name-mismatch`).
+
+Set-up: VoiceOver on macOS (or the browser's accessibility inspector), signed in as an admin.
+
+- Account menu, 1024 px and wider: the button reads "<name> <role> User menu", e.g. "Admin User
+  Admin User menu" on the seed (HU "… Felhasználói menü"). The initials circle adds nothing to it,
+  and neither does an uploaded profile picture: the name is not read twice.
+- Account menu on a phone (390 px), where only the initials show: the button reads just "User menu"
+  (HU "Felhasználói menü"). It opens the same menu, and Sign out still asks first.
+- With macOS Voice Control on, saying "Click Admin User" opens the account menu.
+- `/time` → New entry: the date field reads "Date: Dec 3, 2026" (HU "Dátum: 2026. dec. 3."), and
+  after picking another day it reads the new date, not just "Date".
+- The same holds wherever a date, month or period picker shows a value: Reports (period start and
+  end, month, date), Approvals and admin Leave (month), Audit log (period), Rates and Projects
+  (valid from / start and end), and the leave request form. Each reads "<label>: <what it shows>",
+  e.g. "Month: November 2026", "Period: Nov 1, 2026 - Nov 30, 2026"; with nothing chosen it reads
+  "<label>: <placeholder>", or just the label when the label is what it shows.
+- Nothing changes on screen: the buttons look exactly as before, in both themes and both languages.
+
+## Weekly Time Lock
+
+`docs/weekly-time-lock.md`. A week (Mon–Sun) closes at Monday 24:00 Budapest; only an admin
+reopening, or a timesheet rejection, opens closed time again, for 24 hours.
+
+Set-up: run the app with `TIME_LOCK_STARTS_AT` set to an instant in the past (for example
+`2026-01-01T00:00:00Z`) so the lock is live on dev data. Sign in once as a contractor with a tracked
+project and once as an admin, in separate browsers. Dispatcher notifications land in the console
+(or the outbox with `pnpm dev:e2e`).
+
+- `/time` as the contractor: under the composer, "Weeks close at Monday 24:00 Budapest time. Closed
+  through <last Sunday>." (HU "A hetek hétfő éjfélkor (budapesti idő) zárulnak. Lezárva eddig: …").
+- Every day up to that Sunday shows a lock read as "Week closed — ask an admin to reopen it" (HU "A
+  hét lezárva – kérd egy admin visszanyitását"), no `+`, and its entries open no edit dialog and
+  offer no delete. ▷ on such an entry still starts a timer today. The current week is unchanged.
+- An empty workday in a closed week is not flagged "Nothing logged on a workday".
+- Duplicate last week into this week works; copying onto a closed day is skipped, not an error.
+- The same write over MCP (`time_create_entry` on a closed date) is refused with `DATE_CLOSED`, and
+  `time_get_context` reports `closedThrough` and `reopenings`.
+- `/admin/people` → the contractor → "Reopen closed time": the reason is prefilled "For time
+  correction" (HU "Órakorrekció céljából"). Reopen the last closed week. The form lists it under live
+  reopenings with its closing time 24 hours from now, and both the contractor and every admin get a
+  "Time reopened" notification naming the admin, the contractor, the dates, the closing time and
+  the reason.
+- The contractor's `/time` now shows "Reopened for you: <dates>. You can log time there until
+  <time>." and that week takes entries again; the week before it is still closed.
+- Reopening a month with a submitted timesheet is refused with "Reject the timesheet to open the
+  month". Rejecting that timesheet opens the month for 24 hours and notifies as above, with the
+  rejection reason.
+- Reopening the current week is refused: "Nothing in this period is closed yet."
+- A timer started on a Sunday evening and left running is stopped at Tuesday 00:00 Budapest by the
+  dispatcher, and its hours are kept: one entry on Sunday up to midnight and one full day on Monday,
+  each within the 24-hour daily cap.
+- `/settings` → notifications: the weekly reminder states its Friday/Monday 09:00 timing, the week
+  closed summary has a support e-mail field (default `hello@rolloutit.net`) that rejects an invalid
+  address, and "Time reopened" and "Missing hours in the closed week" have workflow toggles. Both
+  languages, both themes.
+- `/dashboard` as an admin: "Last closed week: <dates>" lists every member who left a tracked
+  project empty, without declared projects or members on leave all week, or says everyone logged.
+- Tuesday 09:00 Budapest: each tracked member gets the week's hours per project and the total, with
+  the support address; replying goes to that address. Admins get the missing list when it is not
+  empty. Friday and Monday 09:00 reminders list the hours so far and the closing time.
+- With `TIME_LOCK_STARTS_AT=off` nothing above appears and the old Friday 16:00 reminder runs.
+
+## Leave In Google Calendar And Slack
+
+`docs/domain-model.md` (Leave → External channels). Recorded leave becomes an out-of-office event
+in the employee's own Google Calendar and a post in one Slack channel; neither says what kind of
+leave it is.
+
+Set-up: set `LEAVE_SYNC_GOOGLE_SERVICE_ACCOUNT_KEY` (a key of the delegated service account) and
+`LEAVE_SYNC_SLACK_BOT_TOKEN`, invite the bot into a test channel, start the app and choose that
+channel in Settings → Notifications → Leave in Slack. Use an employee whose e-mail is in the Workspace domain, and open their Google
+Calendar and the Slack channel side by side. The dispatcher picks a change up within about 15
+seconds.
+
+- `/admin/system`: "Leave sync (Google Calendar, Slack)" passes and shows both channels `enabled`
+  and the Workspace domains, plus the chosen Slack channel by name. With the token set but no
+  channel chosen it warns that nothing is posted; with a user token (`xoxp-…`) it fails; with
+  neither channel set it warns that leave is not published. Both languages.
+- Record a vacation Mon–Fri next week: the calendar gets one out-of-office event "<Name> – OoO",
+  08:00 Monday to 18:00 Friday, shown in the out-of-office style, and a new meeting invitation for
+  Wednesday is declined automatically with "I'm out of office and will reply when I'm back.". The
+  channel gets ":spiral_calendar_pad: <Name> is out of office · Mon, … – Fri, … · 5 working days"
+  (fewer when a public holiday falls inside).
+- Record a sick day the same way: the event and the post look exactly like a vacation's; the word
+  sick appears nowhere.
+- A morning leave blocks 09:00–13:00, an afternoon 13:00–17:00, and the post names the part.
+- A sick day recorded for yesterday posts "was out of office".
+- As an admin, move the vacation to Mon–Wed: the event now ends Wednesday 18:00, the post shows the
+  new dates, and a thread reply says "Dates updated (previously …)". Moving the event by hand in
+  Google first and then editing the leave puts the event back on the leave's times.
+- Delete the leave (or, as the employee, cancel it): the event disappears and the post is struck
+  through with "Cancelled" under it. Nothing is posted for a leave created and deleted within the
+  same 15 seconds.
+- `/admin/audit` lists "Calendar event created/updated/removed" and "Posted to Slack / Slack post
+  updated / marked cancelled" on the leave, with no actor, in both languages.
+- An employee whose e-mail is outside the Workspace domain still gets the Slack post, and no
+  calendar error.
+- A member whose address is a plus address in the Workspace domain (e.g. `name+admin@…`) gets the
+  Slack post and no calendar event; the logs show one calendar error for that leave, not a retry
+  every few seconds, and `/admin/system` reports no failed sync for it.
+- Record a leave with Google unreachable (for example a wrong key): the logs show the failed
+  calendar call once, then again after about a minute, then after five minutes, never several
+  times in the first minute.
+- Remove the bot from the channel and record a leave: the post fails, is retried after a minute and
+  then with growing gaps, and after the last try `/admin/system` warns about failed syncs.
+- First start with the calendar enabled: every live leave that has not ended yet gets its event,
+  once; Slack does not announce old leave.
+- Put the bot back into the channel after the warning: within a day the failed post appears and the
+  warning clears. Choose another channel in the settings (or change the token and redeploy) instead,
+  and the failed posts are tried again within a minute.
+- Unset `LEAVE_SYNC_SLACK_BOT_TOKEN`, redeploy, record a leave, edit another and delete a third,
+  then set the token again and redeploy: the new leave is announced, the edited post changes and
+  the deleted one is struck through, nothing that happened meanwhile is skipped.
+- Stop Postgres for a few seconds while recording a leave (or block the database briefly), then
+  bring it back: the leave is still published on a later tick.
+- With `channels:history` on the bot, cut the network right after a post is sent (or kill the app
+  just after the post appears) and restart: the post is not repeated. Without the scope the app
+  logs that it cannot look and may post again.
+- Settings → Notifications → Leave in Slack, as an admin: the list holds exactly the channels the
+  bot is in, private ones marked with a lock; a channel the bot is not in is missing until it is
+  invited and the page reloaded. With no channel chosen, "None" is selected and recording a leave
+  posts nothing (the calendar still updates). Choose a private test channel and save: the success
+  message names it, `/admin/audit` shows "Leave Slack channel changed" with the old and new channel,
+  and the next leave is posted there.
+- With a leave already posted, choose a different channel and then edit and delete that leave: the
+  original post is updated and struck through where it was made; only new leave goes to the new
+  channel. Choose "None" and save: nothing more is posted, and `/admin/system` warns that no channel
+  is chosen.
+- Remove the bot from the chosen channel and reload the settings: the channel still shows, marked
+  that the bot is no longer in it. Without the `channels:read`/`groups:read` scopes the section
+  explains the missing scope instead of a list. Members do not see the section at all. Both
+  languages.
+- Record twenty leaves at once with Google unreachable (for example a wrong key): notification
+  e-mails still go out on time, and `/admin/system` does not report a stale dispatcher.
 
 ## Regression Checklist For Every Release
 
@@ -4646,6 +4899,8 @@ background. It is stored in a cookie, so it applies to the browser it was set in
 - Reports and exports total only the tracked hours, and state how many members and projects of
   declared hours they left out — counts, never amounts.
 - Editing a tracked report line dated the 1st of a month that holds a declared figure still saves.
+- Removing a report row leaves it out of the report and the PDF without touching recorded time;
+  only `Save to recorded time` deletes the entry, and it is refused in a locked period.
 - The MCP connector connects from Claude with the URL alone, and the consent screen is complete in
   both languages.
 - An agent can read and write only its own member's hours, and is refused on a locked month, a
@@ -4692,3 +4947,7 @@ background. It is stored in a cookie, so it applies to the browser it was set in
   base URL.
 - `/time` opens on Days, the tabs switch views, old `?scope=`/`?lens=`/`?zoom=`/`?week=` links land
   on the matching tab, and ▷ on any row starts (or switches to) a timer without an error.
+- On `/time` a past public holiday with nothing logged is named, never flagged "nothing logged", in
+  Days, Weeks and Months, and it still takes entries.
+- The account menu's accessible name contains the name and role printed on it, and every date,
+  month and period picker's name contains the value it shows (`pnpm e2e:a11y` on axe 4.14).

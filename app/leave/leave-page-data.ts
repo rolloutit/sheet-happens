@@ -1,4 +1,5 @@
 import { isMonthValue } from "@/src/lib/date-values";
+import { holidayNameFor } from "@/src/lib/holiday-names";
 import type { LeaveItem, PublicHolidayValue } from "@/src/server/leave";
 import type { LeaveHoliday, LeaveView } from "./leave-view-types";
 
@@ -23,7 +24,7 @@ export function toLeaveView(item: LeaveItem): LeaveView {
 export function toLeaveHolidays(holidays: PublicHolidayValue[], locale: string): LeaveHoliday[] {
   return holidays.map((holiday) => ({
     date: holiday.date,
-    name: locale === "hu" ? holiday.localName : holiday.name,
+    name: holidayNameFor(holiday, locale),
   }));
 }
 

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef } from "react";
 
 import { formatHoursWithUnit, formatWeekdayLabel } from "@/src/lib/formatting";
+import { holidayNameFor } from "@/src/lib/holiday-names";
 import { cn } from "@/src/lib/utils";
 
 import { Button } from "@/src/components/ui/Button";
@@ -53,6 +54,7 @@ export function YearCalendar({
     [locale],
   );
   const hasLeave = years.some((overview) => (overview.leaveDays?.length ?? 0) > 0);
+  const hasHoliday = years.some((overview) => (overview.holidays?.length ?? 0) > 0);
   const oldestYear = years.at(-1)?.year;
   const nextYear = oldestYear === undefined ? undefined : oldestYear - 1;
 
@@ -69,7 +71,7 @@ export function YearCalendar({
             onSelectMonth={onSelectMonth}
             onSelectDay={onSelectDay}
           />
-          {index === 0 ? <Legend showLeave={hasLeave} /> : null}
+          {index === 0 ? <Legend showLeave={hasLeave} showHoliday={hasHoliday} /> : null}
         </div>
       ))}
 
@@ -127,6 +129,16 @@ function YearSection({
       ),
     [overview.leaveDays],
   );
+  const holidayByDay = useMemo(
+    () =>
+      new Map(
+        (overview.holidays ?? []).map((holiday) => [
+          holiday.isoDate,
+          holidayNameFor(holiday, locale),
+        ]),
+      ),
+    [overview.holidays, locale],
+  );
 
   return (
     <section aria-labelledby={headingId} className="grid min-w-0 gap-3">
@@ -154,6 +166,7 @@ function YearSection({
             profile={overview.profile}
             minutesByDay={minutesByDay}
             leaveByDay={leaveByDay}
+            holidayByDay={holidayByDay}
             weekdayInitials={weekdayInitials}
             locale={locale}
             durationDisplayFormat={durationDisplayFormat}
@@ -166,7 +179,7 @@ function YearSection({
   );
 }
 
-function Legend({ showLeave }: { showLeave: boolean }) {
+function Legend({ showLeave, showHoliday }: { showLeave: boolean; showHoliday: boolean }) {
   const t = useTranslations("TimeMonthsView.legend");
   const swatch = "size-3 shrink-0 rounded-[3px] text-[0px]";
   const steps = [
@@ -205,6 +218,15 @@ function Legend({ showLeave }: { showLeave: boolean }) {
               <span className="size-[3px] rounded-full bg-current" />
             </span>
             {t("leave")}
+          </li>
+        ) : null}
+        {showHoliday ? (
+          <li className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span
+              aria-hidden="true"
+              className={cn(yearDayVariants({ level: 0, holiday: true }), swatch, "aspect-auto")}
+            />
+            {t("holiday")}
           </li>
         ) : null}
       </ul>

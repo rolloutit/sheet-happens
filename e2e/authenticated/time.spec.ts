@@ -113,6 +113,11 @@ test("switches views from the tabs and the digit keys", async ({ page }) => {
 
   // The link is in the DOM before React hydrates; retrying the click-and-assert pair is the honest
   // wait, and opening a view is idempotent.
+  //
+  // The tab and the period bar switch optimistically, the moment the navigation starts, while the
+  // old view stays on screen under "Loading…" until the server answers. So `aria-current` is quick
+  // and only proves the click was handled; the long wait belongs on the view's own content, which
+  // is what a slow first render of a `force-dynamic` page actually delays.
   await expect(async () => {
     await views.getByRole("link", { name: "Weeks" }).click();
     await expect(views.getByRole("link", { name: "Weeks" })).toHaveAttribute(
@@ -120,25 +125,41 @@ test("switches views from the tabs and the digit keys", async ({ page }) => {
       "page",
     );
   }).toPass({ timeout: 60_000 });
+  await expect(page.getByRole("group", { name: /^Week \d+, / }).first()).toBeVisible({
+    timeout: 60_000,
+  });
   await expect(page).toHaveURL(/view=weeks/);
   // Weeks is one calendar month, so the arrows step a month.
   await expect(page.getByRole("button", { name: "Previous month" })).toBeVisible();
-  await expect(page.getByRole("group", { name: /^Week \d+, / }).first()).toBeVisible();
 
+  // The same race again, one document later. A Weeks click that landed before hydration was a
+  // plain link and loaded `?view=weeks` as a fresh document, which the assertions above accept
+  // from its server-rendered markup alone. The digit keys are a `keydown` listener added once that
+  // document hydrates, so a single press can arrive first and be lost for good; retry it as well.
+  // Pressing the key of the pending or current view is a no-op.
   await page.getByRole("heading", { level: 1 }).click();
-  await page.keyboard.press("3");
-  await expect(views.getByRole("link", { name: "Months" })).toHaveAttribute(
-    "aria-current",
-    "page",
-    { timeout: 60_000 },
-  );
-  await expect(page.getByRole("button", { name: "Previous year" })).toBeVisible();
+  await expect(async () => {
+    await page.keyboard.press("3");
+    await expect(views.getByRole("link", { name: "Months" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  }).toPass({ timeout: 60_000 });
   // The year calendar: twelve month cards, each a button named by its month and hours.
-  await expect(page.getByRole("button", { name: /^January \d{4}, / })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^January \d{4}, / })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByRole("button", { name: "Previous year" })).toBeVisible();
   await expect(page.getByRole("group", { name: /^Days of December \d{4}$/ })).toBeVisible();
 });
 
 test("lands old scope and lens links on the matching tab", async ({ page }) => {
+  // Five full renders of a `force-dynamic` page in a row, counting `beforeEach`'s. Each one is
+  // quick on a warm server, but a dev server that is compiling another spec's route, or writing
+  // its Turbopack cache after one, holds a render for well over ten seconds, and the default
+  // budget has to cover all five.
+  test.setTimeout(90_000);
+
   for (const [path, tab] of [
     ["/time?scope=day", "Days"],
     ["/time?scope=week&lens=agenda", "Days"],

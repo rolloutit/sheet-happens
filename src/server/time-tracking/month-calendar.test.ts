@@ -7,6 +7,7 @@ const timeEntryFindMany = vi.fn();
 const timeEntryFindFirst = vi.fn();
 const periodLockFindMany = vi.fn();
 const leaveFindMany = vi.fn();
+const holidaysInRange = vi.fn();
 
 vi.mock("@/src/server/db/client", () => ({
   prisma: {
@@ -20,7 +21,14 @@ vi.mock("@/src/server/db/client", () => ({
   },
 }));
 
+vi.mock("./day-holidays", () => ({
+  loadHolidaysByDate: (from: string, to: string) => holidaysInRange(from, to),
+}));
+
 const { buildMonthCalendar, getMemberMonthCalendar } = await import("./month-calendar");
+
+const ALL_SAINTS = { localName: "Mindenszentek", name: "All Saints Day" };
+const NATIONAL_DAY = { localName: "Nemzeti ünnep", name: "1956 Revolution Memorial Day" };
 
 function row(
   localDate: string,
@@ -48,6 +56,7 @@ function build(input: {
   entries?: MonthCalendarEntryRow[];
   locked?: string[];
   leave?: string[];
+  holidays?: Record<string, { localName: string; name: string }>;
 }) {
   return buildMonthCalendar({
     monthStart: input.monthStart ?? "2026-11-01",
@@ -55,6 +64,7 @@ function build(input: {
     timezone: "Europe/Budapest",
     lockedMonthStarts: new Set(input.locked ?? []),
     leaveDates: new Set(input.leave ?? []),
+    holidays: new Map(Object.entries(input.holidays ?? {})),
     entries: input.entries ?? [],
   });
 }
@@ -150,6 +160,40 @@ describe("buildMonthCalendar", () => {
     expect(calendar.weeks[0]?.days[6]).toMatchObject({ isoDate: "2026-11-01", locked: false });
     expect(calendar.weeks[1]?.days[3]).toMatchObject({ isoDate: "2026-11-05", onLeave: true });
   });
+
+  it("names public holidays on their days, neighbours included, and leaves the rest null", () => {
+    const calendar = build({
+      holidays: { "2026-10-23": NATIONAL_DAY, "2026-11-01": ALL_SAINTS },
+      entries: [row("2026-11-01", 60)],
+    });
+    const days = calendar.weeks.flatMap((week) => week.days);
+
+    // 23 October is outside the grid, so it is simply not asked for.
+    expect(days.filter((day) => day.holiday).map((day) => day.isoDate)).toEqual(["2026-11-01"]);
+    // A holiday is display only: its entries and totals count as on any other day.
+    expect(calendar.weeks[0]?.days[6]).toMatchObject({
+      isoDate: "2026-11-01",
+      holiday: ALL_SAINTS,
+      totalMinutes: 60,
+    });
+    expect(calendar.totalMinutes).toBe(60);
+    expect(calendar.weeks[1]?.days[0]?.holiday).toBeNull();
+  });
+
+  it("marks no holiday when none is passed", () => {
+    const calendar = buildMonthCalendar({
+      monthStart: "2026-11-01",
+      todayIso: "2026-11-10",
+      timezone: "Europe/Budapest",
+      lockedMonthStarts: new Set(),
+      leaveDates: new Set(),
+      entries: [],
+    });
+
+    expect(calendar.weeks.every((week) => week.days.every((day) => day.holiday === null))).toBe(
+      true,
+    );
+  });
 });
 
 describe("getMemberMonthCalendar", () => {
@@ -168,6 +212,24 @@ describe("getMemberMonthCalendar", () => {
     periodLockFindMany.mockResolvedValue([]);
     leaveFindMany.mockReset();
     leaveFindMany.mockResolvedValue([]);
+    holidaysInRange.mockReset();
+    holidaysInRange.mockResolvedValue(new Map());
+  });
+
+  it("asks for the grid's public holidays and marks them", async () => {
+    holidaysInRange.mockResolvedValue(new Map([["2026-11-01", ALL_SAINTS]]));
+
+    const calendar = await getMemberMonthCalendar({
+      memberId: "member-1",
+      monthStart: new Date("2026-11-01T00:00:00.000Z"),
+      now: new Date("2026-11-10T09:00:00.000Z"),
+    });
+
+    expect(holidaysInRange).toHaveBeenCalledWith("2026-10-26", "2026-12-06");
+    expect(calendar.weeks[0]?.days[6]).toMatchObject({
+      isoDate: "2026-11-01",
+      holiday: ALL_SAINTS,
+    });
   });
 
   it("reads the whole grid in one query, without declared or deleted entries", async () => {

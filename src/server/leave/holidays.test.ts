@@ -13,6 +13,7 @@ const {
   getPublicHolidaysInRange,
   refreshStalePublicHolidays,
   resetHolidayFetchState,
+  syncPublicHolidayYear,
 } = await import("./holidays");
 
 const nagerPayload = [
@@ -24,9 +25,9 @@ const nagerPayload = [
     types: ["Public"],
   },
   {
-    date: "2026-12-24",
-    localName: "Szenteste",
-    name: "Christmas Eve",
+    date: "2026-12-31",
+    localName: "Szilveszter",
+    name: "New Year's Eve",
     global: true,
     types: ["Observance"],
   },
@@ -68,6 +69,67 @@ describe("fetchPublicHolidays", () => {
 
   it("throws on a failed response", async () => {
     await expect(fetchPublicHolidays(2026, { fetch: jsonFetch({}, 503) })).rejects.toThrow("503");
+  });
+});
+
+describe("Christmas Eve", () => {
+  // December as Nager.Date publishes it since v2.45.9: Act LXXII of 2026 made the 24th a public
+  // holiday from 2026 on. Nothing here special-cases the date; the API's list is the authority.
+  const decemberPayload = [
+    {
+      date: "2026-12-24",
+      localName: "Szenteste",
+      name: "Christmas Eve",
+      global: true,
+      types: ["Public"],
+    },
+    {
+      date: "2026-12-25",
+      localName: "Karácsony",
+      name: "Christmas Day",
+      global: true,
+      types: ["Public"],
+    },
+    {
+      date: "2026-12-26",
+      localName: "Karácsony másnapja",
+      name: "St. Stephen's Day",
+      global: true,
+      types: ["Public"],
+    },
+  ];
+
+  it("is kept as a public holiday once the API lists it", async () => {
+    await expect(
+      fetchPublicHolidays(2026, { fetch: jsonFetch(decemberPayload) }),
+    ).resolves.toContainEqual({
+      date: "2026-12-24",
+      localName: "Szenteste",
+      name: "Christmas Eve",
+    });
+  });
+
+  it("replaces a year cached before the API listed it", async () => {
+    const now = new Date("2026-12-05T10:00:00.000Z");
+
+    await expect(
+      syncPublicHolidayYear(2026, { fetch: jsonFetch(decemberPayload), now }),
+    ).resolves.toBe(3);
+
+    expect(db.publicHoliday.deleteMany).toHaveBeenCalledWith({ where: { year: 2026 } });
+    expect(db.publicHoliday.createMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.arrayContaining([
+          {
+            date: new Date("2026-12-24T00:00:00.000Z"),
+            year: 2026,
+            localName: "Szenteste",
+            name: "Christmas Eve",
+            fetchedAt: now,
+          },
+        ]),
+      }),
+    );
   });
 });
 

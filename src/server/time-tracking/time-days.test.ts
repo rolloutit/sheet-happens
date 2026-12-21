@@ -5,6 +5,7 @@ import type { TimeGridEntry } from "./time-entries";
 const timeEntryFindMany = vi.fn();
 const timeEntryFindFirst = vi.fn();
 const timeEntryGroupBy = vi.fn();
+const holidaysInRange = vi.fn();
 
 vi.mock("@/src/server/db/client", () => ({
   prisma: {
@@ -29,7 +30,13 @@ vi.mock("@/src/server/db/client", () => ({
   },
 }));
 
+vi.mock("./day-holidays", () => ({
+  loadHolidaysByDate: (from: string, to: string) => holidaysInRange(from, to),
+}));
+
 const { buildTimeDaysWeeks, getMemberTimeDays } = await import("./time-days");
+
+const ALL_SAINTS = { localName: "Mindenszentek", name: "All Saints Day" };
 
 function dateOnly(value: string) {
   return new Date(`${value}T00:00:00.000Z`);
@@ -118,6 +125,25 @@ describe("buildTimeDaysWeeks", () => {
     expect(weeks[0]?.days[1]?.state).toBe("today");
     expect(weeks[1]?.days.find((day) => day.isoDate === "2026-11-06")?.onLeave).toBe(true);
   });
+
+  it("names a public holiday on its day and keeps its entries", () => {
+    const built = buildTimeDaysWeeks({
+      weekStarts: [dateOnly("2026-10-26")],
+      todayIso: "2026-11-10",
+      lockedMonthStarts: new Set(),
+      leaveDates: new Set(),
+      holidays: new Map([["2026-11-01", ALL_SAINTS]]),
+      entries: [entry({ id: "on-call", localDate: "2026-11-01", durationMinutes: 45 })],
+    });
+    const days = built[0]?.days ?? [];
+
+    expect(days.find((day) => day.isoDate === "2026-11-01")).toMatchObject({
+      holiday: ALL_SAINTS,
+      totalMinutes: 45,
+    });
+    expect(days.filter((day) => day.holiday !== null)).toHaveLength(1);
+    expect(weeks.every((week) => week.days.every((day) => day.holiday === null))).toBe(true);
+  });
 });
 
 describe("getMemberTimeDays", () => {
@@ -128,6 +154,29 @@ describe("getMemberTimeDays", () => {
     timeEntryGroupBy.mockResolvedValue([]);
     timeEntryFindFirst.mockReset();
     timeEntryFindFirst.mockResolvedValue(null);
+    holidaysInRange.mockReset();
+    holidaysInRange.mockResolvedValue(new Map());
+  });
+
+  it("asks for the public holidays of every day it loads", async () => {
+    timeEntryFindFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ localDate: dateOnly("2026-12-02") });
+    holidaysInRange.mockResolvedValue(new Map([["2026-11-01", ALL_SAINTS]]));
+
+    const page = await getMemberTimeDays({
+      memberId: "member-1",
+      endDay: dateOnly("2026-11-10"),
+      weeks: 3,
+      now: NOW,
+    });
+
+    // The window and the weeks ahead that still hold entries, as the entries are read.
+    expect(holidaysInRange).toHaveBeenCalledWith("2026-10-26", "2026-12-06");
+    const sunday = page.weeks
+      .flatMap((week) => week.days)
+      .find((day) => day.isoDate === "2026-11-01");
+    expect(sunday?.holiday).toEqual(ALL_SAINTS);
   });
 
   it("keeps scrolling only while something was logged before the window", async () => {

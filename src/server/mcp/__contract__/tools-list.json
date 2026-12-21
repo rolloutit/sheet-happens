@@ -3,7 +3,7 @@
     {
       "name": "time_get_context",
       "title": "Get tracking context",
-      "description": "Who you are acting for, and everything needed to make a valid call. Call this first.\n\nReturns the member's timezone and today's date in it, the current week and month, the project ids you may log against, which months are locked by a submitted timesheet, any running timer, and the argument limits every other tool enforces.\n\nDates in this API are never relative: work out YYYY-MM-DD yourself from `today`. Projects are addressed by `id` — names are not accepted. A project with `canLogTime: false` declares its hours a month at a time and will refuse individual entries.\n\nEach project also carries `recentDescriptions`: how this member has actually been describing their work there lately, most useful first. Reuse that wording when it fits what you are logging instead of paraphrasing it — these descriptions reach a report line and a contractor invoice, where an outlier phrasing reads as a mistake.",
+      "description": "Who you are acting for, and everything needed to make a valid call. Call this first.\n\nReturns the member's timezone and today's date in it, the current week and month, the project ids you may log against, which months are locked by a submitted timesheet, the last date closed by the weekly lock (`closedThrough`) with any live admin reopenings, any running timer, and the argument limits every other tool enforces.\n\nWeeks close at Monday 24:00 Budapest time. Every date up to `closedThrough` refuses writes unless a reopening in `reopenings` covers it until its `closesAt`; only an admin can reopen one.\n\nDates in this API are never relative: work out YYYY-MM-DD yourself from `today`. Projects are addressed by `id` — names are not accepted. A project with `canLogTime: false` declares its hours a month at a time and will refuse individual entries.\n\nEach project also carries `recentDescriptions`: how this member has actually been describing their work there lately, most useful first. Reuse that wording when it fits what you are logging instead of paraphrasing it — these descriptions reach a report line and a contractor invoice, where an outlier phrasing reads as a mistake.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -137,6 +137,20 @@
             }
           },
           "lockedMonths": { "type": "array", "items": { "type": "string" } },
+          "closedThrough": { "type": ["string", "null"] },
+          "reopenings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fromDate": { "type": "string" },
+                "toDate": { "type": "string" },
+                "closesAt": { "type": "string" }
+              },
+              "required": ["fromDate", "toDate", "closesAt"],
+              "additionalProperties": false
+            }
+          },
           "runningTimer": {
             "anyOf": [
               {
@@ -176,6 +190,8 @@
           "limits",
           "projects",
           "lockedMonths",
+          "closedThrough",
+          "reopenings",
           "runningTimer",
           "scopes"
         ],

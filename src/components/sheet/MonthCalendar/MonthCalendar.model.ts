@@ -3,13 +3,14 @@ import type { MonthCalendarData, MonthCalendarDay, MonthCalendarWeek } from "./M
 /** Chips a cell shows before it folds the rest into "+N more". */
 export const MAX_VISIBLE_ENTRIES = 3;
 
-/** A past workday with nothing on it and no leave: the gap worth pointing at. */
+/** A past workday with nothing on it, no leave and no public holiday: the gap worth pointing at. */
 export function isNothingLogged(day: MonthCalendarDay) {
   return (
     !day.isFuture &&
     !day.isToday &&
     !day.isWeekend &&
     !day.onLeave &&
+    !day.holiday &&
     day.totalMinutes === 0 &&
     day.entries.length === 0
   );

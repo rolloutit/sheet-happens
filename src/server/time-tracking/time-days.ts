@@ -11,6 +11,7 @@ import {
   parseDateOnly,
 } from "./dates";
 import type { TimeGridDay } from "./dates";
+import { loadHolidaysByDate, type DayHoliday } from "./day-holidays";
 import {
   loadRangeEntries,
   loadTrackingMember,
@@ -21,6 +22,7 @@ import {
   type TimeGridEntry,
 } from "./time-entries";
 import type { DescriptionSuggestion } from "./description-suggestions";
+import type { TimeReopeningView } from "./reopenings";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -28,6 +30,8 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 export const TIME_DAYS_PAGE_WEEKS = 2;
 
 export type TimeDaysDay = TimeGridDay & {
+  /** A Hungarian public holiday falls on the day. Display only: the day still takes entries. */
+  holiday: DayHoliday | null;
   totalMinutes: number;
   /** Newest first: timed entries by start time, then duration-only ones. */
   entries: TimeGridEntry[];
@@ -63,6 +67,8 @@ export type MemberTimeDays = {
   /** Whether anything was logged before `rangeStart`, which is what keeps the scroll going. */
   hasEarlier: boolean;
   lockedMonthStarts: string[];
+  closedThrough: string | null;
+  reopenings: TimeReopeningView[];
   projects: TimeGridAssignedProject[];
   recentProjects: TimeGridAssignedProject[];
   runningTimer: RunningTimerView | null;
@@ -127,9 +133,10 @@ export async function getMemberTimeDays(input: {
     : 0;
   const loadEnd = addDays(rangeEnd, 7 * aheadWeekCount);
 
-  const [context, entries] = await Promise.all([
+  const [context, entries, holidays] = await Promise.all([
     loadTrackingRangeContext({ member, from: firstWeekStart, to: loadEnd }),
     loadRangeEntries({ memberId: member.id, from: firstWeekStart, to: loadEnd }),
+    loadHolidaysByDate(formatDateOnly(firstWeekStart), formatDateOnly(loadEnd)),
   ]);
 
   const weekStarts = Array.from({ length: weekCount + aheadWeekCount }, (_, index) =>
@@ -140,6 +147,8 @@ export async function getMemberTimeDays(input: {
     todayIso,
     lockedMonthStarts: context.lockedMonthStarts,
     leaveDates: context.leaveDates,
+    closedDates: context.closedDates,
+    holidays,
     entries,
   });
   const nextAnchor = holdsToday ? null : addDays(anchor, 7 * weekCount);
@@ -158,6 +167,8 @@ export async function getMemberTimeDays(input: {
     weeks,
     hasEarlier: earlier !== null,
     lockedMonthStarts: [...context.lockedMonthStarts],
+    closedThrough: context.closedThrough,
+    reopenings: context.reopenings,
     projects: context.projects,
     recentProjects: context.recentProjects,
     runningTimer: context.runningTimer,
@@ -175,6 +186,8 @@ export function buildTimeDaysWeeks(input: {
   todayIso: string;
   lockedMonthStarts: Set<string>;
   leaveDates: Set<string>;
+  closedDates?: Set<string>;
+  holidays?: ReadonlyMap<string, DayHoliday>;
   entries: readonly TimeGridEntry[];
 }): TimeDaysWeek[] {
   const entriesByDay = new Map<string, TimeGridEntry[]>();
@@ -191,6 +204,7 @@ export function buildTimeDaysWeeks(input: {
         todayIso: input.todayIso,
         lockedMonthStarts: input.lockedMonthStarts,
         leaveDates: input.leaveDates,
+        closedDates: input.closedDates,
       })
         .filter((day) => day.state !== "future" || entriesByDay.has(day.isoDate))
         .reverse()
@@ -199,6 +213,7 @@ export function buildTimeDaysWeeks(input: {
 
           return {
             ...day,
+            holiday: input.holidays?.get(day.isoDate) ?? null,
             totalMinutes: dayEntries.reduce((sum, entry) => sum + entry.durationMinutes, 0),
             entries: dayEntries,
           };

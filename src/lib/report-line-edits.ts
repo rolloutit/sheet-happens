@@ -18,6 +18,12 @@ export type ReportLineEdit = {
   id: string;
   description?: string;
   durationMinutes?: number;
+  /**
+   * Leaves the line out of this report and its export. Like every other overlay it changes nothing
+   * recorded until the admin explicitly saves the edits back — and saved back, it deletes the time
+   * entry (`saveAdminReportLineEdits`). Wins over a description or duration edit on the same line.
+   */
+  removed?: true;
 };
 
 const MAX_EDIT_COUNT = 1_000;
@@ -70,7 +76,15 @@ export function parseReportLineEdits(value: unknown): ReportLineEdit[] {
       edit.durationMinutes = record.durationMinutes;
     }
 
-    if (edit.description !== undefined || edit.durationMinutes !== undefined) {
+    if (record.removed === true) {
+      edit.removed = true;
+    }
+
+    if (
+      edit.description !== undefined ||
+      edit.durationMinutes !== undefined ||
+      edit.removed !== undefined
+    ) {
       edits.set(edit.id, edit);
     }
   }
@@ -97,7 +111,9 @@ function applyCostFreeEdits(
   snapshot: ReportCostFreeSnapshot,
   editsById: Map<string, ReportLineEdit>,
 ): ReportCostFreeSnapshot {
-  const lines = snapshot.lines.map((line) => applyBaseEdit(line, editsById.get(line.id)));
+  const lines = keepLines(snapshot.lines, editsById).map((line) =>
+    applyBaseEdit(line, editsById.get(line.id)),
+  );
   const summary = buildBaseSummary(lines);
 
   return {
@@ -112,7 +128,7 @@ function applyInternalEdits(
   snapshot: ReportInternalSnapshot,
   editsById: Map<string, ReportLineEdit>,
 ): ReportInternalSnapshot {
-  const lines = snapshot.lines.map((line) => {
+  const lines = keepLines(snapshot.lines, editsById).map((line) => {
     const edited = applyBaseEdit(line, editsById.get(line.id));
 
     return {
@@ -139,6 +155,14 @@ function applyInternalEdits(
     lines,
     warnings: buildInternalWarnings(currencyTotals, missingRateLineCount),
   };
+}
+
+/** Drops the removed lines first, so every total below is rebuilt from what is left. */
+function keepLines<TLine extends ReportLineBase>(
+  lines: TLine[],
+  editsById: Map<string, ReportLineEdit>,
+) {
+  return lines.filter((line) => !editsById.get(line.id)?.removed);
 }
 
 function applyBaseEdit<TLine extends ReportLineBase>(line: TLine, edit?: ReportLineEdit): TLine {

@@ -6,7 +6,7 @@ Prisma/Postgres, Better Auth, Tailwind v4, next-intl (HU/EN), Storybook.
 
 ## Commands
 
-pnpm only — `packageManager: pnpm@11.5.3`, Node `24.14.0` (`.nvmrc`). Never npm or yarn.
+pnpm only — `packageManager: pnpm@11.5.3`, Node `24.23.0` (`.nvmrc`). Never npm or yarn.
 
 Dependency specifiers are caret ranges on the major in use (`^4.5.4`), never `latest`: `pnpm
 install` and `pnpm update` move minors and patches, a major only ever moves on a deliberate
@@ -157,13 +157,14 @@ unique accessible name, a change can be read back as text instead of eyeballed.
 - Visual baselines in `visual/storybook.spec.ts-snapshots/` are checked in and platform-suffixed
   (`-darwin`). Refresh with `pnpm test:visual:update` **only** for an intentional visual change, and
   say so in the commit.
-- `vitest` and `@vitest/browser-playwright` are **pinned exactly to 4.1.11**, tighter than the
-  caret range everything else gets. Not a compatibility problem in our code — the whole chain is green on 5.0.0 once
-  `vitest.storybook.config.ts` declares a viewport, which it now does. The blocker is
-  `@storybook/addon-vitest`: every published version, up to `11.0.0-alpha.0`, declares
-  `vitest: ^3 || ^4` and `@vitest/browser-playwright: ^4`, so vitest 5 leaves a second
-  `@vitest/browser@4` in the tree and the story runner peer-mismatched. Lift the pins when that
-  addon ships a release accepting vitest 5, and check `pnpm peers check` before believing it.
+- `vitest` and `@vitest/browser-playwright` are on caret ranges (`^5`) like everything else, and
+  must resolve to the same version: the provider declares `vitest` as an exact peer, so they move
+  together (Dependabot's minor-and-patch group does that). A vitest **major** drags three packages
+  along: `@vitest/browser-playwright`; `@storybook/addon-vitest`, whose peer range has to name the
+  new major or a second `@vitest/browser` lands in the tree; and `@testing-library/jest-dom`, whose
+  majors track vitest's (8 is the vitest 5 line). jest-dom 7 still installed and typechecked under
+  vitest 5 — its `Assertion` augmentation clashes, but `skipLibCheck` hides that — so read the
+  addon's and jest-dom's peer ranges rather than trusting a clean `pnpm peers check`.
 - User-visible changes get a matching scenario appended to `docs/manual-qa-test-plan.md`, committed
   separately as `docs(qa): ...` (established repo convention).
 
@@ -176,9 +177,16 @@ Detailed workflow lives in the `/git-workflow` skill (`.claude/skills/git-workfl
 - Create branches with `git switch -c <name> --no-track origin/develop`; push with
   `git push -u origin <branch>`, never a `HEAD:<other-branch>` refspec.
 - Conventional Commits: `type(scope): imperative subject`, lowercase, no trailing period.
-- **YOU MUST NEVER push to a remote** and never rewrite history that exists on `origin`. Commit
-  locally, then hand the push and PR to the developer. `git push` is blocked by a deny rule in
-  `.claude/settings.json`.
+- **Claude may push and merge into `develop`, never into `main`.** `main` is production (Railway
+  deploys it); `develop` is the dev environment. Claude may push its own feature branch
+  (`git push -u origin <branch>`), open a PR with `--base develop`, and merge a PR whose base is
+  `develop` once the developer asks, CI is green and `/code-review` is done. Pushing to `main` or
+  `develop` directly, force pushes, branch deletion, `--no-verify`, `--admin` merges, PRs into
+  `main`, and release merges are the developer's. Never rewrite history that exists on `origin`.
+- Enforced by `.claude/hooks/guard-prod.mjs` (PreToolUse hook in `.claude/settings.json`; it checks
+  a PR's base with `gh pr view` before any merge) and by `scripts/githooks/pre-push`, which refuses
+  any push to `develop` or `main` from a Claude Code shell. Neither is server-side: branch
+  protection on `main` is the only guard Claude cannot route around.
 
 ## Reference docs — read on demand, don't duplicate here
 
@@ -192,8 +200,9 @@ Detailed workflow lives in the `/git-workflow` skill (`.claude/skills/git-workfl
 - `docs/tokens.md` — design tokens · `docs/component-library-audit.md` — component inventory
 - `docs/local-dev-db.md` · `docs/manual-qa-test-plan.md`
 - `docs/railway-projects.md` — deploying on Railway: recommended project/environment layout, PR
-  environments, domain moves, deployed-DB access, and why config lives in `railway.json` rather than
-  Railway IaC. Read before changing anything on Railway.
+  environments, domain moves, deployed-DB access, and the Infrastructure as Code file
+  (`.railway/railway.ts`) that replaces `railway.json` before Railway's 2027-01-01 cutoff. Read
+  before changing anything on Railway.
 
 ## Working agreements
 

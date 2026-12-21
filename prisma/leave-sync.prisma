@@ -1,0 +1,49 @@
+/// What a leave looks like outside Sheet Happens: one row per leave and external channel.
+///
+/// The leave stays the source of truth. A row records only what was last published there, so the
+/// processor reconciles the current leave against it instead of replaying events, and a retry can
+/// never publish twice. `leave_id` carries no foreign key on purpose: leaves are only ever soft
+/// deleted, and a removed leave still needs its row to take the calendar event or post down.
+model LeaveExternalSync {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  leaveId        String           @map("leave_id") @db.Uuid
+  channel        LeaveSyncChannel
+  status         LeaveSyncStatus  @default(PENDING)
+  /// The Google Calendar event id, or the Slack message `ts`.
+  externalId     String?          @map("external_id")
+  /// Where `external_id` lives: the calendar owner's email, or the Slack channel id.
+  externalTarget String?          @map("external_target")
+  /// The state last published (`startDate`, `endDate`, `dayPart`, `removed`); null before the first write.
+  published      Json?
+  attemptCount   Int              @default(0) @map("attempt_count")
+  nextAttemptAt  DateTime         @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  lastAttemptAt  DateTime?        @map("last_attempt_at") @db.Timestamptz(6)
+  lastError      String?          @map("last_error")
+  syncedAt       DateTime?        @map("synced_at") @db.Timestamptz(6)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([leaveId, channel])
+  @@index([status, nextAttemptAt])
+  @@map("leave_external_syncs")
+}
+
+enum LeaveSyncChannel {
+  GOOGLE_CALENDAR @map("google_calendar")
+  SLACK           @map("slack")
+
+  @@map("leave_sync_channel")
+}
+
+enum LeaveSyncStatus {
+  /// Waiting for its first attempt or a retry.
+  PENDING @map("pending")
+  /// The channel shows what the leave says.
+  SYNCED  @map("synced")
+  /// Gave up after the last retry; the system check reports it.
+  FAILED  @map("failed")
+  /// Deliberately not published, e.g. the member's email is outside the Workspace domains.
+  SKIPPED @map("skipped")
+
+  @@map("leave_sync_status")
+}

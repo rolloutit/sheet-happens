@@ -26,6 +26,10 @@ import type { DurationDisplayFormat } from "@/src/lib/formatting";
 import type { NotificationConfigurationValue } from "@/src/server/notifications";
 import { ApiTokensClient, type ApiTokensClientProps } from "./ApiTokensClient";
 import { ConnectedAppsClient, type ConnectedAppView } from "./ConnectedAppsClient";
+import {
+  LeaveSlackChannelSettingsClient,
+  type LeaveSlackChannelView,
+} from "./LeaveSlackChannelSettingsClient";
 import { NotificationSettingsClient } from "./NotificationSettingsClient";
 import { ProfilePreferencesClient } from "./ProfilePreferencesClient";
 import { SecuritySettingsClient, type SecuritySettingsClientProps } from "./SecuritySettingsClient";
@@ -49,6 +53,7 @@ export type SettingsWorkspaceProps = {
   connectedApps: readonly ConnectedAppView[];
   apiTokens: ApiTokensClientProps;
   notificationConfiguration?: NotificationConfigurationValue;
+  leaveSlackChannel?: LeaveSlackChannelView;
 };
 
 export function SettingsWorkspace({
@@ -59,6 +64,7 @@ export function SettingsWorkspace({
   connectedApps,
   apiTokens,
   notificationConfiguration,
+  leaveSlackChannel,
 }: SettingsWorkspaceProps) {
   const t = useTranslations("Settings");
   const [activeSection, setActiveSection] = useState<SettingsSection>(defaultSection);
@@ -112,10 +118,15 @@ export function SettingsWorkspace({
             title={t("notifications.title")}
             description={t("notifications.description")}
           >
-            <NotificationSettingsClient
-              value={notificationConfiguration}
-              timezoneOptions={timezoneOptions}
-            />
+            <div className="grid gap-8">
+              <NotificationSettingsClient
+                value={notificationConfiguration}
+                timezoneOptions={timezoneOptions}
+              />
+              {leaveSlackChannel ? (
+                <LeaveSlackChannelSettingsClient {...leaveSlackChannel} />
+              ) : null}
+            </div>
           </SettingsPanel>
         ) : null}
         <SettingsPanel

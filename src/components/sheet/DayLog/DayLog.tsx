@@ -189,8 +189,21 @@ function DayCard({
   const headingId = useId();
   const running = day.today ? runningTimer : null;
   const empty = day.entries.length === 0 && !running;
-  const closed = day.locked || day.onLeave || Boolean(day.future);
-  const collapsed = empty && day.weekend && !day.today && !day.onLeave;
+  const closed = day.locked || Boolean(day.closed) || day.onLeave || Boolean(day.future);
+  // An empty public holiday is a day off like a weekend: folded, not flagged.
+  const collapsed = empty && (day.weekend || Boolean(day.holiday)) && !day.today && !day.onLeave;
+  const accessibleName = [
+    day.fullLabel,
+    day.holiday ? labels.holiday(day.holiday) : null,
+    day.today ? labels.today : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const holidayName = day.holiday ? (
+    <span className="min-w-0 truncate font-medium text-destructive-bright" title={day.holiday}>
+      {day.holiday}
+    </span>
+  ) : null;
 
   const addButton = closed ? null : (
     <button
@@ -206,8 +219,12 @@ function DayCard({
 
   const summary = (
     <div className="ml-auto flex shrink-0 items-center gap-2.5">
-      {day.locked ? (
-        <Lock className="size-3.5 text-muted-foreground" aria-label={labels.locked} role="img" />
+      {day.locked || day.closed ? (
+        <Lock
+          className="size-3.5 text-muted-foreground"
+          aria-label={day.locked ? labels.locked : (labels.closed ?? labels.locked)}
+          role="img"
+        />
       ) : null}
       <span
         className={cn(
@@ -234,10 +251,11 @@ function DayCard({
       >
         <h3
           id={headingId}
-          className="min-w-0 truncate text-sm font-medium text-subtle-foreground"
-          aria-label={day.fullLabel}
+          className="flex min-w-0 items-center gap-2 text-sm font-medium text-subtle-foreground"
+          aria-label={accessibleName}
         >
-          {day.label}
+          <span className={cn("min-w-0 truncate", holidayName && "shrink-0")}>{day.label}</span>
+          {holidayName}
         </h3>
         {summary}
       </section>
@@ -257,10 +275,11 @@ function DayCard({
       >
         <h3
           id={headingId}
-          aria-label={day.today ? `${day.fullLabel}, ${labels.today}` : day.fullLabel}
+          aria-label={accessibleName}
           className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"
         >
-          <span className="min-w-0 truncate">{day.label}</span>
+          <span className={cn("min-w-0 truncate", holidayName && "shrink-0")}>{day.label}</span>
+          {holidayName}
           {day.today ? (
             <span className="shrink-0 rounded-[var(--radius-pill)] bg-accent-soft px-2 py-0.5 font-ui text-[11px] font-semibold text-accent">
               {labels.today}
@@ -296,7 +315,8 @@ function DayCard({
 }
 
 function EmptyLine({ day, labels }: { day: DayLogDay; labels: DayLogLabels }) {
-  const warn = !day.onLeave && !day.today && !day.weekend && !day.locked;
+  const warn =
+    !day.onLeave && !day.today && !day.weekend && !day.holiday && !day.locked && !day.closed;
   const text = day.onLeave
     ? labels.onLeave
     : day.today
@@ -398,6 +418,8 @@ function EntryRow({
   onContinue: (entry: DayLogEntry) => void;
 }) {
   const range = formatRange(entry.startTime, entry.endTime);
+  const readOnly = entry.locked || Boolean(entry.closed);
+  const lockLabel = entry.locked ? labels.locked : (labels.closed ?? labels.locked);
   const description = (
     <span className="line-clamp-2 text-sm font-medium text-foreground [overflow-wrap:anywhere]">
       {entry.description}
@@ -409,13 +431,13 @@ function EntryRow({
       className={cn(
         ROW_GRID,
         "relative border-t border-border transition-colors duration-[var(--duration-micro)]",
-        !entry.locked && "hover:bg-secondary/40",
+        !readOnly && "hover:bg-secondary/40",
       )}
     >
       <ColorBar color={entry.projectColor} />
 
       <div className="min-w-0">
-        {entry.locked ? (
+        {readOnly ? (
           description
         ) : (
           /* The whole row opens the dialog: the description's hit area stretches over it. */
@@ -465,10 +487,10 @@ function EntryRow({
         <Play className="size-3 fill-current" aria-hidden="true" />
       </button>
 
-      {entry.locked ? (
+      {readOnly ? (
         <Lock
           role="img"
-          aria-label={labels.locked}
+          aria-label={lockLabel}
           className="relative z-[1] size-3.5 justify-self-center text-subtle-foreground"
         />
       ) : (

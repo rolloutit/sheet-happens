@@ -4,6 +4,7 @@ import type { ObjectStorage } from "@/src/server/storage";
 import {
   runEmailCheck,
   runGoogleOAuthCheck,
+  runLeaveSyncCheck,
   runNotificationDispatcherCheck,
   runObjectStorageCheck,
   runSystemChecks,
@@ -12,6 +13,76 @@ import {
 
 const checkedAt = "2026-07-30T00:00:00.000Z";
 const now = new Date(checkedAt);
+
+describe("leave sync check", () => {
+  const slackEnv = { LEAVE_SYNC_SLACK_BOT_TOKEN: "xoxb-1" };
+  const storedChannel = vi.fn().mockResolvedValue({ id: "C1", name: "ooo" });
+
+  it("warns while neither channel is configured, without touching the database", async () => {
+    const leaveSyncs = { count: vi.fn() };
+    const result = await runLeaveSyncCheck({ env: {}, checkedAt, leaveSyncs });
+
+    expect(result).toMatchObject({ id: "leaveSync", status: "warning", code: "leaveSyncDisabled" });
+    expect(leaveSyncs.count).not.toHaveBeenCalled();
+  });
+
+  it("fails a token that is not a bot token, without reading the stored channel", async () => {
+    const leaveSlackChannel = vi.fn();
+    const result = await runLeaveSyncCheck({
+      env: { LEAVE_SYNC_SLACK_BOT_TOKEN: "xoxp-1" },
+      checkedAt,
+      leaveSyncs: { count: vi.fn() },
+      leaveSlackChannel,
+    });
+
+    expect(result).toMatchObject({ status: "fail", code: "leaveSyncInvalidConfig" });
+    expect(result.error).toContain("LEAVE_SYNC_SLACK_BOT_TOKEN");
+    expect(leaveSlackChannel).not.toHaveBeenCalled();
+  });
+
+  it("warns while Slack is connected but no admin has chosen a channel", async () => {
+    const result = await runLeaveSyncCheck({
+      env: slackEnv,
+      checkedAt,
+      leaveSyncs: { count: vi.fn().mockResolvedValue(0) },
+      leaveSlackChannel: vi.fn().mockResolvedValue(null),
+    });
+
+    expect(result).toMatchObject({ status: "warning", code: "leaveSyncNoSlackChannel" });
+    expect(result.details).toContainEqual({ label: "slack", value: "noChannel" });
+  });
+
+  it("shows the chosen channel by name", async () => {
+    const result = await runLeaveSyncCheck({
+      env: slackEnv,
+      checkedAt,
+      leaveSyncs: { count: vi.fn().mockResolvedValue(0) },
+      leaveSlackChannel: storedChannel,
+    });
+
+    expect(result.details).toContainEqual({ label: "slack", value: "enabled" });
+    expect(result.details).toContainEqual({ label: "slackChannel", value: "#ooo" });
+  });
+
+  it("warns about syncs that gave up, and passes when there are none", async () => {
+    const failing = await runLeaveSyncCheck({
+      env: slackEnv,
+      checkedAt,
+      leaveSyncs: { count: vi.fn().mockResolvedValue(2) },
+      leaveSlackChannel: storedChannel,
+    });
+    expect(failing).toMatchObject({ status: "warning", code: "leaveSyncFailures" });
+    expect(failing.details).toContainEqual({ label: "failedSyncs", value: "2" });
+
+    const passing = await runLeaveSyncCheck({
+      env: slackEnv,
+      checkedAt,
+      leaveSyncs: { count: vi.fn().mockResolvedValue(0) },
+      leaveSlackChannel: storedChannel,
+    });
+    expect(passing).toMatchObject({ status: "pass", code: "ok" });
+  });
+});
 
 describe("system checks", () => {
   it("probes object storage with write, read, and delete", async () => {
@@ -231,7 +302,7 @@ describe("system checks", () => {
     });
 
     expect(summary.status).toBe("warning");
-    expect(summary.checks).toHaveLength(7);
+    expect(summary.checks).toHaveLength(8);
   });
 });
 

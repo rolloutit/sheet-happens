@@ -23,6 +23,7 @@ import type { MemberPreferenceOptions } from "@/src/lib/member-preferences";
 import type { AdminPersonRow } from "@/src/server/users";
 import type { TrackingMode } from "@/src/server/time-tracking";
 import { scheduleProfileTransitionAction, updateMemberDetailsAction } from "./actions";
+import { ReopenTimeForm } from "./ReopenTimeForm";
 import type {
   AdminPeopleActionState,
   ScheduleProfileTransitionActionInput,
@@ -340,6 +341,8 @@ function MemberEditForm({
         onResult={onResult}
         onSaved={onSaved}
       />
+
+      <ReopenTimeForm member={member} todayDate={todayDate} onResult={onResult} />
     </div>
   );
 }

@@ -61,3 +61,25 @@ export type AdminPeopleActionState = {
   status: "success" | "error";
   message: string;
 };
+
+export type ReopenMemberTimeActionInput = {
+  memberId: string;
+  scope: "week" | "month";
+  /** Any day of the week or month to reopen, `YYYY-MM-DD`. */
+  day: string;
+  reason: string;
+};
+
+export type MemberReopeningRow = {
+  id: string;
+  fromDate: string;
+  toDate: string;
+  closesAt: string;
+  reason: string;
+  openedByName: string;
+  source: "ADMIN" | "TIMESHEET_REJECTION";
+};
+
+export type ListMemberReopeningsActionState =
+  | { status: "success"; lockActive: boolean; reopenings: MemberReopeningRow[] }
+  | { status: "error"; message: string };

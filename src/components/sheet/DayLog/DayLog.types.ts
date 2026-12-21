@@ -13,6 +13,8 @@ export type DayLogEntry = {
   durationMinutes: number;
   /** A submitted timesheet holds it: no edit, no delete — continue still works. */
   locked: boolean;
+  /** Its week is closed for logging: the same read-only row as `locked`, explained differently. */
+  closed?: boolean;
   /** An administrator corrected it; the edit dialog says who and why. */
   adminModified?: boolean;
   /** `Long continuous session`, `Overlaps another entry` — read out, shown as one mark. */
@@ -28,7 +30,15 @@ export type DayLogDay = {
   today: boolean;
   weekend: boolean;
   locked: boolean;
+  /** The weekly lock closed the day: no new entry; an admin can reopen it. */
+  closed?: boolean;
   onLeave: boolean;
+  /**
+   * The public holiday's name in the reader's language. Shown beside the date and in the day's
+   * accessible name; an empty holiday folds like a weekend instead of warning. It still takes
+   * entries.
+   */
+  holiday?: string | null;
   /** After today. Only a day that already holds entries is listed; it takes no new one. */
   future?: boolean;
   totalMinutes: number;
@@ -63,8 +73,12 @@ export type DayLogLabels = {
   continue: (entry: DayLogEntry) => string;
   more: (entry: DayLogEntry) => string;
   locked: string;
+  /** `Week closed — ask an admin to reopen it` */
+  closed?: string;
   adminModified: string;
   onLeave: string;
+  /** `public holiday: Christmas Day` — appended to the day's accessible name. */
+  holiday: (name: string) => string;
   nothingLogged: string;
   nothingLoggedWorkday: string;
   nothingLoggedToday: string;
