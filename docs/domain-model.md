@@ -562,10 +562,12 @@ Rules:
   the doctor issues the note at the end. The rule is `sickNoteRequired` in `leave-rules.ts`, and an
   admin is never held to it.
 - Until a sick leave has a live note, `SICK_NOTE_REMINDER` emails its employee at 09:00 company
-  time: on the first day, the last day, the first workday back, then every workday until the end of
-  the month in which the illness ended, or of the month the employee is back in when that is later
-  (`projectSickNoteReminders`, one idempotency key per stage and day). Uploading the note stops
-  them.
+  time: on the first day, the last day, the first workday back, then every workday until the 6th of
+  the month after the one the illness ended in, the accountant's deadline for that month's payroll
+  (`SICK_NOTE_DEADLINE_DAY`; the first workday back, if that is ever later). The last workday on or
+  before the deadline is the final call. Every reminder asks the employee to tell an admin at once
+  if the note will not be in by the deadline (`projectSickNoteReminders`, one idempotency key per
+  stage and day). Uploading the note stops them.
 - The month's sick notes are an admin surface on the dashboard: missing notes per month, a zip of
   the month's notes (`GET /api/admin/sick-notes?month=`, audited as
   `leave.sick_notes_downloaded`), and a send to the accountant on the same model as the attendance

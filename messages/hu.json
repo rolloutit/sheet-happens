@@ -3046,8 +3046,8 @@
       },
       "sickNote": {
         "title": "Orvosi igazolás emlékeztető",
-        "description": "Betegszabadság esetén elkéri az orvosi igazolást a munkavállalótól: a betegszabadság első és utolsó napján, a visszatérés első munkanapján, majd minden munkanap, amíg fel nem tölti, vagy véget nem ér a hónap.",
-        "timing": "Kiküldés 9:00-kor, a céges időzóna szerint. A betegszabadság után csak munkanapokon megy ki; a hónap utolsó munkanapján utoljára."
+        "description": "Betegszabadság esetén elkéri az orvosi igazolást a munkavállalótól: a betegszabadság első és utolsó napján, a visszatérés első munkanapján, majd minden munkanap, amíg fel nem tölti, legfeljebb a következő hónap 6-áig.",
+        "timing": "Kiküldés 9:00-kor, a céges időzóna szerint. A betegszabadság után csak munkanapokon megy ki; utoljára a következő hónap 6-án vagy az azt megelőző utolsó munkanapon."
       }
     },
     "setupBanner": {

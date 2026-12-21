@@ -206,7 +206,7 @@ export function buildNotificationContent(
               "Közeleg a hónap vége, ezért kérlek, nézd meg, hogy az e havi szabikat, betegszabikat (ha volt) beírtad-e. 🗓️",
               "Ha a hónapban még szabadságon leszel, és nem írtad be, akkor kérlek, holnap 12:00-ig tedd meg. 🙂",
               "Ha egy korábbi nap hiányzik, azt már csak admin tudja rögzíteni, ezért szólj az adminnak.",
-              "Ha voltál betegszabadságon, és még nem töltötted fel az orvosi igazolást, azt is töltsd fel addig.",
+              "Ha voltál betegszabadságon, és még nem töltötted fel az orvosi igazolást, töltsd fel, amint megkapod.",
               "✨ Köszönöm! ✨",
             ].join("\n"),
             emailSubject: `Sheet Happens: szabadságok ellenőrzése (${month})`,
@@ -218,7 +218,7 @@ export function buildNotificationContent(
               "The month is nearly over, so please check that this month's vacation and sick leave (if any) are recorded. 🗓️",
               "If you will be on leave later this month and have not recorded it yet, please do so by 12:00 tomorrow. 🙂",
               "If an earlier day is missing, only an admin can record it now, so please let an admin know.",
-              "If you were on sick leave and have not uploaded the sick note yet, please upload that by then too.",
+              "If you were on sick leave and have not uploaded the sick note yet, please upload it as soon as you have it.",
               "✨ Thank you! ✨",
             ].join("\n"),
             emailSubject: `Sheet Happens: check your leave (${month})`,
@@ -506,8 +506,10 @@ function stringList(value: unknown) {
 
 /**
  * The sick note reminders (`sick-note-reminders.ts`): one voice from the get-well wish on the
- * first day to the last call on the month's final workday. Only ever sent to the employee whose
- * leave it is, so naming the sick leave is fine here, unlike anywhere outside the app.
+ * first day to the last call on the final workday up to the deadline, the 6th of the month after
+ * the leave. Every stage asks the employee to tell us at once if the note will not be in by then.
+ * Only ever sent to the employee whose leave it is, so naming the sick leave is fine here, unlike
+ * anywhere outside the app.
  */
 function sickNoteReminderContent(
   locale: AppLocale,
@@ -518,14 +520,12 @@ function sickNoteReminderContent(
   const endDate = textValue(metadata.endDate);
   const range = startDate && endDate ? formatDateRangeLabel(startDate, endDate, locale) : "";
   const deadline = textValue(metadata.deadline);
-  // "a hónap végéig (2026. dec. 31.)": Hungarian puts the suffix on a word, not after a date's dot.
-  const byDeadline = deadline
-    ? hu
-      ? `a hónap végéig (${formatDateRangeLabel(deadline, deadline, locale)})`
-      : `the end of the month (${formatDateRangeLabel(deadline, deadline, locale)})`
-    : hu
-      ? "a hónap végéig"
-      : "the end of the month";
+  // "a határidőig (2027. jan. 6.)": Hungarian puts the suffix on a word, not after a date's dot.
+  const deadlineLabel = deadline ? ` (${formatDateRangeLabel(deadline, deadline, locale)})` : "";
+  const byDeadline = hu ? `a határidőig${deadlineLabel}` : `the deadline${deadlineLabel}`;
+  const tellUs = hu
+    ? `Ha a határidőig${deadlineLabel} nem kapod meg az orvosi igazolást, kérlek, azonnal jelezd nekünk: szólj az adminnak.`
+    : `If you will not have the sick note by the deadline${deadlineLabel}, please tell us straight away: let an admin know.`;
   const where = hu
     ? "A Sheet Happensben a Szabadság oldalon, a betegszabadságodat megnyitva tudod feltölteni (PDF, JPG vagy PNG)."
     : "Open your sick leave on the Leave page in Sheet Happens to upload it (PDF, JPG or PNG).";
@@ -540,6 +540,7 @@ function sickNoteReminderContent(
               `Látjuk, hogy betegszabadságon vagy (${range}). Pihenj, és mielőbbi jobbulást kívánunk!`,
               "Az orvos a betegség végén adja ki az igazolást. Amikor megkapod, kérlek, töltsd fel.",
               where,
+              tellUs,
               "Addig időnként emlékeztetni fogunk. 🙂",
             ].join("\n"),
             emailSubject: "Sheet Happens: jobbulást, és várjuk az orvosi igazolást",
@@ -551,6 +552,7 @@ function sickNoteReminderContent(
               `We see you are on sick leave (${range}). Rest up, and get well soon!`,
               "The doctor issues the sick note when the illness is over. Once you have it, please upload it.",
               where,
+              tellUs,
               "We will remind you now and then until it is in. 🙂",
             ].join("\n"),
             emailSubject: "Sheet Happens: get well soon, and we will need the sick note",
@@ -564,6 +566,7 @@ function sickNoteReminderContent(
               `Ma van a betegszabadságod utolsó napja (${range}). Reméljük, már jobban vagy! 💪`,
               "Ha megkaptad az orvosi igazolást, kérlek, töltsd fel.",
               where,
+              tellUs,
             ].join("\n"),
             emailSubject: "Sheet Happens: töltsd fel az orvosi igazolást",
           }
@@ -574,6 +577,7 @@ function sickNoteReminderContent(
               `Today is the last day of your sick leave (${range}). We hope you are feeling better! 💪`,
               "Once you have the sick note, please upload it.",
               where,
+              tellUs,
             ].join("\n"),
             emailSubject: "Sheet Happens: upload your sick note",
           };
@@ -586,6 +590,7 @@ function sickNoteReminderContent(
               `A betegszabadságodhoz (${range}) még nem töltötted fel az orvosi igazolást.`,
               `Kérlek, tedd meg ${byDeadline}, mert a könyvelőnek szüksége van rá a bérszámfejtéshez.`,
               where,
+              tellUs,
             ].join("\n"),
             emailSubject: "Sheet Happens: hiányzik az orvosi igazolás",
           }
@@ -596,6 +601,7 @@ function sickNoteReminderContent(
               `The sick note for your sick leave (${range}) has not been uploaded yet.`,
               `Please upload it by ${byDeadline}: the accountant needs it for payroll.`,
               where,
+              tellUs,
             ].join("\n"),
             emailSubject: "Sheet Happens: the sick note is missing",
           };
@@ -605,8 +611,8 @@ function sickNoteReminderContent(
             title: "Ma az utolsó nap: töltsd fel az orvosi igazolást",
             body: [
               "Szia!",
-              `Ma van a hónap utolsó munkanapja, és a betegszabadságodhoz (${range}) még mindig hiányzik az orvosi igazolás.`,
-              "Kérlek, még ma töltsd fel, mert a könyvelő ez alapján számfejti a béredet. Ha valamiért nem tudod, szólj az adminnak. 🙏",
+              `Ma van az utolsó munkanap, amikor még fel tudod tölteni${deadline ? ` (határidő: ${formatDateRangeLabel(deadline, deadline, locale)})` : ""}, és a betegszabadságodhoz (${range}) még mindig hiányzik az orvosi igazolás.`,
+              "Kérlek, még ma töltsd fel, mert a könyvelő ez alapján számfejti a béredet. Ha még nem kaptad meg az igazolást, azonnal jelezd nekünk: szólj az adminnak. 🙏",
               where,
             ].join("\n"),
             emailSubject: "Sheet Happens: ma töltsd fel az orvosi igazolást",
@@ -615,8 +621,8 @@ function sickNoteReminderContent(
             title: "Last day: upload your sick note",
             body: [
               "Hi!",
-              `Today is the last workday of the month, and the sick note for your sick leave (${range}) is still missing.`,
-              "Please upload it today: the accountant runs your payroll from it. If you cannot, let an admin know. 🙏",
+              `Today is the last workday to upload it${deadline ? ` (deadline: ${formatDateRangeLabel(deadline, deadline, locale)})` : ""}, and the sick note for your sick leave (${range}) is still missing.`,
+              "Please upload it today: the accountant runs your payroll from it. If you do not have the note yet, tell us straight away: let an admin know. 🙏",
               where,
             ].join("\n"),
             emailSubject: "Sheet Happens: upload your sick note today",
@@ -629,6 +635,7 @@ function sickNoteReminderContent(
               "Szia!",
               `A betegszabadságodhoz (${range}) még nem töltötted fel az orvosi igazolást. Kérlek, tedd meg ${byDeadline}.`,
               where,
+              tellUs,
             ].join("\n"),
             emailSubject: "Sheet Happens: emlékeztető az orvosi igazolásról",
           }
@@ -638,6 +645,7 @@ function sickNoteReminderContent(
               "Hi!",
               `The sick note for your sick leave (${range}) has not been uploaded yet. Please upload it by ${byDeadline}.`,
               where,
+              tellUs,
             ].join("\n"),
             emailSubject: "Sheet Happens: sick note reminder",
           };
