@@ -4821,6 +4821,8 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
   for sick leave without a note, one email goes out at 09:00 on the first day, one on the last day,
   one on the first workday back, then one every workday until the end of the month in which the
   illness ended; the last one says it is the final reminder. Weekends and public holidays get none.
+  A sick leave ending on the month's last workday still gets its "welcome back" email on the first
+  workday of the next month, and the reminders then run to the end of that month.
   Uploading the note stops them the next morning. Turning the rule's email switch off stops the
   emails, not the in-app notice. Every email links to `/leave?view=list`.
 - Settings → Accountant → Sick notes shows the defaults: subject `Orvosi igazolások {year}
