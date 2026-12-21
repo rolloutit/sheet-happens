@@ -192,8 +192,9 @@ Detailed workflow lives in the `/git-workflow` skill (`.claude/skills/git-workfl
 - `docs/tokens.md` — design tokens · `docs/component-library-audit.md` — component inventory
 - `docs/local-dev-db.md` · `docs/manual-qa-test-plan.md`
 - `docs/railway-projects.md` — deploying on Railway: recommended project/environment layout, PR
-  environments, domain moves, deployed-DB access, and why config lives in `railway.json` rather than
-  Railway IaC. Read before changing anything on Railway.
+  environments, domain moves, deployed-DB access, and the Infrastructure as Code file
+  (`.railway/railway.ts`) that replaces `railway.json` before Railway's 2027-01-01 cutoff. Read
+  before changing anything on Railway.
 
 ## Working agreements
 

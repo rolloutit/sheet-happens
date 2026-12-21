@@ -785,7 +785,7 @@ convention and the `PascalCase model + @@map("camelCase")` pattern used in `pris
 - `EntrySource` enum: add `MCP`.
 - `AuditLog`: add `channel String?` and `clientId String?`.
 
-Deploy runs `pnpm db:migrate:deploy` before start (`railway.json`), so no manual step. The e2e
+Deploy runs `pnpm db:migrate:deploy` before start (the Railway pre-deploy command, `.railway/railway.ts`), so no manual step. The e2e
 database is rebuilt by `pnpm db:test`.
 
 ## 11. Security review

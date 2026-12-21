@@ -22,6 +22,7 @@ import {
   updateMemberTimezone,
   uploadMemberAvatar,
 } from "@/src/server/settings";
+import { LeaveSlackChannelError, updateLeaveSlackChannel } from "@/src/server/leave-sync";
 import {
   configurableNotificationTypes,
   NotificationConfigurationError,
@@ -73,6 +74,62 @@ export async function updateNotificationSettingsAction(
           : error instanceof AuthenticationError || error instanceof AuthorizationError
             ? translateSettingsActionMessage(error.message, t)
             : t("errors.notificationSettingsUpdateFailed"),
+    };
+  }
+}
+
+const leaveSlackChannelSchema = z.object({
+  // Slack channel ids are upper-case letters and digits (C…, G…); empty clears the setting.
+  channelId: z
+    .string()
+    .trim()
+    .regex(/^([A-Z0-9]{8,32})?$/),
+});
+
+export async function updateLeaveSlackChannelAction(
+  _state: NotificationSettingsActionState,
+  formData: FormData,
+): Promise<NotificationSettingsActionState> {
+  const t = await getTranslations("SettingsActions");
+
+  const parsed = leaveSlackChannelSchema.safeParse({
+    channelId: String(formData.get("channelId") ?? ""),
+  });
+  if (!parsed.success) {
+    return { status: "error", message: t("errors.leaveSlackChannelUnavailable") };
+  }
+
+  try {
+    const { member } = await requireAdminAppMemberForAction();
+    const requestHeaders = await headers();
+    const channel = await updateLeaveSlackChannel({
+      actorMemberId: member.id,
+      channelId: parsed.data.channelId || null,
+      requestMetadata: getRequestMetadata(requestHeaders),
+    });
+    revalidatePath("/settings");
+    revalidatePath("/admin/system");
+    return {
+      status: "success",
+      message: channel
+        ? t("success.leaveSlackChannelUpdated", { channel: channel.name })
+        : t("success.leaveSlackChannelCleared"),
+    };
+  } catch (error) {
+    return {
+      status: "error",
+      message:
+        error instanceof LeaveSlackChannelError
+          ? t(
+              error.code === "slack_disabled"
+                ? "errors.leaveSlackChannelSlackDisabled"
+                : error.code === "channel_unavailable"
+                  ? "errors.leaveSlackChannelUnavailable"
+                  : "errors.leaveSlackChannelSlackUnreachable",
+            )
+          : error instanceof AuthenticationError || error instanceof AuthorizationError
+            ? translateSettingsActionMessage(error.message, t)
+            : t("errors.leaveSlackChannelUpdateFailed"),
     };
   }
 }

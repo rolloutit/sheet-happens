@@ -4585,6 +4585,79 @@ project and once as an admin, in separate browsers. Dispatcher notifications lan
   empty. Friday and Monday 09:00 reminders list the hours so far and the closing time.
 - With `TIME_LOCK_STARTS_AT=off` nothing above appears and the old Friday 16:00 reminder runs.
 
+## Leave In Google Calendar And Slack
+
+`docs/domain-model.md` (Leave → External channels). Recorded leave becomes an out-of-office event
+in the employee's own Google Calendar and a post in one Slack channel; neither says what kind of
+leave it is.
+
+Set-up: set `LEAVE_SYNC_GOOGLE_SERVICE_ACCOUNT_KEY` (a key of the delegated service account) and
+`LEAVE_SYNC_SLACK_BOT_TOKEN`, invite the bot into a test channel, start the app and choose that
+channel in Settings → Notifications → Leave in Slack. Use an employee whose e-mail is in the Workspace domain, and open their Google
+Calendar and the Slack channel side by side. The dispatcher picks a change up within about 15
+seconds.
+
+- `/admin/system`: "Leave sync (Google Calendar, Slack)" passes and shows both channels `enabled`
+  and the Workspace domains, plus the chosen Slack channel by name. With the token set but no
+  channel chosen it warns that nothing is posted; with a user token (`xoxp-…`) it fails; with
+  neither channel set it warns that leave is not published. Both languages.
+- Record a vacation Mon–Fri next week: the calendar gets one out-of-office event "<Name> – OoO",
+  08:00 Monday to 18:00 Friday, shown in the out-of-office style, and a new meeting invitation for
+  Wednesday is declined automatically with "I'm out of office and will reply when I'm back.". The
+  channel gets ":spiral_calendar_pad: <Name> is out of office · Mon, … – Fri, … · 5 working days"
+  (fewer when a public holiday falls inside).
+- Record a sick day the same way: the event and the post look exactly like a vacation's; the word
+  sick appears nowhere.
+- A morning leave blocks 09:00–13:00, an afternoon 13:00–17:00, and the post names the part.
+- A sick day recorded for yesterday posts "was out of office".
+- As an admin, move the vacation to Mon–Wed: the event now ends Wednesday 18:00, the post shows the
+  new dates, and a thread reply says "Dates updated (previously …)". Moving the event by hand in
+  Google first and then editing the leave puts the event back on the leave's times.
+- Delete the leave (or, as the employee, cancel it): the event disappears and the post is struck
+  through with "Cancelled" under it. Nothing is posted for a leave created and deleted within the
+  same 15 seconds.
+- `/admin/audit` lists "Calendar event created/updated/removed" and "Posted to Slack / Slack post
+  updated / marked cancelled" on the leave, with no actor, in both languages.
+- An employee whose e-mail is outside the Workspace domain still gets the Slack post, and no
+  calendar error.
+- A member whose address is a plus address in the Workspace domain (e.g. `name+admin@…`) gets the
+  Slack post and no calendar event; the logs show one calendar error for that leave, not a retry
+  every few seconds, and `/admin/system` reports no failed sync for it.
+- Record a leave with Google unreachable (for example a wrong key): the logs show the failed
+  calendar call once, then again after about a minute, then after five minutes, never several
+  times in the first minute.
+- Remove the bot from the channel and record a leave: the post fails, is retried after a minute and
+  then with growing gaps, and after the last try `/admin/system` warns about failed syncs.
+- First start with the calendar enabled: every live leave that has not ended yet gets its event,
+  once; Slack does not announce old leave.
+- Put the bot back into the channel after the warning: within a day the failed post appears and the
+  warning clears. Choose another channel in the settings (or change the token and redeploy) instead,
+  and the failed posts are tried again within a minute.
+- Unset `LEAVE_SYNC_SLACK_BOT_TOKEN`, redeploy, record a leave, edit another and delete a third,
+  then set the token again and redeploy: the new leave is announced, the edited post changes and
+  the deleted one is struck through, nothing that happened meanwhile is skipped.
+- Stop Postgres for a few seconds while recording a leave (or block the database briefly), then
+  bring it back: the leave is still published on a later tick.
+- With `channels:history` on the bot, cut the network right after a post is sent (or kill the app
+  just after the post appears) and restart: the post is not repeated. Without the scope the app
+  logs that it cannot look and may post again.
+- Settings → Notifications → Leave in Slack, as an admin: the list holds exactly the channels the
+  bot is in, private ones marked with a lock; a channel the bot is not in is missing until it is
+  invited and the page reloaded. With no channel chosen, "None" is selected and recording a leave
+  posts nothing (the calendar still updates). Choose a private test channel and save: the success
+  message names it, `/admin/audit` shows "Leave Slack channel changed" with the old and new channel,
+  and the next leave is posted there.
+- With a leave already posted, choose a different channel and then edit and delete that leave: the
+  original post is updated and struck through where it was made; only new leave goes to the new
+  channel. Choose "None" and save: nothing more is posted, and `/admin/system` warns that no channel
+  is chosen.
+- Remove the bot from the chosen channel and reload the settings: the channel still shows, marked
+  that the bot is no longer in it. Without the `channels:read`/`groups:read` scopes the section
+  explains the missing scope instead of a list. Members do not see the section at all. Both
+  languages.
+- Record twenty leaves at once with Google unreachable (for example a wrong key): notification
+  e-mails still go out on time, and `/admin/system` does not report a stale dispatcher.
+
 ## Regression Checklist For Every Release
 
 - An employee can record vacation and sick leave from yesterday on, a half day only on a single

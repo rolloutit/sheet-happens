@@ -20,3 +20,8 @@ onlyBuiltDependencies:
   - "prisma"
   - "sharp"
   - "unrs-resolver"
+
+# effect: @prisma/config pins effect 3.20.0 exactly and no Prisma 7 release has moved it;
+# 3.22.1 fixes GHSA-7589-6fvf-x4pw (ReDoS in Schema.TemplateLiteral). Drop once Prisma ships a newer pin.
+overrides:
+  "@prisma/config>effect": ^3.22.1

@@ -500,6 +500,60 @@ Recorded by an admin: `LEAVE_RECORDED_BY_ADMIN` tells the employee, email and in
 else recorded their leave. The dispatcher reads it from the `leave.created` audit row, whose `after`
 carries the employee's `memberId`, and skips rows the employee wrote themselves.
 
+External channels: recorded leave is published outside Sheet Happens, each channel off until it is
+configured (`LEAVE_SYNC_*`, see `docs/self-hosting.md`). Code: `src/server/leave-sync`.
+
+- Google Calendar: an out-of-office event (`eventType: outOfOffice`) in the employee's own primary
+  calendar, written by a service account with domain-wide delegation, scope `calendar.events` only.
+  The title is `<display name> – OoO` and nothing else. A full day runs 08:00 on the first day to
+  18:00 on the last, one event across the range; a morning is 09:00–13:00, an afternoon
+  13:00–17:00, all in the member's own time zone. The employee may adjust the event; an admin edit
+  of the leave sets the times again. The event declines only new conflicting invitations.
+- Slack: a post in one channel, in English by default (`LEAVE_SYNC_LOCALE`). An edit changes the
+  post and replies in its thread with the previous dates; a deleted or cancelled leave's post is
+  struck through, not removed. A leave whose last day has passed is posted in the past tense.
+- Neither channel ever says what kind of leave it is: vacation and sick leave look the same, the
+  redaction colleagues get in `listLeaveCalendar`.
+- Trigger: the notification dispatcher's tick marks the leaves touched by `leave.created`,
+  `.updated` and `.deleted` rows as due in `leave_external_syncs` (one row per leave and
+  channel), then reconciles the due rows against the leave as it is now, so a retry never
+  publishes twice. Each channel reads the audit rows from its own cursor (kept in the
+  `leave_sync:state` job run), which moves only once they are enqueued: a failed tick, or a channel
+  that was switched off, catches up instead of skipping changes; a pause replays at most 14 days.
+  Windows overlap by a minute to catch rows committed late; the state also remembers which audit
+  rows in that minute were already enqueued, so re-reading them does not mark the leave due again
+  and reset a failing row's backoff.
+  Slack only learns of a leave from its `leave.created` row; the calendar also publishes, once,
+  the live leave that had not ended when it was enabled.
+- Failures: calls retry with backoff (1 minute up to a day, eight attempts), then the row is
+  `failed` for `/admin/system` and is still tried once a day. A change to the channel's
+  configuration (key, domains, token or the admin-chosen channel) gives its failed rows fresh
+  attempts at once. A tick spends at most 30 s on external calls, since it holds the dispatcher's
+  lock; the rest wait for the next tick.
+- A member whose address Google does not know as a Workspace user (a plus address such as
+  `name+admin@`, a group, a deleted account: `invalid_grant` "Invalid email or User ID") is skipped
+  with that reason, like an address outside the Workspace domains, instead of failing and being
+  retried. Every other refused token, such as a revoked key or missing delegation, still retries.
+- Slack has no idempotency key, so every post carries its leave in Slack message metadata, the
+  attempt is recorded before the call, and a retry first looks for the post (or thread note) the
+  earlier attempt may have made. That lookup needs the bot scope `channels:history`
+  (`groups:history` in a private channel); without it the retry posts again, so a lost answer can
+  still duplicate a post.
+- The Slack channel is a setting, not configuration: an admin chooses it from the channels the bot
+  is in (`notification_configuration.leave_slack_channel_id`, audited as
+  `leave_sync.slack_channel_updated`), and with none chosen Slack stays off even with a token. A
+  post remembers its own channel (`external_target`), so choosing another channel moves only new
+  posts; edits and cancellations of older ones still land where they were made.
+- Facts the Calendar API fixed, checked against a live Workspace calendar: out-of-office events
+  cannot be all-day and must not carry a description (the leave id rides in
+  `extendedProperties.private`), `eventType` cannot be patched, and a deleted event keeps its id
+  as `cancelled`, so publishing a leave again patches it back to `confirmed`. The event id is
+  `sh` + the leave UUID's hex, which is valid base32hex.
+
+Audit: every external write leaves a row with no actor: `leave.calendar_created`,
+`leave.calendar_updated`, `leave.calendar_removed`, `leave.slack_posted`, `leave.slack_updated`,
+`leave.slack_cancelled`.
+
 ## Information Page
 
 The functional spec mentions Contentful, while the tech-stack document later suggests Postgres-backed

@@ -2064,6 +2064,13 @@
         "leave__attachment_uploaded": "Sick note uploaded",
         "leave__attachment_removed": "Sick note removed",
         "leave__attachment_read": "Sick note opened",
+        "leave__calendar_created": "Calendar event created",
+        "leave__calendar_updated": "Calendar event updated",
+        "leave__calendar_removed": "Calendar event removed",
+        "leave_sync__slack_channel_updated": "Leave Slack channel changed",
+        "leave__slack_posted": "Posted to Slack",
+        "leave__slack_updated": "Slack post updated",
+        "leave__slack_cancelled": "Slack post marked cancelled",
         "time__reopened": "Time reopened"
       },
       "targets": {
@@ -2169,6 +2176,9 @@
         },
         "notificationDispatcher": {
           "title": "Notification dispatcher"
+        },
+        "leaveSync": {
+          "title": "Leave sync (Google Calendar, Slack)"
         }
       }
     },
@@ -2187,7 +2197,11 @@
       "typstProbeFailed": "Typst could not compile the PDF probe. Report PDF exports will fail until the renderer is available.",
       "notificationDispatcherNeverRun": "The in-service notification scheduler has not completed a run since the application started.",
       "notificationDispatcherStale": "The in-service notification scheduler has not completed within the last minute.",
-      "notificationDispatcherFailed": "The latest notification dispatcher run failed."
+      "notificationDispatcherFailed": "The latest notification dispatcher run failed.",
+      "leaveSyncDisabled": "Neither Google Calendar nor Slack is configured, so recorded leave is not published outside Sheet Happens.",
+      "leaveSyncInvalidConfig": "A leave sync channel is only partly configured; it stays off until its variables are complete.",
+      "leaveSyncNoSlackChannel": "Slack is connected, but no admin has chosen a channel yet, so nothing is posted. Choose one in Settings → Notifications.",
+      "leaveSyncFailures": "Some leave could not be published after every retry. The failed rows are in leave_external_syncs."
     },
     "details": {
       "checkedAt": "Checked at",
@@ -2199,7 +2213,12 @@
       "probePdf": "PDF probe",
       "lastRun": "Last run",
       "jobStatus": "Job status",
-      "ageSeconds": "Age in seconds"
+      "ageSeconds": "Age in seconds",
+      "googleCalendar": "Google Calendar",
+      "slack": "Slack",
+      "workspaceDomains": "Workspace domains",
+      "slackChannel": "Slack channel",
+      "failedSyncs": "Failed syncs"
     },
     "duration": "{durationMs} ms",
     "missingEnv": "Missing: {names}"
@@ -2763,6 +2782,19 @@
         "supportEmail": "Support email",
         "supportEmailHint": "Shown in the summary and used as its Reply-To address.",
         "timing": "Sent Tuesday at 9:00 Budapest time, once the weekly time lock is live."
+      },
+      "leaveSlack": {
+        "title": "Leave in Slack",
+        "description": "Recorded vacation and sick leave is announced in this channel, and changed or cancelled leave updates its post. Each deployment chooses its own channel.",
+        "channel": "Slack channel",
+        "none": "None — do not post leave to Slack",
+        "notMember": "{channel} (the bot is no longer in it)",
+        "hint": "Only channels the Sheet Happens bot was invited to are listed. Invite it with /invite @Sheet Happens, then reload this page. A new channel applies to new posts; existing posts stay where they are.",
+        "noChannels": "The bot is not in any channel yet. Invite it with /invite @Sheet Happens in the channel you want, then reload this page.",
+        "slackDisabled": "Slack is not connected: set LEAVE_SYNC_SLACK_BOT_TOKEN on the server to choose a channel.",
+        "slackInvalid": "The Slack token on the server is not a bot token (xoxb-…), so no channel can be chosen.",
+        "slackError": "Slack did not return the bot's channels ({code}). If the code is missing_scope, add the channels:read and groups:read scopes to the Slack app and reinstall it.",
+        "save": "Save channel"
       }
     },
     "setupBanner": {
@@ -3106,7 +3138,9 @@
       "totpDisabledAudited": "Authenticator app disablement audited.",
       "backupCodesRegeneratedAudited": "Backup-code regeneration audited.",
       "connectedAppDisconnected": "App disconnected.",
-      "notificationSettingsUpdated": "Notification settings updated."
+      "notificationSettingsUpdated": "Notification settings updated.",
+      "leaveSlackChannelUpdated": "Leave will be posted to #{channel}.",
+      "leaveSlackChannelCleared": "Leave is no longer posted to Slack."
     },
     "errors": {
       "avatarRequired": "Choose a profile image.",
@@ -3131,7 +3165,11 @@
       "connectedAppDisconnectFailed": "The app could not be disconnected.",
       "noAuthAccount": "No auth account is linked to this member.",
       "notificationSettingsUpdateFailed": "Notification settings could not be updated.",
-      "notificationSettingsInvalid": "Check the notification schedule and delivery settings."
+      "notificationSettingsInvalid": "Check the notification schedule and delivery settings.",
+      "leaveSlackChannelSlackDisabled": "Slack is not connected on the server, so no channel can be chosen.",
+      "leaveSlackChannelUnavailable": "The bot is not in that channel. Invite it, reload the page and choose again.",
+      "leaveSlackChannelSlackUnreachable": "Slack could not be reached to check the channel. Try again in a minute.",
+      "leaveSlackChannelUpdateFailed": "The Slack channel could not be saved."
     }
   },
   "Payslips": {
