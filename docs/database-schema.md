@@ -107,7 +107,8 @@ Recommended logical enums:
 - `timesheet_correction_status`: `open`, `cancellation_required`, `correction_in_progress`,
   `corrected_invoice_required`, `closed`, `cancelled`
 - `rate_source`: `member_default`, `project_override`
-- `document_type`: `contractor_invoice`, `report_export`, `payslip`, `hours_proof`, `sick_note`
+- `document_type`: `contractor_invoice`, `report_export`, `payslip`, `hours_proof`, `sick_note`,
+  `attendance_export`
 - `document_status`: `pending`, `available`, `failed`, `deleted`
 - `invoice_role`: `original`, `replacement`, `cancellation`, `corrected`
 - `invoice_status`: `uploaded`, `accepted`, `rejected`, `replaced`, `cancelled`, `deleted`
@@ -121,6 +122,7 @@ Recommended logical enums:
 - `payslip_status`: `available`, `missing`, `processing`, `failed`
 - `leave_type`: `vacation`, `sick`
 - `leave_day_part`: `full`, `morning`, `afternoon`
+- `attendance_export_status`: `pending`, `sent`, `failed`
 
 Prisma can model these as enums. Postgres enum migrations are acceptable, but changing enum values
 later needs deliberate migrations.
@@ -873,6 +875,8 @@ Key columns:
 - `updated_at timestamptz not null`
 - `deleted_at timestamptz null`
 - `deleted_by_member_id uuid null references members(id)`
+- `hr_cancellation_dismissed_at timestamptz null`: set when an admin marks a deleted, HR-registered
+  leave as handled
 
 Constraints/indexes:
 
@@ -886,6 +890,88 @@ Domain rules:
 - Overlap between a member's live leaves is refused in the domain layer, under a row lock on the
   member.
 - Document type of the attachment must be `sick_note`.
+
+### leave_allowances
+
+An employee's vacation allowance for one calendar year.
+
+- `id uuid primary key`
+- `member_id uuid not null references members(id)`
+- `year integer not null`
+- `half_days integer not null`: check `half_days >= 0`
+- `note text null`
+- `created_by_member_id`, `updated_by_member_id uuid not null references members(id)`
+- `created_at`, `updated_at timestamptz not null`
+- unique `(member_id, year)`
+
+### employment_schedules
+
+An employee's work schedule over time, which is also their employment record.
+
+- `id uuid primary key`
+- `member_id uuid not null references members(id)`
+- `preset work_schedule_preset not null`: one of `full_40`, `part_32`, `part_30` or `part_20`
+- `valid_from date not null`, `valid_to date null`: inclusive at both ends, and null while open
+- `needs_review boolean not null default false`: filled in automatically, not yet confirmed by an
+  admin
+- `created_by_member_id`, `updated_by_member_id uuid null references members(id)`
+- `created_at`, `updated_at timestamptz not null`
+- check `valid_to is null or valid_to >= valid_from`
+- partial unique index on `member_id` where `valid_to is null`, so there is at most one open period
+- index `(member_id, valid_from)`
+- The domain layer refuses overlapping periods, under the member row lock.
+
+### attendance_month_snapshots
+
+The attendance record of a month as an admin last acknowledged it, for the "what changed since you
+last looked" banner on `/admin/attendance`.
+
+- `year integer not null`, `month integer not null`: primary key `(year, month)`; check
+  `month between 1 and 12`
+- `payload jsonb not null`: the canonical month model (`AttendanceMonth`), cells as kinds and
+  minutes with no labels
+- `payload_hash text not null`: SHA-256 of the record without member names, so a rename is not a
+  change
+- `acknowledged_at timestamptz not null`
+- `acknowledged_by_member_id uuid not null references members(id)` (restrict on delete)
+
+Written only by the explicit acknowledge action and by a successful send to the accountant, never by
+a page view or a download.
+
+### payroll_settings
+
+Who receives the attendance record and what it says: one row, edited on `/settings` (Könyvelő
+section). A missing row means the defaults in `src/server/attendance/payroll-settings.ts`.
+
+- `id varchar(32) primary key default 'system'`; check `id = 'system'`
+- `employer_name text not null`, `workplace text not null`: printed at the top of every sheet
+- `accountant_emails text[] not null`, `cc_emails text[] not null`: lower-cased, validated on save;
+  a send is refused while any of them is on `example.com`
+- `language varchar(2) not null default 'hu'`; check `language in ('hu', 'en')`: the xlsx labels and
+  the month names in the templates
+- `subject_template text not null`, `body_template text not null`: only `{year}` and `{months}`
+- `updated_by_member_id uuid references members(id)` (set null on delete)
+- `created_at`, `updated_at`
+
+### attendance_exports
+
+One attempt to send the attendance record to the accountant, kept whether it succeeded or not.
+
+- `id uuid primary key`
+- `year integer not null`, `months integer[] not null` (check non-empty)
+- `recipients text[] not null`, `cc text[] not null`, `subject text not null`: as sent, copied from
+  the settings at the time
+- `status attendance_export_status not null default 'pending'`
+- `idempotency_key text not null unique`: from the send dialog; a repeated request returns this row
+  instead of sending again
+- `model_hash text not null`: the record the admin reviewed (hash of the month hashes)
+- `message_id text`: the SMTP `Message-ID`; null for file and console delivery
+- `error text`: the mail server's refusal, for `failed`
+- `document_id uuid not null unique references documents(id)` (restrict on delete): the workbook,
+  a private `attendance_export` document that holds sick-leave days
+- `sent_by_member_id uuid not null references members(id)` (restrict on delete)
+- `created_at timestamptz not null`, `finished_at timestamptz`
+- Index `(year, created_at)` for the send log on `/admin/attendance`.
 
 ### public_holidays
 

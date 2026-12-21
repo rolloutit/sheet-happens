@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 
 import { countLeaveWorkdays, type LeaveDayPartValue } from "@/src/lib/leave-days";
+import type { SchedulePeriod } from "@/src/lib/work-schedules";
+import { listSchedulePeriods } from "@/src/server/attendance/schedules";
 import { prisma } from "@/src/server/db/client";
 import type { Prisma } from "@/src/server/db/generated/client";
 import type { LeaveSyncChannel } from "@/src/server/db/generated/enums";
@@ -398,7 +400,18 @@ type LoadedLeave = LeaveSnapshot & {
   id: string;
   removed: boolean;
   member: { email: string; displayName: string; timezone: string };
+  /** The member's work schedule periods; empty when none is recorded or the lookup failed. */
+  schedule: readonly SchedulePeriod[];
 };
+
+/**
+ * Monday to Friday with no end, which is how a leave's workdays were counted before work
+ * schedules existed. Only a member with no schedule periods at all (or a failed lookup) falls back
+ * to it, so a Slack post never claims 0 working days for want of a schedule.
+ */
+const MONDAY_TO_FRIDAY: readonly SchedulePeriod[] = [
+  { preset: "FULL_40", validFrom: "0001-01-01", validTo: null },
+];
 
 type SyncRow = {
   id: string;
@@ -587,7 +600,12 @@ async function syncSlack(
     });
   }
 
-  const workdays = countLeaveWorkdays({ ...snapshot, holidayDates }).workdays;
+  // Counted on the member's own schedule, so a part-timer's post agrees with the leave page.
+  const workdays = countLeaveWorkdays({
+    ...snapshot,
+    holidayDates,
+    schedule: leave.schedule.length > 0 ? leave.schedule : MONDAY_TO_FRIDAY,
+  }).workdays;
   const text = buildSlackPost(toSyncedLeave(leave, workdays), {
     locale,
     today: getTodayIsoInTimezone(leave.member.timezone, input.now),
@@ -784,9 +802,14 @@ async function loadLeaves(ids: string[]) {
       endDate: true,
       dayPart: true,
       deletedAt: true,
+      memberId: true,
       member: { select: { email: true, displayName: true, timezone: true } },
     },
   });
+  // Like the holidays, a failed lookup only costs the Slack post's workday count.
+  const schedules = await listSchedulePeriods([
+    ...new Set(leaves.map((leave) => leave.memberId)),
+  ]).catch(() => new Map<string, SchedulePeriod[]>());
   return new Map<string, LoadedLeave>(
     leaves.map((leave) => [
       leave.id,
@@ -797,6 +820,7 @@ async function loadLeaves(ids: string[]) {
         dayPart: leave.dayPart as LeaveDayPartValue,
         removed: leave.deletedAt !== null,
         member: leave.member,
+        schedule: schedules.get(leave.memberId) ?? [],
       },
     ]),
   );

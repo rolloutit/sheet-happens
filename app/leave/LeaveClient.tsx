@@ -11,8 +11,11 @@ import { Button } from "@/src/components/ui/Button";
 import { SectionHead } from "@/src/components/ui/SectionHead";
 import { SegmentedControl } from "@/src/components/ui/SegmentedControl";
 import { formatList } from "@/src/lib/formatting";
+import type { SchedulePeriod } from "@/src/lib/work-schedules";
+import type { AllowanceSummary } from "@/src/server/leave/allowance";
 import { useOverlayParam } from "@/src/lib/use-overlay-param";
 import { createLeaveAction } from "./actions";
+import { AllowanceOverview } from "./AllowanceOverview";
 import { LeaveDetailsDialog } from "./LeaveDetailsDialog";
 import { LeaveFormDrawer } from "./LeaveFormDrawer";
 import { LeaveMonthNav } from "./LeaveMonthNav";
@@ -35,6 +38,11 @@ export type LeaveClientProps = {
   minDate: string;
   /** Holidays of this year and next, for the form's live workday count. */
   formHolidayDates: string[];
+  memberId: string;
+  /** The employee's work schedule, for the form's live workday count. */
+  schedule: SchedulePeriod[];
+  /** This year's allowance, and next year's once it has one or a planned vacation. */
+  allowances: AllowanceSummary[];
 };
 
 export function LeaveClient({
@@ -49,6 +57,9 @@ export function LeaveClient({
   past,
   minDate,
   formHolidayDates,
+  memberId,
+  schedule,
+  allowances,
 }: LeaveClientProps) {
   const text = useLeaveText();
   const { t } = text;
@@ -77,6 +88,15 @@ export function LeaveClient({
   };
 
   const handleCreated = useCallback((message: string) => notify("success", message), []);
+  const schedules = useMemo(() => ({ [memberId]: schedule }), [memberId, schedule]);
+  const remaining = useMemo(
+    () => ({
+      [memberId]: Object.fromEntries(
+        allowances.map((summary) => [summary.year, summary.remainingHalfDays]),
+      ),
+    }),
+    [memberId, allowances],
+  );
   const summaryEmpty = ownSummary.vacation === 0 && ownSummary.sick === 0;
 
   return (
@@ -90,6 +110,8 @@ export function LeaveClient({
           </Button>
         }
       />
+
+      <AllowanceOverview allowances={allowances} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
@@ -151,10 +173,14 @@ export function LeaveClient({
         mode="create"
         minDate={minDate}
         holidayDates={formHolidayDates}
+        schedules={schedules}
+        fixedMemberId={memberId}
+        remaining={remaining}
       />
 
       <LeaveDetailsDialog
         leave={selected}
+        cancelFrom={minDate}
         onOpenChange={(open) => {
           if (!open) setSelectedId(null);
         }}

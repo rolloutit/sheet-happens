@@ -32,6 +32,8 @@ import { groupConsentScopes } from "@/src/server/mcp/consent";
 import { MCP_SCOPES } from "@/src/server/mcp/scopes";
 import { getNotificationConfiguration } from "@/src/server/notifications";
 import { getLeaveSlackChannelOptions, getLeaveSlackChannelSetting } from "@/src/server/leave-sync";
+import { getPayrollSettings } from "@/src/server/attendance/payroll-settings";
+import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import type { ConnectedAppView } from "./ConnectedAppsClient";
 import { SettingsWorkspace } from "./SettingsWorkspace";
 
@@ -68,6 +70,17 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
           ),
         ])
       : [undefined, undefined];
+  const todayIso = getTodayIsoInTimezone(member.timezone);
+  const payroll =
+    member.role === "ADMIN"
+      ? {
+          value: await getPayrollSettings(),
+          example: {
+            year: Number.parseInt(todayIso.slice(0, 4), 10),
+            month: Number.parseInt(todayIso.slice(5, 7), 10),
+          },
+        }
+      : undefined;
   const hasSecurityMethod = securityState.twoFactorEnabled || securityState.passkeys.length > 0;
   const adminTotpRequired = member.role === "ADMIN" && !securityState.twoFactorEnabled;
   const showSetupBanner =
@@ -84,7 +97,8 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         requestedSection === "preferences" ||
         requestedSection === "connectedApps" ||
         requestedSection === "apiTokens" ||
-        (requestedSection === "notifications" && member.role === "ADMIN")
+        ((requestedSection === "notifications" || requestedSection === "payroll") &&
+          member.role === "ADMIN")
       ? requestedSection
       : "profile";
 
@@ -163,6 +177,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
           }}
           notificationConfiguration={notificationConfiguration}
           leaveSlackChannel={leaveSlackChannel}
+          payroll={payroll}
         />
       </section>
     </AppShell>

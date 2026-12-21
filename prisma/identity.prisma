@@ -45,6 +45,15 @@ model Member {
   leavesCreated                     Leave[]                     @relation("LeaveCreatedBy")
   leavesDeleted                     Leave[]                     @relation("LeaveDeletedBy")
   leavesHrProcessed                 Leave[]                     @relation("LeaveHrProcessedBy")
+  leaveAllowances                   LeaveAllowance[]            @relation("LeaveAllowanceMember")
+  leaveAllowancesCreated            LeaveAllowance[]            @relation("LeaveAllowanceCreatedBy")
+  leaveAllowancesUpdated            LeaveAllowance[]            @relation("LeaveAllowanceUpdatedBy")
+  employmentSchedules               EmploymentSchedule[]        @relation("EmploymentScheduleMember")
+  employmentSchedulesCreated        EmploymentSchedule[]        @relation("EmploymentScheduleCreatedBy")
+  employmentSchedulesUpdated        EmploymentSchedule[]        @relation("EmploymentScheduleUpdatedBy")
+  attendanceSnapshotsAcknowledged   AttendanceMonthSnapshot[]   @relation("AttendanceMonthSnapshotAcknowledgedBy")
+  attendanceExportsSent             AttendanceExport[]          @relation("AttendanceExportSentBy")
+  payrollSettingsUpdated            PayrollSettings[]           @relation("PayrollSettingsUpdatedBy")
   notificationDeliveries            NotificationDelivery[]
   notificationPreferences           NotificationPreference?
   notifications                     Notification[]

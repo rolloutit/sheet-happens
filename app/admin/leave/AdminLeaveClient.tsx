@@ -39,7 +39,10 @@ import {
   setLeaveHrProcessedAction,
   updateLeaveAction,
 } from "./actions";
+import type { SchedulePeriod } from "@/src/lib/work-schedules";
+import { AdminAllowanceTable, type AdminAllowanceTableProps } from "./AdminAllowanceTable";
 import { AdminLeaveFilterBar, type AdminLeaveFilterBarProps } from "./AdminLeaveFilterBar";
+import { CancelledAfterRegistration, type CancelledLeaveRow } from "./CancelledAfterRegistration";
 
 export type AdminLeaveClientProps = {
   view: "list" | "calendar";
@@ -61,6 +64,14 @@ export type AdminLeaveClientProps = {
   } | null;
   /** Holidays of last year to next year, for the forms' live workday count. */
   formHolidayDates: string[];
+  /** Every employee's work schedule periods, for the forms' live workday count. */
+  schedules: Record<string, SchedulePeriod[]>;
+  /** Remaining vacation per active employee and year, in half days. */
+  remaining: Record<string, Record<number, number | null>>;
+  allowance: AdminAllowanceTableProps;
+  cancelled: CancelledLeaveRow[];
+  /** Employees whose backfilled work schedule no admin has confirmed yet. */
+  unreviewedSchedules: string[];
 };
 
 type Row = AdminLeaveView & Record<string, unknown>;
@@ -76,6 +87,11 @@ export function AdminLeaveClient({
   pendingCount,
   calendar,
   formHolidayDates,
+  schedules,
+  remaining,
+  allowance,
+  cancelled,
+  unreviewedSchedules,
 }: AdminLeaveClientProps) {
   const text = useLeaveText();
   const { t, locale } = text;
@@ -280,6 +296,22 @@ export function AdminLeaveClient({
         }
       />
 
+      {unreviewedSchedules.length > 0 ? (
+        <p
+          role="status"
+          className="rounded-[var(--radius-lg)] border border-warning/45 bg-warning-soft px-4 py-3 text-sm text-foreground"
+        >
+          {t("admin.unreviewedSchedules", {
+            count: unreviewedSchedules.length,
+            names: unreviewedSchedules.join(", "),
+          })}
+        </p>
+      ) : null}
+
+      <CancelledAfterRegistration rows={cancelled} />
+
+      <AdminAllowanceTable {...allowance} />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
           label={t("views.label")}
@@ -416,6 +448,8 @@ export function AdminLeaveClient({
         mode="create"
         memberOptions={activeEmployees}
         holidayDates={formHolidayDates}
+        schedules={schedules}
+        remaining={remaining}
       />
 
       <LeaveFormDrawer
@@ -440,6 +474,8 @@ export function AdminLeaveClient({
             : undefined
         }
         holidayDates={formHolidayDates}
+        schedules={schedules}
+        fixedMemberId={editing?.memberId}
       />
     </section>
   );

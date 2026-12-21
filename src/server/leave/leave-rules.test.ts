@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   assertLeaveRangeShape,
+  checkAllowance,
   LEAVE_ATTACHMENT_MAX_BYTES,
   LeaveError,
   validateLeaveAttachment,
@@ -15,6 +16,7 @@ const base = {
   holidayDates: ["2026-10-23"],
   earliestStartDate: "2026-10-01",
   existing: [],
+  schedule: [{ preset: "FULL_40" as const, validFrom: "2020-01-01", validTo: null }],
 };
 
 function codeOf(run: () => unknown) {
@@ -29,7 +31,7 @@ function codeOf(run: () => unknown) {
 
 describe("validateLeaveInput", () => {
   it("accepts a week in the current month and returns its workdays", () => {
-    expect(validateLeaveInput(base)).toEqual({ workdays: 5, skippedHolidays: 0 });
+    expect(validateLeaveInput(base)).toMatchObject({ workdays: 5, skippedHolidays: 0 });
   });
 
   it("rejects an end date before the start date", () => {
@@ -140,5 +142,62 @@ describe("validateLeaveAttachment", () => {
     expect(
       codeOf(() => validateLeaveAttachment({ bytes, originalFilename, contentType, byteSize })),
     ).toBe(code);
+  });
+});
+
+describe("validateLeaveInput and the employment period", () => {
+  it("rejects days before employment starts", () => {
+    expect(
+      codeOf(() =>
+        validateLeaveInput({
+          ...base,
+          schedule: [{ preset: "FULL_40", validFrom: "2026-10-14", validTo: null }],
+        }),
+      ),
+    ).toBe("OUTSIDE_EMPLOYMENT");
+  });
+
+  it("finds no workday on a part-timer's day off", () => {
+    expect(
+      codeOf(() =>
+        validateLeaveInput({
+          ...base,
+          startDate: "2026-10-16",
+          endDate: "2026-10-16",
+          schedule: [{ preset: "PART_32", validFrom: "2020-01-01", validTo: null }],
+        }),
+      ),
+    ).toBe("NO_WORKDAYS");
+  });
+});
+
+describe("checkAllowance", () => {
+  const fits = { allowanceHalfDays: 40, bookedHalfDays: 30, requestedHalfDays: 10 };
+
+  it("accepts a leave that fits exactly", () => {
+    expect(checkAllowance({ ...fits, holidaysKnown: true })).toEqual({ kind: "ok" });
+  });
+
+  it("reports the overage in half days", () => {
+    expect(checkAllowance({ ...fits, requestedHalfDays: 13, holidaysKnown: true })).toEqual({
+      kind: "over",
+      halfDays: 3,
+    });
+  });
+
+  it("is unset without an allowance and ok for sick-only or empty requests", () => {
+    expect(checkAllowance({ ...fits, allowanceHalfDays: null, holidaysKnown: true })).toEqual({
+      kind: "unset",
+    });
+    expect(checkAllowance({ ...fits, requestedHalfDays: 0, holidaysKnown: false })).toEqual({
+      kind: "ok",
+    });
+  });
+
+  it("only reports unknown holidays when the upper bound does not fit", () => {
+    expect(checkAllowance({ ...fits, holidaysKnown: false })).toEqual({ kind: "ok" });
+    expect(checkAllowance({ ...fits, requestedHalfDays: 12, holidaysKnown: false })).toEqual({
+      kind: "unverifiable",
+    });
   });
 });

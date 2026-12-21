@@ -6,9 +6,10 @@ import { z } from "zod";
 
 import { requireActiveAppMemberForAction } from "@/src/server/auth/app-access";
 import { AuthorizationError } from "@/src/server/auth/session";
-import { createLeave, uploadLeaveAttachment } from "@/src/server/leave";
+import { cancelOwnLeave, createLeave, uploadLeaveAttachment } from "@/src/server/leave";
 import type { LeaveActionState } from "./action-state";
 import {
+  allowanceWarningMessages,
   getLeaveRequestMetadata,
   leaveErrorState,
   leaveFormFieldErrors,
@@ -38,7 +39,7 @@ export async function createLeaveAction(
     }
 
     const file = parsed.data.type === "SICK" ? await readLeaveFile(formData) : null;
-    await createLeave({
+    const result = await createLeave({
       ...parsed.data,
       memberId: member.id,
       file,
@@ -47,7 +48,11 @@ export async function createLeaveAction(
 
     revalidatePath("/leave");
     revalidatePath("/admin/leave");
-    return { status: "success", message: t("form.created") };
+    return {
+      status: "success",
+      message: t("form.created"),
+      warnings: allowanceWarningMessages(result.warnings, t),
+    };
   } catch (error) {
     return leaveErrorState(error, t, "create");
   }
@@ -84,5 +89,34 @@ export async function uploadLeaveAttachmentAction(
     };
   } catch (error) {
     return leaveErrorState(error, t, "attachment upload");
+  }
+}
+
+/** An employee cancelling their own leave, while it starts yesterday or later. */
+export async function cancelOwnLeaveAction(
+  _previousState: LeaveActionState,
+  formData: FormData,
+): Promise<LeaveActionState> {
+  const t = await getTranslations("Leave");
+  const leaveId = z.string().uuid().safeParse(formData.get("leaveId"));
+  if (!leaveId.success) return { status: "error", message: t("errors.notFound") };
+
+  try {
+    const { member } = await requireActiveAppMemberForAction();
+    if (member.currentProfile !== "EMPLOYEE") {
+      throw new AuthorizationError("Employee profile required.");
+    }
+
+    await cancelOwnLeave({
+      leaveId: leaveId.data,
+      memberId: member.id,
+      requestMetadata: await getLeaveRequestMetadata(),
+    });
+
+    revalidatePath("/leave");
+    revalidatePath("/admin/leave");
+    return { status: "success", message: t("cancel.done") };
+  } catch (error) {
+    return leaveErrorState(error, t, "cancel");
   }
 }

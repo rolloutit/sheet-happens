@@ -1,0 +1,260 @@
+- table /Attendance record, March \d+/:
+  - caption: /Attendance record, March \d+/
+  - rowgroup:
+    - row "Date Example Employee Kovács Dóra Nagy Bence Tóth Emma User Admin":
+      - columnheader "Date"
+      - columnheader "Example Employee":
+        - link "Example Employee":
+          - /url: /admin/people?q=Example%20Employee
+      - columnheader "Kovács Dóra":
+        - link "Kovács Dóra":
+          - /url: /admin/people?q=Kov%C3%A1cs%20D%C3%B3ra
+      - columnheader "Nagy Bence":
+        - link "Nagy Bence":
+          - /url: /admin/people?q=Nagy%20Bence
+      - columnheader "Tóth Emma":
+        - link "Tóth Emma":
+          - /url: /admin/people?q=T%C3%B3th%20Emma
+      - columnheader "User Admin":
+        - link "User Admin":
+          - /url: /admin/people?q=User%20Admin
+  - rowgroup:
+    - row "Mar 1 Sat":
+      - rowheader "Mar 1 Sat"
+      - cell
+      - cell
+      - cell
+      - cell
+      - cell
+    - row "Mar 2 Sun":
+      - rowheader "Mar 2 Sun"
+      - cell
+      - cell
+      - cell
+      - cell
+      - cell
+    - row /Mar 3 Mon \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader "Mar 3 Mon"
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar 4 Tue \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader "Mar 4 Tue"
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar 5 Wed \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader "Mar 5 Wed"
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar 6 Thu \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader "Mar 6 Thu"
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar 7 Fri \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader "Mar 7 Fri"
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row "Mar 8 Sat":
+      - rowheader "Mar 8 Sat"
+      - cell
+      - cell
+      - cell
+      - cell
+      - cell
+    - row "Mar 9 Sun":
+      - rowheader "Mar 9 Sun"
+      - cell
+      - cell
+      - cell
+      - cell
+      - cell
+    - row /Mar \d+ Mon \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader /Mar \d+ Mon/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar \d+ Tue \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ ½ sick leave \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader /Mar \d+ Tue/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+ ½ sick leave/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar \d+ Wed \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ Vacation/:
+      - rowheader /Mar \d+ Wed/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell "Vacation"
+    - row /Mar \d+ Thu \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ Vacation/:
+      - rowheader /Mar \d+ Thu/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell "Vacation"
+    - row /Mar \d+ Fri \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ Vacation/:
+      - rowheader /Mar \d+ Fri/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell "Vacation"
+    - row /Mar \d+ Sat · public holiday/:
+      - rowheader /Mar \d+ Sat · public holiday/
+      - cell
+      - cell
+      - cell
+      - cell
+      - cell
+    - row /Mar \d+ Sun/:
+      - rowheader /Mar \d+ Sun/
+      - cell
+      - cell
+      - cell
+      - cell
+      - cell
+    - row /Mar \d+ Mon \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader /Mar \d+ Mon/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar \d+ Tue \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader /Mar \d+ Tue/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar \d+ Wed \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader /Mar \d+ Wed/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar \d+ Thu \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader /Mar \d+ Thu/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar \d+ Fri \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader /Mar \d+ Fri/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar \d+ Sat/:
+      - rowheader /Mar \d+ Sat/
+      - cell
+      - cell
+      - cell
+      - cell
+      - cell
+    - row /Mar \d+ Sun/:
+      - rowheader /Mar \d+ Sun/
+      - cell
+      - cell
+      - cell
+      - cell
+      - cell
+    - row /Mar \d+ Mon \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader /Mar \d+ Mon/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar \d+ Tue \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader /Mar \d+ Tue/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar \d+ Wed \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader /Mar \d+ Wed/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar \d+ Thu \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader /Mar \d+ Thu/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar \d+ Fri \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader /Mar \d+ Fri/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+    - row /Mar \d+ Sat/:
+      - rowheader /Mar \d+ Sat/
+      - cell
+      - cell
+      - cell
+      - cell
+      - cell
+    - row /Mar \d+ Sun/:
+      - rowheader /Mar \d+ Sun/
+      - cell
+      - cell
+      - cell
+      - cell
+      - cell
+    - row /Mar \d+ Mon \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - rowheader /Mar \d+ Mon/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+      - cell /\d+:\d+–\d+:\d+/
+  - rowgroup:
+    - row /Hours \d+\.\d+ h \d+\.\d+ h \d+\.\d+ h \d+\.\d+ h \d+\.\d+ h/:
+      - rowheader "Hours"
+      - cell /\d+\.\d+ h/
+      - cell /\d+\.\d+ h/
+      - cell /\d+\.\d+ h/
+      - cell /\d+\.\d+ h/
+      - cell /\d+\.\d+ h/
+    - row "Vacation (days) 0 0 0 0 3":
+      - rowheader "Vacation (days)"
+      - cell "0"
+      - cell "0"
+      - cell "0"
+      - cell "0"
+      - cell "3"
+    - row "Sick leave (days) 0 0.5 0 0 0":
+      - rowheader "Sick leave (days)"
+      - cell "0"
+      - cell "0.5"
+      - cell "0"
+      - cell "0"
+      - cell "0"

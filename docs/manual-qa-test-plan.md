@@ -4769,13 +4769,158 @@ seconds.
 - Record twenty leaves at once with Google unreachable (for example a wrong key): notification
   e-mails still go out on time, and `/admin/system` does not report a stale dispatcher.
 
+## Leave Allowance And Work Schedules
+
+`docs/leave-allowance-timesheet-export.md` (phase 1). Each employee has a work schedule over time
+(their employment record) and a yearly vacation allowance, enforced from 2027.
+
+Set-up: `pnpm db:dev:seed` gives every seeded employee a schedule from 2024-01-01 (Bence Nagy on
+20 h, the rest on 40 h) and 25 days for this year and 2027. Sign in as an admin and as an employee
+in separate browsers.
+
+- `/leave` as the employee: "Vacation allowance" (HU "Szabadságkeret") shows a card per year with
+  allowance, taken, planned and remaining. A year without an allowance says so instead of numbers.
+- Add a 2027 vacation: under the workday count the form says how many days are left after it. Ask
+  for more than remains: the form shows how far over it is, and saving is refused with "This goes
+  over your vacation allowance by …". Nothing is recorded.
+- The same over-allowance leave entered by an admin for the employee on `/admin/leave` shows an
+  orange box "This goes over the allowance by … Record it anyway?" and records only after
+  "Record over the allowance". The audit row carries `overAllowanceBy`.
+- Lower an allowance below what is already booked: remaining goes negative and the row is
+  highlighted in the `/admin/leave` allowance table.
+- A 2027 vacation for an employee with no 2027 allowance is recorded with an orange warning toast
+  "No vacation allowance is set for 2027, so it could not be checked."
+- Bence Nagy (20 h): a full day counts as 1 workday and a half day as 0.5, the same as a full-timer;
+  a day outside his schedule periods is refused with "Some of these days fall outside your
+  employment period."
+- `/leave` → own leave starting today or later → Details → "Cancel this leave": confirm, the leave is
+  gone for everyone. A leave that started two days ago offers no cancel.
+- `/admin/leave` → tick a leave as processed, then edit its dates: the tick clears and the audit log
+  shows "Processed mark cleared by a change". Edit only the note: the tick stays.
+- Delete a processed leave: it appears under "1 registered leave was cancelled" until "Handled" is
+  pressed. The employee gets a "Leave changed by admin" notification for both the edit and the
+  delete.
+- `/admin/leave` allowance table: switch the year, edit an allowance with a note, the note shows
+  under the name. Both languages, both themes.
+- `/admin/people` → an employee → "Employment and work schedule": the periods are listed;
+  "Change the schedule from a date" ends the current period the day before and opens the new one;
+  correcting, ending and deleting a period work; a change that would leave recorded leave outside
+  the employment is refused and names that leave. Contractors have no such section.
+- Invite an employee: the Employment section (schedule, first working day defaulting to today in
+  the admin's time zone, optional allowance for the starting year with a note) appears only for the
+  Employee profile. After sending, the member drawer shows the schedule and the allowance.
+- Change an employee's profile to contractor from a date: their open schedule ends the day before.
+  With a vacation recorded after that date, the change is refused, the drawer names that leave
+  ("Recorded leave would fall outside the employment: …", HU too) and the profile and schedule stay
+  as they were; delete or move the leave and the change goes through. Change back: a 40 h period opens marked "Needs check", and `/admin/leave` lists them until an
+  admin corrects the period.
+- Notification settings list "Leave changed by admin" and "Holiday calendar unavailable".
+- With Slack leave posts on (see "Leave In Google Calendar And Slack"): record a Monday-to-Friday
+  vacation for a 32 h employee. The post says 4 working days (Friday is off), matching the leave
+  page; the same week for a 40 h employee says 5. Then change the 32 h employee's schedule to 40 h:
+  the old post is not edited. An employee with no schedule at all still gets a Monday-to-Friday
+  count, never 0.
+
+## Attendance Record
+
+`docs/leave-allowance-timesheet-export.md` (phase 2). `/admin/attendance` (sidebar "Attendance",
+HU "Munkaidő-nyilvántartás") builds the monthly record for the accountant from schedules, leave and
+public holidays.
+
+Set-up: as for "Leave Allowance And Work Schedules". Sign in as an admin.
+
+- Pick a year and several months: one table per month, a column per employee employed in it (admins
+  with the employee profile included) in Hungarian name order, sticky date column on a narrow
+  window. Weekends are grey; a public holiday is red and labelled "public holiday".
+- Cells: a 40 h employee shows 09:00–17:00, Bence Nagy 09:00–13:00; a full-day leave shows
+  "Vacation" / "Sick leave"; a half day shows the worked half's times with "½ vacation" or "½ sick
+  leave"; a morning and an afternoon leave on the same day show both halves. A 32 h employee's
+  Friday shows "–", a day before the first schedule period is empty. Totals under each column: hours,
+  vacation days and sick-leave days.
+- A month nobody has acknowledged says so; "Seen" (HU "Láttam") turns it into "Seen by …, no changes
+  since" and writes an `attendance.acknowledged` audit row.
+- Record, edit or delete a leave in an acknowledged month, then reopen it: a banner lists each
+  change ("Name · date: before → after"). Refreshing or downloading keeps the banner; only "Seen"
+  clears it. Leave the page open, change a leave in another tab, then press "Seen": it refuses
+  with "The record changed while this page was open" and reloads.
+- "Download (xlsx)": one month gives `munkaido-nyilvantartas-YYYY-MM.xlsx`, several give
+  `munkaido-nyilvantartas-YYYY.xlsx`. Open it in Excel and LibreOffice: one sheet per month named
+  after the month, the header "MUNKAIDŐ NYILVÁNTARTÁS", employer and place of work, three columns
+  per employee (start, end, hours) with times as hh:mm, red holiday rows, the signature row and the
+  totals (the hours total is a SUM formula). Half days carry a comment naming the half leave. The
+  audit log shows "Attendance record downloaded"; the change banner does not clear.
+- A name such as `=1+1` stays text in the xlsx.
+- Notices above the table: employees with an unchecked backfilled schedule, employees without an
+  allowance for the year. With a year whose public holidays could not be fetched, a red notice
+  appears and the download button is disabled; the API answers 409. The "Seen" button is disabled
+  too (its tooltip says why), and an acknowledge forced through anyway is refused with "The holiday
+  calendar is not available yet…" (HU "Az ünnepnaptár még nem érhető el…"); no snapshot is stored.
+- A non-admin opening `/admin/attendance` or `/api/admin/attendance` is refused.
+- Both languages and both themes; the xlsx labels follow the language set under Settings → Accountant
+  (Hungarian by default), not the interface language.
+
+## Accountant Email
+
+`docs/leave-allowance-timesheet-export.md` (phase 3). The attendance record goes to the accountant
+from `/admin/attendance`; who receives it and what the email says is set on `/settings` in the
+"Accountant" section (HU "Könyvelő", `/settings?section=payroll`).
+
+Set-up: as for "Attendance Record". To actually receive the email, run with
+`AUTH_EMAIL_DELIVERY_MODE=smtp` and a test SMTP server (for example Mailpit); with `file` mode the
+email lands in `AUTH_EMAIL_FILE`. Sign in as an admin.
+
+- Settings → Accountant on a fresh database shows the defaults: Runios IT Kft., Remote /
+  Székesfehérvár, `accountant@example.com`, CC `office@rolloutit.net`, Hungarian, subject
+  `Munkaidőnapló {year} {months}`, and an orange warning that the address is a placeholder. The
+  subject line below the field renders this month's example ("Munkaidőnapló 2026 december") and
+  follows typing and the language switch.
+- Saving refuses an invalid address, an empty recipient list, more than 10 addresses, an unknown
+  variable such as `{month}`, and an empty subject or message, each with a message naming the field.
+  Addresses typed with capitals, commas or several per line are saved lower-cased, one each. The
+  audit log shows "Accountant settings updated" with only the changed fields.
+- Change the employer, the workplace or the language and download the xlsx: the header and the
+  labels follow.
+- On `/admin/attendance`, while an address is on `example.com`, "Send to accountant" (HU "Küldés a
+  könyvelőnek") is disabled with a note and a link to the settings. It is also disabled while a
+  selected year's public holidays are unavailable, and on a server whose mail goes to the console.
+- With a real address, the dialog shows To and CC read-only, the attachment name, and the subject
+  and message rendered for the selected months ("Munkaidőnapló 2026 január február" for two
+  months). Edit the subject and message, send: a toast confirms, the send log below the tables gets a
+  "Sent" row with the months, recipients, CC and sender, and the change banners of the sent months
+  read "no changes since". The email has the workbook attached, the edited subject and message,
+  Reply-To set to the sending admin, and the sender `AUTH_EMAIL_FROM`. The settings keep their
+  templates: the edit was for this email only.
+- The send log's link downloads exactly the workbook that was sent; the audit log shows "Sent
+  attendance record opened".
+- Open the dialog, change a leave in the month in another tab, then press Send: it refuses with "The
+  record changed since you opened this page" and nothing is sent.
+- Double-click Send, or send while the connection drops and press Send again: only one email goes
+  out and the log has one row.
+- With an SMTP server that refuses the message (or is unreachable), the dialog says the mail server
+  did not accept it, the log shows a "Failed" row with the error, the audit log shows "Sending the
+  attendance record failed", and the month snapshots do not move. Sending again creates a new row.
+- Every send shows two audit rows: "Sending the attendance record started" (written before the mail
+  leaves) and then "…sent" or "…failed" (HU "Munkaidő-nyilvántartás küldése elindítva").
+- Stop the server right after the mail leaves (or break the database connection then): the log row
+  stays "Sending"; after ten minutes it reads "Outcome unknown" (HU "Ismeretlen kimenetel"), and the
+  audit log still has the "started" row. Pressing Send again in the same dialog does not send: it
+  says the earlier attempt has not finished and to check the log and the mailbox.
+- A non-admin cannot reach the Accountant section, the send action or
+  `/api/admin/attendance/exports/<id>` (404/403).
+- Both languages and both themes, the dialog on a narrow window.
+
 ## Regression Checklist For Every Release
 
 - An employee can record vacation and sick leave from yesterday on, a half day only on a single
   date, and never an overlap.
 - Colleagues see each other's leave as `Away` only; the sick note is reachable by its owner and
   admins alone.
+- From 2027 an employee cannot record vacation over their allowance; an admin can, after confirming.
 - The admin can filter leave, tick it as processed, edit and delete it.
+- `/admin/attendance` previews the month, flags changes since "Seen", and downloads an xlsx that
+  opens in Excel.
+- "Send to accountant" stays disabled for a placeholder address, sends once to the addresses in
+  Settings → Accountant, and logs every attempt with its workbook.
 - Invitation activation works for a new invited user.
 - Magic-link login works for an active user.
 - Password setup, password login, and password reset work for active users.

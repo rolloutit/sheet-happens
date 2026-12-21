@@ -349,7 +349,11 @@ export function AdminPeopleTable({
         onResult={setMessage}
         onSaved={() => router.refresh()}
       />
-      <InviteMemberDrawer preferenceOptions={preferenceOptions} onInvited={handleInvited} />
+      <InviteMemberDrawer
+        preferenceOptions={preferenceOptions}
+        todayDate={todayDate}
+        onInvited={handleInvited}
+      />
     </div>
   );
 }

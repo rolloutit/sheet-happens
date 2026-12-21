@@ -63,7 +63,8 @@
       "info": "Információs oldal",
       "settings": "Beállítások",
       "leave": "Szabadság",
-      "leaveAdmin": "Szabadságok"
+      "leaveAdmin": "Szabadságok",
+      "attendance": "Munkaidő-nyilvántartás"
     },
     "notifications": {
       "trigger": "Értesítések",
@@ -1216,7 +1217,14 @@
       "emailHint": "Erre a címre küldjük a meghívólinket.",
       "defaultsTitle": "Szerepkör és alapértelmezések",
       "defaultsHint": "A szokásos csapatbeállításokkal kitöltve. Csak akkor módosítsd, ha ez a tag eltér ezektől.",
-      "inviteAnother": "Küldés után újabb meghívó"
+      "inviteAnother": "Küldés után újabb meghívó",
+      "employmentTitle": "Munkaviszony",
+      "employmentHint": "Elindítja a munkarendet. A szabadság és a jelenléti ív a kezdőnaptól számol.",
+      "employmentStart": "Első munkanap",
+      "allowanceDays": "Szabadságnapok a kezdés évében",
+      "allowanceHint": "Nem kötelező. Később a Szabadság oldalon is megadható.",
+      "allowanceNote": "Megjegyzés a kerethez",
+      "allowanceNotePlaceholder": "pl. 20 nap alap + 3 nap életkor után + 2 nap gyermek után"
     },
     "filters": {
       "search": "Keresés",
@@ -1415,7 +1423,10 @@
       "displayNameMax": "A megjelenített név legfeljebb 120 karakter lehet.",
       "validEffectiveDate": "Válassz érvényes hatálybalépési dátumot.",
       "reasonMax": "Az indoklás legfeljebb 500 karakter lehet.",
-      "validTrackingMode": "Válaszd ki, hogyan rögzíti az órákat ez a tag."
+      "validTrackingMode": "Válaszd ki, hogyan rögzíti az órákat ez a tag.",
+      "validSchedule": "Válassz munkarendet.",
+      "validStartDate": "Add meg az első munkanapot.",
+      "validAllowance": "A keretet napokban add meg, fél napos lépésekben, 0 és 100 között."
     },
     "reopen": {
       "success": "Visszanyitva 24 órára. A tagot és az adminokat értesítettük.",
@@ -2123,7 +2134,22 @@
         "leave__slack_posted": "Slackre kiküldve",
         "leave__slack_updated": "Slack-üzenet módosítva",
         "leave__slack_cancelled": "Slack-üzenet visszavontként jelölve",
-        "time__reopened": "Idő visszanyitva"
+        "leave__hr_reset": "Feldolgozás törölve módosítás miatt",
+        "leave__hr_cancellation_dismissed": "Feldolgozás utáni törlés nyugtázva",
+        "leave_allowance__set": "Szabadságkeret beállítva",
+        "employment_schedule__created": "Munkarend rögzítve",
+        "employment_schedule__changed": "Munkarend módosítva",
+        "employment_schedule__updated": "Munkarend javítva",
+        "employment_schedule__ended": "Munkarend lezárva",
+        "employment_schedule__deleted": "Munkarend törölve",
+        "time__reopened": "Idő visszanyitva",
+        "attendance__downloaded": "Munkaidő-nyilvántartás letöltve",
+        "attendance__acknowledged": "Munkaidő-nyilvántartás látottnak jelölve",
+        "payroll_settings__updated": "Könyvelő beállításai módosítva",
+        "attendance_export__sent": "Munkaidő-nyilvántartás elküldve a könyvelőnek",
+        "attendance_export__send_failed": "A munkaidő-nyilvántartás küldése sikertelen",
+        "attendance_export__file_read": "Elküldött munkaidő-nyilvántartás megnyitva",
+        "attendance_export__send_started": "Munkaidő-nyilvántartás küldése elindítva"
       },
       "targets": {
         "assignment_rate_period": "Projektóradíj",
@@ -2147,7 +2173,10 @@
         "timesheet": "Timesheet",
         "leave": "Szabadság",
         "api_token": "API-token",
-        "time_reopening": "Idő-visszanyitás"
+        "time_reopening": "Idő-visszanyitás",
+        "attendance": "Munkaidő-nyilvántartás",
+        "payroll_settings": "Könyvelő beállításai",
+        "attendance_export": "Munkaidő-nyilvántartás küldése"
       }
     },
     "client": {
@@ -2690,7 +2719,8 @@
       "connectedApps": "Összekötött alkalmazások",
       "apiTokens": "API-tokenek",
       "preferences": "Beállítások",
-      "notifications": "Értesítések"
+      "notifications": "Értesítések",
+      "payroll": "Könyvelő"
     },
     "profile": {
       "title": "Profil",
@@ -2893,6 +2923,8 @@
         "TIME_ENTRY_ADMIN_MODIFIED": "Admin módosította az időbejegyzést",
         "LEAVE_MONTH_END_REMINDER": "Havi szabadság-emlékeztető",
         "LEAVE_RECORDED_BY_ADMIN": "Admin rögzítette a szabadságot",
+        "LEAVE_CHANGED_BY_ADMIN": "Admin módosította a szabadságot",
+        "LEAVE_HOLIDAYS_UNAVAILABLE": "Nem érhető el az ünnepnaptár",
         "TIME_REOPENED": "Idő visszanyitva",
         "WEEK_CLOSED_SUMMARY": "Heti zárási összesítő",
         "CLOSED_WEEK_MISSING_DIGEST": "Hiányzó órák a lezárt héten"
@@ -2909,6 +2941,8 @@
         "TIME_ENTRY_ADMIN_MODIFIED": "Az érintett munkatársat értesíti, amikor egy admin véglegesen módosítja valamelyik rögzített időbejegyzését.",
         "LEAVE_MONTH_END_REMINDER": "Az alkalmazottakat a hónap utolsó előtti napján emlékezteti a szabadságok és betegszabik rögzítésére.",
         "LEAVE_RECORDED_BY_ADMIN": "Az érintett alkalmazottat értesíti, amikor egy admin szabadságot rögzít neki.",
+        "LEAVE_CHANGED_BY_ADMIN": "Az érintett alkalmazottat értesíti, amikor egy admin módosítja vagy törli a szabadságát.",
+        "LEAVE_HOLIDAYS_UNAVAILABLE": "Évente egyszer értesít minden admint, ha egy szabadságot keret-ellenőrzés nélkül kellett menteni, mert az adott év ünnepnapjai nem tölthetők le.",
         "TIME_REOPENED": "A tagot és minden admint értesít, amikor lezárt időt nyitnak vissza (admin vagy timesheet-elutasítás): ki, kinek, mely napokat, meddig és miért.",
         "WEEK_CLOSED_SUMMARY": "Minden követett projekttel rendelkező tagnak elküldi a lezárt hét óráit projektenként.",
         "CLOSED_WEEK_MISSING_DIGEST": "Kedd reggel minden adminnak elküldi, ki hagyott üresen követett projektet az épp lezárt héten."
@@ -3093,6 +3127,30 @@
       "copyFailed": "Nem sikerült másolni: {label}.",
       "currentPasswordRequired": "Add meg a jelenlegi jelszavad az authenticator alkalmazásos ellenőrzés kezeléséhez.",
       "invalidPassword": "A jelenlegi jelszó kötelező vagy hibás."
+    },
+    "payroll": {
+      "title": "Könyvelő",
+      "description": "Hova menjen a havi munkaidő-nyilvántartás, és mi álljon az e-mailben és a táblázatban.",
+      "placeholderWarning": "Valamelyik cím még helykitöltő (example.com). Amíg nem cseréled a könyvelő valódi címére, a nyilvántartás nem küldhető el.",
+      "record": "Munkaidő-nyilvántartás",
+      "employerName": "Munkáltató",
+      "workplace": "Munkavégzés helye",
+      "language": "Nyelv",
+      "languages": {
+        "hu": "Magyar",
+        "en": "Angol"
+      },
+      "languageHint": "A táblázat feliratai és a hónapnevek az e-mailben.",
+      "recipients": "Címzettek",
+      "accountantEmails": "A könyvelő címei",
+      "emailsHint": "Soronként egy cím, vagy vesszővel elválasztva.",
+      "ccEmails": "Másolat (CC)",
+      "email": "E-mail",
+      "variablesHint": "Változók: {year} az év, {months} a kiválasztott hónapok kisbetűvel, például „január február”.",
+      "subjectTemplate": "Tárgy",
+      "subjectExample": "Ebben a hónapban így néz ki: {subject}",
+      "bodyTemplate": "Üzenet",
+      "save": "Mentés"
     }
   },
   "AdminReports": {
@@ -3284,7 +3342,8 @@
       "apiTokenCreated": "API-token létrehozva.",
       "apiTokenRevoked": "API-token visszavonva.",
       "leaveSlackChannelUpdated": "A szabadságok mostantól a #{channel} csatornába kerülnek ki.",
-      "leaveSlackChannelCleared": "A szabadságok már nem kerülnek ki a Slackre."
+      "leaveSlackChannelCleared": "A szabadságok már nem kerülnek ki a Slackre.",
+      "payrollSettingsUpdated": "A könyvelő beállításai elmentve."
     },
     "errors": {
       "avatarRequired": "Válassz profilképet.",
@@ -3325,7 +3384,25 @@
       "leaveSlackChannelSlackDisabled": "A szerveren nincs Slack csatlakoztatva, így nem választható csatorna.",
       "leaveSlackChannelUnavailable": "A bot nem tagja annak a csatornának. Hívd meg, töltsd újra az oldalt, és válaszd ki újra.",
       "leaveSlackChannelSlackUnreachable": "A Slack nem volt elérhető a csatorna ellenőrzéséhez. Próbáld újra egy perc múlva.",
-      "leaveSlackChannelUpdateFailed": "A Slack-csatornát nem sikerült menteni."
+      "leaveSlackChannelUpdateFailed": "A Slack-csatornát nem sikerült menteni.",
+      "payrollSettingsUpdateFailed": "A könyvelő beállításait nem sikerült menteni.",
+      "payroll": {
+        "REQUIRED": "{field}: kötelező.",
+        "TOO_LONG": "{field}: túl hosszú.",
+        "INVALID_EMAIL": "{field}: a(z) {detail} nem érvényes e-mail-cím.",
+        "TOO_MANY_EMAILS": "{field}: legfeljebb 10 cím adható meg.",
+        "UNKNOWN_TOKEN": "{field}: a(z) {detail} nem változó. Használható: {year}, {months}.",
+        "INVALID_LANGUAGE": "Válassz magyar vagy angol nyelvet.",
+        "fields": {
+          "employerName": "Munkáltató",
+          "workplace": "Munkavégzés helye",
+          "accountantEmails": "A könyvelő címei",
+          "ccEmails": "Másolat (CC)",
+          "language": "Nyelv",
+          "subjectTemplate": "Tárgy",
+          "bodyTemplate": "Üzenet"
+        }
+      }
     }
   },
   "Payslips": {
@@ -3521,7 +3598,8 @@
       "created": "Szabadság felvive.",
       "updated": "Szabadság módosítva.",
       "chooseFile": "Fájl kiválasztása",
-      "noFile": "Nincs kiválasztott fájl"
+      "noFile": "Nincs kiválasztott fájl",
+      "summaryNoSchedule": "Ezekre a napokra nincs rögzített munkarend."
     },
     "discardDialog": {
       "title": "Elveted a változtatásokat?",
@@ -3577,7 +3655,10 @@
       "notAllowed": "Ehhez nincs jogosultságod.",
       "storageMissing": "A fájltárolás nincs beállítva. Szólj az adminnak.",
       "saveFailed": "Nem sikerült menteni. Próbáld újra.",
-      "sickNoteAttached": "Előbb töröld az orvosi igazolást, csak utána lehet szabadságra váltani."
+      "sickNoteAttached": "Előbb töröld az orvosi igazolást, csak utána lehet szabadságra váltani.",
+      "outsideEmployment": "A napok egy része kívül esik a munkaviszonyodon. Kérd meg egy admint, hogy nézze meg a munkarendedet.",
+      "overAllowance": "Ez {overage} túllépi a szabadságkeretedet. Ha több nap kell, szólj egy adminnak.",
+      "cancelTooLate": "A tegnapnál korábban kezdődött szabadságot csak admin törölheti."
     },
     "admin": {
       "title": "Szabadságok",
@@ -3640,7 +3721,60 @@
       },
       "views": {
         "list": "Lista"
+      },
+      "cancelled": {
+        "title": "{count, plural, one {# már rögzített szabadságot töröltek} other {# már rögzített szabadságot töröltek}}",
+        "hint": "Ezeket a HR már rögzítette. Vond vissza őket a bérszámfejtésben, aztán jelöld kezeltnek.",
+        "deletedAt": "Törölve: {date}",
+        "dismiss": "Kezelve",
+        "dismissAll": "Mind kezelve",
+        "dismissed": "{count, plural, one {# törlés kezeltnek jelölve.} other {# törlés kezeltnek jelölve.}}"
+      },
+      "unreviewedSchedules": "{count, plural, one {{names} munkarendjét automatikusan töltöttük ki, ellenőrizni kell.} other {{names} munkarendjét automatikusan töltöttük ki, ellenőrizni kell.}} A Kollégák oldalon nyithatod meg."
+    },
+    "allowance": {
+      "title": "Szabadságkeret",
+      "yearLabel": "{year}",
+      "notSet": "Erre az évre még nincs megadva keret. Kérdezz meg egy admint.",
+      "notSetShort": "Nincs megadva",
+      "total": "Keret",
+      "used": "Kivett",
+      "planned": "Tervezett",
+      "remaining": "Maradék",
+      "holidaysUnknown": "Az ünnepnaptár még nem érhető el, ezért a számok még változhatnak.",
+      "formLeft": "E szabadság után {days} marad.",
+      "formOver": "Ezzel {days} túllépnéd a keretedet.",
+      "overageYear": "{year}-ben {days, plural, one {# nappal} other {# nappal}}",
+      "confirm": "Ez {overage} túllépi a keretet. Mégis rögzíted?",
+      "confirmAction": "Rögzítés a kereten felül",
+      "warnings": {
+        "unset": "Nincs megadva szabadságkeret {year}-re, ezért nem tudtuk ellenőrizni.",
+        "holidays": "Az ünnepnaptár {year}-re nem érhető el, ezért nem tudtuk ellenőrizni a keretet."
+      },
+      "adminTitle": "Szabadságkeretek",
+      "yearSelect": "A keret éve",
+      "columns": {
+        "member": "Munkavállaló",
+        "actions": "Műveletek"
+      },
+      "editFor": "{name} keretének szerkesztése",
+      "editTitle": "{name} kerete",
+      "editDescription": "Szabadságnapok {year}-re. Csak a szabadság számít bele, a betegszabadság nem.",
+      "formLabel": "Keret {year}-re",
+      "daysLabel": "Napok {year}-ben",
+      "noteLabel": "Megjegyzés",
+      "notePlaceholder": "pl. 20 nap alap + 3 nap életkor után + 2 nap gyermek után",
+      "save": "Keret mentése",
+      "saved": "Keret elmentve.",
+      "errors": {
+        "invalid": "A keretet napokban add meg, fél napos lépésekben, 0 és 100 között."
       }
+    },
+    "cancel": {
+      "action": "Szabadság visszavonása",
+      "confirm": "Visszavonod ezt a szabadságot? Mindenkinél eltűnik a naptárból.",
+      "confirmAction": "Igen, visszavonom",
+      "done": "Szabadság visszavonva."
     }
   },
   "TwoFactorActions": {
@@ -3709,5 +3843,167 @@
     },
     "loadYear": "{year} megjelenítése",
     "loadingYear": "{year} betöltése…"
+  },
+  "WorkSchedule": {
+    "title": "Munkaviszony és munkarend",
+    "description": "A munkarend-időszakok adják a munkaviszonyt: az első kezdi, a lezárt utolsó zárja. A szabadság és a jelenléti ív ezekből számolja a napokat.",
+    "label": "Munkarend",
+    "presets": {
+      "FULL_40": "Teljes munkaidő, heti 40 óra (H–P 9–17)",
+      "PART_32": "Részmunkaidő, heti 32 óra (H–Cs 9–17)",
+      "PART_30": "Részmunkaidő, heti 30 óra (H–Sze 9–17, Cs 9–15)",
+      "PART_20": "Részmunkaidő, heti 20 óra (H–P 9–13)"
+    },
+    "loading": "Betöltés…",
+    "none": "Nincs rögzített munkarend. Add meg az első időszakot, ez kezdi a munkaviszonyt.",
+    "periodsLabel": "Munkarend-időszakok",
+    "openFrom": "Kezdete: {date}",
+    "needsReview": "Ellenőrizendő",
+    "edit": "Időszak javítása",
+    "delete": "Időszak törlése",
+    "deleteConfirm": "Törlés",
+    "cancel": "Mégse",
+    "save": "Mentés",
+    "addPeriod": "Időszak hozzáadása",
+    "editTitle": "Időszak javítása",
+    "validFrom": "Kezdete",
+    "validTo": "Vége",
+    "validToHint": "Hagyd üresen, amíg az időszak tart.",
+    "changeTitle": "Munkarend váltása adott naptól",
+    "changeFrom": "Hatályos ettől",
+    "changeAction": "Váltás",
+    "allowanceTitle": "Szabadságkeret",
+    "changed": "Munkarend módosítva.",
+    "created": "Időszak hozzáadva.",
+    "updated": "Időszak javítva.",
+    "deleted": "Időszak törölve.",
+    "errors": {
+      "notAllowed": "Munkarendet csak admin módosíthat.",
+      "INVALID_RANGE": "Ellenőrizd a dátumokat: a vége nem lehet a kezdete előtt.",
+      "INVALID_PRESET": "Válassz munkarendet.",
+      "OVERLAP": "Ez az időszak átfed egy másikkal.",
+      "EMPLOYEE_REQUIRED": "Munkarendje csak alkalmazottnak lehet.",
+      "LEAVE_OUTSIDE": "Rögzített szabadság esne a munkaviszonyon kívülre: {leaves}. Előbb azt helyezd át vagy töröld.",
+      "NOT_FOUND": "Ez az időszak már nem létezik.",
+      "saveFailed": "Nem sikerült menteni a munkarendet. Próbáld újra.",
+      "loadFailed": "Nem sikerült betölteni a munkaviszony adatait."
+    }
+  },
+  "Attendance": {
+    "title": "Munkaidő-nyilvántartás",
+    "subtitle": "A könyvelőnek szóló havi nyilvántartás a munkarendekből, a szabadságokból és a munkaszüneti napokból.",
+    "year": "Év",
+    "months": "Hónapok",
+    "download": "Letöltés (xlsx)",
+    "notices": {
+      "unreviewed": "Visszamenőleg rögzített, még nem ellenőrzött munkarend: {names}.",
+      "noAllowance": "Nincs még {year}. évi szabadságkeret: {names}.",
+      "holidaysUnavailable": "A(z) {years}. év munkaszüneti napjai még nem érhetők el, így a nyilvántartás munkanapnak mutatná őket. Amíg nem töltődnek be, a letöltés nem elérhető."
+    },
+    "table": {
+      "caption": "Munkaidő-nyilvántartás, {month}",
+      "date": "Dátum",
+      "empty": "{month} hónapban senki nem volt foglalkoztatva.",
+      "openMember": "{name} megnyitása az Emberek oldalon",
+      "hours": "Óra",
+      "vacationDays": "Szabadság (nap)",
+      "sickDays": "Betegszabadság (nap)"
+    },
+    "cells": {
+      "none": "nem foglalkoztatott",
+      "weekend": "hétvége",
+      "holiday": "munkaszüneti nap",
+      "off": "nem munkanap",
+      "vacation": "Szabadság",
+      "sick": "Betegszabadság",
+      "halfVacation": "½ szabadság",
+      "halfSick": "½ betegszabadság",
+      "time": "{start}–{end}"
+    },
+    "changes": {
+      "title": "{month} változott, mióta utoljára megnézték",
+      "lastSeen": "Utoljára látta: {name}, {date}.",
+      "noChanges": "Látta: {name}, {date}. Azóta nem változott.",
+      "never": "{month} hónapot még senki nem jelölte látottnak. Jelöld meg, hogy a későbbi változásokat jelezhessük.",
+      "memberAdded": "{name} bekerült a nyilvántartásba",
+      "memberRemoved": "{name} kikerült a nyilvántartásból",
+      "cell": "{name} · {date}: {before} → {after}",
+      "more": "…és még {count} változás",
+      "acknowledge": "Láttam",
+      "acknowledged": "{month} látottnak jelölve.",
+      "stale": "A nyilvántartás megváltozott, amíg az oldal nyitva volt. Újratöltöttük, nézd át újra.",
+      "failed": "Nem sikerült látottnak jelölni. Próbáld újra.",
+      "holidaysUnavailable": "Az ünnepnaptár még nem érhető el, így az ünnepek munkanapnak számítanának. A hónap akkor jelölhető látottnak, ha betöltött."
+    },
+    "xlsx": {
+      "title": "MUNKAIDŐ NYILVÁNTARTÁS",
+      "employer": "Foglalkoztató neve: {name}",
+      "workplace": "Munkavégzés helye: {place}",
+      "workTime": "Munkaidő",
+      "workTimeShort": "M. idő",
+      "date": "Dátum",
+      "day": "Napok",
+      "start": "Kezd.",
+      "end": "Vége",
+      "hours": "óra",
+      "signature": "Dolgozó aláírása",
+      "totalHours": "Összesen (óra)",
+      "vacationDays": "Szabadság (nap)",
+      "sickDays": "Betegszabadság (nap)",
+      "vacation": "Szabadság",
+      "sick": "Betegszabadság",
+      "halfVacation": "½ szabadság",
+      "halfSick": "½ betegszabadság",
+      "legendHoliday": "Munkaszüneti nap",
+      "legendHalfDay": "Fél nap szabadság vagy betegszabadság"
+    },
+    "send": {
+      "open": "Küldés a könyvelőnek",
+      "title": "Munkaidő-nyilvántartás küldése a könyvelőnek",
+      "description": "A kiválasztott hónapok táblázata csatolmányként megy. A tárgy és az üzenet csak ehhez az e-mailhez módosítható.",
+      "to": "Címzett",
+      "cc": "Másolat",
+      "attachment": "Csatolmány",
+      "recipientsHint": "A címzettek a beállításokból jönnek.",
+      "settingsLink": "Könyvelő beállításai",
+      "subject": "Tárgy",
+      "body": "Üzenet",
+      "cancel": "Mégse",
+      "confirm": "Küldés",
+      "sending": "Küldés…",
+      "sent": "A munkaidő-nyilvántartás elment a könyvelőnek.",
+      "duplicate": "Ez az e-mail már elment, nem küldtük el újra.",
+      "errors": {
+        "network": "Megszakadt a kapcsolat. Próbáld újra: kétszer nem megy el.",
+        "failed": "A levelezőszerver nem fogadta el az e-mailt. A próbálkozás a küldési naplóban van, újrapróbálhatod.",
+        "pending": "Egy korábbi küldés ebből az ablakból még nem fejeződött be, vagy nem tudni, mi lett vele. Újraküldés előtt nézd meg a küldési naplót és a postafiókot; új próbálkozáshoz nyisd meg újra az ablakot.",
+        "stale": "A nyilvántartás változott, mióta megnyitottad az oldalt. Töltsd újra, és nézd át küldés előtt.",
+        "generic": "Az e-mailt nem sikerült elküldeni."
+      },
+      "blockers": {
+        "placeholderRecipient": "Előbb add meg a könyvelő valódi címét.",
+        "holidaysUnavailable": "Az év munkaszüneti napjai nem érhetők el.",
+        "deliveryUnavailable": "Ezen a szerveren nincs beállítva e-mail-küldés."
+      }
+    },
+    "exports": {
+      "title": "Könyvelőnek küldve, {year}",
+      "empty": "{year}-ben még semmi nem ment a könyvelőnek.",
+      "caption": "A könyvelőnek küldött munkaidő-nyilvántartások, {year}",
+      "when": "Időpont",
+      "months": "Hónapok",
+      "recipients": "Címzettek",
+      "sentBy": "Küldte",
+      "status": "Állapot",
+      "file": "Fájl",
+      "ccList": "Másolat: {cc}",
+      "statuses": {
+        "PENDING": "Küldés alatt",
+        "SENT": "Elküldve",
+        "FAILED": "Sikertelen",
+        "UNRESOLVED": "Ismeretlen kimenetel"
+      },
+      "download": "Táblázat ({months})"
+    }
   }
 }

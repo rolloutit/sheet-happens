@@ -161,6 +161,39 @@ export function buildNotificationContent(
         leave ? `An admin recorded your time off: ${leave}.` : "An admin recorded your time off.",
       );
     }
+    case "LEAVE_CHANGED_BY_ADMIN": {
+      const leave = formatLeave(metadata, locale);
+      const deleted = metadata.change === "deleted";
+      return workflowContent(
+        hu,
+        deleted ? "Egy admin törölte a szabadságodat" : "Egy admin módosította a szabadságodat",
+        deleted
+          ? leave
+            ? `Egy admin törölte a távollétedet: ${leave}.`
+            : "Egy admin törölte a távollétedet."
+          : leave
+            ? `Egy admin módosította a távollétedet, most így szerepel: ${leave}.`
+            : "Egy admin módosította a távollétedet.",
+        deleted ? "An admin deleted your leave" : "An admin changed your leave",
+        deleted
+          ? leave
+            ? `An admin deleted your time off: ${leave}.`
+            : "An admin deleted your time off."
+          : leave
+            ? `An admin changed your time off; it now reads: ${leave}.`
+            : "An admin changed your time off.",
+      );
+    }
+    case "LEAVE_HOLIDAYS_UNAVAILABLE": {
+      const year = textValue(metadata.year) || String(metadata.year ?? "");
+      return workflowContent(
+        hu,
+        `Nem érhető el a ${year}. évi ünnepnaptár`,
+        `Egy szabadság rögzítésekor nem tudtuk ellenőrizni a szabadságkeretet, mert a ${year}. évi magyar ünnepnapok nem tölthetők le. A szabadság mentésre került; a napok száma magától helyreáll, amint az ünnepnaptár elérhető.`,
+        `The ${year} holiday calendar is unavailable`,
+        `A leave was recorded without checking the allowance, because the Hungarian public holidays for ${year} could not be fetched. The leave was saved; its day count corrects itself once the calendar is available.`,
+      );
+    }
     case "LEAVE_MONTH_END_REMINDER":
       // Lines rather than one paragraph: the email keeps them, the in-app list reads them as one.
       return hu

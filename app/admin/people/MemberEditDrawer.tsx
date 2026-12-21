@@ -23,6 +23,7 @@ import type { MemberPreferenceOptions } from "@/src/lib/member-preferences";
 import type { AdminPersonRow } from "@/src/server/users";
 import type { TrackingMode } from "@/src/server/time-tracking";
 import { scheduleProfileTransitionAction, updateMemberDetailsAction } from "./actions";
+import { EmploymentSection } from "./EmploymentSection";
 import { ReopenTimeForm } from "./ReopenTimeForm";
 import type {
   AdminPeopleActionState,
@@ -341,6 +342,10 @@ function MemberEditForm({
         onResult={onResult}
         onSaved={onSaved}
       />
+
+      {member.profileValue === "EMPLOYEE" ? (
+        <EmploymentSection memberId={member.id} todayDate={todayDate} />
+      ) : null}
 
       <ReopenTimeForm member={member} todayDate={todayDate} onResult={onResult} />
     </div>

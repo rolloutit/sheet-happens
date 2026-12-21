@@ -63,7 +63,8 @@
       "info": "Information page",
       "settings": "Settings",
       "leave": "Leave",
-      "leaveAdmin": "Leave"
+      "leaveAdmin": "Leave",
+      "attendance": "Attendance"
     },
     "notifications": {
       "trigger": "Notifications",
@@ -1216,7 +1217,14 @@
       "emailHint": "The invitation link is sent here.",
       "defaultsTitle": "Role and defaults",
       "defaultsHint": "Pre-filled with the usual team settings. Change these only when this person differs.",
-      "inviteAnother": "Invite another after sending"
+      "inviteAnother": "Invite another after sending",
+      "employmentTitle": "Employment",
+      "employmentHint": "Starts the work schedule. Leave and the attendance record count from the start date.",
+      "employmentStart": "First working day",
+      "allowanceDays": "Vacation days in the starting year",
+      "allowanceHint": "Optional. Can be set later on the Leave page.",
+      "allowanceNote": "Allowance note",
+      "allowanceNotePlaceholder": "e.g. 20 days base + 3 days for age + 2 days for children"
     },
     "filters": {
       "search": "Search",
@@ -1415,7 +1423,10 @@
       "displayNameMax": "Display name must be 120 characters or less.",
       "validEffectiveDate": "Choose a valid effective date.",
       "reasonMax": "Reason must be 500 characters or less.",
-      "validTrackingMode": "Choose how this member records hours."
+      "validTrackingMode": "Choose how this member records hours.",
+      "validSchedule": "Choose a work schedule.",
+      "validStartDate": "Choose the first working day.",
+      "validAllowance": "Give the allowance in days, in half-day steps, between 0 and 100."
     },
     "reopen": {
       "success": "Reopened for 24 hours. The member and the admins have been notified.",
@@ -2123,7 +2134,22 @@
         "leave__slack_posted": "Posted to Slack",
         "leave__slack_updated": "Slack post updated",
         "leave__slack_cancelled": "Slack post marked cancelled",
-        "time__reopened": "Time reopened"
+        "leave__hr_reset": "Processed mark cleared by a change",
+        "leave__hr_cancellation_dismissed": "Cancellation after processing dismissed",
+        "leave_allowance__set": "Leave allowance set",
+        "employment_schedule__created": "Work schedule added",
+        "employment_schedule__changed": "Work schedule changed",
+        "employment_schedule__updated": "Work schedule corrected",
+        "employment_schedule__ended": "Work schedule ended",
+        "employment_schedule__deleted": "Work schedule deleted",
+        "time__reopened": "Time reopened",
+        "attendance__downloaded": "Attendance record downloaded",
+        "attendance__acknowledged": "Attendance record marked as seen",
+        "payroll_settings__updated": "Accountant settings updated",
+        "attendance_export__sent": "Attendance record sent to the accountant",
+        "attendance_export__send_failed": "Sending the attendance record failed",
+        "attendance_export__file_read": "Sent attendance record opened",
+        "attendance_export__send_started": "Sending the attendance record started"
       },
       "targets": {
         "assignment_rate_period": "Project rate",
@@ -2147,7 +2173,10 @@
         "timesheet": "Timesheet",
         "leave": "Leave",
         "api_token": "API token",
-        "time_reopening": "Time reopening"
+        "time_reopening": "Time reopening",
+        "attendance": "Attendance record",
+        "payroll_settings": "Accountant settings",
+        "attendance_export": "Attendance record send"
       }
     },
     "client": {
@@ -2690,7 +2719,8 @@
       "connectedApps": "Connected apps",
       "apiTokens": "API tokens",
       "preferences": "Preferences",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "payroll": "Accountant"
     },
     "profile": {
       "title": "Profile",
@@ -2893,6 +2923,8 @@
         "TIME_ENTRY_ADMIN_MODIFIED": "Time entry changed by admin",
         "LEAVE_MONTH_END_REMINDER": "Monthly leave reminder",
         "LEAVE_RECORDED_BY_ADMIN": "Leave recorded by admin",
+        "LEAVE_CHANGED_BY_ADMIN": "Leave changed by admin",
+        "LEAVE_HOLIDAYS_UNAVAILABLE": "Holiday calendar unavailable",
         "TIME_REOPENED": "Time reopened",
         "WEEK_CLOSED_SUMMARY": "Week closed summary",
         "CLOSED_WEEK_MISSING_DIGEST": "Missing hours in the closed week"
@@ -2909,6 +2941,8 @@
         "TIME_ENTRY_ADMIN_MODIFIED": "Notifies the affected member when an admin permanently changes one of their recorded time entries.",
         "LEAVE_MONTH_END_REMINDER": "Reminds employees on the second-to-last day of the month to record their vacation and sick leave.",
         "LEAVE_RECORDED_BY_ADMIN": "Notifies the employee when an admin records leave for them.",
+        "LEAVE_CHANGED_BY_ADMIN": "Notifies the employee when an admin edits or deletes their leave.",
+        "LEAVE_HOLIDAYS_UNAVAILABLE": "Tells every admin, once a year, when leave was recorded without an allowance check because that year's public holidays could not be fetched.",
         "TIME_REOPENED": "Notifies the member and every admin when closed time is reopened, by an admin or by a timesheet rejection: who, whose time, which dates, until when and why.",
         "WEEK_CLOSED_SUMMARY": "Sends every member with a tracked project the closed week's hours per project.",
         "CLOSED_WEEK_MISSING_DIGEST": "Tells every admin on Tuesday morning who left a tracked project empty in the week that just closed."
@@ -3093,6 +3127,30 @@
       "copyFailed": "Could not copy {label}.",
       "currentPasswordRequired": "Enter your current password to manage authenticator-app verification.",
       "invalidPassword": "Current password is required or incorrect."
+    },
+    "payroll": {
+      "title": "Accountant",
+      "description": "Where the monthly attendance record is sent, and what the email and the spreadsheet say.",
+      "placeholderWarning": "An address is still a placeholder (example.com). Sending the attendance record stays off until you replace it with the accountant's real address.",
+      "record": "Attendance record",
+      "employerName": "Employer",
+      "workplace": "Workplace",
+      "language": "Language",
+      "languages": {
+        "hu": "Hungarian",
+        "en": "English"
+      },
+      "languageHint": "The spreadsheet's labels and the month names in the email.",
+      "recipients": "Recipients",
+      "accountantEmails": "Accountant's addresses",
+      "emailsHint": "One address per line, or separated by commas.",
+      "ccEmails": "Copy (CC)",
+      "email": "Email",
+      "variablesHint": "Variables: {year} is the year, {months} the selected months in lower case, for example \"january february\".",
+      "subjectTemplate": "Subject",
+      "subjectExample": "This month it reads: {subject}",
+      "bodyTemplate": "Message",
+      "save": "Save"
     }
   },
   "AdminReports": {
@@ -3284,7 +3342,8 @@
       "apiTokenCreated": "API token created.",
       "apiTokenRevoked": "API token revoked.",
       "leaveSlackChannelUpdated": "Leave will be posted to #{channel}.",
-      "leaveSlackChannelCleared": "Leave is no longer posted to Slack."
+      "leaveSlackChannelCleared": "Leave is no longer posted to Slack.",
+      "payrollSettingsUpdated": "Accountant settings saved."
     },
     "errors": {
       "avatarRequired": "Choose a profile image.",
@@ -3325,7 +3384,25 @@
       "leaveSlackChannelSlackDisabled": "Slack is not connected on the server, so no channel can be chosen.",
       "leaveSlackChannelUnavailable": "The bot is not in that channel. Invite it, reload the page and choose again.",
       "leaveSlackChannelSlackUnreachable": "Slack could not be reached to check the channel. Try again in a minute.",
-      "leaveSlackChannelUpdateFailed": "The Slack channel could not be saved."
+      "leaveSlackChannelUpdateFailed": "The Slack channel could not be saved.",
+      "payrollSettingsUpdateFailed": "The accountant settings could not be saved.",
+      "payroll": {
+        "REQUIRED": "{field} is required.",
+        "TOO_LONG": "{field} is too long.",
+        "INVALID_EMAIL": "{field}: {detail} is not a valid email address.",
+        "TOO_MANY_EMAILS": "{field}: at most 10 addresses.",
+        "UNKNOWN_TOKEN": "{field}: {detail} is not a variable. Use {year} or {months}.",
+        "INVALID_LANGUAGE": "Choose Hungarian or English.",
+        "fields": {
+          "employerName": "Employer",
+          "workplace": "Workplace",
+          "accountantEmails": "Accountant's addresses",
+          "ccEmails": "Copy (CC)",
+          "language": "Language",
+          "subjectTemplate": "Subject",
+          "bodyTemplate": "Message"
+        }
+      }
     }
   },
   "Payslips": {
@@ -3521,7 +3598,8 @@
       "created": "Leave added.",
       "updated": "Leave updated.",
       "chooseFile": "Choose file",
-      "noFile": "No file chosen"
+      "noFile": "No file chosen",
+      "summaryNoSchedule": "No work schedule is recorded for these days."
     },
     "discardDialog": {
       "title": "Discard your changes?",
@@ -3577,7 +3655,10 @@
       "notAllowed": "You are not allowed to do that.",
       "storageMissing": "File storage is not configured. Ask an admin.",
       "saveFailed": "Could not save. Try again.",
-      "sickNoteAttached": "Remove the sick note before changing this leave to vacation."
+      "sickNoteAttached": "Remove the sick note before changing this leave to vacation.",
+      "outsideEmployment": "Some of these days fall outside your employment period. Ask an admin to check your work schedule.",
+      "overAllowance": "This goes over your vacation allowance by {overage}. Ask an admin if you need more days.",
+      "cancelTooLate": "Leave that started before yesterday can only be removed by an admin."
     },
     "admin": {
       "title": "Leave",
@@ -3640,7 +3721,60 @@
       },
       "views": {
         "list": "List"
+      },
+      "cancelled": {
+        "title": "{count, plural, one {# registered leave was cancelled} other {# registered leaves were cancelled}}",
+        "hint": "HR had already registered these. Undo them in the payroll system, then mark them handled.",
+        "deletedAt": "Cancelled {date}",
+        "dismiss": "Handled",
+        "dismissAll": "Mark all handled",
+        "dismissed": "{count, plural, one {# cancellation marked handled.} other {# cancellations marked handled.}}"
+      },
+      "unreviewedSchedules": "{count, plural, one {The work schedule of {names} was filled in automatically and needs a check.} other {The work schedules of {names} were filled in automatically and need a check.}} Open them on the People page."
+    },
+    "allowance": {
+      "title": "Vacation allowance",
+      "yearLabel": "{year}",
+      "notSet": "No allowance has been set for this year yet. Ask an admin.",
+      "notSetShort": "Not set",
+      "total": "Allowance",
+      "used": "Taken",
+      "planned": "Planned",
+      "remaining": "Remaining",
+      "holidaysUnknown": "The public holiday calendar is not available yet, so these numbers may change.",
+      "formLeft": "{days} left after this leave.",
+      "formOver": "This is {days} over your allowance.",
+      "overageYear": "{days, plural, one {# day} other {# days}} in {year}",
+      "confirm": "This goes over the allowance by {overage}. Record it anyway?",
+      "confirmAction": "Record over the allowance",
+      "warnings": {
+        "unset": "No vacation allowance is set for {year}, so it could not be checked.",
+        "holidays": "The public holiday calendar for {year} is not available, so the allowance could not be checked."
+      },
+      "adminTitle": "Vacation allowances",
+      "yearSelect": "Allowance year",
+      "columns": {
+        "member": "Employee",
+        "actions": "Actions"
+      },
+      "editFor": "Edit the allowance of {name}",
+      "editTitle": "Allowance of {name}",
+      "editDescription": "Vacation days for {year}. Only vacation counts against it; sick leave does not.",
+      "formLabel": "Allowance for {year}",
+      "daysLabel": "Days in {year}",
+      "noteLabel": "Note",
+      "notePlaceholder": "e.g. 20 days base + 3 days for age + 2 days for children",
+      "save": "Save allowance",
+      "saved": "Allowance saved.",
+      "errors": {
+        "invalid": "Give the allowance in days, in half-day steps, between 0 and 100."
       }
+    },
+    "cancel": {
+      "action": "Cancel this leave",
+      "confirm": "Cancel this leave? It is removed from the calendar for everyone.",
+      "confirmAction": "Yes, cancel it",
+      "done": "Leave cancelled."
     }
   },
   "TwoFactorActions": {
@@ -3709,5 +3843,167 @@
     },
     "loadYear": "Show {year}",
     "loadingYear": "Loading {year}…"
+  },
+  "WorkSchedule": {
+    "title": "Employment and work schedule",
+    "description": "The schedule periods are the employment record: the first one starts the employment, an ended last one closes it. Leave and the attendance record count days from these.",
+    "label": "Work schedule",
+    "presets": {
+      "FULL_40": "Full time, 40 h (Mon–Fri 9–17)",
+      "PART_32": "Part time, 32 h (Mon–Thu 9–17)",
+      "PART_30": "Part time, 30 h (Mon–Wed 9–17, Thu 9–15)",
+      "PART_20": "Part time, 20 h (Mon–Fri 9–13)"
+    },
+    "loading": "Loading…",
+    "none": "No work schedule is recorded. Add the first period to start the employment.",
+    "periodsLabel": "Schedule periods",
+    "openFrom": "From {date}",
+    "needsReview": "Needs check",
+    "edit": "Correct this period",
+    "delete": "Delete this period",
+    "deleteConfirm": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "addPeriod": "Add a period",
+    "editTitle": "Correct a period",
+    "validFrom": "From",
+    "validTo": "Until",
+    "validToHint": "Leave empty while the period is ongoing.",
+    "changeTitle": "Change the schedule from a date",
+    "changeFrom": "Effective from",
+    "changeAction": "Change",
+    "allowanceTitle": "Vacation allowance",
+    "changed": "Work schedule changed.",
+    "created": "Schedule period added.",
+    "updated": "Schedule period corrected.",
+    "deleted": "Schedule period deleted.",
+    "errors": {
+      "notAllowed": "Only admins can change work schedules.",
+      "INVALID_RANGE": "Check the dates: the end cannot be before the start.",
+      "INVALID_PRESET": "Choose a work schedule.",
+      "OVERLAP": "This period overlaps another one.",
+      "EMPLOYEE_REQUIRED": "Only employees have a work schedule.",
+      "LEAVE_OUTSIDE": "Recorded leave would fall outside the employment: {leaves}. Move or delete that leave first.",
+      "NOT_FOUND": "This period no longer exists.",
+      "saveFailed": "The work schedule could not be saved. Try again.",
+      "loadFailed": "The employment details could not be loaded."
+    }
+  },
+  "Attendance": {
+    "title": "Attendance record",
+    "subtitle": "The monthly record for the accountant, built from work schedules, leave and public holidays.",
+    "year": "Year",
+    "months": "Months",
+    "download": "Download (xlsx)",
+    "notices": {
+      "unreviewed": "Backfilled work schedule nobody has checked yet: {names}.",
+      "noAllowance": "No {year} vacation allowance yet: {names}.",
+      "holidaysUnavailable": "The public holidays for {years} are not available yet, so the record would show them as workdays. Download is disabled until they load."
+    },
+    "table": {
+      "caption": "Attendance record, {month}",
+      "date": "Date",
+      "empty": "Nobody was employed in {month}.",
+      "openMember": "Open {name} in People",
+      "hours": "Hours",
+      "vacationDays": "Vacation (days)",
+      "sickDays": "Sick leave (days)"
+    },
+    "cells": {
+      "none": "not employed",
+      "weekend": "weekend",
+      "holiday": "public holiday",
+      "off": "day off",
+      "vacation": "Vacation",
+      "sick": "Sick leave",
+      "halfVacation": "½ vacation",
+      "halfSick": "½ sick leave",
+      "time": "{start}–{end}"
+    },
+    "changes": {
+      "title": "{month} changed since it was last seen",
+      "lastSeen": "Last seen by {name}, {date}.",
+      "noChanges": "Seen by {name}, {date}. No changes since.",
+      "never": "Nobody has marked {month} as seen yet. Mark it to be told about later changes.",
+      "memberAdded": "{name} joined the record",
+      "memberRemoved": "{name} left the record",
+      "cell": "{name} · {date}: {before} → {after}",
+      "more": "…and {count, plural, one {# more change} other {# more changes}}",
+      "acknowledge": "Seen",
+      "acknowledged": "{month} marked as seen.",
+      "stale": "The record changed while this page was open. It has been reloaded; check it again.",
+      "failed": "Could not mark it as seen. Try again.",
+      "holidaysUnavailable": "The holiday calendar is not available yet, so holidays would count as workdays. The month can be marked as seen once it loads."
+    },
+    "xlsx": {
+      "title": "ATTENDANCE RECORD",
+      "employer": "Employer: {name}",
+      "workplace": "Place of work: {place}",
+      "workTime": "Working time",
+      "workTimeShort": "Hours",
+      "date": "Date",
+      "day": "Day",
+      "start": "Start",
+      "end": "End",
+      "hours": "h",
+      "signature": "Employee signature",
+      "totalHours": "Total (hours)",
+      "vacationDays": "Vacation (days)",
+      "sickDays": "Sick leave (days)",
+      "vacation": "Vacation",
+      "sick": "Sick leave",
+      "halfVacation": "½ vacation",
+      "halfSick": "½ sick leave",
+      "legendHoliday": "Public holiday",
+      "legendHalfDay": "Half-day vacation or sick leave"
+    },
+    "send": {
+      "open": "Send to accountant",
+      "title": "Send the attendance record to the accountant",
+      "description": "The spreadsheet of the selected months goes out as an attachment. The subject and message can be changed for this email only.",
+      "to": "To",
+      "cc": "Cc",
+      "attachment": "Attachment",
+      "recipientsHint": "Recipients come from the settings.",
+      "settingsLink": "Accountant settings",
+      "subject": "Subject",
+      "body": "Message",
+      "cancel": "Cancel",
+      "confirm": "Send",
+      "sending": "Sending…",
+      "sent": "Attendance record sent to the accountant.",
+      "duplicate": "This email was already sent; it was not sent again.",
+      "errors": {
+        "network": "The connection dropped. Try again: it will not be sent twice.",
+        "failed": "The mail server did not accept the email. The attempt is in the send log; you can try again.",
+        "pending": "An earlier attempt from this dialog has not finished, or its outcome is unknown. Check the send log and the mailbox before sending again; reopen the dialog to start a new attempt.",
+        "stale": "The record changed since you opened this page. Reload and review it before sending.",
+        "generic": "The email could not be sent."
+      },
+      "blockers": {
+        "placeholderRecipient": "Set the accountant's real address first.",
+        "holidaysUnavailable": "Public holidays of the year are unavailable.",
+        "deliveryUnavailable": "Email delivery is not configured on this server."
+      }
+    },
+    "exports": {
+      "title": "Sent to the accountant in {year}",
+      "empty": "Nothing was sent to the accountant in {year} yet.",
+      "caption": "Attendance records sent to the accountant in {year}",
+      "when": "When",
+      "months": "Months",
+      "recipients": "Recipients",
+      "sentBy": "Sent by",
+      "status": "Status",
+      "file": "File",
+      "ccList": "Cc: {cc}",
+      "statuses": {
+        "PENDING": "Sending",
+        "SENT": "Sent",
+        "FAILED": "Failed",
+        "UNRESOLVED": "Outcome unknown"
+      },
+      "download": "Spreadsheet ({months})"
+    }
   }
 }
