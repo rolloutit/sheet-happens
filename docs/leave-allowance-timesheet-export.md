@@ -412,6 +412,14 @@ HTML part is the same text escaped, with line breaks.
    `attendance_export.sent` or `.send_failed`. The file is kept either way: a timeout can still have
    delivered, and the record shows what was attempted. On `SENT` the month snapshots move forward.
 
+As built: the hash in step 3 is one SHA-256 over the selected months' own hashes, in month order
+(`combinedAttendanceHash`). Only a mail error marks an export `FAILED`; once the server accepted the
+email, a later database error is not caught, so a delivered email is never recorded as failed. After
+a `FAILED` result the dialog draws a new idempotency key, so trying again is a new attempt; after a
+dropped connection it keeps the key, so trying again cannot send twice. The settings section is
+`/settings?section=payroll`; the send log on `/admin/attendance` links each stored workbook through
+`GET /api/admin/attendance/exports/[exportId]` (admin only, audited, short-lived signed URL).
+
 ### Mailer changes
 
 `EmailMessage` (`src/server/email/mailer.ts`) gains `to: string | string[]`, `cc?: string[]` and
@@ -461,6 +469,7 @@ admin-only, kept until the GDPR scrubbing workflow named in `docs/domain-model.m
 | `attendance.downloaded`                                                         | year     | months                                                                                               |
 | `attendance.acknowledged`                                                       | year     | month                                                                                                |
 | `attendance_export.sent` / `.send_failed`                                       | export   | recipients, cc, months, subject, document id, message id / error                                     |
+| `attendance_export.file_read`                                                   | export   | none: opening a stored workbook                                                                      |
 | `payroll_settings.updated`                                                      | settings | changed fields                                                                                       |
 
 Calendar-sync audit actions belong to the OoO sync design.
