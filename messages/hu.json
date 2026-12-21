@@ -2995,7 +2995,7 @@
     },
     "payroll": {
       "title": "Könyvelő",
-      "description": "Hova menjen a havi munkaidő-nyilvántartás, és mi álljon az e-mailben és a táblázatban.",
+      "description": "Hova menjen a havi munkaidő-nyilvántartás és az orvosi igazolások, és mi álljon az e-mailekben és a táblázatban.",
       "placeholderWarning": "Valamelyik cím még helykitöltő (example.com). Amíg nem cseréled a könyvelő valódi címére, a nyilvántartás nem küldhető el.",
       "record": "Munkaidő-nyilvántartás",
       "employerName": "Munkáltató",
@@ -3015,7 +3015,20 @@
       "subjectTemplate": "Tárgy",
       "subjectExample": "Ebben a hónapban így néz ki: {subject}",
       "bodyTemplate": "Üzenet",
-      "save": "Mentés"
+      "save": "Mentés",
+      "sickNote": {
+        "title": "Orvosi igazolások e-mailje",
+        "variablesHint": "Ugyanazokra a címekre megy, mint a nyilvántartás. Változók: {year} az év, {months} a hónap kisbetűvel, {count} a csatolt igazolások száma, {list} soronként a név és a betegszabadság napjai.",
+        "attachmentMode": "Csatolás",
+        "modes": {
+          "files": "Külön fájlokként",
+          "zip": "Egy zip-fájlban"
+        },
+        "modeHints": {
+          "files": "Minden igazolás külön melléklet, névvel és dátummal elnevezve; bármely levelezőben egy kattintással megnyílik.",
+          "zip": "Az összes igazolás egyetlen tömörített mellékletben, sok igazolásnál áttekinthetőbb."
+        }
+      }
     }
   },
   "AdminReports": {
@@ -3242,7 +3255,7 @@
         "TOO_LONG": "{field}: túl hosszú.",
         "INVALID_EMAIL": "{field}: a(z) {detail} nem érvényes e-mail-cím.",
         "TOO_MANY_EMAILS": "{field}: legfeljebb 10 cím adható meg.",
-        "UNKNOWN_TOKEN": "{field}: a(z) {detail} nem változó. Használható: {year}, {months}.",
+        "UNKNOWN_TOKEN": "{field}: a(z) {detail} nem változó. Használható: {allowed}.",
         "INVALID_LANGUAGE": "Válassz magyar vagy angol nyelvet.",
         "fields": {
           "employerName": "Munkáltató",
@@ -3251,8 +3264,12 @@
           "ccEmails": "Másolat (CC)",
           "language": "Nyelv",
           "subjectTemplate": "Tárgy",
-          "bodyTemplate": "Üzenet"
-        }
+          "bodyTemplate": "Üzenet",
+          "sickNoteSubjectTemplate": "Orvosi igazolások: tárgy",
+          "sickNoteBodyTemplate": "Orvosi igazolások: üzenet",
+          "sickNoteAttachmentMode": "Orvosi igazolások: csatolás"
+        },
+        "INVALID_ATTACHMENT_MODE": "Válaszd ki, hogyan menjenek az igazolások: külön fájlokként vagy egy zip-fájlban."
       }
     }
   },

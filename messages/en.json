@@ -2995,7 +2995,7 @@
     },
     "payroll": {
       "title": "Accountant",
-      "description": "Where the monthly attendance record is sent, and what the email and the spreadsheet say.",
+      "description": "Where the monthly attendance record and the sick notes go, and what the emails and the spreadsheet say.",
       "placeholderWarning": "An address is still a placeholder (example.com). Sending the attendance record stays off until you replace it with the accountant's real address.",
       "record": "Attendance record",
       "employerName": "Employer",
@@ -3015,7 +3015,20 @@
       "subjectTemplate": "Subject",
       "subjectExample": "This month it reads: {subject}",
       "bodyTemplate": "Message",
-      "save": "Save"
+      "save": "Save",
+      "sickNote": {
+        "title": "Sick notes email",
+        "variablesHint": "Goes to the same addresses as the attendance record. Variables: {year} the year, {months} the month in lowercase, {count} the number of attached notes, {list} one line per note with the name and the days of the sick leave.",
+        "attachmentMode": "Attachments",
+        "modes": {
+          "files": "As separate files",
+          "zip": "In one zip file"
+        },
+        "modeHints": {
+          "files": "Every note is its own attachment, named after the person and the dates; any mail client opens it in one click.",
+          "zip": "All notes in a single compressed attachment, tidier when there are many."
+        }
+      }
     }
   },
   "AdminReports": {
@@ -3242,7 +3255,7 @@
         "TOO_LONG": "{field} is too long.",
         "INVALID_EMAIL": "{field}: {detail} is not a valid email address.",
         "TOO_MANY_EMAILS": "{field}: at most 10 addresses.",
-        "UNKNOWN_TOKEN": "{field}: {detail} is not a variable. Use {year} or {months}.",
+        "UNKNOWN_TOKEN": "{field}: {detail} is not a variable. You can use: {allowed}.",
         "INVALID_LANGUAGE": "Choose Hungarian or English.",
         "fields": {
           "employerName": "Employer",
@@ -3251,8 +3264,12 @@
           "ccEmails": "Copy (CC)",
           "language": "Language",
           "subjectTemplate": "Subject",
-          "bodyTemplate": "Message"
-        }
+          "bodyTemplate": "Message",
+          "sickNoteSubjectTemplate": "Sick notes: subject",
+          "sickNoteBodyTemplate": "Sick notes: message",
+          "sickNoteAttachmentMode": "Sick notes: attachments"
+        },
+        "INVALID_ATTACHMENT_MODE": "Choose how the notes are attached: as separate files or in one zip file."
       }
     }
   },

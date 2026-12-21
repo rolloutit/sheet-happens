@@ -12,7 +12,9 @@ import {
 } from "@/src/server/auth/app-access";
 import { clearSecondFactorCookie } from "@/src/server/auth/second-factor";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
+import { ATTENDANCE_TEMPLATE_TOKENS } from "@/src/lib/attendance-templates";
 import { resourceSaverCookieName, resourceSaverMaxAgeSeconds } from "@/src/lib/resource-saver";
+import { SICK_NOTE_TEMPLATE_TOKENS } from "@/src/lib/sick-note-templates";
 import { prisma } from "@/src/server/db/client";
 import { disconnectMcpConnection } from "@/src/server/mcp/connections";
 import {
@@ -149,6 +151,9 @@ const payrollSettingsFormSchema = z.object({
   language: z.enum(["hu", "en"]),
   subjectTemplate: z.string().max(1_000),
   bodyTemplate: z.string().max(20_000),
+  sickNoteSubjectTemplate: z.string().max(1_000),
+  sickNoteBodyTemplate: z.string().max(20_000),
+  sickNoteAttachmentMode: z.enum(["files", "zip"]),
 });
 
 /** The "Könyvelő" section: where the attendance record is sent and how the email reads. */
@@ -176,6 +181,7 @@ export async function updatePayrollSettingsAction(
     });
     revalidatePath("/settings");
     revalidatePath("/admin/attendance");
+    revalidatePath("/dashboard");
     return { status: "success", message: t("success.payrollSettingsUpdated") };
   } catch (error) {
     if (error instanceof PayrollSettingsError) {
@@ -186,8 +192,12 @@ export async function updatePayrollSettingsAction(
           field: t(`errors.payroll.fields.${error.field}`),
           detail: error.detail ?? "",
           // The template variables themselves, printed literally in the message.
-          year: "{year}",
-          months: "{months}",
+          allowed: (error.field.startsWith("sickNote")
+            ? SICK_NOTE_TEMPLATE_TOKENS
+            : ATTENDANCE_TEMPLATE_TOKENS
+          )
+            .map((token) => `{${token}}`)
+            .join(", "),
         }),
       };
     }

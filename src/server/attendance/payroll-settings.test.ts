@@ -56,11 +56,31 @@ describe("payroll settings", () => {
     [{ bodyTemplate: "   " }, "bodyTemplate", "REQUIRED"],
     [{ workplace: "x".repeat(201) }, "workplace", "TOO_LONG"],
     [{ language: "de" }, "language", "INVALID_LANGUAGE"],
+    // The sick note email knows {count} and {list}; the attendance one does not.
+    [{ subjectTemplate: "{count} files" }, "subjectTemplate", "UNKNOWN_TOKEN"],
+    [{ sickNoteBodyTemplate: "{months}: {names}" }, "sickNoteBodyTemplate", "UNKNOWN_TOKEN"],
+    [{ sickNoteSubjectTemplate: "" }, "sickNoteSubjectTemplate", "REQUIRED"],
+    [{ sickNoteAttachmentMode: "rar" }, "sickNoteAttachmentMode", "INVALID_ATTACHMENT_MODE"],
   ] as const)("refuses %j", (change, field, code) => {
     const attempt = () =>
       normalizePayrollSettings({ ...payrollSettingsDefaults, ...change } as never);
     expect(attempt).toThrow(PayrollSettingsError);
     expect(attempt).toThrow(expect.objectContaining({ field, code }));
+  });
+
+  it("accepts the sick note variables in the sick note templates", () => {
+    expect(
+      normalizePayrollSettings({
+        ...payrollSettingsDefaults,
+        sickNoteSubjectTemplate: "Igazolások {months} ({count})",
+        sickNoteBodyTemplate: "{list}",
+        sickNoteAttachmentMode: "zip",
+      }),
+    ).toMatchObject({
+      sickNoteSubjectTemplate: "Igazolások {months} ({count})",
+      sickNoteBodyTemplate: "{list}",
+      sickNoteAttachmentMode: "zip",
+    });
   });
 
   it("splits a typed address list", () => {
