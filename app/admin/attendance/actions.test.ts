@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const sendAttendanceToAccountant = vi.fn();
 const acknowledgeAttendanceMonth = vi.fn();
+const setAttendanceDayOverride = vi.fn();
+const clearAttendanceDayOverride = vi.fn();
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
@@ -19,10 +21,20 @@ vi.mock("@/src/server/attendance/attendance", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/src/server/attendance/attendance")>()),
   acknowledgeAttendanceMonth: (...args: unknown[]) => acknowledgeAttendanceMonth(...args),
 }));
+vi.mock("@/src/server/attendance/attendance-overrides", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/src/server/attendance/attendance-overrides")>()),
+  setAttendanceDayOverride: (...args: unknown[]) => setAttendanceDayOverride(...args),
+  clearAttendanceDayOverride: (...args: unknown[]) => clearAttendanceDayOverride(...args),
+}));
 vi.mock("@/src/server/db/client", () => ({ prisma: {} }));
 
-const { acknowledgeAttendanceMonthAction, sendAttendanceToAccountantAction } =
-  await import("./actions");
+const {
+  acknowledgeAttendanceMonthAction,
+  clearAttendanceDayAction,
+  sendAttendanceToAccountantAction,
+  setAttendanceDayAction,
+} = await import("./actions");
+const { AttendanceOverrideError } = await import("@/src/server/attendance/attendance-overrides");
 const { AttendanceSendError } = await import("@/src/server/attendance/attendance-send");
 const { AttendanceError } = await import("@/src/server/attendance/attendance");
 
@@ -122,5 +134,50 @@ describe("acknowledgeAttendanceMonthAction", () => {
       acknowledgeAttendanceMonthAction({ ...acknowledge, hash: "nope" }),
     ).resolves.toEqual({ status: "error" });
     expect(acknowledgeAttendanceMonth).not.toHaveBeenCalled();
+  });
+});
+
+describe("setAttendanceDayAction", () => {
+  beforeEach(() => vi.clearAllMocks());
+  const day = { memberId: "7f1c2a3e-5b6d-4e8f-9a0b-1c2d3e4f5a6b", date: "2027-01-05" };
+
+  it("passes the correction to the domain as the signed-in admin", async () => {
+    setAttendanceDayOverride.mockResolvedValue({});
+    await expect(setAttendanceDayAction({ ...day, start: 480, end: 960 })).resolves.toEqual({
+      status: "success",
+    });
+    expect(setAttendanceDayOverride).toHaveBeenCalledWith(
+      expect.objectContaining({ ...day, start: 480, end: 960, actorMemberId: "admin-1" }),
+    );
+  });
+
+  it("refuses malformed input before the domain sees it", async () => {
+    await expect(
+      setAttendanceDayAction({ ...day, memberId: "x", start: 1, end: 2 }),
+    ).resolves.toEqual({
+      status: "error",
+    });
+    await expect(setAttendanceDayAction({ ...day, start: "08:00", end: 960 })).resolves.toEqual({
+      status: "error",
+    });
+    expect(setAttendanceDayOverride).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["ON_LEAVE", "onLeave"],
+    ["NOT_EMPLOYED", "notEmployed"],
+    ["INVALID_TIME", "invalidTime"],
+  ] as const)("reports %s as %s", async (code, status) => {
+    setAttendanceDayOverride.mockRejectedValue(new AttendanceOverrideError("no", code));
+    await expect(setAttendanceDayAction({ ...day, start: 480, end: 960 })).resolves.toEqual({
+      status,
+    });
+  });
+
+  it("takes a correction back", async () => {
+    clearAttendanceDayOverride.mockResolvedValue(undefined);
+    await expect(clearAttendanceDayAction(day)).resolves.toEqual({ status: "success" });
+    clearAttendanceDayOverride.mockRejectedValue(new AttendanceOverrideError("no", "NOT_FOUND"));
+    await expect(clearAttendanceDayAction(day)).resolves.toEqual({ status: "notFound" });
   });
 });

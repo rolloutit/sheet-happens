@@ -4,6 +4,7 @@ const db = {
   employmentSchedule: { findMany: vi.fn() },
   member: { findMany: vi.fn() },
   leave: { findMany: vi.fn() },
+  attendanceDayOverride: { findMany: vi.fn(async () => []) },
   attendanceMonthSnapshot: { findMany: vi.fn(), upsert: vi.fn() },
   auditLog: { create: vi.fn() },
 };

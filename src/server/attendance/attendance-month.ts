@@ -23,7 +23,8 @@ export type AttendanceCell =
   | { kind: "holiday" }
   /** Employed, but the schedule has no hours that weekday (a 32-hour week's Friday). */
   | { kind: "off" }
-  | { kind: "work"; start: number; end: number; minutes: number }
+  /** `edited` when an admin corrected the hours of the day (an {@link AttendanceOverrideInput}). */
+  | { kind: "work"; start: number; end: number; minutes: number; edited?: true }
   | { kind: "leave"; leave: AttendanceLeaveKind }
   /** One half on leave; `start`/`end` are the half that was worked. */
   | {
@@ -33,6 +34,7 @@ export type AttendanceCell =
       start: number;
       end: number;
       minutes: number;
+      edited?: true;
     }
   /** A morning and an afternoon leave on the same day. */
   | { kind: "twoHalves"; morning: AttendanceLeaveKind; afternoon: AttendanceLeaveKind };
@@ -76,6 +78,18 @@ export type AttendanceLeaveInput = {
   dayPart: "FULL" | "MORNING" | "AFTERNOON";
 };
 
+/**
+ * An admin's correction of the hours worked on one day. `edited` is only ever set, never `false`,
+ * so the cells of a month nobody corrected serialize exactly as before and its stored snapshots keep
+ * their hash.
+ */
+export type AttendanceOverrideInput = {
+  memberId: string;
+  date: string;
+  start: number;
+  end: number;
+};
+
 export type BuildAttendanceMonthInput = {
   year: number;
   /** 1–12. */
@@ -85,6 +99,7 @@ export type BuildAttendanceMonthInput = {
   holidays: ReadonlySet<string>;
   /** Live leave only; deleted leave is the caller's to leave out. */
   leaves: readonly AttendanceLeaveInput[];
+  overrides?: readonly AttendanceOverrideInput[];
 };
 
 const collator = new Intl.Collator("hu", { sensitivity: "base" });
@@ -111,13 +126,20 @@ export function buildAttendanceMonth(input: BuildAttendanceMonthInput): Attendan
     leavesByMember.set(leave.memberId, list);
   }
 
+  const overrides = new Map<string, AttendanceOverrideInput>();
+  for (const override of input.overrides ?? []) {
+    overrides.set(`${override.memberId}:${override.date}`, override);
+  }
+
   const members: AttendanceMemberColumn[] = [];
   for (const member of input.members) {
     const periods = input.schedules.get(member.id) ?? [];
     if (!dates.some((date) => schedulePeriodOn(periods, date))) continue;
 
     const leaves = leavesByMember.get(member.id) ?? [];
-    const cells = days.map((day) => cellFor(day, periods, leaves));
+    const cells = days.map((day) =>
+      cellFor(day, periods, leaves, overrides.get(`${member.id}:${day.date}`)),
+    );
     members.push({
       memberId: member.id,
       firstName: member.firstName,
@@ -141,17 +163,29 @@ function cellFor(
   day: AttendanceDay,
   periods: readonly SchedulePeriod[],
   leaves: readonly AttendanceLeaveInput[],
+  override: AttendanceOverrideInput | undefined,
 ): AttendanceCell {
-  // 1–4: the day is not a working day for this person at all.
+  // 1: not employed that day; a stray correction cannot make them so.
   if (!schedulePeriodOn(periods, day.date)) return { kind: "none" };
+
+  const covering = leaves.filter(
+    (leave) => leave.startDate <= day.date && day.date <= leave.endDate,
+  );
+
+  // 1a: an admin's correction is the hours worked that day — on a weekend, a holiday or a day the
+  // schedule leaves free too. A full-day leave or two half leaves still win, so leave recorded
+  // after the correction is never hidden by it; on a half-leave day it is the half that was worked.
+  if (override) {
+    const corrected = correctedCell(override, covering);
+    if (corrected) return corrected;
+  }
+
+  // 2–4: the day is not a working day for this person.
   if (day.weekend) return { kind: "weekend" };
   if (day.holiday) return { kind: "holiday" };
   const slot = scheduleSlotOn(periods, day.date);
   if (!slot) return { kind: "off" };
 
-  const covering = leaves.filter(
-    (leave) => leave.startDate <= day.date && day.date <= leave.endDate,
-  );
   // 5–6: a full-day leave.
   const full = covering.find((leave) => leave.dayPart === "FULL");
   if (full) return { kind: "leave", leave: kindOf(full) };
@@ -180,6 +214,31 @@ function cellFor(
 
   // 9: the schedule.
   return { kind: "work", start: slot.start, end: slot.end, minutes: slot.end - slot.start };
+}
+
+function correctedCell(
+  override: AttendanceOverrideInput,
+  covering: readonly AttendanceLeaveInput[],
+): AttendanceCell | null {
+  if (covering.some((leave) => leave.dayPart === "FULL")) return null;
+  const morning = covering.find((leave) => leave.dayPart === "MORNING");
+  const afternoon = covering.find((leave) => leave.dayPart === "AFTERNOON");
+  if (morning && afternoon) return null;
+
+  const hours = {
+    start: override.start,
+    end: override.end,
+    minutes: override.end - override.start,
+    edited: true as const,
+  };
+  const half = morning ?? afternoon;
+  if (!half) return { kind: "work", ...hours };
+  return {
+    kind: "halfLeave",
+    leave: kindOf(half),
+    part: half.dayPart === "MORNING" ? "MORNING" : "AFTERNOON",
+    ...hours,
+  };
 }
 
 function kindOf(leave: AttendanceLeaveInput): AttendanceLeaveKind {
