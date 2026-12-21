@@ -416,7 +416,16 @@ As built: the hash in step 3 is one SHA-256 over the selected months' own hashes
 (`combinedAttendanceHash`). Only a mail error marks an export `FAILED`; once the server accepted the
 email, a later database error is not caught, so a delivered email is never recorded as failed. After
 a `FAILED` result the dialog draws a new idempotency key, so trying again is a new attempt; after a
-dropped connection it keeps the key, so trying again cannot send twice. The settings section is
+dropped connection it keeps the key, so trying again cannot send twice. A repeated key returns the
+earlier attempt with its real status: a failed one reads as failed, an unfinished one as "not
+finished, check the log" (the key is kept), and only a sent one as "already sent".
+
+Every attempt that reaches the mailer is audited before the mail goes out:
+`attendance_export.send_started` is written in the same transaction as the `PENDING` row. So a
+crash or database error after delivery still leaves the attempt in the audit log, and the send log
+shows such a row as "outcome unknown" once it has been `PENDING` for ten minutes. Marking `SENT`
+and its audit row is one transaction; moving the month snapshots forward is a separate, best-effort
+step, so a failure there cannot undo the record of a delivered email. The settings section is
 `/settings?section=payroll`; the send log on `/admin/attendance` links each stored workbook through
 `GET /api/admin/attendance/exports/[exportId]` (admin only, audited, short-lived signed URL).
 
@@ -468,6 +477,7 @@ admin-only, kept until the GDPR scrubbing workflow named in `docs/domain-model.m
 | `leave.hr_reset`                                                                | leave    | which field changed                                                                                  |
 | `attendance.downloaded`                                                         | year     | months                                                                                               |
 | `attendance.acknowledged`                                                       | year     | month                                                                                                |
+| `attendance_export.send_started`                                                | export   | recipients, cc, months, subject, document id; written before the mail goes out                       |
 | `attendance_export.sent` / `.send_failed`                                       | export   | recipients, cc, months, subject, document id, message id / error                                     |
 | `attendance_export.file_read`                                                   | export   | none: opening a stored workbook                                                                      |
 | `payroll_settings.updated`                                                      | settings | changed fields                                                                                       |

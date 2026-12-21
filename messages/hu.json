@@ -2096,7 +2096,8 @@
         "payroll_settings__updated": "Könyvelő beállításai módosítva",
         "attendance_export__sent": "Munkaidő-nyilvántartás elküldve a könyvelőnek",
         "attendance_export__send_failed": "A munkaidő-nyilvántartás küldése sikertelen",
-        "attendance_export__file_read": "Elküldött munkaidő-nyilvántartás megnyitva"
+        "attendance_export__file_read": "Elküldött munkaidő-nyilvántartás megnyitva",
+        "attendance_export__send_started": "Munkaidő-nyilvántartás küldése elindítva"
       },
       "targets": {
         "assignment_rate_period": "Projektóradíj",
@@ -3819,6 +3820,7 @@
       "errors": {
         "network": "Megszakadt a kapcsolat. Próbáld újra: kétszer nem megy el.",
         "failed": "A levelezőszerver nem fogadta el az e-mailt. A próbálkozás a küldési naplóban van, újrapróbálhatod.",
+        "pending": "Egy korábbi küldés ebből az ablakból még nem fejeződött be, vagy nem tudni, mi lett vele. Újraküldés előtt nézd meg a küldési naplót és a postafiókot; új próbálkozáshoz nyisd meg újra az ablakot.",
         "stale": "A nyilvántartás változott, mióta megnyitottad az oldalt. Töltsd újra, és nézd át küldés előtt.",
         "generic": "Az e-mailt nem sikerült elküldeni."
       },
@@ -3842,7 +3844,8 @@
       "statuses": {
         "PENDING": "Küldés alatt",
         "SENT": "Elküldve",
-        "FAILED": "Sikertelen"
+        "FAILED": "Sikertelen",
+        "UNRESOLVED": "Ismeretlen kimenetel"
       },
       "download": "Táblázat ({months})"
     }

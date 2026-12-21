@@ -88,7 +88,10 @@ export function attendanceSendBlockers(input: {
 export type AttendanceSendResult = {
   exportId: string;
   status: "PENDING" | "SENT" | "FAILED";
-  /** The idempotency key was already used: this is the earlier attempt, nothing was sent now. */
+  /**
+   * The idempotency key was already used: this is the earlier attempt, nothing was sent now, and
+   * `status` is where that attempt stands (it may have failed, or not have finished).
+   */
   duplicate: boolean;
 };
 
@@ -158,6 +161,20 @@ export async function sendAttendanceToAccountant(input: {
     checksumSha256: createHash("sha256").update(workbook).digest("hex"),
   });
 
+  const auditPayload = {
+    year: period.year,
+    months: period.months,
+    recipients: settings.accountantEmails,
+    cc: settings.ccEmails,
+    subject,
+  };
+  const auditFor = (exportId: string) => ({
+    actorMemberId: input.actor.memberId,
+    targetType: "attendance_export",
+    targetId: exportId,
+    ...input.requestMetadata,
+  });
+
   let exportId: string;
   try {
     exportId = await prisma.$transaction(async (tx) => {
@@ -192,6 +209,16 @@ export async function sendAttendanceToAccountant(input: {
         },
         select: { id: true },
       });
+      // Written before the mail goes out, so a send whose outcome never gets recorded (a crash or
+      // a database error right after delivery) still has its attempt in the audit log.
+      await tx.auditLog.create({
+        data: {
+          ...auditFor(created.id),
+          action: "attendance_export.send_started",
+          after: { ...auditPayload, documentId: document.id },
+          createdAt: now(),
+        },
+      });
       return created.id;
     });
   } catch (error) {
@@ -204,19 +231,7 @@ export async function sendAttendanceToAccountant(input: {
     throw error;
   }
 
-  const auditBase = {
-    actorMemberId: input.actor.memberId,
-    targetType: "attendance_export",
-    targetId: exportId,
-    ...input.requestMetadata,
-  };
-  const auditPayload = {
-    year: period.year,
-    months: period.months,
-    recipients: settings.accountantEmails,
-    cc: settings.ccEmails,
-    subject,
-  };
+  const auditBase = auditFor(exportId);
 
   let sent: Awaited<ReturnType<Mailer["send"]>>;
   try {
@@ -267,17 +282,25 @@ export async function sendAttendanceToAccountant(input: {
         createdAt: finishedAt,
       },
     });
-    // What was sent is what the admin has now seen.
-    for (const [index, month] of loaded.months.entries()) {
-      await saveAttendanceSnapshot(tx, {
-        month,
-        hash: monthHashes[index]!,
-        actorMemberId: input.actor.memberId,
-        now: finishedAt,
-        action: null,
-      });
-    }
   });
+
+  // What was sent is what the admin has now seen. Kept apart from the transaction above: the mail
+  // is out and recorded, and failing to move the "seen" marker only leaves the change banner up.
+  try {
+    await prisma.$transaction(async (tx) => {
+      for (const [index, month] of loaded.months.entries()) {
+        await saveAttendanceSnapshot(tx, {
+          month,
+          hash: monthHashes[index]!,
+          actorMemberId: input.actor.memberId,
+          now: finishedAt,
+          action: null,
+        });
+      }
+    });
+  } catch (error) {
+    console.error("[attendance] The sent months could not be marked as seen.", error);
+  }
   return { exportId, status: "SENT", duplicate: false };
 }
 
@@ -293,6 +316,9 @@ function isUniqueViolation(error: unknown) {
   return (error as { code?: unknown } | null)?.code === "P2002";
 }
 
+/** A send still PENDING after this long has stopped somewhere between the mail and its record. */
+export const ATTENDANCE_SEND_UNRESOLVED_AFTER_MS = 10 * 60 * 1000;
+
 export type AttendanceExportRow = {
   id: string;
   year: number;
@@ -300,7 +326,8 @@ export type AttendanceExportRow = {
   recipients: string[];
   cc: string[];
   subject: string;
-  status: "PENDING" | "SENT" | "FAILED";
+  /** `UNRESOLVED`: PENDING for too long, so whether the mail went out is unknown. */
+  status: "PENDING" | "SENT" | "FAILED" | "UNRESOLVED";
   error: string | null;
   sentByName: string;
   createdAt: Date;
@@ -311,6 +338,7 @@ export type AttendanceExportRow = {
 export async function listAttendanceExports(
   year: number,
   limit = 20,
+  now: Date = new Date(),
 ): Promise<AttendanceExportRow[]> {
   const rows = await prisma.attendanceExport.findMany({
     where: { year },
@@ -330,7 +358,15 @@ export async function listAttendanceExports(
       sentBy: { select: { displayName: true } },
     },
   });
-  return rows.map(({ sentBy, ...row }) => ({ ...row, sentByName: sentBy.displayName }));
+  return rows.map(({ sentBy, ...row }) => ({
+    ...row,
+    status:
+      row.status === "PENDING" &&
+      now.getTime() - row.createdAt.getTime() > ATTENDANCE_SEND_UNRESOLVED_AFTER_MS
+        ? "UNRESOLVED"
+        : row.status,
+    sentByName: sentBy.displayName,
+  }));
 }
 
 /**

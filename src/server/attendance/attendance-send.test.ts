@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildAttendanceMonth, hashAttendanceMonth } from "./attendance-month";
 
 const db = {
-  attendanceExport: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
+  attendanceExport: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
   document: { create: vi.fn() },
   attendanceMonthSnapshot: { upsert: vi.fn() },
   auditLog: { create: vi.fn() },
@@ -37,8 +37,12 @@ vi.mock("./attendance-xlsx", () => ({
   writeAttendanceWorkbook: vi.fn(async () => Buffer.from("PK workbook")),
 }));
 
-const { AttendanceSendError, combinedAttendanceHash, sendAttendanceToAccountant } =
-  await import("./attendance-send");
+const {
+  AttendanceSendError,
+  combinedAttendanceHash,
+  listAttendanceExports,
+  sendAttendanceToAccountant,
+} = await import("./attendance-send");
 
 const january = buildAttendanceMonth({
   year: 2027,
@@ -113,8 +117,15 @@ describe("sendAttendanceToAccountant", () => {
         data: expect.objectContaining({ status: "SENT", messageId: "<abc@mail>" }),
       }),
     );
-    expect(db.auditLog.create).toHaveBeenCalledTimes(1);
-    expect(db.auditLog.create).toHaveBeenCalledWith({
+    expect(db.auditLog.create).toHaveBeenCalledTimes(2);
+    expect(db.auditLog.create).toHaveBeenNthCalledWith(1, {
+      data: expect.objectContaining({
+        action: "attendance_export.send_started",
+        targetType: "attendance_export",
+        targetId: "export-1",
+      }),
+    });
+    expect(db.auditLog.create).toHaveBeenNthCalledWith(2, {
       data: expect.objectContaining({
         action: "attendance_export.sent",
         targetType: "attendance_export",
@@ -136,6 +147,64 @@ describe("sendAttendanceToAccountant", () => {
     });
     expect(mailer.send).not.toHaveBeenCalled();
     expect(storage.putObject).not.toHaveBeenCalled();
+  });
+
+  it.each(["FAILED", "PENDING"] as const)(
+    "reports an earlier %s attempt as what it was, not as sent",
+    async (status) => {
+      db.attendanceExport.findUnique.mockResolvedValue({ id: "export-0", status });
+
+      await expect(send()).resolves.toEqual({ exportId: "export-0", status, duplicate: true });
+      expect(mailer.send).not.toHaveBeenCalled();
+      expect(storage.putObject).not.toHaveBeenCalled();
+      expect(db.auditLog.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it("audits the attempt before the mail goes out", async () => {
+    await send();
+
+    const started = db.auditLog.create.mock.invocationCallOrder[0]!;
+    expect(db.auditLog.create.mock.calls[0]![0]).toMatchObject({
+      data: {
+        action: "attendance_export.send_started",
+        after: expect.objectContaining({ recipients: ["konyvelo@firm.hu"], documentId: "doc-1" }),
+      },
+    });
+    expect(started).toBeLessThan(mailer.send.mock.invocationCallOrder[0]!);
+  });
+
+  it("keeps the delivered attempt in the audit log when recording the outcome fails", async () => {
+    db.attendanceExport.update.mockRejectedValueOnce(new Error("connection lost"));
+
+    await expect(send()).rejects.toThrow("connection lost");
+    expect(mailer.send).toHaveBeenCalledTimes(1);
+    expect(db.auditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: "attendance_export.send_started" }),
+    });
+    // Not FAILED: the mail may well have arrived.
+    expect(db.attendanceExport.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: "FAILED" }) }),
+    );
+  });
+
+  it("records the send even when the months cannot be marked as seen", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    db.attendanceMonthSnapshot.upsert.mockRejectedValueOnce(new Error("deadlock detected"));
+
+    await expect(send()).resolves.toEqual({
+      exportId: "export-1",
+      status: "SENT",
+      duplicate: false,
+    });
+    expect(db.attendanceExport.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: "SENT" }) }),
+    );
+    expect(db.auditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: "attendance_export.sent" }),
+    });
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 
   it("refuses a record that changed after the dialog was opened", async () => {
@@ -199,5 +268,36 @@ describe("sendAttendanceToAccountant", () => {
     expect(mailer.send).toHaveBeenCalledWith(
       expect.objectContaining({ subject: "Munkaidőnapló Bcc: x@y.hu" }),
     );
+  });
+});
+
+describe("listAttendanceExports", () => {
+  const now = new Date("2027-02-01T12:00:00.000Z");
+  const row = (status: "PENDING" | "SENT" | "FAILED", minutesAgo: number) => ({
+    id: `export-${status}-${minutesAgo}`,
+    year: 2027,
+    months: [1],
+    recipients: ["konyvelo@firm.hu"],
+    cc: [],
+    subject: "Munkaidőnapló 2027 január",
+    status,
+    error: null,
+    createdAt: new Date(now.getTime() - minutesAgo * 60_000),
+    finishedAt: null,
+    sentBy: { displayName: "Admin User" },
+  });
+
+  it("shows a send stuck in PENDING as unresolved, and a recent one as still sending", async () => {
+    db.attendanceExport.findMany.mockResolvedValue([
+      row("PENDING", 1),
+      row("PENDING", 11),
+      row("SENT", 60),
+      row("FAILED", 60),
+    ]);
+
+    const rows = await listAttendanceExports(2027, 20, now);
+
+    expect(rows.map((entry) => entry.status)).toEqual(["PENDING", "UNRESOLVED", "SENT", "FAILED"]);
+    expect(rows[0]).toMatchObject({ sentByName: "Admin User" });
   });
 });

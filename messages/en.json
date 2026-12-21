@@ -2096,7 +2096,8 @@
         "payroll_settings__updated": "Accountant settings updated",
         "attendance_export__sent": "Attendance record sent to the accountant",
         "attendance_export__send_failed": "Sending the attendance record failed",
-        "attendance_export__file_read": "Sent attendance record opened"
+        "attendance_export__file_read": "Sent attendance record opened",
+        "attendance_export__send_started": "Sending the attendance record started"
       },
       "targets": {
         "assignment_rate_period": "Project rate",
@@ -3819,6 +3820,7 @@
       "errors": {
         "network": "The connection dropped. Try again: it will not be sent twice.",
         "failed": "The mail server did not accept the email. The attempt is in the send log; you can try again.",
+        "pending": "An earlier attempt from this dialog has not finished, or its outcome is unknown. Check the send log and the mailbox before sending again; reopen the dialog to start a new attempt.",
         "stale": "The record changed since you opened this page. Reload and review it before sending.",
         "generic": "The email could not be sent."
       },
@@ -3842,7 +3844,8 @@
       "statuses": {
         "PENDING": "Sending",
         "SENT": "Sent",
-        "FAILED": "Failed"
+        "FAILED": "Failed",
+        "UNRESOLVED": "Outcome unknown"
       },
       "download": "Spreadsheet ({months})"
     }

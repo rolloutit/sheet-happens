@@ -58,7 +58,7 @@ export async function acknowledgeAttendanceMonthAction(
 }
 
 export type SendAttendanceResult =
-  | { status: "sent" | "failed" | "duplicate"; exportId: string }
+  | { status: "sent" | "failed" | "duplicate" | "pending"; exportId: string }
   | { status: "stale" | "error" }
   | { status: "blocked"; blockers: AttendanceSendBlocker[] };
 
@@ -105,7 +105,7 @@ export async function sendAttendanceToAccountantAction(
     });
     revalidatePath("/admin/attendance");
     return {
-      status: result.duplicate ? "duplicate" : result.status === "SENT" ? "sent" : "failed",
+      status: sendResultStatus(result),
       exportId: result.exportId,
     };
   } catch (error) {
@@ -116,4 +116,14 @@ export async function sendAttendanceToAccountantAction(
     if (error instanceof AttendanceError) return { status: "error" };
     throw error;
   }
+}
+
+/**
+ * An earlier attempt with the same key is reported as what it was: only a sent one is "already
+ * sent"; a failed one can be retried with a new key; an unfinished one must be checked first.
+ */
+function sendResultStatus(result: { status: "PENDING" | "SENT" | "FAILED"; duplicate: boolean }) {
+  if (result.status === "FAILED") return "failed" as const;
+  if (result.status === "PENDING") return "pending" as const;
+  return result.duplicate ? ("duplicate" as const) : ("sent" as const);
 }

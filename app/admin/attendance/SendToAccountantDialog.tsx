@@ -95,6 +95,11 @@ export function SendToAccountantDialog({ draft }: { draft: AttendanceSendDraft }
           setError(t("errors.failed"));
           setIdempotencyKey(crypto.randomUUID());
           break;
+        case "pending":
+          // Whether that attempt's mail went out is not known: keep the key, so pressing Send
+          // again cannot send a second copy. Reopening the dialog starts a new attempt.
+          setError(t("errors.pending"));
+          break;
         case "stale":
           setError(t("errors.stale"));
           break;

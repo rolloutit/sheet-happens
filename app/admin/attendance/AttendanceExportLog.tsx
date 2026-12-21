@@ -13,14 +13,19 @@ export type AttendanceExportView = {
   recipients: string[];
   cc: string[];
   subject: string;
-  status: "PENDING" | "SENT" | "FAILED";
+  status: "PENDING" | "SENT" | "FAILED" | "UNRESOLVED";
   error: string | null;
   sentByName: string;
   createdAt: string;
   finishedAt: string | null;
 };
 
-const STATUS_TONE = { PENDING: "warning", SENT: "success", FAILED: "danger" } as const;
+const STATUS_TONE = {
+  PENDING: "warning",
+  SENT: "success",
+  FAILED: "danger",
+  UNRESOLVED: "danger",
+} as const;
 
 /** Every send of the year, with the workbook that went out (or failed to). */
 export function AttendanceExportLog({
