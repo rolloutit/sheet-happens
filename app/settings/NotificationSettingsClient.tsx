@@ -32,6 +32,8 @@ const workflowTypes = [
   "PAYSLIP_AVAILABLE",
   "TIME_ENTRY_ADMIN_MODIFIED",
   "LEAVE_RECORDED_BY_ADMIN",
+  "LEAVE_CHANGED_BY_ADMIN",
+  "LEAVE_HOLIDAYS_UNAVAILABLE",
   "TIME_REOPENED",
   "CLOSED_WEEK_MISSING_DIGEST",
 ] as const satisfies readonly ConfigurableNotificationType[];

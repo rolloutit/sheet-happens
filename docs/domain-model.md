@@ -444,9 +444,10 @@ Model:
   admin's HR tick (`hr_processed_at`, `hr_processed_by_member_id`), soft delete.
 - A half day is only possible on a single date; the database enforces it with a check constraint,
   alongside `end_date >= start_date`.
-- Workdays are never stored. They are Monday to Friday minus public holidays, counted on read by
-  `countLeaveWorkdays` (`src/lib/leave-days.ts`), which the form also uses for its live count. A half
-  day is 0.5.
+- Workdays are never stored. A day counts when the member is employed on it, their work schedule
+  has hours that weekday, and it is not a public holiday. `countLeaveWorkdays`
+  (`src/lib/leave-days.ts`) counts on read, and the form uses it for its live count. A half day is
+  0.5.
 - `public_holidays` caches Hungary's holidays from the keyless Nager.Date API per year
   (`public_holiday_years` marks a year as fetched). A missing year is fetched on demand, at most
   five years from today; the notification dispatcher refreshes this year and next every 30 days.
@@ -456,6 +457,43 @@ Model:
   (`src/server/time-tracking/day-holidays.ts`). Display only: a past holiday is never flagged as a
   "nothing logged" gap, but it still takes entries, and timesheets, reports and the dashboard ignore
   holidays entirely.
+
+Work schedules (`employment_schedules`, `src/server/attendance/schedules.ts`):
+
+- An employee's schedule over time is a run of periods, each a preset with inclusive
+  `valid_from`/`valid_to`. At most one period is open (`valid_to` null), and periods never overlap.
+  The presets (`src/lib/work-schedules.ts`) are 40 h Mon–Fri 9–17, 32 h Mon–Thu 9–17 (Friday off),
+  30 h Mon–Wed 9–17 plus Thu 9–15, and 20 h Mon–Fri 9–13. A half day splits a day's slot at its
+  midpoint.
+- The periods are the employment record. The first period's start is the start of employment, and a
+  closed last period is its end. A day outside every period is not a workday, and a leave on one is
+  refused (`OUTSIDE_EMPLOYMENT`). Changing a period so that live leave would fall outside the
+  employment is refused (`LEAVE_OUTSIDE`).
+- An admin sets the first period when inviting an employee, changes the schedule from a date, and
+  corrects, ends or deletes periods in the member drawer. A profile change to contractor ends the
+  open period the day before. A change back to employee opens a 40 h period marked `needs_review`.
+  The migration backfilled every existing employee the same way. `/admin/leave` lists the periods
+  still waiting for a check.
+- Audit: `employment_schedule.created`, `.changed`, `.updated`, `.ended`, `.deleted`.
+
+Vacation allowance (`leave_allowances`, `src/server/leave/allowance.ts`):
+
+- One number of days per employee per calendar year (stored in half days), with a free-text note
+  for how it was made up. An admin sets it on `/admin/leave`, in the member drawer, or when
+  inviting. Lowering it is allowed even below what is already booked: the remainder goes negative.
+- Only vacation counts. There is no carry-over or pro-rating. A leave across New Year counts
+  against each year separately.
+- Enforced from 2027 (`ALLOWANCE_FIRST_YEAR`). An employee can never go over it
+  (`OVER_ALLOWANCE`). An admin can, after confirming the overage (`OVER_ALLOWANCE_CONFIRM`): the form
+  sends the confirmed amount back, and the write goes through only if the overage is no larger than
+  that. The audit row records `overAllowanceBy`.
+- Without an allowance for the year, or when that year's holidays could not be fetched, the leave
+  is still recorded. The form shows an orange warning, and the audit row records
+  `allowanceUnchecked`. A missing holiday year also notifies every admin once a year
+  (`LEAVE_HOLIDAYS_UNAVAILABLE`).
+- Employees see their own allowance (total, taken up to today, planned after today, remaining). Admins see
+  everyone's. Colleagues see none.
+- Audit: `leave_allowance.set`.
 
 Rules:
 
@@ -471,9 +509,15 @@ Rules:
 - A leave must contain at least one workday, may not be longer than a year, and may not overlap the
   member's other live leave, except that a morning and an afternoon can share a day. Writes take a
   row lock on the member so two tabs cannot both pass the overlap check.
-- After recording, an employee can only add or replace the sick note on a sick leave, at any time,
-  also for a past month. Editing, deleting and removing a sick note are admin actions; an admin
-  edit may move a leave into the past but is held to the overlap and workday rules.
+- After recording, an employee can add or replace the sick note on a sick leave, at any time, also
+  for a past month. They can also cancel their own leave if it starts yesterday or later
+  (`CANCEL_TOO_LATE` otherwise). Editing, deleting any leave, and removing a sick note are admin
+  actions. An admin edit may move a leave into the past, but every rule still applies to it,
+  including the allowance.
+- An edit that changes the dates, the day part or the type clears the HR tick
+  (`leave.hr_reset`, carrying the changed fields), because what HR registered no longer matches. A
+  leave HR had registered and that was then deleted stays listed on `/admin/leave` until an admin
+  marks it handled (`hr_cancellation_dismissed_at`, `leave.hr_cancellation_dismissed`).
 - A full-day leave and logged time exclude each other, in both directions. No time entry can be
   created, moved onto, restored onto or timed on a day a live full-day leave covers (every date of
   its range, weekends and holidays included), and a full-day leave cannot be recorded or edited over
@@ -496,6 +540,10 @@ Audit: `leave.created`, `leave.updated`, `leave.deleted`, `leave.hr_processed`,
 Reminder: `LEAVE_MONTH_END_REMINDER` goes to every active employee, email and in-app, on the
 second-to-last day of the month at 9:00 company time.
 
+Changed by an admin: `LEAVE_CHANGED_BY_ADMIN` tells the employee, email and in-app, when an admin
+edited or deleted their leave (from the `leave.updated` / `leave.deleted` audit rows, which carry
+the `memberId`).
+
 Recorded by an admin: `LEAVE_RECORDED_BY_ADMIN` tells the employee, email and in-app, when someone
 else recorded their leave. The dispatcher reads it from the `leave.created` audit row, whose `after`
 carries the employee's `memberId`, and skips rows the employee wrote themselves.
@@ -512,6 +560,10 @@ configured (`LEAVE_SYNC_*`, see `docs/self-hosting.md`). Code: `src/server/leave
 - Slack: a post in one channel, in English by default (`LEAVE_SYNC_LOCALE`). An edit changes the
   post and replies in its thread with the previous dates; a deleted or cancelled leave's post is
   struck through, not removed. A leave whose last day has passed is posted in the past tense.
+  Its working-day count uses the member's work schedule, the same count the leave page shows (a
+  32-hour week's Friday is not a working day). A member with no schedule period at all, or a failed
+  schedule lookup, falls back to Monday to Friday, so a post never reads 0 for want of a schedule.
+  The count is not part of what is published, so a schedule change alone does not edit old posts.
 - Neither channel ever says what kind of leave it is: vacation and sick leave look the same, the
   redaction colleagues get in `listLeaveCalendar`.
 - Trigger: the notification dispatcher's tick marks the leaves touched by `leave.created`,

@@ -1,4 +1,5 @@
 export {
+  getHolidayCoverage,
   getPublicHolidaysInRange,
   refreshStalePublicHolidays,
   syncPublicHolidayYear,
@@ -6,11 +7,14 @@ export {
 export type { PublicHolidayValue } from "./holidays";
 export {
   buildLeaveAttachmentKey,
+  cancelOwnLeave,
   createLeave,
   createLeaveAttachmentReadUrl,
   createLeaveForAdmin,
   deleteLeaveForAdmin,
+  dismissHrCancellations,
   getLeaveEarliestStartDate,
+  listCancelledAfterRegistration,
   listLeaveCalendar,
   listLeaveForAdmin,
   listOwnLeave,
@@ -29,12 +33,23 @@ export type {
   LeaveKind,
   LeaveRequestMetadata,
   LeaveViewer,
+  LeaveWriteResult,
 } from "./leave";
 export {
+  ALLOWANCE_FIRST_YEAR,
   LEAVE_ATTACHMENT_MAX_BYTES,
   LEAVE_NOTE_MAX_LENGTH,
   LeaveError,
   validateLeaveAttachment,
   validateLeaveInput,
 } from "./leave-rules";
-export type { LeaveAttachmentInput, LeaveErrorCode } from "./leave-rules";
+export type { AllowanceOverage, LeaveAttachmentInput, LeaveErrorCode } from "./leave-rules";
+export {
+  ALLOWANCE_MAX_HALF_DAYS,
+  ALLOWANCE_NOTE_MAX_LENGTH,
+  AllowanceError,
+  getAllowanceSummaries,
+  listMemberAllowances,
+  setLeaveAllowance,
+} from "./allowance";
+export type { AllowanceSummary, AllowanceWarning } from "./allowance";

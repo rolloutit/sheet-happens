@@ -8,6 +8,7 @@ import {
   mapMemberToShellUser,
   requireAdminAppMember,
 } from "@/src/server/auth/app-access";
+import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import { listPeopleForAdmin, type PeopleListSearchParams } from "@/src/server/users";
 import { AdminPeopleTable } from "./AdminPeopleTable";
 import { InviteMemberButton } from "./InviteMemberButton";
@@ -24,7 +25,9 @@ export default async function AdminPeoplePage({ searchParams }: AdminPeoplePageP
   const resolvedSearchParams = (await searchParams) ?? {};
   const people = await listPeopleForAdmin(resolvedSearchParams);
   const preferenceOptions = getMemberPreferenceOptions();
-  const todayDate = new Date().toISOString().slice(0, 10);
+  // The admin's own calendar day: a UTC date is yesterday in Budapest until 1–2 a.m., and it seeds
+  // the first working day of an invited employee.
+  const todayDate = getTodayIsoInTimezone(admin.timezone);
 
   return (
     <AppShell

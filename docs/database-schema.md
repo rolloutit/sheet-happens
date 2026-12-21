@@ -873,6 +873,8 @@ Key columns:
 - `updated_at timestamptz not null`
 - `deleted_at timestamptz null`
 - `deleted_by_member_id uuid null references members(id)`
+- `hr_cancellation_dismissed_at timestamptz null`: set when an admin marks a deleted, HR-registered
+  leave as handled
 
 Constraints/indexes:
 
@@ -886,6 +888,36 @@ Domain rules:
 - Overlap between a member's live leaves is refused in the domain layer, under a row lock on the
   member.
 - Document type of the attachment must be `sick_note`.
+
+### leave_allowances
+
+An employee's vacation allowance for one calendar year.
+
+- `id uuid primary key`
+- `member_id uuid not null references members(id)`
+- `year integer not null`
+- `half_days integer not null`: check `half_days >= 0`
+- `note text null`
+- `created_by_member_id`, `updated_by_member_id uuid not null references members(id)`
+- `created_at`, `updated_at timestamptz not null`
+- unique `(member_id, year)`
+
+### employment_schedules
+
+An employee's work schedule over time, which is also their employment record.
+
+- `id uuid primary key`
+- `member_id uuid not null references members(id)`
+- `preset work_schedule_preset not null`: one of `full_40`, `part_32`, `part_30` or `part_20`
+- `valid_from date not null`, `valid_to date null`: inclusive at both ends, and null while open
+- `needs_review boolean not null default false`: filled in automatically, not yet confirmed by an
+  admin
+- `created_by_member_id`, `updated_by_member_id uuid null references members(id)`
+- `created_at`, `updated_at timestamptz not null`
+- check `valid_to is null or valid_to >= valid_from`
+- partial unique index on `member_id` where `valid_to is null`, so there is at most one open period
+- index `(member_id, valid_from)`
+- The domain layer refuses overlapping periods, under the member row lock.
 
 ### public_holidays
 

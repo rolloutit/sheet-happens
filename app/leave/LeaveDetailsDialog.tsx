@@ -28,7 +28,7 @@ import {
 import { FormMessage } from "@/src/components/ui/FormMessage";
 import { formatDateTime } from "@/src/lib/formatting";
 import { initialLeaveActionState, type LeaveActionState } from "./action-state";
-import { uploadLeaveAttachmentAction } from "./actions";
+import { cancelOwnLeaveAction, uploadLeaveAttachmentAction } from "./actions";
 import type { AdminLeaveView, LeaveView } from "./leave-view-types";
 import { SickNoteFileInput } from "./SickNoteFileInput";
 import { useLeaveText } from "./use-leave-labels";
@@ -45,6 +45,8 @@ export type LeaveDetailsDialogProps = {
   onOpenChange: (open: boolean) => void;
   /** Present on the admin screen only; the employee screen has no edit, delete or HR controls. */
   admin?: LeaveAdminControls;
+  /** The employee screen: their own leave starting on or after this day can be cancelled. */
+  cancelFrom?: string;
 };
 
 function isAdminLeave(leave: LeaveView | AdminLeaveView): leave is AdminLeaveView {
@@ -54,10 +56,16 @@ function isAdminLeave(leave: LeaveView | AdminLeaveView): leave is AdminLeaveVie
 /**
  * Everything about one leave, and the few things that can still be done to it.
  *
- * For an employee that is only the sick note: changing or removing a recorded leave is the admin's
- * job, and the dialog says so rather than offering buttons that would be refused.
+ * For an employee that is the sick note, and cancelling their own leave while it starts yesterday or
+ * later; anything else is the admin's job, and the dialog says so rather than offering buttons that
+ * would be refused.
  */
-export function LeaveDetailsDialog({ leave, onOpenChange, admin }: LeaveDetailsDialogProps) {
+export function LeaveDetailsDialog({
+  leave,
+  onOpenChange,
+  admin,
+  cancelFrom,
+}: LeaveDetailsDialogProps) {
   const text = useLeaveText();
   const { t, locale } = text;
 
@@ -103,6 +111,8 @@ export function LeaveDetailsDialog({ leave, onOpenChange, admin }: LeaveDetailsD
 
             {admin && isAdminLeave(leave) ? (
               <AdminSection leave={leave} admin={admin} onClose={() => onOpenChange(false)} />
+            ) : leave.isOwn && cancelFrom && leave.startDate >= cancelFrom ? (
+              <OwnCancelSection leave={leave} onClose={() => onOpenChange(false)} />
             ) : leave.isOwn ? (
               <p className="text-xs text-muted-foreground">{t("details.adminOnly")}</p>
             ) : null}
@@ -211,6 +221,42 @@ function AttachmentSection({ leave, admin }: { leave: LeaveView; admin?: LeaveAd
       <p className="text-xs text-muted-foreground">{t("form.fileHint")}</p>
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
     </section>
+  );
+}
+
+function OwnCancelSection({ leave, onClose }: { leave: LeaveView; onClose: () => void }) {
+  const { t } = useLeaveText();
+  const [pending, startAction] = useTransition();
+  const [confirming, setConfirming] = useState(false);
+
+  const cancel = () =>
+    startAction(async () => {
+      const formData = new FormData();
+      formData.set("leaveId", leave.id);
+      const result = await cancelOwnLeaveAction(initialLeaveActionState, formData);
+      notify(result.status === "success" ? "success" : "error", result.message);
+      if (result.status === "success") onClose();
+    });
+
+  return (
+    <DialogFooter className="gap-2 sm:justify-start">
+      {confirming ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-foreground">{t("cancel.confirm")}</span>
+          <Button type="button" variant="danger" size="sm" disabled={pending} onClick={cancel}>
+            {t("cancel.confirmAction")}
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+            {t("actions.cancel")}
+          </Button>
+        </div>
+      ) : (
+        <Button type="button" variant="danger" size="sm" onClick={() => setConfirming(true)}>
+          <Trash2 aria-hidden="true" />
+          {t("cancel.action")}
+        </Button>
+      )}
+    </DialogFooter>
   );
 }
 

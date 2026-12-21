@@ -197,6 +197,8 @@ enum NotificationType {
   TIME_REOPENED              @map("time_reopened")
   WEEK_CLOSED_SUMMARY        @map("week_closed_summary")
   CLOSED_WEEK_MISSING_DIGEST @map("closed_week_missing_digest")
+  LEAVE_CHANGED_BY_ADMIN     @map("leave_changed_by_admin")
+  LEAVE_HOLIDAYS_UNAVAILABLE @map("leave_holidays_unavailable")
 
   @@map("notification_type")
 }
@@ -224,6 +226,15 @@ enum LeaveType {
   SICK     @map("sick")
 
   @@map("leave_type")
+}
+
+enum WorkSchedulePreset {
+  FULL_40 @map("full_40")
+  PART_32 @map("part_32")
+  PART_30 @map("part_30")
+  PART_20 @map("part_20")
+
+  @@map("work_schedule_preset")
 }
 
 enum LeaveDayPart {

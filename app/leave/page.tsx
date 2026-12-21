@@ -8,7 +8,9 @@ import {
   mapMemberToShellUser,
   requireActiveAppMember,
 } from "@/src/server/auth/app-access";
+import { getSchedulePeriods } from "@/src/server/attendance/schedules";
 import {
+  getAllowanceSummaries,
   getLeaveEarliestStartDate,
   getPublicHolidaysInRange,
   listLeaveCalendar,
@@ -39,12 +41,27 @@ export default async function LeavePage({ searchParams }: LeavePageProps) {
   const thisYear = Number.parseInt(todayIso.slice(0, 4), 10);
   const viewer = { memberId: member.id, isAdmin: false };
 
-  const [locale, calendar, own, formHolidays] = await Promise.all([
+  const [locale, calendar, own, formHolidays, schedule, allowances] = await Promise.all([
     getLocale(),
     listLeaveCalendar({ month, viewer }),
     listOwnLeave({ memberId: member.id, today: todayIso }),
     getPublicHolidaysInRange(`${thisYear}-01-01`, `${thisYear + 1}-12-31`),
+    getSchedulePeriods(member.id),
+    Promise.all(
+      [thisYear, thisYear + 1].map((year) =>
+        getAllowanceSummaries({ memberIds: [member.id], year, today: todayIso }),
+      ),
+    ),
   ]);
+  // Next year shows once it has an allowance or a planned vacation; this year always shows.
+  const allowanceYears = allowances
+    .flat()
+    .filter(
+      (summary) =>
+        summary.year === thisYear ||
+        summary.allowanceHalfDays !== null ||
+        summary.plannedHalfDays > 0,
+    );
 
   return (
     <AppShell
@@ -65,6 +82,13 @@ export default async function LeavePage({ searchParams }: LeavePageProps) {
         past={own.past.map(toLeaveView)}
         minDate={getLeaveEarliestStartDate(member.timezone)}
         formHolidayDates={formHolidays.map(({ date }) => date)}
+        memberId={member.id}
+        schedule={schedule.map(({ preset, validFrom, validTo }) => ({
+          preset,
+          validFrom,
+          validTo,
+        }))}
+        allowances={allowanceYears}
       />
     </AppShell>
   );

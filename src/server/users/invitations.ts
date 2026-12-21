@@ -6,7 +6,11 @@ import {
   normalizeLocale,
   normalizeTimeZone,
 } from "@/src/lib/member-preferences";
+import type { WorkSchedulePresetValue } from "@/src/lib/work-schedules";
+import { openInitialSchedule } from "@/src/server/attendance/schedules";
 import { prisma } from "@/src/server/db/client";
+import type { Prisma } from "@/src/server/db/generated/client";
+import { writeLeaveAllowance } from "@/src/server/leave/allowance";
 import { sendInvitationEmail } from "@/src/server/auth/auth-emails";
 import { getDefaultInvitationExpiresAt } from "@/src/server/users/invitation-expiry";
 import { createInvitationToken, hashInvitationToken } from "@/src/server/users/invitation-tokens";
@@ -21,6 +25,15 @@ export type InviteMemberInput = {
   locale?: string;
   defaultCurrencyCode?: string;
   validFrom?: Date;
+  /**
+   * For an employee: the work schedule from the first working day, and optionally that year's
+   * leave allowance. Ignored for a contractor.
+   */
+  employment?: {
+    preset: WorkSchedulePresetValue;
+    startDate: string;
+    allowance?: { year: number; halfDays: number; note: string | null } | null;
+  } | null;
   invitedByMemberId: string;
   expiresAt?: Date;
   appUrl?: string;
@@ -128,6 +141,15 @@ type InviteMemberTransaction = {
 
 export type InviteMemberDeps = {
   db?: InviteMemberDb;
+  /** Writes the employment details; defaults to the real one only with the real database. */
+  writeEmployment?: (
+    tx: InviteMemberTransaction,
+    input: NonNullable<InviteMemberInput["employment"]> & {
+      memberId: string;
+      actorMemberId: string;
+      now: Date;
+    },
+  ) => Promise<void>;
   sendEmail?: typeof sendInvitationEmail;
   createToken?: typeof createInvitationToken;
   now?: () => Date;
@@ -302,6 +324,16 @@ export async function inviteMember(input: InviteMemberInput, deps: InviteMemberD
       });
     }
 
+    const writeEmployment = deps.writeEmployment ?? (deps.db ? null : writeInviteEmployment);
+    if (input.profile === "EMPLOYEE" && input.employment && writeEmployment) {
+      await writeEmployment(tx, {
+        ...input.employment,
+        memberId: member.id,
+        actorMemberId: input.invitedByMemberId,
+        now,
+      });
+    }
+
     const invitation = await tx.invitation.create({
       data: {
         email,
@@ -355,6 +387,26 @@ export async function inviteMember(input: InviteMemberInput, deps: InviteMemberD
     acceptUrl,
     expiresAt,
   };
+}
+
+async function writeInviteEmployment(
+  tx: InviteMemberTransaction,
+  input: NonNullable<InviteMemberInput["employment"]> & {
+    memberId: string;
+    actorMemberId: string;
+    now: Date;
+  },
+) {
+  const client = tx as unknown as Prisma.TransactionClient;
+  await openInitialSchedule(client, input);
+  if (input.allowance) {
+    await writeLeaveAllowance(client, {
+      ...input.allowance,
+      memberId: input.memberId,
+      actorMemberId: input.actorMemberId,
+      now: input.now,
+    });
+  }
 }
 
 function canInviteExistingMember(member: {

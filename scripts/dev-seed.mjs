@@ -626,6 +626,8 @@ export async function seedDevDatabase(client, { objectStorage }) {
     timesheetStatuses: await countTimesheetStatuses(client),
     leaves: leave.leaves,
     publicHolidays: leave.holidays,
+    employmentSchedules: leave.schedules,
+    leaveAllowances: leave.allowances,
   };
 }
 

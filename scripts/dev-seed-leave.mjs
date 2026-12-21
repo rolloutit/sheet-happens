@@ -48,8 +48,58 @@ const RELATIVE_LEAVES = [
   { memberEmail: "dora.kovacs@example.com", type: "vacation", from: 38, to: 42 },
 ];
 
+/**
+ * Work schedules and vacation allowances, so every seeded employee is "employed" and the leave
+ * pages have numbers to show. Bence is the part-timer (20 h, mornings): the schedule-aware
+ * counting has a real case to render. The schedules start with the profile periods.
+ */
+export const SEED_SCHEDULE_START = "2024-01-01";
+const SCHEDULE_PRESETS = { "bence.nagy@example.com": "part_20" };
+const ALLOWANCE_HALF_DAYS = 50;
+const ALLOWANCE_NOTE = "20 days base + 5 days for age";
+
+async function ensureEmployment(client, { memberIds, today }) {
+  const employees = await client.query(
+    `SELECT id, email FROM members WHERE current_profile = 'employee' AND deleted_at IS NULL`,
+  );
+  const adminId = memberIds.get("admin@example.com");
+  const thisYear = today.getUTCFullYear();
+  const years = [...new Set([thisYear, thisYear + 1, 2027])];
+  let schedules = 0;
+  let allowances = 0;
+
+  for (const { id, email } of employees.rows) {
+    const schedule = await client.query(
+      `
+        INSERT INTO employment_schedules (member_id, preset, valid_from, needs_review, updated_at)
+        SELECT $1::uuid, $2::work_schedule_preset, $3::date, false, CURRENT_TIMESTAMP
+        WHERE NOT EXISTS (SELECT 1 FROM employment_schedules WHERE member_id = $1::uuid)
+      `,
+      [id, SCHEDULE_PRESETS[email] ?? "full_40", SEED_SCHEDULE_START],
+    );
+    schedules += schedule.rowCount;
+
+    if (!adminId) continue;
+    for (const year of years) {
+      const allowance = await client.query(
+        `
+          INSERT INTO leave_allowances
+            (member_id, year, half_days, note, created_by_member_id, updated_by_member_id, updated_at)
+          VALUES ($1::uuid, $2, $3, $4, $5::uuid, $5::uuid, CURRENT_TIMESTAMP)
+          ON CONFLICT (member_id, year) DO NOTHING
+        `,
+        [id, year, ALLOWANCE_HALF_DAYS, ALLOWANCE_NOTE, adminId],
+      );
+      allowances += allowance.rowCount;
+    }
+  }
+
+  return { schedules, allowances };
+}
+
 export async function seedLeave(client, { memberIds, objectStorage, today = new Date() }) {
   const holidays = await ensurePublicHolidays(client, today);
+  const employment = await ensureEmployment(client, { memberIds, today });
   let leaves = 0;
 
   for (const leave of FROZEN_LEAVES) {
@@ -82,7 +132,7 @@ export async function seedLeave(client, { memberIds, objectStorage, today = new 
     leaves += created;
   }
 
-  return { leaves, holidays };
+  return { leaves, holidays, ...employment };
 }
 
 async function ensureLeave(client, leave) {
