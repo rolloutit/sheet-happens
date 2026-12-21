@@ -4,7 +4,7 @@ import { mcp } from "@better-auth/mcp";
 import { passkey } from "@better-auth/passkey";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { APIError, betterAuth } from "better-auth";
-import { createAuthMiddleware } from "better-auth/api";
+import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { jwt, magicLink, twoFactor } from "better-auth/plugins";
 import type { GoogleProfile } from "better-auth/social-providers";
@@ -22,15 +22,19 @@ import {
   isAllowedGoogleWorkspaceProfile,
 } from "@/src/server/auth/sign-in-methods";
 import { createPasskeySecondFactorSessionMarker } from "@/src/server/auth/passkey-second-factor";
+import {
+  evaluateStrongAuthGate,
+  isStrongAuthGatedPath,
+  OAUTH_AUTHORIZE_ENDPOINT_PATH,
+  strongAuthRedirectPath,
+} from "@/src/server/auth/strong-auth-gate";
+import { authSecret } from "@/src/server/auth/auth-secret";
 import { authHost, authHostname, authOrigin, authUrls } from "@/src/server/auth/auth-urls";
 import { prisma } from "@/src/server/db/client";
 import { isDynamicClientRegistrationEnabled } from "@/src/server/mcp/config";
 import { MCP_SCOPES } from "@/src/server/mcp/scopes";
 
 const appName = "Sheet Happens";
-const developmentFallbackSecret =
-  "sheet-happens-local-dev-only-auth-secret-please-set-better-auth-secret";
-export const authSecret = getAuthSecret();
 const localDevelopmentOrigins = ["http://localhost:3000", "http://127.0.0.1:3000"];
 const authBaseURLConfig =
   process.env.NODE_ENV === "production"
@@ -84,6 +88,21 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
+  /**
+   * The OAuth provider's client-management endpoints, which `mcp()` mounts and which accept any
+   * session: a member could register a client named "claude.ai" with their own redirect URI and send
+   * a colleague an authorization link the consent screen would present under that name. In
+   * production CIMD is the only way a client exists here (docs/mcp-server.md §11), and dev DCR goes
+   * through `/oauth2/register`, which is not on this list. `disabledPaths` only closes the HTTP
+   * routes; nothing in the app calls these server-side either.
+   */
+  disabledPaths: [
+    "/oauth2/create-client",
+    "/oauth2/update-client",
+    "/oauth2/delete-client",
+    "/oauth2/client/rotate-secret",
+    "/oauth2/client/rotate-keys",
+  ],
   rateLimit: {
     enabled: true,
     storage: "database",
@@ -146,6 +165,51 @@ export const auth = betterAuth({
    * only place the created row's `id` is still reachable, which is what the audit entry records.
    */
   hooks: {
+    /**
+     * Factor management and OAuth grants need a session that has passed the second factor — see
+     * `strong-auth-gate.ts` for why Better Auth's own session check is not enough here.
+     */
+    before: createAuthMiddleware(async (ctx) => {
+      if (!isStrongAuthGatedPath(ctx.path)) {
+        return;
+      }
+
+      const session = await getSessionFromCtx(ctx);
+
+      // No session: the endpoint refuses on its own (or, for authorize, sends the browser to
+      // `/login` with the request attached), and the gate runs again once there is one.
+      if (!session) {
+        return;
+      }
+
+      const result = await evaluateStrongAuthGate({
+        path: ctx.path,
+        userId: session.user.id,
+        sessionToken: session.session.token,
+        cookieHeader: ctx.headers?.get("cookie"),
+      });
+
+      if (result === "allowed") {
+        return;
+      }
+
+      if (ctx.path === OAUTH_AUTHORIZE_ENDPOINT_PATH && ctx.request) {
+        const url = new URL(ctx.request.url);
+
+        throw ctx.redirect(strongAuthRedirectPath(result, `${url.pathname}${url.search}`));
+      }
+
+      throw new APIError("FORBIDDEN", {
+        code:
+          result === "second_factor_required"
+            ? "SECOND_FACTOR_REQUIRED"
+            : "SECURITY_SETUP_REQUIRED",
+        message:
+          result === "second_factor_required"
+            ? "Verify your second factor before changing sign-in methods or connecting apps."
+            : "Complete security setup before connecting apps.",
+      });
+    }),
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/passkey/verify-registration") {
         return;
@@ -316,18 +380,6 @@ void auth.$context.catch((error: unknown) => {
 });
 
 export type Auth = typeof auth;
-
-function getAuthSecret() {
-  if (process.env.BETTER_AUTH_SECRET) {
-    return process.env.BETTER_AUTH_SECRET;
-  }
-
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("BETTER_AUTH_SECRET is required in production.");
-  }
-
-  return developmentFallbackSecret;
-}
 
 async function auditPasskeyAdded(passkey: PasskeyAuditRecord) {
   if (typeof passkey.id !== "string" || typeof passkey.userId !== "string") {

@@ -2596,6 +2596,24 @@ Expected result:
 - The magic-link sign-in does not satisfy the 2FA challenge by itself.
 - `/dashboard` is not accessible until the TOTP code is verified.
 
+### Sign-In Methods Stay Locked Until The Second Factor
+
+1. Make sure TOTP is enabled for `{CONTRACTOR_EMAIL}`.
+2. Sign out, then sign in with a magic link. Stop on `/two-factor` without entering a code.
+3. In the browser console on the same origin, try to change the account's factors directly:
+   `fetch('/api/auth/passkey/generate-register-options')`,
+   `fetch('/api/auth/two-factor/generate-backup-codes', {method: 'POST', headers: {'content-type': 'application/json'}, body: '{}'})`
+   and the same body against `/api/auth/two-factor/disable`.
+4. Enter the TOTP code, then add a passkey and regenerate backup codes from `/settings`.
+
+Expected result:
+
+- Each request in step 3 answers 403 with `SECOND_FACTOR_REQUIRED`; TOTP stays enabled and no
+  passkey or backup code appears.
+- After the code is entered, adding a passkey and regenerating backup codes work as before.
+- A member with no factor yet can still set up an authenticator app or a passkey from the security
+  setup page.
+
 ### Passkey Login With TOTP Enabled
 
 1. Make sure TOTP is enabled for `{ADMIN_EMAIL}` or `{CONTRACTOR_EMAIL}`.
@@ -4205,6 +4223,19 @@ Ask Claude to do each of these and confirm the result in the Sheet Happens UI af
 - Ask it to submit a timesheet, approve one, or change a rate. Confirm no such tool exists.
 - Have an admin deactivate the member while Claude is connected, then ask Claude to log time.
   Confirm it fails and that reconnecting fails at login too.
+
+### Connecting an app asks for the second factor first
+
+1. Make sure TOTP is enabled for `{CONTRACTOR_EMAIL}`, and that Claude was connected once before.
+2. Sign out of Sheet Happens. Start connecting Claude again and sign in with a magic link.
+
+Expected result:
+
+- After the magic link, the browser lands on `/two-factor`, not straight back in Claude, even
+  though the app was approved before.
+- After the code, the connection finishes on its own without asking to start over.
+- A member who has not set up any factor yet is sent to security setup instead.
+- Signing in with a passkey finishes the connection without a TOTP code.
 
 ### Connected apps in settings
 

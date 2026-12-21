@@ -88,6 +88,7 @@ const createMcpProtectedRequestHandler = vi.fn(
 );
 
 const findUnique = vi.fn();
+const findConsent = vi.fn();
 const internalAdapter = { id: "internal-adapter" };
 const sdkFetch = vi.fn<(request: Request, options: unknown) => Promise<Response>>(async () =>
   Response.json({ jsonrpc: "2.0", id: 1, result: { tools: [] } }),
@@ -110,7 +111,10 @@ vi.mock("@/src/server/auth/auth", () => ({
 }));
 
 vi.mock("@/src/server/db/client", () => ({
-  prisma: { member: { findUnique: (args: unknown) => findUnique(args) } },
+  prisma: {
+    member: { findUnique: (args: unknown) => findUnique(args) },
+    oauthConsent: { findFirst: (args: unknown) => findConsent(args) },
+  },
 }));
 
 vi.mock("@/src/server/mcp", async (importOriginal) => ({
@@ -119,6 +123,9 @@ vi.mock("@/src/server/mcp", async (importOriginal) => ({
     fetch: (request: Request, options: unknown) => sdkFetch(request, options),
   }),
 }));
+
+/** Issued a minute after the member consented, as every real token is. */
+const TOKEN_ISSUED_AT = 1_800_000_000;
 
 const ACTIVE_MEMBER = {
   id: "member-1",
@@ -183,8 +190,10 @@ beforeEach(() => {
     scope: "openid time:read time:write",
     client_id: "https://claude.ai/mcp",
     jti: "token-1",
+    iat: TOKEN_ISSUED_AT,
   };
   findUnique.mockResolvedValue(ACTIVE_MEMBER);
+  findConsent.mockResolvedValue({ createdAt: new Date((TOKEN_ISSUED_AT - 60) * 1000) });
 });
 
 describe("GET and DELETE /api/mcp", () => {
@@ -362,6 +371,51 @@ describe("actor resolution", () => {
       `resource_metadata="${APP_ORIGIN}/.well-known/oauth-protected-resource/api/mcp"`,
     );
     expect(sdkFetch).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Access tokens here are JWTs the provider never stores, so "Disconnect" cannot delete them. The
+   * consent it does delete is what the route checks instead — and a consent younger than the token
+   * means the app was disconnected and connected again since, which must not revive the old token.
+   */
+  it.each([
+    ["the app was disconnected", () => findConsent.mockResolvedValue(null)],
+    [
+      "the app was reconnected after the token was issued",
+      () => findConsent.mockResolvedValue({ createdAt: new Date((TOKEN_ISSUED_AT + 5) * 1000) }),
+    ],
+    ["the token has no issue time", () => (claims = { ...claims, iat: undefined })],
+    ["the token names no client", () => (claims = { ...claims, client_id: undefined })],
+  ])("answers 401 invalid_token when %s", async (_case, arrange) => {
+    arrange();
+    const { POST } = await loadRoute();
+
+    const response = await POST(post({ jsonrpc: "2.0", id: 1, method: "tools/list" }));
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("WWW-Authenticate") ?? "").toContain('error="invalid_token"');
+    expect(sdkFetch).not.toHaveBeenCalled();
+  });
+
+  it("looks the consent up for the token's own user and client", async () => {
+    const { POST } = await loadRoute();
+
+    await POST(post({ jsonrpc: "2.0", id: 1, method: "tools/list" }));
+
+    expect(findConsent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "auth-user-1", clientId: "https://claude.ai/mcp" },
+      }),
+    );
+  });
+
+  it("accepts a token issued in the same second the consent was given", async () => {
+    findConsent.mockResolvedValue({ createdAt: new Date(TOKEN_ISSUED_AT * 1000 + 900) });
+    const { POST } = await loadRoute();
+
+    const response = await POST(post({ jsonrpc: "2.0", id: 1, method: "tools/list" }));
+
+    expect(response.status).toBe(200);
   });
 });
 
