@@ -50,6 +50,7 @@ model Member {
   employmentSchedules               EmploymentSchedule[]        @relation("EmploymentScheduleMember")
   employmentSchedulesCreated        EmploymentSchedule[]        @relation("EmploymentScheduleCreatedBy")
   employmentSchedulesUpdated        EmploymentSchedule[]        @relation("EmploymentScheduleUpdatedBy")
+  attendanceSnapshotsAcknowledged   AttendanceMonthSnapshot[]   @relation("AttendanceMonthSnapshotAcknowledgedBy")
   notificationDeliveries            NotificationDelivery[]
   notificationPreferences           NotificationPreference?
   notifications                     Notification[]

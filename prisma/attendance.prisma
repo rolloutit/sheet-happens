@@ -23,3 +23,20 @@ model EmploymentSchedule {
   @@index([memberId, validFrom])
   @@map("employment_schedules")
 }
+
+/// The attendance record of one month as an admin last acknowledged it ("Láttam") or sent it: the
+/// canonical model of `buildAttendanceMonth`, without labels, so a translation or an employer name
+/// change does not register as a change. The screen diffs the live model against it.
+model AttendanceMonthSnapshot {
+  year                   Int
+  month                  Int
+  payload                Json
+  payloadHash            String   @map("payload_hash")
+  acknowledgedAt         DateTime @map("acknowledged_at") @db.Timestamptz(6)
+  acknowledgedByMemberId String   @map("acknowledged_by_member_id") @db.Uuid
+
+  acknowledgedBy Member @relation("AttendanceMonthSnapshotAcknowledgedBy", fields: [acknowledgedByMemberId], references: [id], onDelete: Restrict)
+
+  @@id([year, month])
+  @@map("attendance_month_snapshots")
+}
