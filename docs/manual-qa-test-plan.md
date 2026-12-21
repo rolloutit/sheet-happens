@@ -4699,9 +4699,16 @@ in separate browsers.
   the admin's time zone, optional allowance for the starting year with a note) appears only for the
   Employee profile. After sending, the member drawer shows the schedule and the allowance.
 - Change an employee's profile to contractor from a date: their open schedule ends the day before.
-  Change back: a 40 h period opens marked "Needs check", and `/admin/leave` lists them until an
+  With a vacation recorded after that date, the change is refused, the drawer names that leave
+  ("Recorded leave would fall outside the employment: …", HU too) and the profile and schedule stay
+  as they were; delete or move the leave and the change goes through. Change back: a 40 h period opens marked "Needs check", and `/admin/leave` lists them until an
   admin corrects the period.
 - Notification settings list "Leave changed by admin" and "Holiday calendar unavailable".
+- With Slack leave posts on (see "Leave In Google Calendar And Slack"): record a Monday-to-Friday
+  vacation for a 32 h employee. The post says 4 working days (Friday is off), matching the leave
+  page; the same week for a 40 h employee says 5. Then change the 32 h employee's schedule to 40 h:
+  the old post is not edited. An employee with no schedule at all still gets a Monday-to-Friday
+  count, never 0.
 
 ## Regression Checklist For Every Release
 
