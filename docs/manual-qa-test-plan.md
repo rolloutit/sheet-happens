@@ -4353,6 +4353,9 @@ file=@{INVOICE_PDF_FILE}` answers `201`, and the admin review shows the invoice 
   still reads the member's own hours, and the audit log shows `member.api_tokens_revoked` with
   reason `member_demoted`. Promoting them back does not revive the revoked token. Promoting a member
   revokes nothing.
+- An admin with a _Read everyone's hours_ token who switches their authenticator app off in Settings
+  gets `403 ADMIN_REQUIRED` on `memberId=all` from their very next call, while their own hours still
+  read with _Read my hours_. Switching the authenticator back on makes the token work again.
 - An invoice upload streamed without `Content-Length` — `curl` with
   `-H "Transfer-Encoding: chunked"` and a `file` over 10 MB — answers `413 PAYLOAD_TOO_LARGE`
   without the server buffering the whole body.
