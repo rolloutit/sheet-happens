@@ -53,6 +53,18 @@ beforeEach(() => {
 });
 
 describe("POST /api/v1/timesheets/{month}/submit", () => {
+  it("still answers 201 when the month's status cannot be read back after the submit", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    getContractorTimesheetStatus.mockRejectedValue(new Error("connection reset"));
+
+    const response = await submit("2026-06");
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ revisionId: "revision-1", timesheet: null });
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   it("submits the caller's own month through the domain function the UI uses", async () => {
     const response = await submit("2026-06");
 

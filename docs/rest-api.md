@@ -225,7 +225,10 @@ curl -s "$BASE/hours?from=2026-11-01&to=2026-11-10&memberId=all" -H "Authorizati
 ### Timesheet status object
 
 `GET /timesheets/{month}`, every entry of `GET /timesheets`, and the `timesheet` field of the submit
-and invoice responses share one shape (`ContractorTimesheetStatus`, `src/server/timesheets/status.ts`):
+and invoice responses share one shape (`ContractorTimesheetStatus`, `src/server/timesheets/status.ts`).
+In the submit and invoice responses that field is `null` if the write committed but the status could
+not be read back afterwards: the response is still `201`, because the write happened, and
+`GET /timesheets/{month}` reads the status again.
 
 | Field                                                         | Meaning                                                                                                                                                                                                                                         |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

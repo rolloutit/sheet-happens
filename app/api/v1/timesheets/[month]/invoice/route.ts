@@ -9,12 +9,12 @@ import {
   apiJson,
   handleApiRequest,
   parseMonthPathParam,
+  readTimesheetStatusAfterWrite,
   requireContractor,
   RestApiError,
   validationError,
 } from "@/src/server/rest-api";
 import { formatDateOnly } from "@/src/server/time-tracking";
-import { getContractorTimesheetStatus } from "@/src/server/timesheets";
 
 type UploadInvoiceRouteContext = { params: Promise<{ month: string }> };
 
@@ -93,7 +93,10 @@ export async function POST(request: Request, { params }: UploadInvoiceRouteConte
         invoiceNumber: result.invoiceNumber,
         invoiceRole: result.invoiceRole,
         status: result.status,
-        timesheet: await getContractorTimesheetStatus({ memberId: actor.member.id, periodStart }),
+        timesheet: await readTimesheetStatusAfterWrite(
+          { memberId: actor.member.id, periodStart },
+          "[api/v1] invoice upload",
+        ),
       },
       201,
     );

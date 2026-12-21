@@ -136,7 +136,7 @@ export function buildOpenApiDocument(baseUrl: string) {
                 totalMinutes: { type: "integer" },
                 totalAmount: { type: "string" },
                 currencyCode: { type: "string" },
-                timesheet: { $ref: "#/components/schemas/TimesheetStatus" },
+                timesheet: writeEchoStatus,
               },
             }),
             "400": error,
@@ -188,7 +188,7 @@ export function buildOpenApiDocument(baseUrl: string) {
                 invoiceNumber: { type: "string" },
                 invoiceRole: { type: "string" },
                 status: { const: "UPLOADED" },
-                timesheet: { $ref: "#/components/schemas/TimesheetStatus" },
+                timesheet: writeEchoStatus,
               },
             }),
             "400": error,
@@ -344,6 +344,13 @@ export function buildOpenApiDocument(baseUrl: string) {
 }
 
 const nullableDateTime = { type: ["string", "null"], format: "date-time" } as const;
+
+/** Null only when the write committed but its status could not be read back; GET it again. */
+const writeEchoStatus = {
+  description:
+    "The month after the write. Null only if the write succeeded but its status could not be read back; read it with GET /timesheets/{month}.",
+  oneOf: [{ $ref: "#/components/schemas/TimesheetStatus" }, { type: "null" }],
+} as const;
 
 function dateParam(name: string) {
   return {

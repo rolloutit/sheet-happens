@@ -75,6 +75,18 @@ beforeEach(() => {
 });
 
 describe("POST /api/v1/timesheets/{month}/invoice", () => {
+  it("still answers 201 when the month's status cannot be read back after the upload", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    getContractorTimesheetStatus.mockRejectedValue(new Error("connection reset"));
+
+    const response = await upload(form(validFields));
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ invoiceId: "invoice-1", timesheet: null });
+    expect(uploadContractorInvoice).toHaveBeenCalledTimes(1);
+    consoleError.mockRestore();
+  });
+
   it("uploads the PDF with the same metadata the UI collects", async () => {
     const response = await upload(form(validFields));
 

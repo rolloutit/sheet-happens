@@ -1,6 +1,10 @@
 import type { ApiTokenActor } from "@/src/server/api-tokens";
 import { parseDateOnly } from "@/src/server/time-tracking";
-import { parseTimesheetMonthParam } from "@/src/server/timesheets";
+import {
+  getContractorTimesheetStatus,
+  parseTimesheetMonthParam,
+  type ContractorTimesheetStatus,
+} from "@/src/server/timesheets";
 
 import { RestApiError } from "./errors";
 
@@ -50,5 +54,24 @@ export function requireContractor(actor: ApiTokenActor) {
       "CONTRACTOR_REQUIRED",
       "Timesheets and invoices are contractor-only; this token belongs to an employee.",
     );
+  }
+}
+
+/**
+ * The month's status echoed after a submit or an invoice upload. The write has committed by then,
+ * so failing to read it back must not turn a success into a 500 that a script would retry into a
+ * 409: the failure is logged, the field is null, and `GET /timesheets/{month}` reads it again.
+ */
+export async function readTimesheetStatusAfterWrite(
+  input: { memberId: string; periodStart: Date },
+  logLabel: string,
+  deps: { read?: typeof getContractorTimesheetStatus } = {},
+): Promise<ContractorTimesheetStatus | null> {
+  try {
+    return await (deps.read ?? getContractorTimesheetStatus)(input);
+  } catch (error) {
+    console.error(`${logLabel}: the write succeeded but its status could not be read back`, error);
+
+    return null;
   }
 }

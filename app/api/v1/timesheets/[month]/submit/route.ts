@@ -3,10 +3,11 @@ import {
   apiJson,
   handleApiRequest,
   parseMonthPathParam,
+  readTimesheetStatusAfterWrite,
   requireContractor,
 } from "@/src/server/rest-api";
 import { formatDateOnly } from "@/src/server/time-tracking";
-import { getContractorTimesheetStatus, submitContractorTimesheet } from "@/src/server/timesheets";
+import { submitContractorTimesheet } from "@/src/server/timesheets";
 
 type SubmitTimesheetRouteContext = { params: Promise<{ month: string }> };
 
@@ -36,7 +37,10 @@ export async function POST(request: Request, { params }: SubmitTimesheetRouteCon
         totalMinutes: result.totalMinutes,
         totalAmount: result.totalAmount,
         currencyCode: result.currencyCode,
-        timesheet: await getContractorTimesheetStatus({ memberId: actor.member.id, periodStart }),
+        timesheet: await readTimesheetStatusAfterWrite(
+          { memberId: actor.member.id, periodStart },
+          "[api/v1] timesheet submit",
+        ),
       },
       201,
     );
