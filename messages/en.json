@@ -2785,7 +2785,8 @@
         "LEAVE_HOLIDAYS_UNAVAILABLE": "Holiday calendar unavailable",
         "TIME_REOPENED": "Time reopened",
         "WEEK_CLOSED_SUMMARY": "Week closed summary",
-        "CLOSED_WEEK_MISSING_DIGEST": "Missing hours in the closed week"
+        "CLOSED_WEEK_MISSING_DIGEST": "Missing hours in the closed week",
+        "SICK_NOTE_REMINDER": "Sick note reminder"
       },
       "typeDescriptions": {
         "TIMESHEET_SUBMITTED": "Notifies active admins when a contractor submits or resubmits a timesheet for review.",
@@ -2803,7 +2804,8 @@
         "LEAVE_HOLIDAYS_UNAVAILABLE": "Tells every admin, once a year, when leave was recorded without an allowance check because that year's public holidays could not be fetched.",
         "TIME_REOPENED": "Notifies the member and every admin when closed time is reopened, by an admin or by a timesheet rejection: who, whose time, which dates, until when and why.",
         "WEEK_CLOSED_SUMMARY": "Sends every member with a tracked project the closed week's hours per project.",
-        "CLOSED_WEEK_MISSING_DIGEST": "Tells every admin on Tuesday morning who left a tracked project empty in the week that just closed."
+        "CLOSED_WEEK_MISSING_DIGEST": "Tells every admin on Tuesday morning who left a tracked project empty in the week that just closed.",
+        "SICK_NOTE_REMINDER": "Asks the employee for the sick note of their sick leave until it is uploaded."
       },
       "leave": {
         "title": "Monthly leave reminder",
@@ -2829,6 +2831,11 @@
         "slackInvalid": "The Slack token on the server is not a bot token (xoxb-…), so no channel can be chosen.",
         "slackError": "Slack did not return the bot's channels ({code}). If the code is missing_scope, add the channels:read and groups:read scopes to the Slack app and reinstall it.",
         "save": "Save channel"
+      },
+      "sickNote": {
+        "title": "Sick note reminder",
+        "description": "Asks the employee for the sick note of a sick leave: on its first and last day, on their first workday back, then every workday until it is uploaded or the month is over.",
+        "timing": "Sent at 9:00 in the company time zone. After the leave it only goes out on workdays, for the last time on the month's last workday."
       }
     },
     "setupBanner": {

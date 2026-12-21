@@ -20,6 +20,7 @@ import {
   getWeeklyReminderOccurrence,
   LEAVE_REMINDER_TIME,
 } from "./schedule";
+import { projectSickNoteReminders } from "./sick-note-reminders";
 import {
   buildMissingRows,
   loadTrackedWeekStatus,
@@ -83,13 +84,18 @@ async function runLockedNotificationDispatcher(now: Date) {
     // Timers still running past their week's deadline stop first, so the reminders and the
     // Tuesday summary below already count the hours they wrote.
     const stoppedTimerCount = await stopRunningTimersPastCutoff({ now });
-    const [workflowCount, weeklyCount, weekClosedCount, invoiceCount, leaveCount] =
+    const [workflowCount, weeklyCount, weekClosedCount, invoiceCount, leaveCount, sickNoteCount] =
       await Promise.all([
         projectWorkflowNotifications({ since, now, rules }),
         projectWeeklyReminders({ now, configuration, rules }),
         projectWeekClosedNotifications({ now, configuration, rules }),
         projectInvoiceReminders({ now, configuration, rules }),
         projectLeaveReminders({ now, configuration, rules }),
+        projectSickNoteReminders({
+          now,
+          companyTimezone: configuration.companyTimezone,
+          rule: rules.get("SICK_NOTE_REMINDER"),
+        }),
       ]);
     const deliveries = await processQueuedNotificationEmails({ now });
     // Calendar events and Slack posts for recorded leave; never throws.
@@ -102,6 +108,7 @@ async function runLockedNotificationDispatcher(now: Date) {
       weekClosedCount,
       invoiceCount,
       leaveCount,
+      sickNoteCount,
       stoppedTimerCount,
       deliveries,
       leaveSync,

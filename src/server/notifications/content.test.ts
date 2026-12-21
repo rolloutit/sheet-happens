@@ -54,6 +54,25 @@ describe("notification content", () => {
     expect(en.body).toContain("let an admin know");
   });
 
+  it("asks for the sick note in a voice that fits the stage, naming the dates and the deadline", () => {
+    const base = { startDate: "2026-12-07", endDate: "2026-12-11", deadline: "2026-12-31" };
+    const started = buildNotificationContent("SICK_NOTE_REMINDER", "hu", {
+      ...base,
+      stage: "started",
+    });
+    const returned = buildNotificationContent("SICK_NOTE_REMINDER", "hu", {
+      ...base,
+      stage: "returned",
+    });
+    const final = buildNotificationContent("SICK_NOTE_REMINDER", "en", { ...base, stage: "final" });
+
+    expect(started.title).toContain("Jobbulást");
+    expect(started.body).toContain("2026. dec. 7–11.");
+    expect(returned.body).toContain("a hónap végéig (2026. dec. 31.)");
+    expect(final.emailSubject).toBe("Sheet Happens: upload your sick note today");
+    expect(final.body).toContain("last workday of the month");
+  });
+
   it("names the kind and the days of a leave an admin recorded", () => {
     const sick = { type: "SICK", startDate: "2026-09-14", endDate: "2026-09-16", dayPart: "FULL" };
     const half = {

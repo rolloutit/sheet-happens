@@ -2785,7 +2785,8 @@
         "LEAVE_HOLIDAYS_UNAVAILABLE": "Nem érhető el az ünnepnaptár",
         "TIME_REOPENED": "Idő visszanyitva",
         "WEEK_CLOSED_SUMMARY": "Heti zárási összesítő",
-        "CLOSED_WEEK_MISSING_DIGEST": "Hiányzó órák a lezárt héten"
+        "CLOSED_WEEK_MISSING_DIGEST": "Hiányzó órák a lezárt héten",
+        "SICK_NOTE_REMINDER": "Orvosi igazolás emlékeztető"
       },
       "typeDescriptions": {
         "TIMESHEET_SUBMITTED": "Az aktív adminokat értesíti, amikor egy kontraktor beküld vagy újraküld egy timesheetet jóváhagyásra.",
@@ -2803,7 +2804,8 @@
         "LEAVE_HOLIDAYS_UNAVAILABLE": "Évente egyszer értesít minden admint, ha egy szabadságot keret-ellenőrzés nélkül kellett menteni, mert az adott év ünnepnapjai nem tölthetők le.",
         "TIME_REOPENED": "A tagot és minden admint értesít, amikor lezárt időt nyitnak vissza (admin vagy timesheet-elutasítás): ki, kinek, mely napokat, meddig és miért.",
         "WEEK_CLOSED_SUMMARY": "Minden követett projekttel rendelkező tagnak elküldi a lezárt hét óráit projektenként.",
-        "CLOSED_WEEK_MISSING_DIGEST": "Kedd reggel minden adminnak elküldi, ki hagyott üresen követett projektet az épp lezárt héten."
+        "CLOSED_WEEK_MISSING_DIGEST": "Kedd reggel minden adminnak elküldi, ki hagyott üresen követett projektet az épp lezárt héten.",
+        "SICK_NOTE_REMINDER": "Elkéri a munkavállalótól a betegszabadsághoz tartozó orvosi igazolást, amíg fel nem tölti."
       },
       "leave": {
         "title": "Havi szabadság-emlékeztető",
@@ -2829,6 +2831,11 @@
         "slackInvalid": "A szerveren beállított Slack-token nem bot-token (xoxb-…), így nem választható csatorna.",
         "slackError": "A Slack nem adta vissza a bot csatornáit ({code}). Ha a kód missing_scope, add hozzá a Slack-apphoz a channels:read és groups:read scope-ot, és telepítsd újra.",
         "save": "Csatorna mentése"
+      },
+      "sickNote": {
+        "title": "Orvosi igazolás emlékeztető",
+        "description": "Betegszabadság esetén elkéri az orvosi igazolást a munkavállalótól: a betegszabadság első és utolsó napján, a visszatérés első munkanapján, majd minden munkanap, amíg fel nem tölti, vagy véget nem ér a hónap.",
+        "timing": "Kiküldés 9:00-kor, a céges időzóna szerint. A betegszabadság után csak munkanapokon megy ki; a hónap utolsó munkanapján utoljára."
       }
     },
     "setupBanner": {

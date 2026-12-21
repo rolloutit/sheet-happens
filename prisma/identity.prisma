@@ -52,6 +52,7 @@ model Member {
   employmentSchedulesUpdated        EmploymentSchedule[]        @relation("EmploymentScheduleUpdatedBy")
   attendanceSnapshotsAcknowledged   AttendanceMonthSnapshot[]   @relation("AttendanceMonthSnapshotAcknowledgedBy")
   attendanceExportsSent             AttendanceExport[]          @relation("AttendanceExportSentBy")
+  sickNoteExportsSent               SickNoteExport[]            @relation("SickNoteExportSentBy")
   payrollSettingsUpdated            PayrollSettings[]           @relation("PayrollSettingsUpdatedBy")
   notificationDeliveries            NotificationDelivery[]
   notificationPreferences           NotificationPreference?
