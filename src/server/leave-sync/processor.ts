@@ -20,6 +20,7 @@ import {
 } from "./content";
 import {
   deleteOutOfOfficeEvent,
+  isUnknownCalendarUser,
   upsertOutOfOfficeEvent,
   type GoogleCalendarDeps,
 } from "./google-calendar";
@@ -154,7 +155,15 @@ export async function syncLeavesToExternalChannels(input: {
 type SyncState = {
   cursors: Partial<Record<LeaveSyncChannel, string>>;
   fingerprints: Partial<Record<LeaveSyncChannel, string>>;
+  /**
+   * Audit rows already enqueued that the next window's overlap will read again, with their time.
+   * Without them, every tick inside the overlap marked the leave due again and reset its attempt
+   * count, so a failing call was retried several times in its first minute instead of backing off.
+   */
+  seen: Partial<Record<LeaveSyncChannel, SeenEvent[]>>;
 };
+
+type SeenEvent = { id: string; at: string };
 
 async function enqueueSinceCursors(input: {
   since: Date;
@@ -171,12 +180,19 @@ async function enqueueSinceCursors(input: {
   );
 
   for (const channel of input.channels) {
+    const seen = new Map((state.seen[channel] ?? []).map((event) => [event.id, event.at]));
     enqueued += await enqueueChangedLeaves({
       since: windowStart(state.cursors[channel], input.since, input.now),
       now: input.now,
       channels: [channel],
+      seen,
     });
     state.cursors[channel] = input.now.toISOString();
+    // Only what the next window can read again is worth keeping.
+    const overlapStart = input.now.getTime() - CURSOR_OVERLAP_MS;
+    state.seen[channel] = [...seen]
+      .filter(([, at]) => new Date(at).getTime() >= overlapStart)
+      .map(([id, at]) => ({ id, at }));
   }
   if (input.channels.includes("GOOGLE_CALENDAR")) enqueued += await backfillCalendarOnce(input.now);
 
@@ -205,6 +221,7 @@ async function loadSyncState(): Promise<SyncState> {
   return {
     cursors: { ...(isRecord(metadata.cursors) ? metadata.cursors : {}) },
     fingerprints: { ...(isRecord(metadata.fingerprints) ? metadata.fingerprints : {}) },
+    seen: { ...(isRecord(metadata.seen) ? metadata.seen : {}) },
   };
 }
 
@@ -271,7 +288,8 @@ export function getEnabledChannels(config: LeaveSyncConfig): LeaveSyncChannel[] 
 
 /**
  * Marks every leave the window's audit rows touched as due. Consecutive windows overlap by a
- * minute, so a leave can be marked twice; reconciling it again is a no-op.
+ * minute; `seen` holds the rows an earlier window already enqueued (id → time), which are passed
+ * over and to which this window's rows are added, so a row is enqueued once.
  *
  * Slack only learns about a leave from its `leave.created` row: a leave recorded before the
  * channel was connected has no post, and an edit must not suddenly announce it as new.
@@ -280,9 +298,10 @@ export async function enqueueChangedLeaves(input: {
   since: Date;
   now: Date;
   channels: LeaveSyncChannel[];
+  seen?: Map<string, string>;
 }) {
   // Paged, so a burst of changes is never cut off at a page boundary.
-  const events: { id: string; action: string; targetId: string }[] = [];
+  const events: { id: string; action: string; targetId: string; createdAt: Date }[] = [];
   for (;;) {
     const last = events.at(-1);
     const page = await prisma.auditLog.findMany({
@@ -294,16 +313,19 @@ export async function enqueueChangedLeaves(input: {
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: AUDIT_PAGE_SIZE,
       ...(last ? { cursor: { id: last.id }, skip: 1 } : {}),
-      select: { id: true, action: true, targetId: true },
+      select: { id: true, action: true, targetId: true, createdAt: true },
     });
     events.push(...page);
     if (page.length < AUDIT_PAGE_SIZE) break;
   }
 
+  const fresh = events.filter((event) => !input.seen?.has(event.id));
+  for (const event of fresh) input.seen?.set(event.id, event.createdAt.toISOString());
+
   const createdLeaveIds = new Set(
-    events.filter((event) => event.action === "leave.created").map((event) => event.targetId),
+    fresh.filter((event) => event.action === "leave.created").map((event) => event.targetId),
   );
-  const leaveIds = [...new Set(events.map((event) => event.targetId))];
+  const leaveIds = [...new Set(fresh.map((event) => event.targetId))];
   const due = { status: "PENDING" as const, attemptCount: 0, nextAttemptAt: input.now };
   let count = 0;
 
@@ -453,7 +475,15 @@ export async function processDueLeaveSyncs(input: {
       const outcome: Outcome = !leave
         ? { kind: "skipped", reason: "The leave no longer exists." }
         : row.channel === "GOOGLE_CALENDAR"
-          ? await syncCalendar(row, leave, input.config, input.deps)
+          ? await syncCalendar(row, leave, input.config, input.deps).catch((error: unknown) => {
+              // Google will give the same answer on every retry, so this is a skip, like an
+              // address outside the Workspace domains, not a failure to keep retrying and report.
+              if (!isUnknownCalendarUser(error)) throw error;
+              return {
+                kind: "skipped" as const,
+                reason: `${row.externalTarget ?? leave.member.email} is not a Google Workspace user (a plus address, group or deleted account).`,
+              };
+            })
           : await syncSlack(row, leave, input, holidayDates);
       await recordOutcome(row, outcome, input.now);
       if (outcome.kind === "skipped") result.skipped += 1;

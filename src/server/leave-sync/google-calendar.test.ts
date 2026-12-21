@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   deleteOutOfOfficeEvent,
   getDelegatedAccessToken,
+  GoogleCalendarError,
+  isUnknownCalendarUser,
   resetGoogleTokenCache,
   signDelegationJwt,
   upsertOutOfOfficeEvent,
@@ -105,6 +107,42 @@ describe("delegation token", () => {
         now,
       }),
     ).rejects.toThrow(/unauthorized_client – Client is unauthorized/);
+  });
+
+  it("keeps Google's error code and description for the caller to judge", async () => {
+    const fetchMock = vi.fn(async () =>
+      json(400, { error: "invalid_grant", error_description: "Invalid email or User ID" }),
+    );
+    const failure = await getDelegatedAccessToken(serviceAccount, "anna+test@example.com", {
+      fetch: fetchMock as unknown as typeof fetch,
+      now,
+    }).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(GoogleCalendarError);
+    expect(failure).toMatchObject({
+      status: 400,
+      oauthError: { code: "invalid_grant", description: "Invalid email or User ID" },
+    });
+    expect(isUnknownCalendarUser(failure)).toBe(true);
+  });
+});
+
+describe("telling a missing Workspace user from other refusals", () => {
+  const refusal = (code: string, description: string) =>
+    new GoogleCalendarError("Token exchange failed", 400, { code, description });
+
+  it("recognizes only invalid_grant with Google's unknown-user description", () => {
+    expect(isUnknownCalendarUser(refusal("invalid_grant", "Invalid email or User ID"))).toBe(true);
+    expect(isUnknownCalendarUser(refusal("invalid_grant", "invalid email or user id"))).toBe(true);
+  });
+
+  it("leaves a revoked key, a missing delegation and other errors retryable", () => {
+    expect(isUnknownCalendarUser(refusal("invalid_grant", "Invalid JWT Signature."))).toBe(false);
+    expect(isUnknownCalendarUser(refusal("unauthorized_client", "Invalid email or User ID"))).toBe(
+      false,
+    );
+    expect(isUnknownCalendarUser(new GoogleCalendarError("Calendar API 500", 500))).toBe(false);
+    expect(isUnknownCalendarUser(new Error("Invalid email or User ID"))).toBe(false);
   });
 });
 

@@ -33,10 +33,25 @@ export class GoogleCalendarError extends Error {
   constructor(
     message: string,
     readonly status: number | null,
+    /** The token endpoint's `error` and `error_description`, when the token exchange failed. */
+    readonly oauthError: { code: string; description: string } | null = null,
   ) {
     super(message);
     this.name = "GoogleCalendarError";
   }
+}
+
+/**
+ * True when Google refused to act as the calendar owner because no such Workspace user exists:
+ * a plus address (`name+tag@`), a group or a deleted account. Retrying cannot change that answer.
+ * Other `invalid_grant` causes (a revoked key, a clock skew) are not this and stay retryable.
+ */
+export function isUnknownCalendarUser(error: unknown) {
+  return (
+    error instanceof GoogleCalendarError &&
+    error.oauthError?.code === "invalid_grant" &&
+    /invalid email or user id/i.test(error.oauthError.description)
+  );
 }
 
 const tokenCache = new Map<string, { accessToken: string; expiresAt: number }>();
@@ -96,6 +111,12 @@ export async function getDelegatedAccessToken(
         body.error_description ? ` – ${String(body.error_description)}` : ""
       }`,
       response.status,
+      typeof body.error === "string"
+        ? {
+            code: body.error,
+            description: typeof body.error_description === "string" ? body.error_description : "",
+          }
+        : null,
     );
   }
 
