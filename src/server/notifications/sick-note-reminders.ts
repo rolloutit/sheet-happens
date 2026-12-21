@@ -14,8 +14,10 @@ import { enqueueNotification } from "./delivery";
  * In Hungary the doctor issues the note when the illness is over, so the leave usually exists
  * before its note does. The employee hears from us when the leave starts, on its last day, on
  * their first workday back, and then every workday morning until the note is in or the month the
- * leave ended in is over; the last workday of that month says so. After that the admin dashboard
- * lists the leave as missing its note, and the reminders stop: the month has gone to payroll.
+ * leave ended in is over; the last workday of that month says so. A leave whose first workday back
+ * falls in the next month (one that ends on the month's last workday, say) is asked about until
+ * that month is over instead, so the welcome back still goes out. After that the admin dashboard
+ * lists the leave as missing its note, and the reminders stop.
  *
  * Every time is wall time in the company time zone, from `SICK_NOTE_REMINDER_TIME` on. The keys
  * are per leave and stage (and per day once the leave is over), so the dispatcher, which runs
@@ -30,7 +32,10 @@ export type SickNoteReminderOccurrence = {
   stage: SickNoteReminderStage;
   /** Unique per leave: the idempotency key of the notification, without the recipient. */
   key: string;
-  /** The last day the note is asked for: the end of the month the leave ended in. */
+  /**
+   * The last day the note is asked for: the end of the month the leave ended in, or of the month
+   * the employee is back in, if that is later.
+   */
   deadline: string;
 };
 
@@ -39,6 +44,13 @@ export function monthEndOf(date: string) {
   const year = Number.parseInt(date.slice(0, 4), 10);
   const month = Number.parseInt(date.slice(5, 7), 10);
   return formatDateOnly(new Date(Date.UTC(year, month, 0)));
+}
+
+/** The first workday after `date`; a month of days off at most, so a broken calendar cannot hang. */
+export function firstWorkdayAfter(date: string, isWorkday: (date: string) => boolean) {
+  let day = shiftDateValue(date, 1);
+  for (let step = 0; step < 31 && !isWorkday(day); step += 1) day = shiftDateValue(day, 1);
+  return day;
 }
 
 /**
@@ -54,7 +66,8 @@ export function getSickNoteReminderOccurrence(input: {
   isWorkday: (date: string) => boolean;
 }): SickNoteReminderOccurrence | null {
   const { leaveId, startDate, endDate, today } = input;
-  const deadline = monthEndOf(endDate);
+  const backOn = firstWorkdayAfter(endDate, input.isWorkday);
+  const deadline = monthEndOf(backOn > endDate ? backOn : endDate);
   if (today < startDate || today > deadline) return null;
 
   if (today === endDate)
@@ -63,13 +76,7 @@ export function getSickNoteReminderOccurrence(input: {
   if (!input.isWorkday(today)) return null;
 
   const key = `sick-note:${leaveId}:${today}`;
-  let firstWorkdayBack = true;
-  for (let day = shiftDateValue(endDate, 1); day < today; day = shiftDateValue(day, 1)) {
-    if (input.isWorkday(day)) {
-      firstWorkdayBack = false;
-      break;
-    }
-  }
+  const firstWorkdayBack = today === backOn;
   let lastWorkdayOfMonth = true;
   for (let day = shiftDateValue(today, 1); day <= deadline; day = shiftDateValue(day, 1)) {
     if (input.isWorkday(day)) {
@@ -105,7 +112,8 @@ function clockMinutes(value: string) {
 
 /**
  * Enqueues today's reminders for every live sick leave of an active employee that still has no
- * sick note. Only leaves that end this month or later can be due, so that is all it reads.
+ * sick note. Only leaves that end last month or later can be due (last month's only when the
+ * employee came back this month), so that is all it reads.
  */
 export async function projectSickNoteReminders(input: {
   now: Date;
@@ -120,12 +128,13 @@ export async function projectSickNoteReminders(input: {
 
   const today = getTodayIsoInTimezone(input.companyTimezone, input.now);
   const monthStart = `${today.slice(0, 7)}-01`;
+  const previousMonthStart = `${shiftDateValue(monthStart, -1).slice(0, 7)}-01`;
   const leaves = await prisma.leave.findMany({
     where: {
       type: "SICK",
       deletedAt: null,
       startDate: { lte: parseDateOnly(today) },
-      endDate: { gte: parseDateOnly(monthStart) },
+      endDate: { gte: parseDateOnly(previousMonthStart) },
       OR: [{ attachmentDocumentId: null }, { attachmentDocument: { deletedAt: { not: null } } }],
       member: { currentProfile: "EMPLOYEE", status: "ACTIVE", deletedAt: null },
     },
@@ -138,8 +147,14 @@ export async function projectSickNoteReminders(input: {
   });
   if (leaves.length === 0) return 0;
 
+  // Last month to next: the first workday back of a leave ending today can be in next month.
   const holidays = await prisma.publicHoliday.findMany({
-    where: { date: { gte: parseDateOnly(monthStart), lte: parseDateOnly(monthEndOf(today)) } },
+    where: {
+      date: {
+        gte: parseDateOnly(previousMonthStart),
+        lte: parseDateOnly(monthEndOf(shiftDateValue(monthEndOf(today), 1))),
+      },
+    },
     select: { date: true },
   });
   const holidayDates = new Set(holidays.map(({ date }) => formatDateOnly(date)));

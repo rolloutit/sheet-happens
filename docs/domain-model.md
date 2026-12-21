@@ -548,8 +548,9 @@ Rules:
   admin is never held to it.
 - Until a sick leave has a live note, `SICK_NOTE_REMINDER` emails its employee at 09:00 company
   time: on the first day, the last day, the first workday back, then every workday until the end of
-  the month in which the illness ended (`projectSickNoteReminders`, one idempotency key per stage
-  and day). Uploading the note stops them.
+  the month in which the illness ended, or of the month the employee is back in when that is later
+  (`projectSickNoteReminders`, one idempotency key per stage and day). Uploading the note stops
+  them.
 - The month's sick notes are an admin surface on the dashboard: missing notes per month, a zip of
   the month's notes (`GET /api/admin/sick-notes?month=`, audited as
   `leave.sick_notes_downloaded`), and a send to the accountant on the same model as the attendance

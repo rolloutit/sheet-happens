@@ -62,6 +62,23 @@ describe("getSickNoteReminderOccurrence", () => {
     expect(stageOn("2026-12-31", "2026-12-28", "2026-12-30")).toBe("final");
   });
 
+  it("still welcomes back a leave that ended on the month's last workday, into the next month", () => {
+    // Thursday the 31st is the last day; Friday 1 January is a holiday, Monday the 4th is back.
+    const january = (date: string) => isWorkday(date) && date !== "2027-01-01";
+    const on = (today: string) =>
+      getSickNoteReminderOccurrence({
+        leaveId: "leave-3",
+        startDate: "2026-12-29",
+        endDate: "2026-12-31",
+        today,
+        isWorkday: january,
+      });
+    expect(on("2026-12-31")).toMatchObject({ stage: "lastDay", deadline: "2027-01-31" });
+    expect(on("2027-01-04")).toMatchObject({ stage: "returned", deadline: "2027-01-31" });
+    expect(on("2027-01-05")?.stage).toBe("daily");
+    expect(on("2027-02-01")).toBeNull();
+  });
+
   it("names a single-day leave's day as its last day", () => {
     expect(stageOn("2026-12-15", "2026-12-15", "2026-12-15")).toBe("lastDay");
   });
@@ -118,13 +135,13 @@ describe("projectSickNoteReminders", () => {
         metadata: expect.objectContaining({ stage: "returned", deadline: "2026-12-31" }),
       }),
     );
-    // Only sick leave without a live note, of active employees, ending this month or later.
+    // Only sick leave without a live note, of active employees, ending last month or later.
     expect(db.leave.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           type: "SICK",
           deletedAt: null,
-          endDate: { gte: new Date("2026-12-01T00:00:00.000Z") },
+          endDate: { gte: new Date("2026-11-01T00:00:00.000Z") },
         }),
       }),
     );
