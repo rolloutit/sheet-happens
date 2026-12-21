@@ -48,7 +48,7 @@ export function AllowanceOverview({ allowances }: { allowances: AllowanceSummary
                   <dd
                     className={cn(
                       "text-right font-ui font-semibold",
-                      negative ? "text-warning" : "text-foreground",
+                      negative ? "text-base font-bold text-destructive" : "text-foreground",
                     )}
                   >
                     {days(summary.remainingHalfDays ?? 0)}

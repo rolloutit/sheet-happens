@@ -128,7 +128,7 @@ export function AdminAllowanceTable({
                   <td
                     className={cn(
                       "px-3 py-2 text-right font-semibold",
-                      negative ? "text-warning" : "text-foreground",
+                      negative ? "text-base font-bold text-destructive" : "text-foreground",
                     )}
                   >
                     {row.remainingHalfDays === null ? "–" : days(row.remainingHalfDays)}
