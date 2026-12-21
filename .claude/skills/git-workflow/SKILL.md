@@ -1,45 +1,57 @@
 ---
 name: git-workflow
-description: Git workflow for this repo — feature branches off develop, Conventional Commit messages, staging and reviewing a diff, integrating develop, PR handoff, and local history repair. Never pushes to a remote.
-when_to_use: Use when creating or switching branches, staging changes, writing a commit message, splitting or amending commits, rebasing on develop, resolving conflicts, preparing a pull request, or recovering from a bad git state.
+description: Git workflow for this repo — feature branches off develop, Conventional Commit messages, staging and reviewing a diff, integrating develop, pushing a feature branch, opening and merging PRs into develop, and local history repair. Never touches main.
+when_to_use: Use when creating or switching branches, staging changes, writing a commit message, splitting or amending commits, rebasing on develop, resolving conflicts, pushing, opening or merging a pull request into develop, or recovering from a bad git state.
 allowed-tools: Bash(git add:*) Bash(git branch:*) Bash(git commit:*) Bash(git fetch:*) Bash(git switch:*)
 ---
 
 # Git workflow
 
-Multi-developer repo: `main` is released code, `develop` is the integration branch, all work happens
-on short-lived feature branches merged into `develop` through GitHub pull requests.
+Multi-developer repo: `main` is released code and deploys to production, `develop` is the
+integration branch and deploys to the dev environment, all work happens on short-lived feature
+branches merged into `develop` through GitHub pull requests.
 
 ## Hard rules
 
 These are standing rules for the whole session, not one-time steps.
 
-1. **NEVER push.** No `git push`, no force push, nothing that writes to `origin` — including
-   `gh pr create`, `gh pr merge`, and `git remote set-url`. Work ends at a local commit; print the
-   push and PR commands and let the developer run them. (`git push` is also denied in
-   `.claude/settings.json`.)
-2. **Commit only when the developer asks.** Staging and committing locally is allowed; deciding on
-   your own that work is "ready to commit" is not.
-3. **Never commit on `develop` or `main`.** Check `git branch --show-current` first; if you are on
+1. **Never touch `main`.** `main` is production. No push to it, no PR into it (`gh pr create`
+   defaults to `main` here, so always pass `--base develop`), no merging, retargeting or approving a
+   PR whose base is `main`, no release PRs. Hand those to the developer as commands to run.
+2. **What you may write to `origin`**, and nothing else:
+   - push your own feature branch: `git push -u origin <branch>` — always that exact form;
+   - open a PR into develop: `gh pr create --base develop …`;
+   - merge a PR whose base is `develop` (see "Merging into develop").
+
+   Never push to `develop` directly, never force push, never delete a remote branch, never
+   `--no-verify`, never `gh pr merge --admin`, never `git remote set-url`, no `gh api` writes.
+   `.claude/hooks/guard-prod.mjs` and `scripts/githooks/pre-push` refuse these; a refusal is the
+   answer, not an obstacle to route around.
+
+3. **Commit, push and merge only when the developer asks.** Staging and committing locally is
+   allowed; deciding on your own that work is "ready to commit" is not. "Commit and open a PR"
+   covers the push; merging needs its own ask ("merge it", "merge into develop").
+4. **Never commit on `develop` or `main`.** Check `git branch --show-current` first; if you are on
    either, create a feature branch before staging anything.
-4. **Never rewrite history that exists on `origin`.** Amend, rebase, reset, and squash are for
-   commits that are local only. Verify with
-   `git log --oneline origin/develop..HEAD` — only those commits are yours to rewrite.
-5. **Never run a destructive command on unreviewed working-tree changes** — `git reset --hard`,
+5. **Never rewrite history that exists on `origin`.** Amend, rebase, reset, and squash are for
+   commits that are local only. Once you have pushed a branch, its commits are on `origin` too:
+   fix forward with a new commit. Verify with `git log --oneline origin/<branch>..HEAD` (or
+   `origin/develop..HEAD` before the first push) — only those commits are yours to rewrite.
+6. **Never run a destructive command on unreviewed working-tree changes** — `git reset --hard`,
    `git checkout -- .`, `git clean -fd`, `git stash drop`. Show the developer what would be lost and
    get explicit confirmation first.
-6. **Never stage secrets or noise**: `.env`, `.env*.local`, `src/server/db/generated/`,
+7. **Never stage secrets or noise**: `.env`, `.env*.local`, `src/server/db/generated/`,
    `playwright-report/`, `test-results/`, `storybook-static/`, `coverage/`, `*.log`. Stage explicit
    paths rather than `git add -A`, and read `git diff --cached` before committing.
-7. **No merge commits from the local side.** Merging into `develop` happens in the GitHub PR.
+8. **No merge commits from the local side.** Merging into `develop` happens in the GitHub PR.
 
 ## Branch model
 
-| Branch            | Role                                                    |
-| ----------------- | ------------------------------------------------------- |
-| `main`            | Released. Only receives release PRs from `develop`.     |
-| `develop`         | Integration. Feature PRs merge here.                    |
-| `feature/<topic>` | Your work. Also `fix/`, `chore/`, `docs/`, `refactor/`. |
+| Branch            | Role                                                                |
+| ----------------- | ------------------------------------------------------------------- |
+| `main`            | Production. Only release PRs from `develop`, merged by a developer. |
+| `develop`         | Integration, dev environment. Feature PRs merge here.               |
+| `feature/<topic>` | Your work. Also `fix/`, `chore/`, `docs/`, `refactor/`.             |
 
 Branch names are lowercase kebab-case after the prefix, scoped to one deliverable:
 `feature/timesheet`, `fix/sidebar-collapse`, `docs/qa-report-exports`.
@@ -94,7 +106,9 @@ Copy this checklist and tick items off:
 - [ ] 4. Stage explicit paths, read git diff --cached
 - [ ] 5. Commit with a Conventional Commit subject
 - [ ] 6. Run /code-review on the branch diff, fix what it finds
-- [ ] 7. Report branch + commits, hand push/PR to the developer
+- [ ] 7. If asked: push the branch and open the PR into develop
+- [ ] 8. If asked to merge: checks green, then merge into develop (see below)
+- [ ] 9. Report branch, commits, PR link and whether it was merged
 ```
 
 Step 3 gates, matched to the change (full chain is `pnpm verify` — `pnpm ci` is a pnpm built-in that
@@ -105,18 +119,37 @@ runs a clean install, not the gates):
 - component or story changes: `pnpm test-storybook`, and `pnpm test:visual` if visuals moved
 - route or flow changes: `pnpm e2e`
 
-Step 7 output — give the developer exactly this, do not run it:
+Step 7 — run exactly this (check "Pushing and upstreams" below first):
 
 ```bash
 git push -u origin <branch>
 gh pr create --base develop --title "<subject>" --body "<what changed, why, how to test>"
 ```
 
-Always that exact push form — see "Pushing and upstreams" below before handing it over.
-
 PR body: what changed, why, how to verify. Link the `docs/manual-qa-test-plan.md` scenarios for
-user-visible changes. Maintainers merge with the repo's `merge: #<PR>` subject and a short title in
-the body; release PRs into `main` use `merge: #<PR> - release`.
+user-visible changes. If the developer did not ask for the push, stop at step 6 and give them these
+two commands instead.
+
+## Merging into develop
+
+Only when the developer asked for the merge, and only a PR whose base is `develop`:
+
+```bash
+gh pr view <PR> --json baseRefName,mergeable,reviewDecision,statusCheckRollup
+gh pr checks <PR>                     # every check must pass; pending is not passing
+gh pr merge <PR> --merge --subject "merge: #<PR>" --body "<short title>"
+```
+
+- Base must be `develop` — the guard checks it too and refuses anything else.
+- Checks pending: say so and stop; do not merge on red or pending, and never with `--admin`.
+- Conflicts: integrate `develop` into the branch (below), push, let CI run again.
+- `merge: #<PR>` subject and short title body is the repo's merge-commit convention. Keep the remote
+  branch unless the developer asks to delete it.
+- After the merge: `git fetch origin` and report the merge commit on `origin/develop`; the dev
+  environment redeploys from it.
+
+Release PRs (`develop` → `main`, `merge: #<PR> - release`) are the developer's: you may draft the
+title and body, but never create or merge them.
 
 ## Pushing and upstreams
 
@@ -146,9 +179,10 @@ git rev-parse --abbrev-ref --symbolic-full-name @{upstream}
 If it prints `origin/develop` on a feature branch, unset it and say so in the handoff.
 
 `scripts/githooks/pre-push` (installed by `pnpm setup:git`) refuses a push from a branch onto a
-differently-named `develop` or `main`, and refuses a non-fast-forward push to either. It is a
-backstop, not a substitute for the check above — it only runs in clones where `pnpm setup:git` has
-been run.
+differently-named `develop` or `main`, and refuses a non-fast-forward push to either. From a Claude
+Code shell (`CLAUDECODE` set) it refuses every push to `develop` or `main`. It is a backstop, not a
+substitute for the check above — it only runs in clones where `pnpm setup:git` has been run, which
+is why `.claude/hooks/guard-prod.mjs` checks the same pushes before they run.
 
 ## Integrating develop
 
