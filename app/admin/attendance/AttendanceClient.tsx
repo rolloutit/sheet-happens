@@ -147,7 +147,12 @@ export function AttendanceClient({
       ) : null}
 
       {months.map((month) => (
-        <MonthSection key={month.month} month={month} timezone={timezone} />
+        <MonthSection
+          key={month.month}
+          month={month}
+          timezone={timezone}
+          holidaysMissing={holidaysMissing}
+        />
       ))}
     </section>
   );
@@ -197,7 +202,15 @@ function useCellText() {
   return { t, locale, time, leave, half, describe };
 }
 
-function MonthSection({ month, timezone }: { month: AttendanceMonthView; timezone: string }) {
+function MonthSection({
+  month,
+  timezone,
+  holidaysMissing,
+}: {
+  month: AttendanceMonthView;
+  timezone: string;
+  holidaysMissing: boolean;
+}) {
   const { t, locale, time, leave, half } = useCellText();
   const monthLabel = formatMonthLabel(`${month.days[0]!.date}`, locale);
   const headingId = `attendance-${month.year}-${month.month}`;
@@ -208,7 +221,12 @@ function MonthSection({ month, timezone }: { month: AttendanceMonthView; timezon
         {monthLabel}
       </h2>
 
-      <ChangeBanner month={month} monthLabel={monthLabel} timezone={timezone} />
+      <ChangeBanner
+        month={month}
+        monthLabel={monthLabel}
+        timezone={timezone}
+        holidaysMissing={holidaysMissing}
+      />
 
       {month.members.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("table.empty", { month: monthLabel })}</p>
@@ -336,10 +354,13 @@ function ChangeBanner({
   month,
   monthLabel,
   timezone,
+  holidaysMissing,
 }: {
   month: AttendanceMonthView;
   monthLabel: string;
   timezone: string;
+  /** Holidays would read as workdays, so the month cannot be marked as seen. */
+  holidaysMissing: boolean;
 }) {
   const { t, locale, describe } = useCellText();
   const router = useRouter();
@@ -356,7 +377,12 @@ function ChangeBanner({
       if (result.status === "success") {
         notify("success", t("changes.acknowledged", { month: monthLabel }));
       } else {
-        notify("error", t(result.status === "stale" ? "changes.stale" : "changes.failed"));
+        const message = {
+          stale: "changes.stale",
+          holidaysUnavailable: "changes.holidaysUnavailable",
+          error: "changes.failed",
+        } as const;
+        notify("error", t(message[result.status]));
       }
       router.refresh();
     });
@@ -368,6 +394,8 @@ function ChangeBanner({
       size="sm"
       icon={Eye}
       loading={pending}
+      disabled={holidaysMissing}
+      title={holidaysMissing ? t("changes.holidaysUnavailable") : undefined}
       onClick={acknowledge}
     >
       {t("changes.acknowledge")}

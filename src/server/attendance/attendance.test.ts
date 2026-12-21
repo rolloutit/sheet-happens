@@ -23,6 +23,7 @@ const {
   parseAttendancePeriod,
 } = await import("./attendance");
 const { hashAttendanceMonth } = await import("./attendance-month");
+const { getHolidayCoverage } = await import("@/src/server/leave/holidays");
 
 const date = (value: string) => new Date(`${value}T00:00:00.000Z`);
 
@@ -131,6 +132,24 @@ describe("attendance acknowledgement", () => {
         targetId: "2027-01",
       }),
     });
+  });
+
+  it("refuses to acknowledge while the holiday calendar is unavailable, and stores nothing", async () => {
+    vi.mocked(getHolidayCoverage).mockResolvedValueOnce({ holidays: [], missingYears: [2027] });
+    const live = await getAttendanceOverview({ year: 2027, months: [1] });
+    vi.mocked(getHolidayCoverage).mockResolvedValueOnce({ holidays: [], missingYears: [2027] });
+
+    // Even the hash of exactly what the page showed is not enough.
+    await expect(
+      acknowledgeAttendanceMonth({
+        year: 2027,
+        month: 1,
+        expectedHash: live.months[0]!.hash,
+        actorMemberId: "admin-1",
+      }),
+    ).rejects.toMatchObject({ code: "HOLIDAYS_UNAVAILABLE" });
+    expect(db.attendanceMonthSnapshot.upsert).not.toHaveBeenCalled();
+    expect(db.auditLog.create).not.toHaveBeenCalled();
   });
 
   it("refuses to acknowledge a record that changed after the page was rendered", async () => {

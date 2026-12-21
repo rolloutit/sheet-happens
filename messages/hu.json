@@ -3725,7 +3725,8 @@
       "acknowledge": "Láttam",
       "acknowledged": "{month} látottnak jelölve.",
       "stale": "A nyilvántartás megváltozott, amíg az oldal nyitva volt. Újratöltöttük, nézd át újra.",
-      "failed": "Nem sikerült látottnak jelölni. Próbáld újra."
+      "failed": "Nem sikerült látottnak jelölni. Próbáld újra.",
+      "holidaysUnavailable": "Az ünnepnaptár még nem érhető el, így az ünnepek munkanapnak számítanának. A hónap akkor jelölhető látottnak, ha betöltött."
     },
     "xlsx": {
       "title": "MUNKAIDŐ NYILVÁNTARTÁS",

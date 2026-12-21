@@ -190,6 +190,11 @@ export async function acknowledgeAttendanceMonth(input: {
 }) {
   const { year, months } = parseAttendancePeriod(input.year, [input.month]);
   const loaded = await loadAttendanceMonths({ year, months });
+  // Without the holiday calendar every holiday reads as a workday: storing that as "seen" would
+  // record a wrong month and later blame the data for the difference.
+  if (loaded.missingHolidayYears.length > 0) {
+    throw new AttendanceError("The holiday calendar is not available.", "HOLIDAYS_UNAVAILABLE");
+  }
   const month = loaded.months[0]!;
   const hash = hashAttendanceMonth(month);
   if (hash !== input.expectedHash) {

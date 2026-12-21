@@ -3725,7 +3725,8 @@
       "acknowledge": "Seen",
       "acknowledged": "{month} marked as seen.",
       "stale": "The record changed while this page was open. It has been reloaded; check it again.",
-      "failed": "Could not mark it as seen. Try again."
+      "failed": "Could not mark it as seen. Try again.",
+      "holidaysUnavailable": "The holiday calendar is not available yet, so holidays would count as workdays. The month can be marked as seen once it loads."
     },
     "xlsx": {
       "title": "ATTENDANCE RECORD",

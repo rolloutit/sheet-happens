@@ -7,7 +7,9 @@ import { z } from "zod";
 import { acknowledgeAttendanceMonth, AttendanceError } from "@/src/server/attendance/attendance";
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
 
-export type AcknowledgeAttendanceResult = { status: "success" | "stale" | "error" };
+export type AcknowledgeAttendanceResult = {
+  status: "success" | "stale" | "holidaysUnavailable" | "error";
+};
 
 const acknowledgeSchema = z.object({
   year: z.number().int(),
@@ -37,7 +39,9 @@ export async function acknowledgeAttendanceMonthAction(
     });
   } catch (error) {
     if (error instanceof AttendanceError) {
-      return { status: error.code === "STALE" ? "stale" : "error" };
+      if (error.code === "STALE") return { status: "stale" };
+      if (error.code === "HOLIDAYS_UNAVAILABLE") return { status: "holidaysUnavailable" };
+      return { status: "error" };
     }
     throw error;
   }
