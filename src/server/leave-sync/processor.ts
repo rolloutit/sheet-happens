@@ -7,7 +7,8 @@ import type { LeaveSyncChannel } from "@/src/server/db/generated/enums";
 import { getPublicHolidaysInRange } from "@/src/server/leave/holidays";
 import { formatDateOnly, getTodayIsoInTimezone } from "@/src/server/time-tracking/dates";
 
-import { getLeaveSyncConfig, isWorkspaceEmail, type LeaveSyncConfig } from "./config";
+import { isWorkspaceEmail, type LeaveSyncConfig } from "./config";
+import { resolveLeaveSyncConfig } from "./settings";
 import {
   buildOutOfOfficeEvent,
   buildSlackCancelledPost,
@@ -115,7 +116,16 @@ export async function syncLeavesToExternalChannels(input: {
   config?: LeaveSyncConfig;
   deps?: LeaveSyncDeps;
 }): Promise<LeaveSyncRunResult> {
-  const config = input.config ?? getLeaveSyncConfig();
+  let config: LeaveSyncConfig;
+  try {
+    config = input.config ?? (await resolveLeaveSyncConfig());
+  } catch (error) {
+    console.error(
+      "[leave-sync] Could not read the leave sync settings; skipping this tick.",
+      error,
+    );
+    return EMPTY_RESULT;
+  }
   const channels = getEnabledChannels(config);
   if (channels.length === 0) return EMPTY_RESULT;
 
@@ -617,7 +627,7 @@ async function findEarlierSlackMessage(
   } catch (error) {
     if (error instanceof SlackError && SLACK_LOOKUP_UNAVAILABLE.has(error.code)) {
       console.warn(
-        `[leave-sync] Cannot look for an earlier Slack post (${error.code}); posting again. Add the channels:history scope to rule out duplicates.`,
+        `[leave-sync] Cannot look for an earlier Slack post (${error.code}); posting again. Add the channels:history (or, for a private channel, groups:history) scope to rule out duplicates.`,
       );
       return null;
     }

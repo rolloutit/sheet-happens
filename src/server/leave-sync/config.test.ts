@@ -51,22 +51,35 @@ describe("leave sync configuration", () => {
     ).toBe("invalid");
   });
 
-  it("needs both the Slack bot token and the channel", () => {
-    expect(getLeaveSyncConfig({ LEAVE_SYNC_SLACK_BOT_TOKEN: "xoxb-1" }).slack.state).toBe(
+  it("turns Slack on with a bot token and an admin-chosen channel", () => {
+    expect(getLeaveSyncConfig({ LEAVE_SYNC_SLACK_BOT_TOKEN: "xoxb-1" }).slack).toEqual({
+      state: "noChannel",
+      botToken: "xoxb-1",
+    });
+    expect(getLeaveSyncConfig({ LEAVE_SYNC_SLACK_BOT_TOKEN: "xoxb-1" }, "C1").slack).toEqual({
+      state: "enabled",
+      botToken: "xoxb-1",
+      channelId: "C1",
+    });
+    expect(getLeaveSyncConfig({ LEAVE_SYNC_SLACK_BOT_TOKEN: " xoxb-1 " }, "  ").slack.state).toBe(
+      "noChannel",
+    );
+  });
+
+  it("keeps Slack off without a bot token, even with a stored channel", () => {
+    expect(getLeaveSyncConfig({}, "C1").slack).toEqual({ state: "disabled" });
+    expect(getLeaveSyncConfig({ LEAVE_SYNC_SLACK_BOT_TOKEN: "xoxp-1" }, "C1").slack.state).toBe(
       "invalid",
     );
-    expect(
-      getLeaveSyncConfig({
-        LEAVE_SYNC_SLACK_BOT_TOKEN: "xoxp-1",
-        LEAVE_SYNC_SLACK_CHANNEL_ID: "C1",
-      }).slack.state,
-    ).toBe("invalid");
+  });
+
+  it("no longer reads the channel from the environment", () => {
     expect(
       getLeaveSyncConfig({
         LEAVE_SYNC_SLACK_BOT_TOKEN: "xoxb-1",
         LEAVE_SYNC_SLACK_CHANNEL_ID: "C1",
-      }).slack,
-    ).toEqual({ state: "enabled", botToken: "xoxb-1", channelId: "C1" });
+      }).slack.state,
+    ).toBe("noChannel");
   });
 
   it("accepts Hungarian as the channel language", () => {

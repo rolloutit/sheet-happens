@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { findSlackMessage, postSlackMessage, updateSlackMessage } from "./slack";
+import {
+  findSlackMessage,
+  listSlackBotChannels,
+  postSlackMessage,
+  updateSlackMessage,
+} from "./slack";
 
 function fakeSlack(response: Response) {
   const fetchMock = vi.fn(async (...args: Parameters<typeof fetch>) => {
@@ -200,6 +205,67 @@ describe("finding an earlier post", () => {
   it("reports a missing history scope with Slack's code", async () => {
     const slack = fakeSlack(json(200, { ok: false, error: "missing_scope" }));
     await expect(findSlackMessage({ ...target, marker, oldest }, slack)).rejects.toMatchObject({
+      code: "missing_scope",
+    });
+  });
+});
+
+describe("listing the bot's channels", () => {
+  function pages(...bodies: unknown[]) {
+    const fetchMock = vi.fn(async (...args: Parameters<typeof fetch>) => {
+      void args;
+      return json(200, bodies[fetchMock.mock.calls.length - 1]);
+    });
+    return { fetch: fetchMock as unknown as typeof fetch, fetchMock };
+  }
+
+  it("asks for the bot's own public and private channels as form fields", async () => {
+    const slack = pages({ ok: true, channels: [] });
+    await listSlackBotChannels({ botToken: "xoxb-test" }, slack);
+
+    const [url, init] = slack.fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe("https://slack.com/api/users.conversations");
+    expect(init?.headers).toMatchObject({ Authorization: "Bearer xoxb-test" });
+    expect(Object.fromEntries(new URLSearchParams(String(init?.body)))).toEqual({
+      types: "public_channel,private_channel",
+      exclude_archived: "true",
+      limit: "200",
+    });
+  });
+
+  it("follows the cursor and answers every channel sorted by name", async () => {
+    const slack = pages(
+      {
+        ok: true,
+        channels: [{ id: "C2", name: "ooo", is_private: false }],
+        response_metadata: { next_cursor: "page-2" },
+      },
+      {
+        ok: true,
+        channels: [{ id: "G1", name: "ooo-dev-test", is_private: true }, { id: 7 }],
+        response_metadata: { next_cursor: "" },
+      },
+    );
+
+    await expect(listSlackBotChannels({ botToken: "xoxb-test" }, slack)).resolves.toEqual([
+      { id: "C2", name: "ooo", isPrivate: false },
+      { id: "G1", name: "ooo-dev-test", isPrivate: true },
+    ]);
+    const second = new URLSearchParams(String(slack.fetchMock.mock.calls[1]?.[1]?.body));
+    expect(second.get("cursor")).toBe("page-2");
+  });
+
+  it("stops after ten pages instead of looping on a cursor that never ends", async () => {
+    const page = { ok: true, channels: [], response_metadata: { next_cursor: "again" } };
+    const slack = pages(...Array.from({ length: 12 }, () => page));
+
+    await expect(listSlackBotChannels({ botToken: "xoxb-test" }, slack)).resolves.toEqual([]);
+    expect(slack.fetchMock).toHaveBeenCalledTimes(10);
+  });
+
+  it("throws Slack's code when a scope is missing", async () => {
+    const slack = fakeSlack(json(200, { ok: false, error: "missing_scope" }));
+    await expect(listSlackBotChannels({ botToken: "xoxb-test" }, slack)).rejects.toMatchObject({
       code: "missing_scope",
     });
   });

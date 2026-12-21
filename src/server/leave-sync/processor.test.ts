@@ -6,6 +6,7 @@ const db = vi.hoisted(() => ({
   $transaction: vi.fn(async (operations: Promise<unknown>[]) => Promise.all(operations)),
   auditLog: { findMany: vi.fn(), create: vi.fn(async () => ({})) },
   leave: { findMany: vi.fn() },
+  notificationConfiguration: { findUnique: vi.fn() },
   jobRun: { findUnique: vi.fn(), create: vi.fn(async () => ({})), upsert: vi.fn(async () => ({})) },
   leaveExternalSync: {
     findMany: vi.fn(),
@@ -105,7 +106,12 @@ let backfillDone: boolean;
 beforeEach(() => {
   vi.clearAllMocks();
   // clearAllMocks keeps queued *Once values; reset the ones a failing test could leave behind.
-  for (const mock of [db.auditLog.findMany, db.leave.findMany, db.leaveExternalSync.findMany]) {
+  for (const mock of [
+    db.auditLog.findMany,
+    db.leave.findMany,
+    db.leaveExternalSync.findMany,
+    db.notificationConfiguration.findUnique,
+  ]) {
     mock.mockReset();
   }
   db.auditLog.findMany.mockResolvedValue([]);
@@ -745,5 +751,53 @@ describe("retries", () => {
   it("clears the attempt count once a retry succeeds", async () => {
     await processOne(syncRow({ attemptCount: 5, lastAttemptAt: now }));
     expect(rowUpdate()).toMatchObject({ status: "SYNCED", attemptCount: 0, lastError: null });
+  });
+});
+
+describe("the settings a tick runs with", () => {
+  const earlier = new Date(now.getTime() - 10 * 60_000);
+
+  it("posts to the channel an admin chose when no config is passed in", async () => {
+    vi.stubEnv("LEAVE_SYNC_GOOGLE_SERVICE_ACCOUNT_KEY", "");
+    vi.stubEnv("LEAVE_SYNC_SLACK_BOT_TOKEN", "xoxb-env");
+    db.notificationConfiguration.findUnique.mockResolvedValueOnce({
+      leaveSlackChannelId: "G0DEVTEST",
+      leaveSlackChannelName: "ooo-dev-test",
+    });
+    db.leaveExternalSync.findMany.mockResolvedValueOnce([syncRow({ channel: "SLACK" })]);
+    db.leave.findMany.mockResolvedValueOnce([leaveRecord()]);
+
+    await syncLeavesToExternalChannels({ since: earlier, now });
+
+    expect(slack.postSlackMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ botToken: "xoxb-env", channelId: "G0DEVTEST" }),
+      expect.anything(),
+    );
+    vi.unstubAllEnvs();
+  });
+
+  it("does nothing while Slack has a token but no chosen channel", async () => {
+    vi.stubEnv("LEAVE_SYNC_GOOGLE_SERVICE_ACCOUNT_KEY", "");
+    vi.stubEnv("LEAVE_SYNC_SLACK_BOT_TOKEN", "xoxb-env");
+    db.notificationConfiguration.findUnique.mockResolvedValueOnce(null);
+
+    await expect(syncLeavesToExternalChannels({ since: earlier, now })).resolves.toMatchObject({
+      enqueued: 0,
+      processed: 0,
+    });
+    expect(db.auditLog.findMany).not.toHaveBeenCalled();
+    expect(slack.postSlackMessage).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
+  it("skips the tick without throwing when the settings cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    db.notificationConfiguration.findUnique.mockRejectedValueOnce(new Error("db blip"));
+
+    await expect(syncLeavesToExternalChannels({ since: earlier, now })).resolves.toMatchObject({
+      enqueued: 0,
+      processed: 0,
+    });
+    expect(db.auditLog.findMany).not.toHaveBeenCalled();
   });
 });

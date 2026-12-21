@@ -430,8 +430,7 @@ replaces them, so a failed fetch changes nothing.
 | --------------------------------------- | -------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `LEAVE_SYNC_GOOGLE_SERVICE_ACCOUNT_KEY` | no       | empty                         | Service account JSON key, raw or base64. Turns on the out-of-office events in each employee's own Google Calendar. |
 | `LEAVE_SYNC_GOOGLE_DOMAINS`             | no       | `AUTH_GOOGLE_ALLOWED_DOMAINS` | Comma-separated Workspace domains; a member whose e-mail is elsewhere gets no calendar event.                      |
-| `LEAVE_SYNC_SLACK_BOT_TOKEN`            | no       | empty                         | Slack bot token (`xoxb-…`) with `chat:write` (and `channels:history`). Needs the channel id too.                   |
-| `LEAVE_SYNC_SLACK_CHANNEL_ID`           | no       | empty                         | The channel the posts go to (`C…`); invite the bot into it.                                                        |
+| `LEAVE_SYNC_SLACK_BOT_TOKEN`            | no       | empty                         | Slack bot token (`xoxb-…`). The channel is chosen by an admin in Settings → Notifications, not here.               |
 | `LEAVE_SYNC_LOCALE`                     | no       | `en`                          | Language of the Slack posts and of the calendar's decline message, `en` or `hu`.                                   |
 
 Each channel is off until its variables are set, and `/admin/system` reports a half-configured one
@@ -447,12 +446,16 @@ key write calendar events for any user in the domain, so treat it like a passwor
 the deployment's variables and rotate it. Out-of-office events are a Workspace feature: they only
 exist on primary calendars.
 
-**Slack.** Create a Slack app with the bot scopes `chat:write` and `channels:history`
-(`groups:history` for a private channel), install it to the workspace, copy the bot token, and
-invite the bot into the channel (`/invite @app-name`). `chat:write` is enough to post; the history
-scope lets a retry find a post whose answer was lost instead of posting it twice. The channel id is under the
-channel's name → About. A bot token rather than an incoming webhook, because a webhook post cannot
-be edited when the leave changes.
+**Slack.** Create a Slack app with the bot scopes `chat:write`, `channels:read`, `groups:read`,
+`channels:history` and `groups:history`, install it to the workspace, set the bot token, and invite
+the bot into the channel (`/invite @app-name`). Then an admin chooses that channel in Settings →
+Notifications → Leave in Slack; nothing is posted until one is chosen, so every deployment (prod, a
+dev or PR environment) picks its own channel and none of them posts by accident. The list offers
+only the channels the bot is in, which is what the two `read` scopes are for (`groups:` covers
+private channels). `chat:write` is enough to post; the history scopes let a retry find a post whose
+answer was lost instead of posting it twice. Choosing another channel changes only new posts: an
+existing post is edited where it was made. A bot token rather than an incoming webhook, because a
+webhook post cannot be edited when the leave changes.
 
 ### Observability
 

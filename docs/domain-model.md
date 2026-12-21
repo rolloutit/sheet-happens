@@ -524,13 +524,20 @@ configured (`LEAVE_SYNC_*`, see `docs/self-hosting.md`). Code: `src/server/leave
   the live leave that had not ended when it was enabled.
 - Failures: calls retry with backoff (1 minute up to a day, eight attempts), then the row is
   `failed` for `/admin/system` and is still tried once a day. A change to the channel's
-  configuration (key, domains, token or channel) gives its failed rows fresh attempts at once. A
+  configuration (key, domains, token or the admin-chosen channel) gives its failed rows fresh
+  attempts at once. A
   tick spends at most 30 s on external calls, since it holds the dispatcher's lock; the rest wait
   for the next tick.
 - Slack has no idempotency key, so every post carries its leave in Slack message metadata, the
   attempt is recorded before the call, and a retry first looks for the post (or thread note) the
-  earlier attempt may have made. That lookup needs the bot scope `channels:history`; without it the
-  retry posts again, so a lost answer can still duplicate a post.
+  earlier attempt may have made. That lookup needs the bot scope `channels:history`
+  (`groups:history` in a private channel); without it the retry posts again, so a lost answer can
+  still duplicate a post.
+- The Slack channel is a setting, not configuration: an admin chooses it from the channels the bot
+  is in (`notification_configuration.leave_slack_channel_id`, audited as
+  `leave_sync.slack_channel_updated`), and with none chosen Slack stays off even with a token. A
+  post remembers its own channel (`external_target`), so choosing another channel moves only new
+  posts; edits and cancellations of older ones still land where they were made.
 - Facts the Calendar API fixed, checked against a live Workspace calendar: out-of-office events
   cannot be all-day and must not carry a description (the leave id rides in
   `extendedProperties.private`), `eventType` cannot be patched, and a deleted event keeps its id

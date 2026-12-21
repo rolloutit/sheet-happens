@@ -1,10 +1,12 @@
 import { resolveLocale, type AppLocale } from "@/src/i18n/locales";
 
 /**
- * Which external channels the leave sync publishes to, read from the environment.
+ * Which external channels the leave sync publishes to.
  *
- * Each channel is off until its variables are set, and a half-configured channel is reported as
- * such rather than half-working: the system check shows it and the processor leaves it alone.
+ * The credentials come from the environment; the Slack channel is an admin setting stored in the
+ * database (Settings → Notifications), so it can differ per deployment without a redeploy. Each
+ * channel is off until it is fully set up, and a half-configured channel is reported as such
+ * rather than half-working: the system check shows it and the processor leaves it alone.
  */
 
 type LeaveSyncEnv = Record<string, string | undefined>;
@@ -27,6 +29,8 @@ export type GoogleCalendarSyncConfig =
 export type SlackSyncConfig =
   | { state: "disabled" }
   | { state: "invalid"; problem: string }
+  /** The token is set, but no admin has chosen a channel yet. */
+  | { state: "noChannel"; botToken: string }
   | { state: "enabled"; botToken: string; channelId: string };
 
 export type LeaveSyncConfig = {
@@ -40,14 +44,20 @@ export const LEAVE_SYNC_ENV = {
   googleKey: "LEAVE_SYNC_GOOGLE_SERVICE_ACCOUNT_KEY",
   googleDomains: "LEAVE_SYNC_GOOGLE_DOMAINS",
   slackToken: "LEAVE_SYNC_SLACK_BOT_TOKEN",
-  slackChannel: "LEAVE_SYNC_SLACK_CHANNEL_ID",
   locale: "LEAVE_SYNC_LOCALE",
 } as const;
 
-export function getLeaveSyncConfig(env: LeaveSyncEnv = process.env): LeaveSyncConfig {
+/**
+ * The configuration from the environment and the stored Slack channel. Pure, so tests pass both;
+ * `resolveLeaveSyncConfig` reads the channel from the database.
+ */
+export function getLeaveSyncConfig(
+  env: LeaveSyncEnv = process.env,
+  slackChannelId: string | null = null,
+): LeaveSyncConfig {
   return {
     googleCalendar: readGoogleCalendarConfig(env),
-    slack: readSlackConfig(env),
+    slack: readSlackConfig(env, slackChannelId),
     locale: resolveLocale(normalize(env[LEAVE_SYNC_ENV.locale])) ?? "en",
   };
 }
@@ -78,22 +88,18 @@ function readGoogleCalendarConfig(env: LeaveSyncEnv): GoogleCalendarSyncConfig {
   return { state: "enabled", serviceAccount, domains };
 }
 
-function readSlackConfig(env: LeaveSyncEnv): SlackSyncConfig {
+function readSlackConfig(env: LeaveSyncEnv, slackChannelId: string | null): SlackSyncConfig {
   const botToken = normalize(env[LEAVE_SYNC_ENV.slackToken]);
-  const channelId = normalize(env[LEAVE_SYNC_ENV.slackChannel]);
-  if (!botToken && !channelId) return { state: "disabled" };
-  if (!botToken || !channelId) {
-    return {
-      state: "invalid",
-      problem: `Set both ${LEAVE_SYNC_ENV.slackToken} and ${LEAVE_SYNC_ENV.slackChannel}.`,
-    };
-  }
+  // A stored channel without a token stays off: the token is what turns Slack on.
+  if (!botToken) return { state: "disabled" };
   if (!botToken.startsWith("xoxb-")) {
     return {
       state: "invalid",
       problem: `${LEAVE_SYNC_ENV.slackToken} must be a bot token (xoxb-…).`,
     };
   }
+  const channelId = normalize(slackChannelId ?? undefined);
+  if (!channelId) return { state: "noChannel", botToken };
   return { state: "enabled", botToken, channelId };
 }
 

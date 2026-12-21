@@ -3,7 +3,12 @@ import { randomUUID } from "node:crypto";
 import { getGoogleAuthSettings } from "@/src/server/auth/sign-in-methods";
 import { prisma } from "@/src/server/db/client";
 import { getEmailDeliveryMode } from "@/src/server/email/mailer";
-import { getLeaveSyncConfig, LEAVE_SYNC_ENV } from "@/src/server/leave-sync";
+import {
+  getLeaveSlackChannelSetting,
+  getLeaveSyncConfig,
+  LEAVE_SYNC_ENV,
+  type LeaveSlackChannelSetting,
+} from "@/src/server/leave-sync";
 import { renderTypstDocument } from "@/src/server/pdf";
 import { getObjectStorage, type ObjectStorage } from "@/src/server/storage";
 
@@ -37,6 +42,7 @@ export type SystemCheckCode =
   | "notificationDispatcherFailed"
   | "leaveSyncDisabled"
   | "leaveSyncInvalidConfig"
+  | "leaveSyncNoSlackChannel"
   | "leaveSyncFailures";
 
 export type SystemCheckDetail = {
@@ -66,6 +72,7 @@ export type RunSystemChecksDeps = {
   db?: Pick<typeof prisma, "$queryRawUnsafe">;
   notificationJobs?: Pick<typeof prisma.jobRun, "findFirst">;
   leaveSyncs?: Pick<typeof prisma.leaveExternalSync, "count">;
+  leaveSlackChannel?: () => Promise<LeaveSlackChannelSetting>;
   storage?: ObjectStorage;
   typstRenderer?: typeof renderTypstDocument;
   now?: Date;
@@ -113,7 +120,12 @@ export async function runSystemChecks(deps: RunSystemChecksDeps = {}): Promise<S
       now,
       notificationJobs: deps.notificationJobs,
     }),
-    runLeaveSyncCheck({ env, checkedAt, leaveSyncs: deps.leaveSyncs }),
+    runLeaveSyncCheck({
+      env,
+      checkedAt,
+      leaveSyncs: deps.leaveSyncs,
+      leaveSlackChannel: deps.leaveSlackChannel,
+    }),
   ]);
 
   return {
@@ -183,15 +195,29 @@ export async function runLeaveSyncCheck(input: {
   env: SystemCheckEnv;
   checkedAt: string;
   leaveSyncs?: Pick<typeof prisma.leaveExternalSync, "count">;
+  leaveSlackChannel?: () => Promise<LeaveSlackChannelSetting>;
 }): Promise<SystemCheckResult> {
   return timeCheck("leaveSync", input.checkedAt, async () => {
-    const config = getLeaveSyncConfig(input.env);
+    // The stored channel matters only once a bot token is set, so an unconfigured deployment
+    // never queries for it.
+    const tokenOnly = getLeaveSyncConfig(input.env);
+    const channel =
+      tokenOnly.slack.state === "noChannel"
+        ? await (input.leaveSlackChannel ?? getLeaveSlackChannelSetting)()
+        : null;
+    const config = getLeaveSyncConfig(input.env, channel?.id ?? null);
     const details: SystemCheckDetail[] = [
       { label: "googleCalendar", value: config.googleCalendar.state },
       { label: "slack", value: config.slack.state },
     ];
     if (config.googleCalendar.state === "enabled") {
       details.push({ label: "workspaceDomains", value: config.googleCalendar.domains.join(", ") });
+    }
+    if (channel) {
+      details.push({
+        label: "slackChannel",
+        value: channel.name ? `#${channel.name}` : channel.id,
+      });
     }
 
     const problems = [config.googleCalendar, config.slack].flatMap((channel) =>
@@ -224,6 +250,9 @@ export async function runLeaveSyncCheck(input: {
     details.push({ label: "failedSyncs", value: String(failed) });
     if (failed > 0) {
       return { status: "warning", code: "leaveSyncFailures", details };
+    }
+    if (config.slack.state === "noChannel") {
+      return { status: "warning", code: "leaveSyncNoSlackChannel", details };
     }
 
     return { status: "pass", code: "ok", details };

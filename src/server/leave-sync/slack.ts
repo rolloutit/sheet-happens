@@ -127,6 +127,43 @@ function markerPayload(marker: SlackMessageMarker): Record<string, string> {
   };
 }
 
+export type SlackChannel = { id: string; name: string; isPrivate: boolean };
+
+/**
+ * The channels the bot is a member of, public and private, sorted by name. These are the only
+ * channels it can post in, so they are the only ones an admin is offered. Needs the
+ * `channels:read` and `groups:read` scopes.
+ */
+export async function listSlackBotChannels(input: { botToken: string }, deps: SlackDeps = {}) {
+  const channels: SlackChannel[] = [];
+  let cursor = "";
+  // A workspace with more than 2000 bot channels is not one this app serves; stop rather than loop.
+  for (let page = 0; page < 10; page += 1) {
+    const body = await callSlack(
+      input.botToken,
+      "users.conversations",
+      {
+        types: "public_channel,private_channel",
+        exclude_archived: "true",
+        limit: "200",
+        ...(cursor ? { cursor } : {}),
+      },
+      deps,
+      "form",
+    );
+    for (const entry of Array.isArray(body.channels) ? body.channels : []) {
+      const record = entry as Record<string, unknown>;
+      if (typeof record.id === "string" && typeof record.name === "string") {
+        channels.push({ id: record.id, name: record.name, isPrivate: record.is_private === true });
+      }
+    }
+    const metadata = body.response_metadata as { next_cursor?: unknown } | undefined;
+    cursor = typeof metadata?.next_cursor === "string" ? metadata.next_cursor : "";
+    if (!cursor) break;
+  }
+  return channels.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 async function callSlack(
   botToken: string,
   method: string,
