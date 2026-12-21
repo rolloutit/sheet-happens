@@ -63,7 +63,8 @@
       "info": "Információs oldal",
       "settings": "Beállítások",
       "leave": "Szabadság",
-      "leaveAdmin": "Szabadságok"
+      "leaveAdmin": "Szabadságok",
+      "attendance": "Munkaidő-nyilvántartás"
     },
     "notifications": {
       "trigger": "Értesítések",
@@ -2089,7 +2090,9 @@
         "employment_schedule__updated": "Munkarend javítva",
         "employment_schedule__ended": "Munkarend lezárva",
         "employment_schedule__deleted": "Munkarend törölve",
-        "time__reopened": "Idő visszanyitva"
+        "time__reopened": "Idő visszanyitva",
+        "attendance__downloaded": "Munkaidő-nyilvántartás letöltve",
+        "attendance__acknowledged": "Munkaidő-nyilvántartás látottnak jelölve"
       },
       "targets": {
         "assignment_rate_period": "Projektóradíj",
@@ -2112,7 +2115,8 @@
         "time_entry": "Időbejegyzés",
         "timesheet": "Timesheet",
         "leave": "Szabadság",
-        "time_reopening": "Idő-visszanyitás"
+        "time_reopening": "Idő-visszanyitás",
+        "attendance": "Munkaidő-nyilvántartás"
       }
     },
     "client": {
@@ -3676,6 +3680,75 @@
       "NOT_FOUND": "Ez az időszak már nem létezik.",
       "saveFailed": "Nem sikerült menteni a munkarendet. Próbáld újra.",
       "loadFailed": "Nem sikerült betölteni a munkaviszony adatait."
+    }
+  },
+  "Attendance": {
+    "title": "Munkaidő-nyilvántartás",
+    "subtitle": "A könyvelőnek szóló havi nyilvántartás a munkarendekből, a szabadságokból és a munkaszüneti napokból.",
+    "year": "Év",
+    "months": "Hónapok",
+    "download": "Letöltés (xlsx)",
+    "notices": {
+      "unreviewed": "Visszamenőleg rögzített, még nem ellenőrzött munkarend: {names}.",
+      "noAllowance": "Nincs még {year}. évi szabadságkeret: {names}.",
+      "holidaysUnavailable": "A(z) {years}. év munkaszüneti napjai még nem érhetők el, így a nyilvántartás munkanapnak mutatná őket. Amíg nem töltődnek be, a letöltés nem elérhető."
+    },
+    "table": {
+      "caption": "Munkaidő-nyilvántartás, {month}",
+      "date": "Dátum",
+      "empty": "{month} hónapban senki nem volt foglalkoztatva.",
+      "openMember": "{name} megnyitása az Emberek oldalon",
+      "hours": "Óra",
+      "vacationDays": "Szabadság (nap)",
+      "sickDays": "Betegszabadság (nap)"
+    },
+    "cells": {
+      "none": "nem foglalkoztatott",
+      "weekend": "hétvége",
+      "holiday": "munkaszüneti nap",
+      "off": "nem munkanap",
+      "vacation": "Szabadság",
+      "sick": "Betegszabadság",
+      "halfVacation": "½ szabadság",
+      "halfSick": "½ betegszabadság",
+      "time": "{start}–{end}"
+    },
+    "changes": {
+      "title": "{month} változott, mióta utoljára megnézték",
+      "lastSeen": "Utoljára látta: {name}, {date}.",
+      "noChanges": "Látta: {name}, {date}. Azóta nem változott.",
+      "never": "{month} hónapot még senki nem jelölte látottnak. Jelöld meg, hogy a későbbi változásokat jelezhessük.",
+      "memberAdded": "{name} bekerült a nyilvántartásba",
+      "memberRemoved": "{name} kikerült a nyilvántartásból",
+      "cell": "{name} · {date}: {before} → {after}",
+      "more": "…és még {count} változás",
+      "acknowledge": "Láttam",
+      "acknowledged": "{month} látottnak jelölve.",
+      "stale": "A nyilvántartás megváltozott, amíg az oldal nyitva volt. Újratöltöttük, nézd át újra.",
+      "failed": "Nem sikerült látottnak jelölni. Próbáld újra.",
+      "holidaysUnavailable": "Az ünnepnaptár még nem érhető el, így az ünnepek munkanapnak számítanának. A hónap akkor jelölhető látottnak, ha betöltött."
+    },
+    "xlsx": {
+      "title": "MUNKAIDŐ NYILVÁNTARTÁS",
+      "employer": "Foglalkoztató neve: {name}",
+      "workplace": "Munkavégzés helye: {place}",
+      "workTime": "Munkaidő",
+      "workTimeShort": "M. idő",
+      "date": "Dátum",
+      "day": "Napok",
+      "start": "Kezd.",
+      "end": "Vége",
+      "hours": "óra",
+      "signature": "Dolgozó aláírása",
+      "totalHours": "Összesen (óra)",
+      "vacationDays": "Szabadság (nap)",
+      "sickDays": "Betegszabadság (nap)",
+      "vacation": "Szabadság",
+      "sick": "Betegszabadság",
+      "halfVacation": "½ szabadság",
+      "halfSick": "½ betegszabadság",
+      "legendHoliday": "Munkaszüneti nap",
+      "legendHalfDay": "Fél nap szabadság vagy betegszabadság"
     }
   }
 }

@@ -443,8 +443,9 @@ acknowledged_at, acknowledged_by_member_id`.
 LEAVE_HOLIDAYS_UNAVAILABLE`.
 - `LeaveErrorCode += OVER_ALLOWANCE, OUTSIDE_EMPLOYMENT`.
 
-Two migrations: phase 1 (schedules with backfill, allowances, the leave column, notification enum
-values) and phase 2/3 (settings, exports, snapshots, document type).
+Three migrations in the end: phase 1 (schedules with backfill, allowances, the leave column,
+notification enum values), phase 2 (`attendance_month_snapshots` only) and phase 3 (settings,
+exports, document type).
 
 Retention: stored exports contain sick-leave days, so they follow the sick-note policy: private,
 admin-only, kept until the GDPR scrubbing workflow named in `docs/domain-model.md` covers them.

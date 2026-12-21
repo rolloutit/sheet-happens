@@ -476,6 +476,27 @@ Work schedules (`employment_schedules`, `src/server/attendance/schedules.ts`):
   still waiting for a check.
 - Audit: `employment_schedule.created`, `.changed`, `.updated`, `.ended`, `.deleted`.
 
+Attendance record (`/admin/attendance`, `src/server/attendance/attendance-month.ts`,
+`attendance.ts`, `attendance-xlsx.ts`):
+
+- The monthly "munkaidő-nyilvántartás" for the accountant, derived on demand from the schedules,
+  live leave and public holidays. It shows the schedule, never logged time. Columns are every
+  employee with at least one employed day in the month (admins with the employee profile included),
+  in Hungarian name order.
+- One rule list decides a day, first match wins: not employed (empty), weekend, public holiday, no
+  slot that weekday, full-day vacation, full-day sick leave, a morning plus an afternoon leave (0 h,
+  both half labels), one half-day leave (the other half's times), otherwise the schedule's slot.
+  The model holds kinds and minutes, no labels; the screen and the xlsx label it.
+- The xlsx (`GET /api/admin/attendance?year=&months=`, admin only) has one sheet per month in the
+  layout of the hand-kept sheet it replaces. It is refused (409) while a selected year's holidays
+  are unknown, since it would print them as workdays. A download is audited
+  (`attendance.downloaded`) and acknowledges nothing.
+- Change since last look: `attendance_month_snapshots` keeps, per month, the record as an admin last
+  acknowledged it. The screen diffs the live record against it, ignoring names. Only the explicit
+  "Láttam" action (`attendance.acknowledged`) moves it forward, and only if the record is still the
+  one the admin was shown (`STALE` otherwise). Past months are not locked: a later leave change
+  simply shows up as a change.
+
 Vacation allowance (`leave_allowances`, `src/server/leave/allowance.ts`):
 
 - One number of days per employee per calendar year (stored in half days), with a free-text note

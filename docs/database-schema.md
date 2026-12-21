@@ -919,6 +919,23 @@ An employee's work schedule over time, which is also their employment record.
 - index `(member_id, valid_from)`
 - The domain layer refuses overlapping periods, under the member row lock.
 
+### attendance_month_snapshots
+
+The attendance record of a month as an admin last acknowledged it, for the "what changed since you
+last looked" banner on `/admin/attendance`.
+
+- `year integer not null`, `month integer not null`: primary key `(year, month)`; check
+  `month between 1 and 12`
+- `payload jsonb not null`: the canonical month model (`AttendanceMonth`), cells as kinds and
+  minutes with no labels
+- `payload_hash text not null`: SHA-256 of the record without member names, so a rename is not a
+  change
+- `acknowledged_at timestamptz not null`
+- `acknowledged_by_member_id uuid not null references members(id)` (restrict on delete)
+
+Written only by the explicit acknowledge action (and, in phase 3, a successful send), never by a
+page view or a download.
+
 ### public_holidays
 
 Cache of Hungary's public holidays from the Nager.Date API.

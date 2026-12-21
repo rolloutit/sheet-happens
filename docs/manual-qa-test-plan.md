@@ -4710,6 +4710,43 @@ in separate browsers.
   the old post is not edited. An employee with no schedule at all still gets a Monday-to-Friday
   count, never 0.
 
+## Attendance Record
+
+`docs/leave-allowance-timesheet-export.md` (phase 2). `/admin/attendance` (sidebar "Attendance",
+HU "Munkaidő-nyilvántartás") builds the monthly record for the accountant from schedules, leave and
+public holidays.
+
+Set-up: as for "Leave Allowance And Work Schedules". Sign in as an admin.
+
+- Pick a year and several months: one table per month, a column per employee employed in it (admins
+  with the employee profile included) in Hungarian name order, sticky date column on a narrow
+  window. Weekends are grey; a public holiday is red and labelled "public holiday".
+- Cells: a 40 h employee shows 09:00–17:00, Bence Nagy 09:00–13:00; a full-day leave shows
+  "Vacation" / "Sick leave"; a half day shows the worked half's times with "½ vacation" or "½ sick
+  leave"; a morning and an afternoon leave on the same day show both halves. A 32 h employee's
+  Friday shows "–", a day before the first schedule period is empty. Totals under each column: hours,
+  vacation days and sick-leave days.
+- A month nobody has acknowledged says so; "Seen" (HU "Láttam") turns it into "Seen by …, no changes
+  since" and writes an `attendance.acknowledged` audit row.
+- Record, edit or delete a leave in an acknowledged month, then reopen it: a banner lists each
+  change ("Name · date: before → after"). Refreshing or downloading keeps the banner; only "Seen"
+  clears it. Leave the page open, change a leave in another tab, then press "Seen": it refuses
+  with "The record changed while this page was open" and reloads.
+- "Download (xlsx)": one month gives `munkaido-nyilvantartas-YYYY-MM.xlsx`, several give
+  `munkaido-nyilvantartas-YYYY.xlsx`. Open it in Excel and LibreOffice: one sheet per month named
+  after the month, the header "MUNKAIDŐ NYILVÁNTARTÁS", employer and place of work, three columns
+  per employee (start, end, hours) with times as hh:mm, red holiday rows, the signature row and the
+  totals (the hours total is a SUM formula). Half days carry a comment naming the half leave. The
+  audit log shows "Attendance record downloaded"; the change banner does not clear.
+- A name such as `=1+1` stays text in the xlsx.
+- Notices above the table: employees with an unchecked backfilled schedule, employees without an
+  allowance for the year. With a year whose public holidays could not be fetched, a red notice
+  appears and the download button is disabled; the API answers 409. The "Seen" button is disabled
+  too (its tooltip says why), and an acknowledge forced through anyway is refused with "The holiday
+  calendar is not available yet…" (HU "Az ünnepnaptár még nem érhető el…"); no snapshot is stored.
+- A non-admin opening `/admin/attendance` or `/api/admin/attendance` is refused.
+- Both languages and both themes; the xlsx labels stay Hungarian.
+
 ## Regression Checklist For Every Release
 
 - An employee can record vacation and sick leave from yesterday on, a half day only on a single
@@ -4718,6 +4755,8 @@ in separate browsers.
   admins alone.
 - From 2027 an employee cannot record vacation over their allowance; an admin can, after confirming.
 - The admin can filter leave, tick it as processed, edit and delete it.
+- `/admin/attendance` previews the month, flags changes since "Seen", and downloads an xlsx that
+  opens in Excel.
 - Invitation activation works for a new invited user.
 - Magic-link login works for an active user.
 - Password setup, password login, and password reset work for active users.
