@@ -701,6 +701,67 @@
         "title": "Legutóbb lezárt hét: {range}",
         "description": "Akik a legutóbb lezárt héten egy követett projektjükre sem időt nem rögzítettek, sem inaktív hetet nem jelöltek. A deklarált projektek és a szabadsággal lefedett hetek kimaradnak.",
         "empty": "Mindenki rögzített időt minden követett projektjére."
+      },
+      "sickNotes": {
+        "title": "Orvosi igazolások",
+        "description": "Az előző és az aktuális hónap betegszabadságai: melyikhez hiányzik még az igazolás, a hónap igazolásai egy zipben, és küldés a könyvelőnek. A munkavállalók maguktól is kapnak emlékeztetőt, amíg fel nem töltik.",
+        "missingBadge": "{count, plural, one {# igazolás hiányzik} other {# igazolás hiányzik}}",
+        "currentMonth": "Aktuális hónap",
+        "previousMonth": "Előző hónap",
+        "empty": "Ebben a hónapban nincs betegszabadság.",
+        "stats": {
+          "leaves": "Betegszabadság",
+          "withNote": "Igazolással",
+          "missing": "Hiányzik"
+        },
+        "missingTitle": "Még nincs igazolás",
+        "moreMissing": "És még {count} – teljes lista",
+        "allIn": "Minden igazolás megérkezett.",
+        "lastExport": {
+          "never": "Még nem küldted el a könyvelőnek.",
+          "SENT": "Elküldve a könyvelőnek: {date}, {name}, {count} igazolás.",
+          "FAILED": "Az utolsó küldés nem sikerült ({date}, {name}). Újrapróbálhatod.",
+          "PENDING": "Küldés folyamatban ({date}, {name}).",
+          "UNRESOLVED": "Nem tudni, elment-e az utolsó küldés ({date}, {name}). Újraküldés előtt nézd meg a postafiókot."
+        },
+        "unsentSince": "{count, plural, one {Azóta # új igazolás érkezett.} other {Azóta # új igazolás érkezett.}}",
+        "downloadZip": "Zip letöltése ({count})",
+        "openList": "Lista",
+        "send": {
+          "open": "Orvosi igazolások elküldése a könyvelőnek",
+          "title": "Orvosi igazolások küldése: {month}",
+          "description": "A hónap összes feltöltött orvosi igazolása csatolmányként megy. A tárgy és az üzenet csak ehhez az e-mailhez módosítható; az alapértelmezést a beállításokban szerkesztheted.",
+          "to": "Címzett",
+          "cc": "Másolat",
+          "attachments": "Csatolmány",
+          "attachmentModes": {
+            "files": "{count, plural, one {# igazolás külön fájlként} other {# igazolás külön fájlokként}}",
+            "zip": "{count, plural, one {# igazolás egy zip-fájlban} other {# igazolás egy zip-fájlban}}"
+          },
+          "missingWarning": "{count, plural, one {Egy betegszabadsághoz még nincs igazolás; az nem kerül bele. Ha később megérkezik, külön elküldheted.} other {# betegszabadsághoz még nincs igazolás; azok nem kerülnek bele. Ha később megérkeznek, külön elküldheted őket.}}",
+          "recipientsHint": "A címzettek ugyanazok, mint a munkaidő-nyilvántartásnál, és a beállításokból jönnek.",
+          "settingsLink": "Könyvelő beállításai",
+          "subject": "Tárgy",
+          "body": "Üzenet",
+          "cancel": "Mégse",
+          "confirm": "Küldés",
+          "sending": "Küldés…",
+          "sent": "{count, plural, one {Az orvosi igazolás elment a könyvelőnek.} other {A # orvosi igazolás elment a könyvelőnek.}}",
+          "duplicate": "Ez az e-mail már elment, nem küldtük el újra.",
+          "errors": {
+            "network": "Megszakadt a kapcsolat. Próbáld újra: kétszer nem megy el.",
+            "failed": "A levelezőszerver nem fogadta el az e-mailt. Újrapróbálhatod.",
+            "pending": "Egy korábbi küldés ebből az ablakból még nem fejeződött be, vagy nem tudni, mi lett vele. Újraküldés előtt nézd meg a postafiókot; új próbálkozáshoz nyisd meg újra az ablakot.",
+            "stale": "Az igazolások változtak, mióta megnyitottad az oldalt. Töltsd újra, és nézd át küldés előtt.",
+            "generic": "Az e-mailt nem sikerült elküldeni."
+          },
+          "blockers": {
+            "placeholderRecipient": "Előbb add meg a könyvelő valódi címét.",
+            "deliveryUnavailable": "Ezen a szerveren nincs beállítva e-mail-küldés.",
+            "noNotes": "Ebben a hónapban még nincs feltöltött igazolás.",
+            "tooLarge": "Az igazolások együtt túl nagyok egy e-mailhez: töltsd le a zipet, és küldd el több részletben."
+          }
+        }
       }
     },
     "timesheetStatus": {

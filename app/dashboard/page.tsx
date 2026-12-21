@@ -50,8 +50,13 @@ import {
   type DashboardWeeklyProject,
   type EmployeeDashboardData,
 } from "@/src/server/dashboard";
+import { getPayrollSettings } from "@/src/server/attendance/payroll-settings";
+import { getSickNoteOverview, type SickNoteMonth } from "@/src/server/leave";
+import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import type { TimesheetPreviewStatus } from "@/src/server/timesheets";
+import type { PayrollSettingsValue } from "@/src/server/attendance/payroll-settings";
 import { FlaggedReminderButton } from "./FlaggedReminderButton";
+import { SickNotesPanel } from "./SickNotesPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -115,6 +120,14 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       drilldown: resolvedSearchParams?.drilldown,
     }),
   ]);
+  // The sick notes panel is the admin's alone: it lists health data.
+  const sickNotes =
+    dashboard.kind === "admin"
+      ? await Promise.all([
+          getSickNoteOverview(getTodayIsoInTimezone(member.timezone)),
+          getPayrollSettings(),
+        ]).then(([months, settings]) => ({ months, settings }))
+      : null;
   const shellRole = mapMemberToShellRole(member);
   const shellProfile = mapMemberToShellProfile(member);
   const shellUser = mapMemberToShellUser(member);
@@ -132,6 +145,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         {dashboard.kind === "admin" ? (
           <AdminDashboard
             dashboard={dashboard}
+            sickNotes={sickNotes}
             locale={locale}
             durationDisplayFormat={member.durationDisplayFormat}
             t={t}
@@ -241,11 +255,13 @@ function ContractorDashboard({
 
 function AdminDashboard({
   dashboard,
+  sickNotes,
   locale,
   durationDisplayFormat,
   t,
 }: {
   dashboard: AdminDashboardData;
+  sickNotes: { months: SickNoteMonth[]; settings: PayrollSettingsValue } | null;
   locale: string;
   durationDisplayFormat: DurationDisplayFormat;
   t: DashboardTranslator;
@@ -293,6 +309,9 @@ function AdminDashboard({
       <StatusDistribution segments={dashboard.statusSegments} t={t} />
       {dashboard.closedWeekMissing ? (
         <ClosedWeekMissingPanel closedWeek={dashboard.closedWeekMissing} locale={locale} t={t} />
+      ) : null}
+      {sickNotes ? (
+        <SickNotesPanel months={sickNotes.months} settings={sickNotes.settings} locale={locale} />
       ) : null}
       <FlaggedUsersPanel
         users={dashboard.flaggedUsers}

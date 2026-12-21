@@ -701,6 +701,67 @@
         "title": "Last closed week: {range}",
         "description": "Members who logged nothing and marked nothing for a tracked project in the week that closed last. Declared projects and weeks covered by leave are left out.",
         "empty": "Everyone logged time for every tracked project."
+      },
+      "sickNotes": {
+        "title": "Sick notes",
+        "description": "Last month's and this month's sick leave: which still miss their sick note, the month's notes as one zip, and the send to the accountant. Employees are reminded on their own until they upload it.",
+        "missingBadge": "{count, plural, one {# note missing} other {# notes missing}}",
+        "currentMonth": "This month",
+        "previousMonth": "Last month",
+        "empty": "No sick leave this month.",
+        "stats": {
+          "leaves": "Sick leaves",
+          "withNote": "With note",
+          "missing": "Missing"
+        },
+        "missingTitle": "Still without a note",
+        "moreMissing": "And {count} more – full list",
+        "allIn": "Every sick note is in.",
+        "lastExport": {
+          "never": "Not sent to the accountant yet.",
+          "SENT": "Sent to the accountant: {date}, {name}, {count, plural, one {# note} other {# notes}}.",
+          "FAILED": "The last send failed ({date}, {name}). You can try again.",
+          "PENDING": "Sending ({date}, {name}).",
+          "UNRESOLVED": "Whether the last send went out is unknown ({date}, {name}). Check the mailbox before sending again."
+        },
+        "unsentSince": "{count, plural, one {# new note since.} other {# new notes since.}}",
+        "downloadZip": "Download zip ({count})",
+        "openList": "List",
+        "send": {
+          "open": "Send sick notes to the accountant",
+          "title": "Send sick notes: {month}",
+          "description": "Every uploaded sick note of the month goes as an attachment. The subject and message can be changed for this email only; edit the default in settings.",
+          "to": "To",
+          "cc": "Cc",
+          "attachments": "Attachments",
+          "attachmentModes": {
+            "files": "{count, plural, one {# note as a separate file} other {# notes as separate files}}",
+            "zip": "{count, plural, one {# note in one zip file} other {# notes in one zip file}}"
+          },
+          "missingWarning": "{count, plural, one {One sick leave has no note yet and will not be included. You can send it separately once it arrives.} other {# sick leaves have no note yet and will not be included. You can send them separately once they arrive.}}",
+          "recipientsHint": "The recipients are the same as for the attendance record and come from settings.",
+          "settingsLink": "Accountant settings",
+          "subject": "Subject",
+          "body": "Message",
+          "cancel": "Cancel",
+          "confirm": "Send",
+          "sending": "Sending…",
+          "sent": "{count, plural, one {The sick note went to the accountant.} other {The # sick notes went to the accountant.}}",
+          "duplicate": "This email was already sent and was not sent again.",
+          "errors": {
+            "network": "The connection dropped. Try again: it will not go out twice.",
+            "failed": "The mail server did not accept the email. You can try again.",
+            "pending": "An earlier send from this dialog has not finished, or its outcome is unknown. Check the mailbox before sending again; reopen the dialog for a new attempt.",
+            "stale": "The sick notes changed since you opened the page. Reload and review before sending.",
+            "generic": "The email could not be sent."
+          },
+          "blockers": {
+            "placeholderRecipient": "Enter the accountant's real address first.",
+            "deliveryUnavailable": "Email delivery is not set up on this server.",
+            "noNotes": "No sick note has been uploaded for this month yet.",
+            "tooLarge": "The notes together are too large for one email: download the zip and send it in parts."
+          }
+        }
       }
     },
     "timesheetStatus": {
