@@ -426,8 +426,22 @@ export async function endScheduleForProfileChange(
   tx: Prisma.TransactionClient,
   input: { memberId: string; from: string; actorMemberId: string; now: Date },
 ) {
+  await lockMemberRow(tx, input.memberId);
   const lastDay = shiftDateValue(input.from, -1);
   const periods = await getSchedulePeriods(input.memberId, tx);
+  // The same rule every other schedule write keeps: no live leave may end up outside employment,
+  // or its days would silently drop out of the allowance.
+  await assertLeaveStaysEmployed(
+    tx,
+    input.memberId,
+    periods
+      .filter((period) => period.validFrom <= lastDay)
+      .map((period) =>
+        period.validTo === null || period.validTo > lastDay
+          ? { ...period, validTo: lastDay }
+          : period,
+      ),
+  );
 
   for (const period of periods) {
     if (period.validFrom > lastDay) {
@@ -467,6 +481,7 @@ export async function startScheduleForProfileChange(
   tx: Prisma.TransactionClient,
   input: { memberId: string; from: string; actorMemberId: string; now: Date },
 ) {
+  await lockMemberRow(tx, input.memberId);
   const periods = await getSchedulePeriods(input.memberId, tx);
   if (periods.some((period) => periodsOverlap(period, { validFrom: input.from, validTo: null }))) {
     return;

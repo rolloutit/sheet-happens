@@ -180,6 +180,72 @@ describe("listLeaveCalendar", () => {
   });
 });
 
+describe("createLeave against the allowance", () => {
+  const now = new Date("2027-01-01T08:00:00.000Z");
+  // Monday 11 to Friday 15 January 2027: five workdays.
+  const input = {
+    memberId: "member-own",
+    type: "VACATION" as const,
+    startDate: "2027-01-11",
+    endDate: "2027-01-15",
+    dayPart: "FULL" as const,
+    note: null,
+  };
+
+  beforeEach(() => {
+    db.$transaction.mockImplementation((callback: (tx: typeof db) => unknown) => callback(db));
+    db.member.findFirst.mockResolvedValue({ id: "member-own", timezone: "Europe/Budapest" });
+    db.publicHolidayYear.findMany.mockResolvedValue([{ year: 2026 }, { year: 2027 }]);
+    db.leave.findMany.mockResolvedValue([]);
+    db.leave.create.mockResolvedValue({ id: "leave-new" });
+    db.timeEntry.findFirst.mockResolvedValue(null);
+    db.runningTimer.findUnique.mockResolvedValue(null);
+    db.$queryRaw.mockClear();
+    db.leaveAllowance.findMany.mockClear();
+    db.leave.create.mockClear();
+  });
+
+  it("reads the allowance only after taking the member lock, then writes", async () => {
+    db.leaveAllowance.findMany.mockResolvedValueOnce([{ year: 2027, halfDays: 40 }] as never);
+
+    await createLeave(input, { now });
+
+    const lock = db.$queryRaw.mock.invocationCallOrder[0]!;
+    const allowance = db.leaveAllowance.findMany.mock.invocationCallOrder[0]!;
+    const write = db.leave.create.mock.invocationCallOrder[0]!;
+    expect(lock).toBeLessThan(allowance);
+    expect(allowance).toBeLessThan(write);
+  });
+
+  it("refuses an employee going over and writes nothing", async () => {
+    db.leaveAllowance.findMany.mockResolvedValueOnce([{ year: 2027, halfDays: 8 }] as never);
+
+    await expect(createLeave(input, { now })).rejects.toMatchObject({
+      code: "OVER_ALLOWANCE",
+      overages: [{ year: 2027, halfDays: 2 }],
+    });
+    expect(db.leave.create).not.toHaveBeenCalled();
+  });
+
+  it("counts what is already booked, so a second request cannot fit in the same days", async () => {
+    db.leaveAllowance.findMany.mockResolvedValueOnce([{ year: 2027, halfDays: 10 }] as never);
+    // The first tab's leave committed before this one took the lock.
+    db.leave.findMany.mockResolvedValue([
+      {
+        startDate: new Date("2027-02-01T00:00:00.000Z"),
+        endDate: new Date("2027-02-01T00:00:00.000Z"),
+        dayPart: "FULL",
+      },
+    ]);
+
+    await expect(createLeave(input, { now })).rejects.toMatchObject({
+      code: "OVER_ALLOWANCE",
+      overages: [{ year: 2027, halfDays: 2 }],
+    });
+    expect(db.leave.create).not.toHaveBeenCalled();
+  });
+});
+
 describe("createLeave over logged time", () => {
   const now = new Date("2026-10-01T08:00:00.000Z");
   const input = {
@@ -364,10 +430,13 @@ describe("createLeaveForAdmin", () => {
         }),
       }),
     );
+    // The leave sync publishes from exactly this row: action, target type and the leave's id.
     expect(db.auditLog.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         actorMemberId: "member-admin",
         action: "leave.created",
+        targetType: "leave",
+        targetId: "leave-new",
         after: expect.objectContaining({ memberId: "member-own", startDate: "2026-09-14" }),
       }),
     });
@@ -553,6 +622,16 @@ describe("deleteLeaveForAdmin", () => {
       }),
     );
     expect(storage.deleteObject).toHaveBeenCalledWith({ bucket: "leave", key: "sick-notes/a" });
+    // The leave sync takes the calendar event and Slack post down from this row.
+    expect(db.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          action: "leave.deleted",
+          targetType: "leave",
+          targetId: "leave-1",
+        }),
+      }),
+    );
   });
 
   it("touches no document when the leave had no note", async () => {
@@ -608,7 +687,12 @@ describe("cancelOwnLeave", () => {
     );
     expect(db.auditLog.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ action: "leave.deleted", actorMemberId: "member-own" }),
+        data: expect.objectContaining({
+          action: "leave.deleted",
+          actorMemberId: "member-own",
+          targetType: "leave",
+          targetId: "leave-1",
+        }),
       }),
     );
   });
@@ -686,6 +770,9 @@ describe("updateLeaveForAdmin and the HR tick", () => {
       expect.objectContaining({
         data: expect.objectContaining({
           action: "leave.updated",
+          // The leave sync republishes the new dates from this row.
+          targetType: "leave",
+          targetId: "leave-1",
           before: expect.objectContaining({ memberId: "member-own" }),
           after: expect.objectContaining({ memberId: "member-own" }),
         }),

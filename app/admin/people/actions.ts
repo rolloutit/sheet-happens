@@ -5,9 +5,10 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
 
 import { isDateValue, parseDateValue } from "@/src/lib/date-values";
-import { formatList, formatMonthLabel } from "@/src/lib/formatting";
+import { formatDateRangeLabel, formatList, formatMonthLabel } from "@/src/lib/formatting";
 import { WORK_SCHEDULE_PRESETS } from "@/src/lib/work-schedules";
 
+import { ScheduleError } from "@/src/server/attendance/schedules";
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
 import {
@@ -349,6 +350,18 @@ export async function scheduleProfileTransitionAction(
         : t("success.profileTransitionScheduled", { validFrom: result.validFrom }),
     };
   } catch (error) {
+    // Ending the employment would strand recorded leave outside it: name the leave to move first.
+    if (error instanceof ScheduleError && error.code === "LEAVE_OUTSIDE") {
+      const [schedule, locale] = await Promise.all([getTranslations("WorkSchedule"), getLocale()]);
+      return {
+        status: "error",
+        message: schedule("errors.LEAVE_OUTSIDE", {
+          leaves: error.leaves
+            .map((leave) => formatDateRangeLabel(leave.startDate, leave.endDate, locale))
+            .join(", "),
+        }),
+      };
+    }
     if (
       error instanceof MemberProfileTransitionError ||
       error instanceof AuthenticationError ||
