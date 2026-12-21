@@ -12,7 +12,10 @@ export const API_TOKEN_SCOPES = [
 
 export type ApiTokenScope = (typeof API_TOKEN_SCOPES)[number];
 
-/** Scopes only an admin may grant, and that only work while the owner is still an admin. */
+/**
+ * Scopes only an admin may grant, and that only work while the owner is still an admin (and, checked
+ * in `authenticate.ts`, still has an authenticator app).
+ */
 export const ADMIN_API_TOKEN_SCOPES = [
   "hours:read:all",
 ] as const satisfies readonly ApiTokenScope[];

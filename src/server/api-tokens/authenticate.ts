@@ -1,3 +1,4 @@
+import { isSecuritySetupOptionalInDev } from "@/src/server/auth/security-setup-mode";
 import { prisma } from "@/src/server/db/client";
 
 import {
@@ -75,6 +76,7 @@ type TokenWithMember = {
     timezone: string;
     status: string;
     deletedAt: Date | null;
+    authUser: { twoFactorEnabled: boolean } | null;
   };
 };
 
@@ -148,6 +150,7 @@ export async function authenticateApiToken(
           timezone: true,
           status: true,
           deletedAt: true,
+          authUser: { select: { twoFactorEnabled: true } },
         },
       },
     },
@@ -184,9 +187,20 @@ export async function authenticateApiToken(
       timezone: record.member.timezone,
     },
     grantedScopes: normalizeApiTokenScopes(record.scopes),
-    scopes: effectiveApiTokenScopes(record.scopes, record.member.role),
+    scopes: effectiveApiTokenScopes(record.scopes, adminScopeRole(record.member)),
     requestMetadata,
   };
+}
+
+/**
+ * Admin scopes need what the web's admin actions need (`requireAdminAppMemberForAction`), read live:
+ * the ADMIN role and an enabled authenticator app. Minting one passes that gate once, so checking it
+ * again here is what stops a token outliving an authenticator its owner has since switched off.
+ */
+function adminScopeRole(member: TokenWithMember["member"]): "ADMIN" | "MEMBER" {
+  if (member.role !== "ADMIN") return "MEMBER";
+
+  return isSecuritySetupOptionalInDev() || member.authUser?.twoFactorEnabled ? "ADMIN" : "MEMBER";
 }
 
 /** Throws unless the token holds `scope` right now; an admin scope also needs a live admin role. */
@@ -195,7 +209,7 @@ export function requireApiTokenScope(actor: ApiTokenActor, scope: ApiTokenScope)
 
   if (isAdminApiTokenScope(scope) && actor.grantedScopes.includes(scope)) {
     throw new ApiTokenScopeError(
-      `The "${scope}" scope requires the token owner to be an admin.`,
+      `The "${scope}" scope requires the token owner to be an admin with an authenticator app.`,
       "ADMIN_REQUIRED",
       scope,
     );

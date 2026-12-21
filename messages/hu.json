@@ -2777,7 +2777,7 @@
         },
         "hours_read_all": {
           "title": "Mindenki óráinak olvasása",
-          "description": "Bármely vagy az összes tag időbejegyzéseinek listázása. Csak addig működik, amíg admin vagy."
+          "description": "Bármely vagy az összes tag időbejegyzéseinek listázása. Csak addig működik, amíg admin vagy és be van kapcsolva a hitelesítő alkalmazásod."
         }
       },
       "expiry": {

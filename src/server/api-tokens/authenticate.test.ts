@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   ApiTokenAuthError,
@@ -34,6 +34,7 @@ function tokenRecord(
       timezone: "Europe/Budapest",
       status: "ACTIVE",
       deletedAt: null,
+      authUser: { twoFactorEnabled: true },
       ...member,
     },
   };
@@ -146,6 +147,37 @@ describe("authenticateApiToken", () => {
 
     await expect(authenticate(db)).rejects.toBeInstanceOf(ApiTokenAuthError);
     await expect(authenticate(db)).rejects.toMatchObject({ code: "INACTIVE_MEMBER" });
+  });
+
+  describe("admin scopes and the authenticator app", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("drops admin scopes while the admin has switched their authenticator off", async () => {
+      const { db } = createDb(tokenRecord({}, { authUser: { twoFactorEnabled: false } }));
+
+      const actor = await authenticate(db);
+
+      expect([...actor.scopes]).toEqual(["hours:read"]);
+      expect(() => requireApiTokenScope(actor, "hours:read:all")).toThrow(
+        expect.objectContaining({ code: "ADMIN_REQUIRED" }),
+      );
+    });
+
+    it("drops admin scopes when the admin has no linked auth user", async () => {
+      const { db } = createDb(tokenRecord({}, { authUser: null }));
+
+      expect([...(await authenticate(db)).scopes]).toEqual(["hours:read"]);
+    });
+
+    it("keeps them in the local-dev optional security mode, like the admin actions", async () => {
+      vi.stubEnv("NODE_ENV", "development");
+      vi.stubEnv("AUTH_SECURITY_SETUP_MODE", "optional");
+      const { db } = createDb(tokenRecord({}, { authUser: { twoFactorEnabled: false } }));
+
+      expect([...(await authenticate(db)).scopes]).toEqual(["hours:read", "hours:read:all"]);
+    });
   });
 
   it("drops admin scopes the moment the owner is demoted", async () => {

@@ -66,8 +66,10 @@ its member:
 
 - unknown, revoked or expired token → `401`;
 - owner `INACTIVE`, `DELETED`, `INVITED` or soft-deleted → `401` (`INVALID_TOKEN`);
-- **admin scopes are re-evaluated against the owner's live role**: an admin scope only works while
-  its owner is an admin, so `hours:read:all` answers `403 ADMIN_REQUIRED` for anyone else.
+- **admin scopes are re-evaluated against the owner's live role and authenticator**: an admin scope
+  only works while its owner is an admin with an authenticator app enabled — the same live check the
+  web's admin actions make — so `hours:read:all` answers `403 ADMIN_REQUIRED` for anyone else,
+  including an admin who has switched their authenticator off.
 
 Deactivating or deleting a member also revokes all of their tokens in the same transaction
 (`member.api_tokens_revoked` in the audit log), so a later reactivation does not bring old tokens

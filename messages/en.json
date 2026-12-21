@@ -2777,7 +2777,7 @@
         },
         "hours_read_all": {
           "title": "Read everyone's hours",
-          "description": "List the time entries of any or all members. Works only while you are an admin."
+          "description": "List the time entries of any or all members. Works only while you are an admin with an authenticator app."
         }
       },
       "expiry": {
