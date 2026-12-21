@@ -4,11 +4,20 @@ import { Download, Eye } from "lucide-react";
 import type { Route } from "next";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import {
+  useRef,
+  useState,
+  useTransition,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 
 import { notify } from "@/src/components/sheet/Toast";
 import { Button } from "@/src/components/ui/Button";
 import { ChipButton } from "@/src/components/ui/ChipButton";
+import { Popover, PopoverContent, PopoverTrigger } from "@/src/components/ui/Popover";
+import { ProjectColorSwatch } from "@/src/components/ui/ProjectColorSwatch";
 import { SectionHead } from "@/src/components/ui/SectionHead";
 import { Select } from "@/src/components/ui/Select";
 import {
@@ -17,10 +26,15 @@ import {
   formatDecimalHours,
   formatMonthLabel,
   formatMonthName,
+  formatPercent,
   formatWeekdayLabel,
 } from "@/src/lib/formatting";
 import { cn } from "@/src/lib/utils";
 import { formatSlotTime } from "@/src/lib/work-schedules";
+import type {
+  AttendanceLoggedMember,
+  AttendanceLoggedMonth,
+} from "@/src/server/attendance/attendance-logged";
 import type {
   AttendanceCell,
   AttendanceChange,
@@ -33,6 +47,8 @@ import { SendToAccountantDialog, type AttendanceSendDraft } from "./SendToAccoun
 
 export type AttendanceMonthView = AttendanceMonth & {
   hash: string;
+  /** What each member logged in their timesheet that month; not part of the record. */
+  logged: AttendanceLoggedMonth;
   acknowledged: {
     at: string;
     byName: string;
@@ -301,7 +317,11 @@ function MonthSection({
                   {month.members.map((member) => {
                     const cell = member.cells[dayIndex]!;
                     return (
-                      <td key={member.memberId} className="px-3 py-1.5 whitespace-nowrap">
+                      <td
+                        key={member.memberId}
+                        className="px-3 py-1.5 whitespace-nowrap"
+                        style={leaveBackground(cell)}
+                      >
                         {cell.kind === "work" ? (
                           <span className="tabular-nums">{time(cell.start, cell.end)}</span>
                         ) : cell.kind === "leave" ? (
@@ -327,34 +347,198 @@ function MonthSection({
               ))}
             </tbody>
             <tfoot className="border-t-2 border-border-strong text-sm">
-              {(
-                [
-                  ["table.hours", (m) => formatDecimalHours(m.totals.minutes, locale)],
-                  ["table.vacationDays", (m) => formatDays(m.totals.vacationHalfDays, locale)],
-                  ["table.sickDays", (m) => formatDays(m.totals.sickHalfDays, locale)],
-                ] as const satisfies ReadonlyArray<
-                  readonly [string, (member: AttendanceMonthView["members"][number]) => string]
-                >
-              ).map(([key, value]) => (
-                <tr key={key} className="border-t border-border">
-                  <th
-                    scope="row"
-                    className="sticky left-0 z-10 bg-card px-3 py-1.5 text-left font-medium"
-                  >
-                    {t(key)}
-                  </th>
-                  {month.members.map((member) => (
-                    <td key={member.memberId} className="px-3 py-1.5 font-medium tabular-nums">
-                      {value(member)}
+              <FooterRow label={t("table.hours")}>
+                {month.members.map((member) => (
+                  <td key={member.memberId} className="px-3 py-1.5 font-medium tabular-nums">
+                    {formatDecimalHours(member.totals.minutes, locale)}
+                  </td>
+                ))}
+              </FooterRow>
+              <FooterRow label={t("table.logged")}>
+                {month.members.map((member) => {
+                  const name = `${member.lastName} ${member.firstName}`.trim();
+                  return (
+                    <td key={member.memberId} className="px-1.5 py-1 font-medium tabular-nums">
+                      <LoggedHoursCell
+                        name={name}
+                        monthLabel={monthLabel}
+                        logged={month.logged[member.memberId]}
+                        scheduledMinutes={member.totals.minutes}
+                      />
                     </td>
-                  ))}
-                </tr>
-              ))}
+                  );
+                })}
+              </FooterRow>
+              <FooterRow label={t("table.vacationDays")}>
+                {month.members.map((member) => (
+                  <td key={member.memberId} className="px-3 py-1.5 font-medium tabular-nums">
+                    {formatDays(member.totals.vacationHalfDays, locale)}
+                  </td>
+                ))}
+              </FooterRow>
+              <FooterRow label={t("table.sickDays")}>
+                {month.members.map((member) => (
+                  <td key={member.memberId} className="px-3 py-1.5 font-medium tabular-nums">
+                    {formatDays(member.totals.sickHalfDays, locale)}
+                  </td>
+                ))}
+              </FooterRow>
             </tfoot>
           </table>
         </div>
       )}
     </section>
+  );
+}
+
+function FooterRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <tr className="border-t border-border">
+      <th scope="row" className="sticky left-0 z-10 bg-card px-3 py-1.5 text-left font-medium">
+        {label}
+      </th>
+      {children}
+    </tr>
+  );
+}
+
+/**
+ * The tint of a leave day, in the leave colours the calendar and the badges use: mint for vacation,
+ * lavender for sick leave. A half day fills the half it was taken in — the morning on the left, the
+ * afternoon on the right — so a glance down a column shows which half was worked.
+ */
+const LEAVE_TINT: Record<AttendanceLeaveKind, string> = {
+  vacation: "var(--accent-soft)",
+  sick: "var(--settled-soft)",
+};
+
+export function leaveBackground(cell: AttendanceCell): CSSProperties | undefined {
+  switch (cell.kind) {
+    case "leave":
+      return { backgroundColor: LEAVE_TINT[cell.leave] };
+    case "halfLeave": {
+      const tint = LEAVE_TINT[cell.leave];
+      const [left, right] = cell.part === "MORNING" ? [tint, "transparent"] : ["transparent", tint];
+      return { backgroundImage: `linear-gradient(to right, ${left} 50%, ${right} 50%)` };
+    }
+    case "twoHalves":
+      return {
+        backgroundImage: `linear-gradient(to right, ${LEAVE_TINT[cell.morning]} 50%, ${LEAVE_TINT[cell.afternoon]} 50%)`,
+      };
+    default:
+      return undefined;
+  }
+}
+
+/** How long the pointer may leave the cell before a hover-opened breakdown closes. */
+const HOVER_CLOSE_DELAY_MS = 150;
+
+/**
+ * Logged hours with their utilization against the record's hours, which already leave out leave,
+ * holidays and days off — so the percentage is of the time the person was actually available.
+ * Hover or click shows the projects the hours were logged on.
+ */
+export function LoggedHoursCell({
+  name,
+  monthLabel,
+  logged,
+  scheduledMinutes,
+}: {
+  name: string;
+  monthLabel: string;
+  logged: AttendanceLoggedMember | undefined;
+  scheduledMinutes: number;
+}) {
+  const t = useTranslations("Attendance");
+  const locale = useLocale();
+  const [open, setOpen] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const minutes = logged?.minutes ?? 0;
+  const hours = formatDecimalHours(minutes, locale);
+  const utilization =
+    scheduledMinutes > 0 ? formatPercent(minutes / scheduledMinutes, locale) : null;
+  const label = utilization ? `${hours} (${utilization})` : hours;
+
+  const cancelClose = () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  };
+  const hoverOpen = (event: ReactPointerEvent) => {
+    if (event.pointerType !== "mouse") return;
+    cancelClose();
+    setOpen(true);
+  };
+  const hoverClose = (event: ReactPointerEvent) => {
+    if (event.pointerType !== "mouse") return;
+    cancelClose();
+    closeTimer.current = setTimeout(() => setOpen(false), HOVER_CLOSE_DELAY_MS);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        type="button"
+        aria-label={t("logged.open", { name, month: monthLabel, value: label })}
+        onPointerEnter={hoverOpen}
+        onPointerLeave={hoverClose}
+        className="rounded-[var(--radius-sm)] px-1.5 py-0.5 text-left tabular-nums underline decoration-dotted underline-offset-4 hover:bg-secondary"
+      >
+        {hours}
+        {utilization ? (
+          <span className="font-normal text-muted-foreground"> ({utilization})</span>
+        ) : null}
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-80"
+        onPointerEnter={hoverOpen}
+        onPointerLeave={hoverClose}
+        onOpenAutoFocus={(event) => event.preventDefault()}
+      >
+        <p className="font-ui text-sm font-semibold text-foreground">
+          {t("logged.title", { name, month: monthLabel })}
+        </p>
+        {logged && logged.projects.length > 0 ? (
+          <table className="mt-2 w-full text-sm">
+            <caption className="sr-only">{t("logged.title", { name, month: monthLabel })}</caption>
+            <tbody>
+              {logged.projects.map((project) => (
+                <tr key={project.projectId}>
+                  <th scope="row" className="py-0.5 pr-3 text-left font-normal">
+                    <span className="flex items-center gap-2">
+                      <ProjectColorSwatch colorToken={project.colorToken} size="sm" />
+                      {project.name}
+                    </span>
+                  </th>
+                  <td className="py-0.5 text-right tabular-nums">
+                    {formatDecimalHours(project.minutes, locale)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="border-t border-border">
+                <th scope="row" className="pt-1 pr-3 text-left font-semibold">
+                  {t("logged.total")}
+                </th>
+                <td className="pt-1 text-right font-semibold tabular-nums">{hours}</td>
+              </tr>
+            </tfoot>
+          </table>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">{t("logged.empty")}</p>
+        )}
+        <p className="mt-3 text-xs text-muted-foreground">
+          {utilization
+            ? t("logged.utilization", {
+                value: utilization,
+                scheduled: formatDecimalHours(scheduledMinutes, locale),
+              })
+            : t("logged.noScheduledHours")}
+        </p>
+      </PopoverContent>
+    </Popover>
   );
 }
 

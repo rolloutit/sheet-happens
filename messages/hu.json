@@ -4039,6 +4039,7 @@
       "empty": "{month} hónapban senki nem volt foglalkoztatva.",
       "openMember": "{name} megnyitása az Emberek oldalon",
       "hours": "Óra",
+      "logged": "Loggolt óra",
       "vacationDays": "Szabadság (nap)",
       "sickDays": "Betegszabadság (nap)"
     },
@@ -4137,6 +4138,14 @@
         "UNRESOLVED": "Ismeretlen kimenetel"
       },
       "download": "Táblázat ({months})"
+    },
+    "logged": {
+      "open": "{name} loggolt órái, {month}: {value}. Projektek szerinti bontás",
+      "title": "{name} loggolt órái – {month}",
+      "total": "Összesen",
+      "empty": "Ebben a hónapban nincs loggolt óra.",
+      "utilization": "Kihasználtság: {value} a nyilvántartás {scheduled} munkaidejéhez képest (szabadság, betegszabadság és munkaszüneti nap nélkül).",
+      "noScheduledHours": "Ebben a hónapban nem volt ledolgozandó munkaidő, ezért kihasználtság nem számolható."
     }
   },
   "Announcements": {

@@ -4039,6 +4039,7 @@
       "empty": "Nobody was employed in {month}.",
       "openMember": "Open {name} in People",
       "hours": "Hours",
+      "logged": "Logged hours",
       "vacationDays": "Vacation (days)",
       "sickDays": "Sick leave (days)"
     },
@@ -4137,6 +4138,14 @@
         "UNRESOLVED": "Outcome unknown"
       },
       "download": "Spreadsheet ({months})"
+    },
+    "logged": {
+      "open": "{name}'s logged hours, {month}: {value}. Breakdown by project",
+      "title": "{name}'s logged hours – {month}",
+      "total": "Total",
+      "empty": "Nothing logged this month.",
+      "utilization": "Utilization: {value} of the record's {scheduled} of working time (excluding vacation, sick leave and public holidays).",
+      "noScheduledHours": "No working time was scheduled this month, so there is no utilization to show."
     }
   },
   "Announcements": {

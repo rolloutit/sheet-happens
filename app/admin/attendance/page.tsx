@@ -10,6 +10,7 @@ import {
   combinedAttendanceHash,
   listAttendanceExports,
 } from "@/src/server/attendance/attendance-send";
+import { loadAttendanceLogged } from "@/src/server/attendance/attendance-logged";
 import { attendanceFilename } from "@/src/server/attendance/attendance-xlsx";
 import { getPayrollSettings } from "@/src/server/attendance/payroll-settings";
 import { listMembersWithUnreviewedSchedule } from "@/src/server/attendance/schedules";
@@ -65,15 +66,19 @@ export default async function AttendancePage({ searchParams }: AttendancePagePro
       names.set(column.memberId, `${column.lastName} ${column.firstName}`.trim());
     }
   }
-  const allowances = await getAllowanceSummaries({
-    memberIds: [...names.keys()],
-    year: period.year,
-    today: todayIso,
-  });
+  const [allowances, logged] = await Promise.all([
+    getAllowanceSummaries({ memberIds: [...names.keys()], year: period.year, today: todayIso }),
+    loadAttendanceLogged({
+      year: period.year,
+      months: period.months,
+      memberIds: [...names.keys()],
+    }),
+  ]);
 
   const months: AttendanceMonthView[] = overview.months.map(({ month, hash, acknowledged }) => ({
     ...month,
     hash,
+    logged: logged.get(month.month) ?? {},
     acknowledged: acknowledged ? { ...acknowledged, at: acknowledged.at.toISOString() } : null,
   }));
 
