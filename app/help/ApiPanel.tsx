@@ -77,7 +77,7 @@ export async function ApiPanel({
       id: "invoice",
       method: "POST",
       path: "/timesheets/{month}/invoice",
-      scope: "timesheets:write",
+      scope: "invoices:write",
       curl: `curl ${auth} \\\n  -F invoiceNumber=INV-${lastMonth} -F declaredAmount=1000.00 \\\n  -F currencyCode=EUR -F file=@invoice.pdf \\\n  "${baseUrl}/timesheets/${lastMonth}/invoice"`,
     },
   ];

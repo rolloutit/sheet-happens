@@ -2769,7 +2769,11 @@
         },
         "timesheets_write": {
           "title": "Kimutatás beküldése",
-          "description": "A havi vállalkozói kimutatásod beküldése és a számla PDF feltöltése."
+          "description": "A havi vállalkozói kimutatásod beküldése. Ezzel a hónap lezárul."
+        },
+        "invoices_write": {
+          "title": "Számla feltöltése",
+          "description": "A számla PDF feltöltése egy beküldött hónaphoz, amivel ellenőrzésre kerül."
         },
         "hours_read_all": {
           "title": "Mindenki óráinak olvasása",

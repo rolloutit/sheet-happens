@@ -107,6 +107,16 @@ describe("POST /api/v1/timesheets/{month}/submit", () => {
     expect(submitContractorTimesheet).not.toHaveBeenCalled();
   });
 
+  it("does not let an invoice-only token submit a timesheet", async () => {
+    authenticateApiToken.mockResolvedValue(fakeApiTokenActor({ scopes: ["invoices:write"] }));
+
+    const response = await submit("2026-06");
+
+    expect(response.status).toBe(403);
+    expect((await response.json()).error.code).toBe("INSUFFICIENT_SCOPE");
+    expect(submitContractorTimesheet).not.toHaveBeenCalled();
+  });
+
   it("tells an employee that timesheets are contractor-only", async () => {
     authenticateApiToken.mockResolvedValue(fakeApiTokenActor({ profile: "EMPLOYEE" }));
 

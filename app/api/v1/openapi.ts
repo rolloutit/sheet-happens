@@ -153,7 +153,7 @@ export function buildOpenApiDocument(baseUrl: string) {
           operationId: "uploadInvoice",
           summary: "Upload the invoice PDF for an approved month",
           description:
-            "Scope `timesheets:write`. Contractors only. Same validation as the upload form; at most 10 MB.",
+            "Scope `invoices:write`. Contractors only. Same validation as the upload form; at most 10 MB.",
           parameters: [monthParam],
           requestBody: {
             required: true,

@@ -6,6 +6,7 @@ export const API_TOKEN_SCOPES = [
   "hours:read",
   "timesheets:read",
   "timesheets:write",
+  "invoices:write",
   "hours:read:all",
 ] as const;
 

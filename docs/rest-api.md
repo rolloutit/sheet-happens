@@ -42,19 +42,22 @@ there so secret scanners and log reviews can recognise a leaked one.
 
 ### Scopes
 
-| Scope              | Grants                                                                 | Who can grant it |
-| ------------------ | ---------------------------------------------------------------------- | ---------------- |
-| `hours:read`       | `GET /api/v1/hours` for the token owner's own entries                  | any member       |
-| `timesheets:read`  | `GET /api/v1/timesheets` and `GET /api/v1/timesheets/{month}` (own)    | any member       |
-| `timesheets:write` | submit the owner's own contractor timesheet and upload its invoice PDF | any member       |
-| `hours:read:all`   | `GET /api/v1/hours` for other members, several members or everyone     | admins only      |
+| Scope              | Grants                                                              | Who can grant it |
+| ------------------ | ------------------------------------------------------------------- | ---------------- |
+| `hours:read`       | `GET /api/v1/hours` for the token owner's own entries               | any member       |
+| `timesheets:read`  | `GET /api/v1/timesheets` and `GET /api/v1/timesheets/{month}` (own) | any member       |
+| `timesheets:write` | submit the owner's own contractor timesheet, which locks the month  | any member       |
+| `invoices:write`   | upload the invoice PDF for one of the owner's own approved months   | any member       |
+| `hours:read:all`   | `GET /api/v1/hours` for other members, several members or everyone  | admins only      |
 
 Only admins are offered `hours:read:all`, and creating a token with it also passes the same
 authenticator-app (TOTP) gate as other admin actions (`requireAdminAppMemberForAction`; skipped only
 by the local-dev `AUTH_SECURITY_SETUP_MODE="optional"`). Reading your own hours needs `hours:read`
 even on an admin token: `hours:read:all` covers cross-member reads only. Scopes are never implied:
-`timesheets:write` does not include `timesheets:read`, and a token created before
-`timesheets:read` existed does not gain it — create a new token.
+`timesheets:write` does not include `timesheets:read` or `invoices:write`, and a token created
+before a scope existed does not gain it — create a new token. Submitting and uploading the invoice
+are separate scopes because each is irreversible on its own: one locks the month into an immutable
+revision, the other sends an invoice into review, and a script may need only one of them.
 
 ### What is checked on every request
 
@@ -330,7 +333,7 @@ descriptions or rates, declared hours without proof — `details.projects` names
 ### `POST /api/v1/timesheets/{month}/invoice`
 
 Uploads the contractor invoice PDF for an approved (or invoice-rejected) month through
-`uploadContractorInvoice`, with the same validation as the upload form. Scope `timesheets:write`.
+`uploadContractorInvoice`, with the same validation as the upload form. Scope `invoices:write`.
 `multipart/form-data` fields:
 
 | Field            | Required | Description                                                                                                                                           |

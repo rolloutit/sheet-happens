@@ -28,7 +28,7 @@ const fieldsSchema = contractorInvoiceFieldsSchema.extend({
 
 export async function POST(request: Request, { params }: UploadInvoiceRouteContext) {
   return handleApiRequest(request, "[api/v1] invoice upload failed", async (actor) => {
-    requireApiTokenScope(actor, "timesheets:write");
+    requireApiTokenScope(actor, "invoices:write");
 
     const periodStart = parseMonthPathParam((await params).month);
 

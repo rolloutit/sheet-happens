@@ -471,5 +471,9 @@ function exampleCurl(baseUrl: string, token: string, scopes: readonly ApiTokenSc
     return `${auth} \\\n  "${baseUrl}/timesheets?year=${today.getFullYear()}"`;
   }
 
-  return `${auth} -X POST \\\n  "${baseUrl}/timesheets/YYYY-MM/submit"`;
+  if (scopes.includes("timesheets:write")) {
+    return `${auth} -X POST \\\n  "${baseUrl}/timesheets/YYYY-MM/submit"`;
+  }
+
+  return `${auth} \\\n  -F invoiceNumber=INV-1 -F declaredAmount=1000.00 -F currencyCode=EUR \\\n  -F file=@invoice.pdf "${baseUrl}/timesheets/YYYY-MM/invoice"`;
 }

@@ -109,10 +109,23 @@ describe("POST /api/v1/timesheets/{month}/invoice", () => {
     );
   });
 
-  it("needs timesheets:write", async () => {
+  it("needs invoices:write", async () => {
     authenticateApiToken.mockResolvedValue(fakeApiTokenActor({ scopes: ["hours:read"] }));
 
     expect((await upload(form(validFields))).status).toBe(403);
+    expect(uploadContractorInvoice).not.toHaveBeenCalled();
+  });
+
+  it("does not let a submit-only token upload an invoice", async () => {
+    authenticateApiToken.mockResolvedValue(fakeApiTokenActor({ scopes: ["timesheets:write"] }));
+
+    const response = await upload(form(validFields));
+
+    expect(response.status).toBe(403);
+    expect((await response.json()).error).toMatchObject({
+      code: "INSUFFICIENT_SCOPE",
+      details: { requiredScope: "invoices:write" },
+    });
     expect(uploadContractorInvoice).not.toHaveBeenCalled();
   });
 

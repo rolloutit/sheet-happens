@@ -10,7 +10,7 @@ export function fakeApiTokenActor(
     memberId?: string;
   } = {},
 ): ApiTokenActor {
-  const scopes = overrides.scopes ?? ["hours:read", "timesheets:write"];
+  const scopes = overrides.scopes ?? ["hours:read", "timesheets:write", "invoices:write"];
   const role = overrides.role ?? "MEMBER";
 
   return {

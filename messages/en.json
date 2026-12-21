@@ -2769,7 +2769,11 @@
         },
         "timesheets_write": {
           "title": "Submit my timesheet",
-          "description": "Submit your monthly contractor timesheet and upload its invoice PDF."
+          "description": "Submit your monthly contractor timesheet. This locks the month."
+        },
+        "invoices_write": {
+          "title": "Upload my invoice",
+          "description": "Upload the invoice PDF for a submitted month, which sends it for review."
         },
         "hours_read_all": {
           "title": "Read everyone's hours",

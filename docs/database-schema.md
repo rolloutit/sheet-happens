@@ -997,8 +997,8 @@ Key columns:
 - `name text not null`
 - `token_prefix text not null` (the visible `sh_pat_xxxxxxxx` part)
 - `token_hash text not null unique` (SHA-256 hex of the full token)
-- `scopes text[]` (`hours:read`, `timesheets:write`, `hours:read:all`; admin scopes are re-checked
-  against the member's live role on every request)
+- `scopes text[]` (`hours:read`, `timesheets:read`, `timesheets:write`, `invoices:write`,
+  `hours:read:all`; admin scopes are re-checked against the member's live role on every request)
 - `expires_at timestamptz null`, `last_used_at timestamptz null`, `revoked_at timestamptz null`
 - `created_at timestamptz not null`
 
