@@ -239,14 +239,16 @@ there, so run both from the repository root.
 
 ## 3. Option B: Railway
 
-The repository's `railway.json` is the whole deploy configuration. It selects the Dockerfile builder
-and sets:
+The repository's `.railway/railway.ts` (Railway Infrastructure as Code) is the whole deploy
+configuration; `railway config plan` and `railway config apply` from the linked repository put it on
+the app service, and nothing changes until you do. A project name it does not know deploys `main`
+with Railway's default resources and no custom domain. It selects the Dockerfile builder and sets:
 
 - **pre-deploy command** `pnpm db:migrate:deploy && pnpm railway:bootstrap-admin`: every deploy
   applies migrations first and (re-)ensures the first admin invitation, in the private network, before
   traffic switches over;
-- **start command** `pnpm start`, **health check** `/api/health` (100 s timeout) and a restart policy
-  of `ON_FAILURE` with up to 10 retries.
+- **start command** `pnpm start` and **health check** `/api/health` (100 s timeout). Set the restart
+  policy in the service settings to `On Failure` with up to 10 retries; IaC cannot express it.
 
 Create three things in a Railway project: a **PostgreSQL** database, an **object bucket** (Railway's
 or any S3-compatible one) and one **app service** connected to your fork of the repository. Then set
@@ -262,7 +264,7 @@ the app service's variables:
 | `BOOTSTRAP_ADMIN_EMAIL` and friends                                                                        | the first admin (section 5)                                     |
 
 Railway injects `PORT=8080`, so route the domain to port 8080 (or leave the target port on
-auto-detect). The `railway.json` pre-deploy command prints the admin accept URL in the deploy logs.
+auto-detect). The pre-deploy command prints the admin accept URL in the deploy logs.
 Everything else (PR environments, moving a domain, database access, build-time variables) is in
 [`docs/railway-projects.md`](railway-projects.md).
 
@@ -270,7 +272,7 @@ Everything else (PR environments, moving a domain, database access, build-time v
 
 Anything that can build a Dockerfile, run a command before starting a new version, inject
 environment variables and probe `GET /api/health` will do (Fly.io, Render, a Kubernetes `Job` for the
-migration, …). Reproduce `railway.json`: build the `Dockerfile` with the three `*_URL` build args, run
+migration, …). Reproduce `.railway/railway.ts`: build the `Dockerfile` with the three `*_URL` build args, run
 `pnpm db:migrate:deploy` (and optionally `pnpm railway:bootstrap-admin`) before each rollout, then
 `pnpm start`.
 

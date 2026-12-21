@@ -4,9 +4,13 @@ How Sheet Happens runs on [Railway](https://railway.com), and the constraints th
 this before setting up Railway projects, environments, domains or touching a deployed database.
 Names in angle brackets (`<your-project>`, `<project-id>`) and `app.example.com` are placeholders.
 
-The repo's `railway.json` (config as code) gives every environment its Dockerfile builder,
-`preDeployCommand` (`pnpm db:migrate:deploy && pnpm railway:bootstrap-admin`), start command,
-healthcheck (`/api/health`) and restart policy. Nothing else about the deployment lives in the repo.
+The repo's `.railway/railway.ts` (Infrastructure as Code) declares the app service of both projects:
+its Dockerfile builder, pre-deploy command (`pnpm db:migrate:deploy && pnpm railway:bootstrap-admin`),
+start command, healthcheck (`/api/health`), the branch it deploys, its resource limits and its
+custom domain. Railway applies it only on `railway config apply`, never during a deploy; see
+[Infrastructure as Code](#infrastructure-as-code). Variables, Postgres and the bucket stay in the
+dashboard. `railway.json` (config as code) still carries the same build and deploy settings until
+the move below is finished.
 
 ## Topology
 
@@ -33,7 +37,9 @@ computed at deploy time rather than stored, so no redeploy is triggered.
 2. `railway add --database postgres` — Railway provisions it private-network only.
 3. Add a bucket (Railway object storage or any S3-compatible service).
 4. `railway add --service <app-service>`, connect it to your fork of the repo and the branch it should
-   deploy. `railway.json` takes care of build and deploy settings.
+   deploy. Then `railway config plan` and `railway config apply` from the linked repo set its build and
+   deploy settings from `.railway/railway.ts` (a project name it does not know gets `main`, no
+   resource limits and no custom domain).
 5. Set the variables listed in `.env.example`, in particular:
    - `DATABASE_URL` as the reference `${{Postgres.DATABASE_URL}}`
    - `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` from the
@@ -138,20 +144,40 @@ railway api 'mutation($id: String!) { deploymentTriggerDelete(id: $id) }' --raw-
 
 Always re-query afterwards and confirm the other environment's trigger is still there.
 
-## Why not Infrastructure as Code (yet)
+## Infrastructure as Code
 
-Railway has two code-based configuration systems: config as code (`railway.json`, read during
-deploy) and Infrastructure as Code (`.railway/railway.ts`, applied by `railway config apply`).
-**A service cannot be managed by both**, and `railway config plan` refuses to run while a service is
-still managed by `railway.json`.
+Railway deprecated config as code (`railway.json`): it stops reading those files on **2027-01-01**,
+a hard cutoff, and new services cannot opt in. `.railway/railway.ts` replaces it. Facts that shape
+how it is used here, checked with CLI 5.77.3 against both projects on 2026-12-21:
 
-Adopting IaC therefore means deleting `railway.json` and re-declaring production's deploy settings
-in the same change, on a feature Railway still labels experimental, so it is deliberately deferred.
+- **The dashboard held none of these settings.** `railway config plan` showed `builder`,
+  `preDeployCommand`, `startCommand`, `healthcheckPath` and `healthcheckTimeout` as `null` on the
+  service: they came only from `railway.json`. Past the cutoff, a deploy without them in the service
+  settings would skip the migrations and the health check. Applying the IaC file writes them there.
+- **Nothing reads `.railway/` during a deploy.** Changes take effect only on `railway config apply`
+  (by hand, or the opt-in `railwayapp/config` GitHub Action, which is not set up). Editing the file
+  and pushing changes nothing on Railway.
+- **One file, two projects.** IaC targets the linked project and environment (or `--project` /
+  `--environment`); the file picks the stage from `ctx.projectName`. `variables: { managed: false }`
+  means it never reads or writes variables, and `partial` limits it to the app service, so Postgres
+  and the bucket are not its business.
+- **Neither service had a Config File path set**: Railway auto-detects `railway.json` at the repo
+  root. So `railway config migrate cutover` has nothing to clear, and `plan` does not refuse.
+- `railway config migrate --apply --variables=unmanaged` generated the file (its `--show` preview
+  left `preDeploy` out; the written file had it). The restart policy is not expressible in IaC;
+  it stays whatever the service settings say.
+- The SDK the file imports is the `railway` devDependency.
 
-The DSL does cover everything this repo needs, so the follow-up is mechanical when we want it:
-`builder: "DOCKERFILE"`, `dockerfilePath`, `preDeployCommand`, `healthcheckPath`,
-`healthcheckTimeout`, `restartPolicyType`/`restartPolicyMaxRetries`, `watchPatterns`, `region`, plus
-`database(name, "postgres", { image })` to pin the Postgres image and `bucket(name, { region })`.
-Adopting it means: `railway config pull --force`, translate `railway.json`, delete `railway.json`,
-clear any custom config-file path in service settings, `railway config plan`, then
-`railway config apply` — one project at a time.
+The move, one project at a time, dev first:
+
+1. `railway link` the repo to the project and environment, then `railway config plan`. It must
+   show exactly the five settings above changing from `null`, nothing added, nothing destroyed.
+2. `railway config apply`. It writes service settings only and starts no deployment; while
+   `railway.json` is still deployed it keeps overriding the same values, so nothing changes yet.
+3. Check the service's restart policy in the dashboard (Settings → Deploy): `On Failure`, 10
+   retries, as `railway.json` had it.
+4. Once both projects are applied, delete `railway.json` in a commit of its own and let it reach
+   `develop` (dev deploys) and then `main` (prod). Watch each deploy run the pre-deploy command.
+
+Rerun `railway config plan` against both projects after any change to the file or to the service
+settings in the dashboard; a setting changed by hand shows up as drift there.
