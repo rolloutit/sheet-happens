@@ -2158,7 +2158,12 @@
         "attendance_export__sent": "Attendance record sent to the accountant",
         "attendance_export__send_failed": "Sending the attendance record failed",
         "attendance_export__file_read": "Sent attendance record opened",
-        "attendance_export__send_started": "Sending the attendance record started"
+        "attendance_export__send_started": "Sending the attendance record started",
+        "leave__sick_notes_downloaded": "Month's sick notes downloaded (zip)",
+        "sick_note_export__send_started": "Sending the sick notes started",
+        "sick_note_export__sent": "Sick notes sent to the accountant",
+        "sick_note_export__send_failed": "Sending the sick notes failed",
+        "announcement__seen": "Announcement seen"
       },
       "targets": {
         "assignment_rate_period": "Project rate",
@@ -2184,7 +2189,10 @@
         "time_reopening": "Time reopening",
         "attendance": "Attendance record",
         "payroll_settings": "Accountant settings",
-        "attendance_export": "Attendance record send"
+        "attendance_export": "Attendance record send",
+        "sick_note_month": "Month's sick notes",
+        "sick_note_export": "Sick note send",
+        "announcement": "Announcement"
       }
     },
     "client": {
@@ -3938,6 +3946,34 @@
         "UNRESOLVED": "Outcome unknown"
       },
       "download": "Spreadsheet ({months})"
+    }
+  },
+  "Announcements": {
+    "sickNotes2026": {
+      "wrapped": {
+        "eyebrow": "From Balázs and Claude",
+        "title": "{name}, this one is for you",
+        "body": "Something you asked for, tied with a red bow. Open it!",
+        "unwrap": "Unwrap"
+      },
+      "title": "Sick notes now collect themselves",
+      "body": "No more chasing anyone: the platform reminds people, gathers the sick notes and sends them to the accountant in one click.",
+      "highlights": {
+        "pastLeave": "Past sick leave can be recorded (back to the 1st of last month), but only with its sick note.",
+        "reminders": "An automatic email on the first and last day of the illness, on the day back, then every workday at 9:00 until it is uploaded.",
+        "dashboard": "The dashboard shows which sick leave still misses its note.",
+        "zip": "All of a month's sick notes download as one zip.",
+        "accountant": "A “Send sick notes to the accountant” button, with an email template you can edit in settings."
+      },
+      "signature": "Merry Christmas! – Balázs and Claude 🎄",
+      "primary": "See it on the dashboard",
+      "settings": "Set up the email template",
+      "close": "Close",
+      "replay": {
+        "title": "Christmas surprise",
+        "body": "The sick-note collection, tied with a red bow. Unwrap it again any time.",
+        "button": "Unwrap again"
+      }
     }
   }
 }

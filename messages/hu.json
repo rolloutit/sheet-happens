@@ -2158,7 +2158,12 @@
         "attendance_export__sent": "Munkaidő-nyilvántartás elküldve a könyvelőnek",
         "attendance_export__send_failed": "A munkaidő-nyilvántartás küldése sikertelen",
         "attendance_export__file_read": "Elküldött munkaidő-nyilvántartás megnyitva",
-        "attendance_export__send_started": "Munkaidő-nyilvántartás küldése elindítva"
+        "attendance_export__send_started": "Munkaidő-nyilvántartás küldése elindítva",
+        "leave__sick_notes_downloaded": "Havi orvosi igazolások letöltve (zip)",
+        "sick_note_export__send_started": "Orvosi igazolások küldése elindítva",
+        "sick_note_export__sent": "Orvosi igazolások elküldve a könyvelőnek",
+        "sick_note_export__send_failed": "Az orvosi igazolások küldése sikertelen",
+        "announcement__seen": "Újdonság megnézve"
       },
       "targets": {
         "assignment_rate_period": "Projektóradíj",
@@ -2184,7 +2189,10 @@
         "time_reopening": "Idő-visszanyitás",
         "attendance": "Munkaidő-nyilvántartás",
         "payroll_settings": "Könyvelő beállításai",
-        "attendance_export": "Munkaidő-nyilvántartás küldése"
+        "attendance_export": "Munkaidő-nyilvántartás küldése",
+        "sick_note_month": "Havi orvosi igazolások",
+        "sick_note_export": "Orvosi igazolások küldése",
+        "announcement": "Újdonság"
       }
     },
     "client": {
@@ -3938,6 +3946,34 @@
         "UNRESOLVED": "Ismeretlen kimenetel"
       },
       "download": "Táblázat ({months})"
+    }
+  },
+  "Announcements": {
+    "sickNotes2026": {
+      "wrapped": {
+        "eyebrow": "Balázs és Claude üzeni",
+        "title": "{name}, ez a csomag neked szól",
+        "body": "Valami, amit kértél, piros masniba kötve. Bontsd ki!",
+        "unwrap": "Kibontom"
+      },
+      "title": "Az orvosi igazolások mostantól maguktól jönnek",
+      "body": "Nem kell többé utánajárnod senkinek: a platform szól a kollégáknak, összegyűjti az igazolásokat, és egy gombbal elküldi őket a könyvelőnek.",
+      "highlights": {
+        "pastLeave": "Múltbeli betegszabadság is rögzíthető (az előző hónap 1-jéig), de csak az igazolással együtt.",
+        "reminders": "Automatikus e-mail a betegség első és utolsó napján, a visszatéréskor, majd minden munkanap 9-kor, amíg fel nem töltik.",
+        "dashboard": "A vezérlőpulton látod, melyik betegszabadsághoz hiányzik még igazolás.",
+        "zip": "A hónap összes igazolása egyetlen zipben letölthető.",
+        "accountant": "„Orvosi igazolások elküldése a könyvelőnek” gomb, a beállításokban szerkeszthető e-mail-sablonnal."
+      },
+      "signature": "Boldog karácsonyt! – Balázs és Claude 🎄",
+      "primary": "Megnézem a vezérlőpulton",
+      "settings": "E-mail-sablon beállítása",
+      "close": "Bezárás",
+      "replay": {
+        "title": "Karácsonyi meglepetés",
+        "body": "Az orvosi igazolások gyűjtése piros masniba kötve. Bármikor újra kibonthatod.",
+        "button": "Újra kibontom"
+      }
     }
   }
 }

@@ -5,7 +5,11 @@ import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 
-import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
+import { ANNOUNCEMENT_KEYS, markAnnouncementSeen } from "@/src/server/announcements";
+import {
+  requireActiveAppMemberForAction,
+  requireAdminAppMemberForAction,
+} from "@/src/server/auth/app-access";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
 import {
   parseSickNoteMonth,
@@ -105,5 +109,34 @@ export async function sendSickNotesAction(input: unknown): Promise<SendSickNotes
       return { status: error.code === "STALE" ? "stale" : "error" };
     }
     throw error;
+  }
+}
+
+const announcementSchema = z.enum(ANNOUNCEMENT_KEYS);
+
+/**
+ * Marks a one-off announcement as seen by the signed-in member, so it plays once. Silent by
+ * design: a failure only means the present is offered again next time, which is no harm.
+ */
+export async function markAnnouncementSeenAction(key: unknown): Promise<{ ok: boolean }> {
+  const parsed = announcementSchema.safeParse(key);
+  if (!parsed.success) return { ok: false };
+
+  try {
+    const { member } = await requireActiveAppMemberForAction();
+    const requestHeaders = await headers();
+    await markAnnouncementSeen({
+      key: parsed.data,
+      member,
+      requestMetadata: {
+        ipAddress:
+          requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+          requestHeaders.get("x-real-ip"),
+        userAgent: requestHeaders.get("user-agent"),
+      },
+    });
+    return { ok: true };
+  } catch {
+    return { ok: false };
   }
 }
