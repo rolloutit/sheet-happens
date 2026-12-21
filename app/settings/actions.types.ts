@@ -15,6 +15,22 @@ export type MemberPreferenceActionState =
 
 export type NotificationSettingsActionState = MemberPreferenceActionState;
 
+export type PayrollSettingsActionState =
+  | { status: "idle"; message: "" }
+  | {
+      status: "success" | "error";
+      message: string;
+      /** The setting the error is about, so the form can mark it. */
+      field?:
+        | "employerName"
+        | "workplace"
+        | "accountantEmails"
+        | "ccEmails"
+        | "language"
+        | "subjectTemplate"
+        | "bodyTemplate";
+    };
+
 export type RenamePasskeyActionInput = {
   passkeyId: string;
   name: string;

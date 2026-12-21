@@ -1,6 +1,6 @@
 /**
  * The attendance record (`/admin/attendance`): the preview, the "what changed since you last
- * looked" banner and the xlsx download.
+ * looked" banner, the xlsx download and sending it to the accountant.
  *
  * Everything literal comes from March 2025, the month of the frozen leave
  * (`FROZEN_LEAVES` in scripts/dev-seed-leave.mjs): the seed gives every employee a schedule from
@@ -12,11 +12,16 @@
  * the frozen vacation, which is exactly what an admin who looked before the leave was recorded
  * would have stored. The spec acknowledges the month again at the end, so the row it leaves is the
  * live record.
+ *
+ * The send test saves a real-looking accountant address on /settings (the default is a placeholder
+ * that keeps sending off), sends through the file mailer, reads the email back out of the outbox,
+ * and deletes the settings row again so the next run starts from the defaults.
  */
 import { Client } from "pg";
 
 import { e2eDatabaseUrl } from "../../database";
 import { expect, test, visit } from "../../fixtures";
+import { readOutbox } from "../../outbox";
 
 test.describe.configure({ mode: "serial" });
 
@@ -44,11 +49,12 @@ test("lists what changed since the month was last seen", async ({ page }) => {
   await visit(page, FROZEN_URL);
   const seen = page.getByRole("button", { name: "Seen" });
   await expect(page.getByText("Nobody has marked March 2025 as seen yet.")).toBeVisible();
-  // The first click after a navigation can land before hydration; retry until it takes.
+  // The first click after a navigation can land before hydration; retry until it takes. A click
+  // that did take removes the button, so only click while it is still there.
   await expect(async () => {
-    await seen.click({ timeout: 2_000 });
+    if (await seen.isVisible()) await seen.click({ timeout: 2_000 });
     await expect(page.getByText(/^Seen by Admin User, .*No changes since\.$/)).toBeVisible({
-      timeout: 2_000,
+      timeout: 5_000,
     });
   }).toPass({ timeout: 60_000 });
 
@@ -77,9 +83,10 @@ test("lists what changed since the month was last seen", async ({ page }) => {
   await expect(banner).toContainText("User Admin · Mar 14: 09:00–17:00 → Vacation");
   await expect(banner.getByRole("listitem")).toHaveCount(3);
 
+  const bannerSeen = banner.getByRole("button", { name: "Seen" });
   await expect(async () => {
-    await banner.getByRole("button", { name: "Seen" }).click({ timeout: 2_000 });
-    await expect(banner).toHaveCount(0, { timeout: 2_000 });
+    if (await bannerSeen.isVisible()) await bannerSeen.click({ timeout: 2_000 });
+    await expect(banner).toHaveCount(0, { timeout: 5_000 });
   }).toPass({ timeout: 60_000 });
   await expect(page.getByText(/^Seen by Admin User, .*No changes since\.$/)).toBeVisible();
 });
@@ -99,6 +106,86 @@ test("downloads the month as an xlsx", async ({ page }) => {
   );
   // An xlsx is a zip archive.
   expect((await response.body()).subarray(0, 2).toString()).toBe("PK");
+});
+
+test("sends the month to the accountant set in the settings", async ({ page }) => {
+  test.setTimeout(120_000);
+  const accountant = "konyvelo@sheet-happens.test";
+  await withE2eDatabase((database) => database.query("delete from payroll_settings"));
+
+  try {
+    // The default recipient is accountant@example.com, a placeholder: nothing can be sent yet.
+    await visit(page, FROZEN_URL);
+    await expect(page.getByRole("button", { name: "Send to accountant" })).toBeDisabled();
+    await expect(page.getByText("Set the accountant's real address first.")).toBeVisible();
+
+    // `?section=payroll` opens the section directly, but the e2e admin has no authenticator app,
+    // and for such an admin the security setup banner takes precedence: pick it from the nav.
+    await visit(page, "/settings?section=payroll");
+    const addresses = page.getByRole("textbox", { name: "Accountant's addresses" });
+    const form = page.locator("form").filter({ has: addresses });
+    await expect(async () => {
+      await page.getByRole("button", { name: "Accountant", exact: true }).click({ timeout: 2_000 });
+      await expect(form.getByText("This month it reads: Munkaidőnapló")).toBeVisible({
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 60_000 });
+    await expect(async () => {
+      await addresses.fill(accountant, { timeout: 2_000 });
+      await form.getByRole("button", { name: "Save" }).click({ timeout: 2_000 });
+      await expect(form.getByText("Accountant settings saved.")).toBeVisible({ timeout: 4_000 });
+    }).toPass({ timeout: 60_000 });
+
+    await visit(page, FROZEN_URL);
+    const dialog = page.getByRole("dialog", {
+      name: "Send the attendance record to the accountant",
+    });
+    await expect(async () => {
+      if (!(await dialog.isVisible())) {
+        await page.getByRole("button", { name: "Send to accountant" }).click({ timeout: 2_000 });
+      }
+      await expect(dialog).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    await expect(dialog).toContainText(accountant);
+    await expect(dialog).toContainText("office@rolloutit.net");
+    await expect(dialog).toContainText("munkaido-nyilvantartas-2025-03.xlsx");
+    await expect(dialog.getByRole("textbox", { name: "Subject" })).toHaveValue(
+      "Munkaidőnapló 2025 március",
+    );
+
+    const sentAfter = new Date().toISOString();
+    await dialog.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.getByText("Attendance record sent to the accountant.")).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+
+    const mail = (await readOutbox())
+      .reverse()
+      .find((entry) => entry.sentAt >= sentAfter && entry.subject === "Munkaidőnapló 2025 március");
+    expect(mail).toMatchObject({
+      to: [accountant],
+      cc: ["office@rolloutit.net"],
+      replyTo: "admin@example.com",
+      attachments: [
+        {
+          filename: "munkaido-nyilvantartas-2025-03.xlsx",
+          contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        },
+      ],
+    });
+
+    // The send log keeps the workbook that went out.
+    const log = page.getByRole("table", {
+      name: "Attendance records sent to the accountant in 2025",
+    });
+    const row = log.getByRole("row").filter({ hasText: accountant }).first();
+    await expect(row).toContainText("Sent");
+    const href = await row.getByRole("link", { name: "Spreadsheet (March)" }).getAttribute("href");
+    const stored = await page.request.get(href!);
+    expect(stored.status()).toBe(200);
+    expect((await stored.body()).subarray(0, 2).toString()).toBe("PK");
+  } finally {
+    await withE2eDatabase((database) => database.query("delete from payroll_settings"));
+  }
 });
 
 type SnapshotPayload = {

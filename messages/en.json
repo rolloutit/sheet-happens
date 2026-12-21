@@ -2092,7 +2092,11 @@
         "employment_schedule__deleted": "Work schedule deleted",
         "time__reopened": "Time reopened",
         "attendance__downloaded": "Attendance record downloaded",
-        "attendance__acknowledged": "Attendance record marked as seen"
+        "attendance__acknowledged": "Attendance record marked as seen",
+        "payroll_settings__updated": "Accountant settings updated",
+        "attendance_export__sent": "Attendance record sent to the accountant",
+        "attendance_export__send_failed": "Sending the attendance record failed",
+        "attendance_export__file_read": "Sent attendance record opened"
       },
       "targets": {
         "assignment_rate_period": "Project rate",
@@ -2116,7 +2120,9 @@
         "timesheet": "Timesheet",
         "leave": "Leave",
         "time_reopening": "Time reopening",
-        "attendance": "Attendance record"
+        "attendance": "Attendance record",
+        "payroll_settings": "Accountant settings",
+        "attendance_export": "Attendance record send"
       }
     },
     "client": {
@@ -2658,7 +2664,8 @@
       "security": "Security and sign-in",
       "connectedApps": "Connected apps",
       "preferences": "Preferences",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "payroll": "Accountant"
     },
     "profile": {
       "title": "Profile",
@@ -2977,6 +2984,30 @@
       "copyFailed": "Could not copy {label}.",
       "currentPasswordRequired": "Enter your current password to manage authenticator-app verification.",
       "invalidPassword": "Current password is required or incorrect."
+    },
+    "payroll": {
+      "title": "Accountant",
+      "description": "Where the monthly attendance record is sent, and what the email and the spreadsheet say.",
+      "placeholderWarning": "An address is still a placeholder (example.com). Sending the attendance record stays off until you replace it with the accountant's real address.",
+      "record": "Attendance record",
+      "employerName": "Employer",
+      "workplace": "Workplace",
+      "language": "Language",
+      "languages": {
+        "hu": "Hungarian",
+        "en": "English"
+      },
+      "languageHint": "The spreadsheet's labels and the month names in the email.",
+      "recipients": "Recipients",
+      "accountantEmails": "Accountant's addresses",
+      "emailsHint": "One address per line, or separated by commas.",
+      "ccEmails": "Copy (CC)",
+      "email": "Email",
+      "variablesHint": "Variables: {year} is the year, {months} the selected months in lower case, for example \"january february\".",
+      "subjectTemplate": "Subject",
+      "subjectExample": "This month it reads: {subject}",
+      "bodyTemplate": "Message",
+      "save": "Save"
     }
   },
   "AdminReports": {
@@ -3166,7 +3197,8 @@
       "connectedAppDisconnected": "App disconnected.",
       "notificationSettingsUpdated": "Notification settings updated.",
       "leaveSlackChannelUpdated": "Leave will be posted to #{channel}.",
-      "leaveSlackChannelCleared": "Leave is no longer posted to Slack."
+      "leaveSlackChannelCleared": "Leave is no longer posted to Slack.",
+      "payrollSettingsUpdated": "Accountant settings saved."
     },
     "errors": {
       "avatarRequired": "Choose a profile image.",
@@ -3195,7 +3227,25 @@
       "leaveSlackChannelSlackDisabled": "Slack is not connected on the server, so no channel can be chosen.",
       "leaveSlackChannelUnavailable": "The bot is not in that channel. Invite it, reload the page and choose again.",
       "leaveSlackChannelSlackUnreachable": "Slack could not be reached to check the channel. Try again in a minute.",
-      "leaveSlackChannelUpdateFailed": "The Slack channel could not be saved."
+      "leaveSlackChannelUpdateFailed": "The Slack channel could not be saved.",
+      "payrollSettingsUpdateFailed": "The accountant settings could not be saved.",
+      "payroll": {
+        "REQUIRED": "{field} is required.",
+        "TOO_LONG": "{field} is too long.",
+        "INVALID_EMAIL": "{field}: {detail} is not a valid email address.",
+        "TOO_MANY_EMAILS": "{field}: at most 10 addresses.",
+        "UNKNOWN_TOKEN": "{field}: {detail} is not a variable. Use {year} or {months}.",
+        "INVALID_LANGUAGE": "Choose Hungarian or English.",
+        "fields": {
+          "employerName": "Employer",
+          "workplace": "Workplace",
+          "accountantEmails": "Accountant's addresses",
+          "ccEmails": "Copy (CC)",
+          "language": "Language",
+          "subjectTemplate": "Subject",
+          "bodyTemplate": "Message"
+        }
+      }
     }
   },
   "Payslips": {
@@ -3749,6 +3799,52 @@
       "halfSick": "½ sick leave",
       "legendHoliday": "Public holiday",
       "legendHalfDay": "Half-day vacation or sick leave"
+    },
+    "send": {
+      "open": "Send to accountant",
+      "title": "Send the attendance record to the accountant",
+      "description": "The spreadsheet of the selected months goes out as an attachment. The subject and message can be changed for this email only.",
+      "to": "To",
+      "cc": "Cc",
+      "attachment": "Attachment",
+      "recipientsHint": "Recipients come from the settings.",
+      "settingsLink": "Accountant settings",
+      "subject": "Subject",
+      "body": "Message",
+      "cancel": "Cancel",
+      "confirm": "Send",
+      "sending": "Sending…",
+      "sent": "Attendance record sent to the accountant.",
+      "duplicate": "This email was already sent; it was not sent again.",
+      "errors": {
+        "network": "The connection dropped. Try again: it will not be sent twice.",
+        "failed": "The mail server did not accept the email. The attempt is in the send log; you can try again.",
+        "stale": "The record changed since you opened this page. Reload and review it before sending.",
+        "generic": "The email could not be sent."
+      },
+      "blockers": {
+        "placeholderRecipient": "Set the accountant's real address first.",
+        "holidaysUnavailable": "Public holidays of the year are unavailable.",
+        "deliveryUnavailable": "Email delivery is not configured on this server."
+      }
+    },
+    "exports": {
+      "title": "Sent to the accountant in {year}",
+      "empty": "Nothing was sent to the accountant in {year} yet.",
+      "caption": "Attendance records sent to the accountant in {year}",
+      "when": "When",
+      "months": "Months",
+      "recipients": "Recipients",
+      "sentBy": "Sent by",
+      "status": "Status",
+      "file": "File",
+      "ccList": "Cc: {cc}",
+      "statuses": {
+        "PENDING": "Sending",
+        "SENT": "Sent",
+        "FAILED": "Failed"
+      },
+      "download": "Spreadsheet ({months})"
     }
   }
 }

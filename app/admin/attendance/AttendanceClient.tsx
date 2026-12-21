@@ -28,6 +28,8 @@ import type {
   AttendanceMonth,
 } from "@/src/server/attendance/attendance-month";
 import { acknowledgeAttendanceMonthAction } from "./actions";
+import { AttendanceExportLog, type AttendanceExportView } from "./AttendanceExportLog";
+import { SendToAccountantDialog, type AttendanceSendDraft } from "./SendToAccountantDialog";
 
 export type AttendanceMonthView = AttendanceMonth & {
   hash: string;
@@ -48,6 +50,8 @@ export type AttendanceClientProps = {
   missingHolidayYears: number[];
   unreviewedNames: string[];
   withoutAllowanceNames: string[];
+  sendDraft: AttendanceSendDraft;
+  exports: AttendanceExportView[];
 };
 
 /** How many changes a banner lists before it summarises the rest. */
@@ -62,6 +66,8 @@ export function AttendanceClient({
   missingHolidayYears,
   unreviewedNames,
   withoutAllowanceNames,
+  sendDraft,
+  exports,
 }: AttendanceClientProps) {
   const t = useTranslations("Attendance");
   const locale = useLocale();
@@ -81,7 +87,7 @@ export function AttendanceClient({
     if (next.length > 0) navigate(year, next);
   };
 
-  const downloadHref = `/api/admin/attendance?year=${year}&months=${selectedMonths.join(",")}&lang=hu`;
+  const downloadHref = `/api/admin/attendance?year=${year}&months=${selectedMonths.join(",")}`;
 
   return (
     <section className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:px-8">
@@ -89,17 +95,21 @@ export function AttendanceClient({
         title={t("title")}
         subtitle={t("subtitle")}
         actions={
-          holidaysMissing ? (
-            <Button type="button" icon={Download} disabled>
-              {t("download")}
-            </Button>
-          ) : (
-            <Button asChild icon={Download}>
-              <a href={downloadHref} download>
+          <div className="flex flex-wrap items-start justify-end gap-2">
+            {holidaysMissing ? (
+              <Button type="button" variant="soft" icon={Download} disabled>
                 {t("download")}
-              </a>
-            </Button>
-          )
+              </Button>
+            ) : (
+              <Button asChild variant="soft" icon={Download}>
+                <a href={downloadHref} download>
+                  {t("download")}
+                </a>
+              </Button>
+            )}
+            {/* Keyed on the months so a new selection starts a fresh draft. */}
+            <SendToAccountantDialog key={`${year}-${selectedMonths.join(",")}`} draft={sendDraft} />
+          </div>
         }
       />
 
@@ -154,6 +164,8 @@ export function AttendanceClient({
           holidaysMissing={holidaysMissing}
         />
       ))}
+
+      <AttendanceExportLog year={year} exports={exports} timezone={timezone} />
     </section>
   );
 }

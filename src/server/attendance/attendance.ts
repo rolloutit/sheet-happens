@@ -213,7 +213,10 @@ export async function acknowledgeAttendanceMonth(input: {
   return { hash };
 }
 
-/** Stores a month as acknowledged and audits it; the send flow (phase 3) reuses it. */
+/**
+ * Stores a month as acknowledged and audits it under `action`. The send flow passes `null`: its own
+ * `attendance_export.sent` row already records that the months moved forward.
+ */
 export async function saveAttendanceSnapshot(
   client: Prisma.TransactionClient | typeof prisma,
   input: {
@@ -221,7 +224,7 @@ export async function saveAttendanceSnapshot(
     hash: string;
     actorMemberId: string;
     now: Date;
-    action: string;
+    action: string | null;
     requestMetadata?: AttendanceRequestMetadata;
   },
 ) {
@@ -239,6 +242,7 @@ export async function saveAttendanceSnapshot(
     create: { ...key, ...data },
     update: data,
   });
+  if (input.action === null) return;
   await client.auditLog.create({
     data: {
       actorMemberId: input.actorMemberId,
