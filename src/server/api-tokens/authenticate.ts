@@ -82,7 +82,10 @@ type AuditWrite = { data: Record<string, unknown> };
 
 type UsageTransaction = {
   apiToken: { updateMany: (args: unknown) => Promise<{ count: number }> };
-  auditLog: { create: (args: AuditWrite) => Promise<unknown> };
+  auditLog: {
+    findFirst: (args: unknown) => Promise<{ id: string } | null>;
+    create: (args: AuditWrite) => Promise<unknown>;
+  };
 };
 
 export type ApiTokenAuthDb = {
@@ -96,7 +99,7 @@ export type ApiTokenAuthDb = {
 
 /** `lastUsedAt` is written at most this often, so a polling script costs one write a minute. */
 export const LAST_USED_RESOLUTION_MS = 60_000;
-/** One `api_token.used` audit row per token per hour of use; writes are audited individually. */
+/** At most one `api_token.used` audit row per token per hour of use; writes are audited individually. */
 export const USAGE_AUDIT_INTERVAL_MS = 60 * 60_000;
 
 export function readBearerToken(authorization: string | null) {
@@ -231,8 +234,11 @@ export async function recordApiTokenCrossMemberRead(
 }
 
 /**
- * Throttled bookkeeping. The conditional `updateMany` doubles as a lock: of two concurrent first
- * uses in a new hour only one matches, so only one audit row is written.
+ * Throttled bookkeeping: `lastUsedAt` moves at most once a minute, and an `api_token.used` row is
+ * written when the token has none from the past hour. The audit log is the record of that, not
+ * `lastUsedAt`, which a steadily polling script keeps fresh and so never lets age past the hour.
+ * The conditional `updateMany` doubles as a lock: of concurrent requests in the same minute only one
+ * matches, so only one of them can write the audit row.
  */
 async function recordApiTokenUse(
   db: ApiTokenAuthDb,
@@ -241,42 +247,46 @@ async function recordApiTokenUse(
   const { token, now } = input;
   const lastUsed = token.lastUsedAt?.getTime() ?? null;
 
-  if (lastUsed === null || now.getTime() - lastUsed >= USAGE_AUDIT_INTERVAL_MS) {
-    const hourAgo = new Date(now.getTime() - USAGE_AUDIT_INTERVAL_MS);
+  if (lastUsed !== null && now.getTime() - lastUsed < LAST_USED_RESOLUTION_MS) return;
 
-    await db.$transaction(async (tx) => {
-      const claimed = await tx.apiToken.updateMany({
-        where: { id: token.id, OR: [{ lastUsedAt: null }, { lastUsedAt: { lte: hourAgo } }] },
-        data: { lastUsedAt: now },
-      });
-
-      if (claimed.count === 0) return;
-
-      await tx.auditLog.create({
-        data: {
-          actorMemberId: token.member.id,
-          action: "api_token.used",
-          targetType: "api_token",
-          targetId: token.id,
-          after: {
-            prefix: token.tokenPrefix,
-            previousUseAt: token.lastUsedAt?.toISOString() ?? null,
-          },
-          ...input.requestMetadata,
-        },
-      });
-    });
-
-    return;
-  }
-
-  if (now.getTime() - lastUsed >= LAST_USED_RESOLUTION_MS) {
-    await db.apiToken.updateMany({
+  await db.$transaction(async (tx) => {
+    const claimed = await tx.apiToken.updateMany({
       where: {
         id: token.id,
-        lastUsedAt: { lte: new Date(now.getTime() - LAST_USED_RESOLUTION_MS) },
+        OR: [
+          { lastUsedAt: null },
+          { lastUsedAt: { lte: new Date(now.getTime() - LAST_USED_RESOLUTION_MS) } },
+        ],
       },
       data: { lastUsedAt: now },
     });
-  }
+
+    if (claimed.count === 0) return;
+
+    const auditedRecently = await tx.auditLog.findFirst({
+      where: {
+        targetType: "api_token",
+        targetId: token.id,
+        action: "api_token.used",
+        createdAt: { gt: new Date(now.getTime() - USAGE_AUDIT_INTERVAL_MS) },
+      },
+      select: { id: true },
+    });
+
+    if (auditedRecently) return;
+
+    await tx.auditLog.create({
+      data: {
+        actorMemberId: token.member.id,
+        action: "api_token.used",
+        targetType: "api_token",
+        targetId: token.id,
+        after: {
+          prefix: token.tokenPrefix,
+          previousUseAt: token.lastUsedAt?.toISOString() ?? null,
+        },
+        ...input.requestMetadata,
+      },
+    });
+  });
 }

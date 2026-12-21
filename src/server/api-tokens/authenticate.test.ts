@@ -39,10 +39,17 @@ function tokenRecord(
   };
 }
 
-function createDb(record: ReturnType<typeof tokenRecord> | null, claimed = 1) {
+function createDb(
+  record: ReturnType<typeof tokenRecord> | null,
+  claimed = 1,
+  recentAudit: { id: string } | null = null,
+) {
   const tx = {
     apiToken: { updateMany: vi.fn().mockResolvedValue({ count: claimed }) },
-    auditLog: { create: vi.fn().mockResolvedValue({}) },
+    auditLog: {
+      findFirst: vi.fn().mockResolvedValue(recentAudit),
+      create: vi.fn().mockResolvedValue({}),
+    },
   };
   const db = {
     apiToken: {
@@ -150,33 +157,47 @@ describe("authenticateApiToken", () => {
     expect(actor.grantedScopes).toEqual(["hours:read", "hours:read:all"]);
   });
 
-  it("touches lastUsedAt at most once a minute and writes no audit inside the hour", async () => {
-    const fresh = createDb(tokenRecord());
-    await authenticate(fresh.db);
-    expect(fresh.db.apiToken.updateMany).not.toHaveBeenCalled();
-    expect(fresh.db.$transaction).not.toHaveBeenCalled();
+  it("writes nothing while the token was used in the last minute", async () => {
+    const { db } = createDb(tokenRecord());
 
-    const stale = createDb(tokenRecord({ lastUsedAt: new Date("2026-11-10T11:58:00.000Z") }));
-    await authenticate(stale.db);
-    expect(stale.db.apiToken.updateMany).toHaveBeenCalledWith({
-      where: { id: "token-1", lastUsedAt: { lte: new Date("2026-11-10T11:59:00.000Z") } },
-      data: { lastUsedAt: NOW },
-    });
-    expect(stale.db.$transaction).not.toHaveBeenCalled();
+    await authenticate(db);
+
+    expect(db.$transaction).not.toHaveBeenCalled();
   });
 
-  it("audits the first use in an hour, once", async () => {
-    const { db, tx } = createDb(tokenRecord({ lastUsedAt: null }));
+  it("touches lastUsedAt once a minute and writes no audit when one exists in the hour", async () => {
+    const { db, tx } = createDb(
+      tokenRecord({ lastUsedAt: new Date("2026-11-10T11:58:00.000Z") }),
+      1,
+      { id: "audit-1" },
+    );
 
     await authenticate(db);
 
     expect(tx.apiToken.updateMany).toHaveBeenCalledWith({
       where: {
         id: "token-1",
-        OR: [{ lastUsedAt: null }, { lastUsedAt: { lte: new Date("2026-11-10T11:00:00.000Z") } }],
+        OR: [{ lastUsedAt: null }, { lastUsedAt: { lte: new Date("2026-11-10T11:59:00.000Z") } }],
       },
       data: { lastUsedAt: NOW },
     });
+    expect(tx.auditLog.findFirst).toHaveBeenCalledWith({
+      where: {
+        targetType: "api_token",
+        targetId: "token-1",
+        action: "api_token.used",
+        createdAt: { gt: new Date("2026-11-10T11:00:00.000Z") },
+      },
+      select: { id: true },
+    });
+    expect(tx.auditLog.create).not.toHaveBeenCalled();
+  });
+
+  it("audits the first use", async () => {
+    const { db, tx } = createDb(tokenRecord({ lastUsedAt: null }));
+
+    await authenticate(db);
+
     expect(tx.auditLog.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         action: "api_token.used",
@@ -187,11 +208,26 @@ describe("authenticateApiToken", () => {
     });
   });
 
-  it("skips the audit when a concurrent request already claimed the hour", async () => {
+  it("audits again an hour into continuous use, though lastUsedAt never aged", async () => {
+    // Polled every minute: lastUsedAt is two minutes old, but the last audit row is over an hour old.
+    const { db, tx } = createDb(tokenRecord({ lastUsedAt: new Date("2026-11-10T11:58:00.000Z") }));
+
+    await authenticate(db);
+
+    expect(tx.auditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        action: "api_token.used",
+        after: { prefix: "sh_pat_01234567", previousUseAt: "2026-11-10T11:58:00.000Z" },
+      }),
+    });
+  });
+
+  it("skips the audit when a concurrent request already claimed the minute", async () => {
     const { db, tx } = createDb(tokenRecord({ lastUsedAt: null }), 0);
 
     await authenticate(db);
 
+    expect(tx.auditLog.findFirst).not.toHaveBeenCalled();
     expect(tx.auditLog.create).not.toHaveBeenCalled();
   });
 });
