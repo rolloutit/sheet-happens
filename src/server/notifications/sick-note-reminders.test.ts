@@ -9,10 +9,11 @@ const enqueueNotification = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("@/src/server/db/client", () => ({ prisma: db }));
 vi.mock("./delivery", () => ({ enqueueNotification }));
 
-const { getSickNoteReminderOccurrence, monthEndOf, projectSickNoteReminders } =
+const { getSickNoteReminderOccurrence, monthEndOf, projectSickNoteReminders, sickNoteDeadlineOf } =
   await import("./sick-note-reminders");
 
-// December 2026: the 24th–26th are public holidays, the 31st is a Thursday.
+// December 2026: the 24th–26th are public holidays, the 31st is a Thursday. 6 January 2027, the
+// deadline for December's notes, is a Wednesday.
 const holidays = new Set(["2026-12-24", "2026-12-25", "2026-12-26"]);
 const isWorkday = (date: string) => {
   const weekday = new Date(`${date}T00:00:00.000Z`).getUTCDay();
@@ -53,16 +54,57 @@ describe("getSickNoteReminderOccurrence", () => {
     expect(stageOn("2026-12-24")).toBeUndefined();
   });
 
-  it("makes the last workday of the month the final call, and stops after it", () => {
-    expect(stageOn("2026-12-31")).toBe("final");
-    expect(stageOn("2027-01-04")).toBeUndefined();
+  it("keeps asking past the month end, makes the 6th of the next month the final call, and stops after it", () => {
+    expect(stageOn("2026-12-31")).toBe("daily");
+    expect(stageOn("2027-01-05")).toBe("daily");
+    expect(
+      getSickNoteReminderOccurrence({
+        leaveId: "leave-1",
+        startDate: "2026-12-07",
+        endDate: "2026-12-11",
+        today: "2027-01-06",
+        isWorkday,
+      }),
+    ).toEqual({ stage: "final", key: "sick-note:leave-1:2027-01-06", deadline: "2027-01-06" });
+    expect(stageOn("2027-01-07")).toBeUndefined();
+  });
+
+  it("makes the last workday before the deadline the final call when the 6th is a day off", () => {
+    // 6 February 2027 is a Saturday: Friday the 5th is the last chance for January's leave.
+    expect(stageOn("2027-02-05", "2027-01-11", "2027-01-15")).toBe("final");
+    expect(stageOn("2027-02-04", "2027-01-11", "2027-01-15")).toBe("daily");
+    expect(stageOn("2027-02-08", "2027-01-11", "2027-01-15")).toBeUndefined();
   });
 
   it("prefers the final call to the welcome back when both fall on one day", () => {
-    expect(stageOn("2026-12-31", "2026-12-28", "2026-12-30")).toBe("final");
+    // Off from the 1st to the 5th of January: back on the 6th, which is also the deadline.
+    const late = (date: string) =>
+      isWorkday(date) && !(date >= "2027-01-01" && date <= "2027-01-05");
+    expect(
+      getSickNoteReminderOccurrence({
+        leaveId: "leave-1",
+        startDate: "2026-12-28",
+        endDate: "2026-12-31",
+        today: "2027-01-06",
+        isWorkday: late,
+      })?.stage,
+    ).toBe("final");
   });
 
-  it("still welcomes back a leave that ended on the month's last workday, into the next month", () => {
+  it("never stops before the employee is back, should that be after the 6th", () => {
+    const late = (date: string) =>
+      isWorkday(date) && !(date >= "2027-01-01" && date <= "2027-01-07");
+    const occurrence = getSickNoteReminderOccurrence({
+      leaveId: "leave-1",
+      startDate: "2026-12-28",
+      endDate: "2026-12-31",
+      today: "2027-01-08",
+      isWorkday: late,
+    });
+    expect(occurrence).toMatchObject({ stage: "final", deadline: "2027-01-08" });
+  });
+
+  it("still welcomes back a leave that ended on the month's last workday, in the next month", () => {
     // Thursday the 31st is the last day; Friday 1 January is a holiday, Monday the 4th is back.
     const january = (date: string) => isWorkday(date) && date !== "2027-01-01";
     const on = (today: string) =>
@@ -73,17 +115,18 @@ describe("getSickNoteReminderOccurrence", () => {
         today,
         isWorkday: january,
       });
-    expect(on("2026-12-31")).toMatchObject({ stage: "lastDay", deadline: "2027-01-31" });
-    expect(on("2027-01-04")).toMatchObject({ stage: "returned", deadline: "2027-01-31" });
+    expect(on("2026-12-31")).toMatchObject({ stage: "lastDay", deadline: "2027-01-06" });
+    expect(on("2027-01-04")).toMatchObject({ stage: "returned", deadline: "2027-01-06" });
     expect(on("2027-01-05")?.stage).toBe("daily");
-    expect(on("2027-02-01")).toBeNull();
+    expect(on("2027-01-06")?.stage).toBe("final");
+    expect(on("2027-01-07")).toBeNull();
   });
 
   it("names a single-day leave's day as its last day", () => {
     expect(stageOn("2026-12-15", "2026-12-15", "2026-12-15")).toBe("lastDay");
   });
 
-  it("keeps asking for a leave that crosses into the next month until that month ends", () => {
+  it("takes the deadline of a leave that crosses into the next month from the month it ends in", () => {
     const occurrence = getSickNoteReminderOccurrence({
       leaveId: "leave-2",
       startDate: "2026-12-29",
@@ -94,8 +137,13 @@ describe("getSickNoteReminderOccurrence", () => {
     expect(occurrence).toEqual({
       stage: "daily",
       key: "sick-note:leave-2:2027-01-07",
-      deadline: "2027-01-31",
+      deadline: "2027-02-06",
     });
+  });
+
+  it("puts the deadline on the 6th of the following month, across the year end", () => {
+    expect(sickNoteDeadlineOf("2026-12-11")).toBe("2027-01-06");
+    expect(sickNoteDeadlineOf("2027-01-31")).toBe("2027-02-06");
   });
 
   it("finds the month end, February included", () => {
@@ -132,7 +180,7 @@ describe("projectSickNoteReminders", () => {
         type: "SICK_NOTE_REMINDER",
         idempotencyKey: "sick-note:leave-1:2026-12-14:member-1",
         recipient: { memberId: "member-1", email: "anna@example.com", locale: "hu" },
-        metadata: expect.objectContaining({ stage: "returned", deadline: "2026-12-31" }),
+        metadata: expect.objectContaining({ stage: "returned", deadline: "2027-01-06" }),
       }),
     );
     // Only sick leave without a live note, of active employees, ending last month or later.

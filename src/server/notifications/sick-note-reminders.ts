@@ -13,11 +13,11 @@ import { enqueueNotification } from "./delivery";
  *
  * In Hungary the doctor issues the note when the illness is over, so the leave usually exists
  * before its note does. The employee hears from us when the leave starts, on its last day, on
- * their first workday back, and then every workday morning until the note is in or the month the
- * leave ended in is over; the last workday of that month says so. A leave whose first workday back
- * falls in the next month (one that ends on the month's last workday, say) is asked about until
- * that month is over instead, so the welcome back still goes out. After that the admin dashboard
- * lists the leave as missing its note, and the reminders stop.
+ * their first workday back, and then every workday morning until the note is in or the deadline
+ * has passed: the 6th of the month after the one the leave ended in, the latest the accountant
+ * takes it for that month's payroll. The last workday up to the deadline says so. Every reminder
+ * also asks the employee to tell us at once if the doctor's note will not be in by then. After the
+ * deadline the admin dashboard lists the leave as missing its note, and the reminders stop.
  *
  * Every time is wall time in the company time zone, from `SICK_NOTE_REMINDER_TIME` on. The keys
  * are per leave and stage (and per day once the leave is over), so the dispatcher, which runs
@@ -26,6 +26,9 @@ import { enqueueNotification } from "./delivery";
 
 export const SICK_NOTE_REMINDER_TIME = "09:00";
 
+/** The day of the following month by which the accountant needs a month's sick notes. */
+export const SICK_NOTE_DEADLINE_DAY = 6;
+
 export type SickNoteReminderStage = "started" | "lastDay" | "returned" | "daily" | "final";
 
 export type SickNoteReminderOccurrence = {
@@ -33,8 +36,8 @@ export type SickNoteReminderOccurrence = {
   /** Unique per leave: the idempotency key of the notification, without the recipient. */
   key: string;
   /**
-   * The last day the note is asked for: the end of the month the leave ended in, or of the month
-   * the employee is back in, if that is later.
+   * The last day the note is asked for: the 6th of the month after the one the leave ended in, or
+   * the employee's first workday back, should that ever be later.
    */
   deadline: string;
 };
@@ -44,6 +47,13 @@ export function monthEndOf(date: string) {
   const year = Number.parseInt(date.slice(0, 4), 10);
   const month = Number.parseInt(date.slice(5, 7), 10);
   return formatDateOnly(new Date(Date.UTC(year, month, 0)));
+}
+
+/** The sick note deadline of a leave ending on `endDate`: the 6th of the following month. */
+export function sickNoteDeadlineOf(endDate: string) {
+  const year = Number.parseInt(endDate.slice(0, 4), 10);
+  const month = Number.parseInt(endDate.slice(5, 7), 10);
+  return formatDateOnly(new Date(Date.UTC(year, month, SICK_NOTE_DEADLINE_DAY)));
 }
 
 /** The first workday after `date`; a month of days off at most, so a broken calendar cannot hang. */
@@ -67,7 +77,8 @@ export function getSickNoteReminderOccurrence(input: {
 }): SickNoteReminderOccurrence | null {
   const { leaveId, startDate, endDate, today } = input;
   const backOn = firstWorkdayAfter(endDate, input.isWorkday);
-  const deadline = monthEndOf(backOn > endDate ? backOn : endDate);
+  const noteDue = sickNoteDeadlineOf(endDate);
+  const deadline = backOn > noteDue ? backOn : noteDue;
   if (today < startDate || today > deadline) return null;
 
   if (today === endDate)
@@ -77,17 +88,17 @@ export function getSickNoteReminderOccurrence(input: {
 
   const key = `sick-note:${leaveId}:${today}`;
   const firstWorkdayBack = today === backOn;
-  let lastWorkdayOfMonth = true;
+  let lastWorkdayBeforeDeadline = true;
   for (let day = shiftDateValue(today, 1); day <= deadline; day = shiftDateValue(day, 1)) {
     if (input.isWorkday(day)) {
-      lastWorkdayOfMonth = false;
+      lastWorkdayBeforeDeadline = false;
       break;
     }
   }
 
-  // The last chance wins over "welcome back": a leave that ends on the second-to-last workday
-  // still has to be told that today is the day.
-  if (lastWorkdayOfMonth) return { stage: "final", key, deadline };
+  // The last chance wins over "welcome back": a leave that ends just before the deadline still has
+  // to be told that today is the day.
+  if (lastWorkdayBeforeDeadline) return { stage: "final", key, deadline };
   if (firstWorkdayBack) return { stage: "returned", key, deadline };
   return { stage: "daily", key, deadline };
 }
@@ -112,8 +123,8 @@ function clockMinutes(value: string) {
 
 /**
  * Enqueues today's reminders for every live sick leave of an active employee that still has no
- * sick note. Only leaves that end last month or later can be due (last month's only when the
- * employee came back this month), so that is all it reads.
+ * sick note. Only leaves that end last month or later can be due (last month's until the 6th),
+ * so that is all it reads.
  */
 export async function projectSickNoteReminders(input: {
   now: Date;
@@ -147,7 +158,8 @@ export async function projectSickNoteReminders(input: {
   });
   if (leaves.length === 0) return 0;
 
-  // Last month to next: the first workday back of a leave ending today can be in next month.
+  // Last month to next: the first workday back, and the workdays up to the deadline, of a leave
+  // ending today lie in next month.
   const holidays = await prisma.publicHoliday.findMany({
     where: {
       date: {

@@ -55,7 +55,7 @@ describe("notification content", () => {
   });
 
   it("asks for the sick note in a voice that fits the stage, naming the dates and the deadline", () => {
-    const base = { startDate: "2026-12-07", endDate: "2026-12-11", deadline: "2026-12-31" };
+    const base = { startDate: "2026-12-07", endDate: "2026-12-11", deadline: "2027-01-06" };
     const started = buildNotificationContent("SICK_NOTE_REMINDER", "hu", {
       ...base,
       stage: "started",
@@ -68,9 +68,28 @@ describe("notification content", () => {
 
     expect(started.title).toContain("Jobbulást");
     expect(started.body).toContain("2026. dec. 7–11.");
-    expect(returned.body).toContain("a hónap végéig (2026. dec. 31.)");
+    expect(returned.body).toContain("a határidőig (2027. jan. 6.)");
     expect(final.emailSubject).toBe("Sheet Happens: upload your sick note today");
-    expect(final.body).toContain("last workday of the month");
+    expect(final.body).toContain("last workday to upload it (deadline: Jan 6, 2027)");
+  });
+
+  it("asks at every stage to hear straight away if the sick note will not be in by the 6th", () => {
+    const base = { startDate: "2026-12-07", endDate: "2026-12-11", deadline: "2027-01-06" };
+    for (const stage of ["started", "lastDay", "returned", "daily"]) {
+      expect(
+        buildNotificationContent("SICK_NOTE_REMINDER", "hu", { ...base, stage }).body,
+      ).toContain(
+        "Ha a határidőig (2027. jan. 6.) nem kapod meg az orvosi igazolást, kérlek, azonnal jelezd nekünk",
+      );
+      expect(
+        buildNotificationContent("SICK_NOTE_REMINDER", "en", { ...base, stage }).body,
+      ).toContain(
+        "If you will not have the sick note by the deadline (Jan 6, 2027), please tell us straight away",
+      );
+    }
+    expect(
+      buildNotificationContent("SICK_NOTE_REMINDER", "hu", { ...base, stage: "final" }).body,
+    ).toContain("azonnal jelezd nekünk");
   });
 
   it("names the kind and the days of a leave an admin recorded", () => {
