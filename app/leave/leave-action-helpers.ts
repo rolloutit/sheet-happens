@@ -130,6 +130,8 @@ const errorKeys: Record<LeaveErrorCode, { key: string; field?: LeaveFormField }>
   HALF_DAY_RANGE: { key: "errors.halfDayRange", field: "dayPart" },
   NO_WORKDAYS: { key: "errors.noWorkdays", field: "startDate" },
   BEFORE_YESTERDAY: { key: "errors.beforeYesterday", field: "startDate" },
+  BEFORE_PREVIOUS_MONTH: { key: "errors.beforePreviousMonth", field: "startDate" },
+  SICK_NOTE_REQUIRED: { key: "errors.sickNoteRequired", field: "file" },
   TOO_LONG: { key: "errors.tooLong", field: "startDate" },
   OVERLAP: { key: "errors.overlap", field: "startDate" },
   TIME_ENTRIES_ON_DAYS: { key: "errors.timeEntriesOnDays", field: "startDate" },

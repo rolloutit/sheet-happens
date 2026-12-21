@@ -4941,6 +4941,64 @@ email lands in `AUTH_EMAIL_FILE`. Sign in as an admin.
   `/api/admin/attendance/exports/<id>` (404/403).
 - Both languages and both themes, the dialog on a narrow window.
 
+## Sick Note Collection
+
+The platform collects sick notes (HU "orvosi igazolás") itself. Employees record sick leave on
+`/leave`, are reminded by email until the note is uploaded, and the admin dashboard counts what is
+missing, zips the month's notes and sends them to the accountant. Who receives them and what the
+email says is set on `/settings?section=payroll` under "Sick notes" (HU "Orvosi igazolások").
+
+Set-up: as for "Accountant Email". Sign in as an employee for the `/leave` checks and as an admin
+for the rest. For the reminders, let the dev server run past 09:00 company time.
+
+- As an employee on `/leave`, the start date of sick leave can be set back to the 1st of the
+  previous month, no further; vacation still stops at yesterday. The dates hint says so.
+- Record sick leave that is already over (end date before today): the sick note field is marked
+  required and saving without a file is refused with "Upload the sick note for a sick leave that is already over." on the file field.
+  With a PDF or photo attached it saves, and the leave shows the note.
+- Record sick leave that is still running or lies in the future (a planned operation): it saves
+  without a note, and the field says the note can be uploaded later.
+- An admin recording sick leave for an employee on `/admin/leave` is never asked for a note and
+  can choose any date.
+- Reminders (Settings → Notifications lists "Sick note reminder" with email and in-app switches):
+  for sick leave without a note, one email goes out at 09:00 on the first day, one on the last day,
+  one on the first workday back, then one every workday until the end of the month in which the
+  illness ended; the last one says it is the final reminder. Weekends and public holidays get none.
+  A sick leave ending on the month's last workday still gets its "welcome back" email on the first
+  workday of the next month, and the reminders then run to the end of that month.
+  Uploading the note stops them the next morning. Turning the rule's email switch off stops the
+  emails, not the in-app notice. Every email links to `/leave?view=list`.
+- Settings → Accountant → Sick notes shows the defaults: subject `Orvosi igazolások {year}
+{months}`, a message listing `{count}` notes and `{list}`, and attachments "Separate files". The
+  live example under the subject follows typing. An unknown variable such as `{month}` is refused,
+  and the refusal names the variables allowed for that field (`{year} {months} {count} {list}`).
+- The admin dashboard shows an "Orvosi igazolások" panel for last month and this month: the number
+  of sick leaves, how many have a note and how many are missing, the names still missing (linking
+  to `/admin/leave` filtered to sick leave), and the last send to the accountant. A month without
+  sick leave says so. Employees and contractors never see the panel.
+- "Download zip" downloads `orvosi-igazolasok-YYYY-MM.zip` holding one file per note, named
+  `Surname_Firstname_start_end` with an ASCII-only name. The audit log shows "Month's sick notes
+  downloaded (zip)". A non-admin gets 403 from `/api/admin/sick-notes?month=YYYY-MM`.
+- "Send sick notes to the accountant" (HU "Orvosi igazolások elküldése a könyvelőnek") is disabled,
+  with the reason, while the accountant address is a placeholder, mail delivery is off, the month
+  has no note, or the notes are too large for one email. The dialog warns how many sick leaves still
+  have no note and are left out.
+- Send with "Separate files" and then with "One zip file": the email carries the notes as chosen,
+  the edited subject and message, and Reply-To set to the admin. The panel shows "Sent…" with the
+  date, sender and count, and a note uploaded afterwards shows as "1 new note since".
+- Change a note in another tab, then press Send: it refuses with "The sick notes changed since you
+  opened the page" and sends nothing. Double-clicking Send sends one email. A refused or unreachable
+  SMTP server shows the failure and a "failed" audit row; every send has a "started" audit row
+  written before the mail leaves.
+- The Christmas surprise: signed in as `kitti@rolloutit.net` (an admin), the first dashboard visit
+  drops Christmas figures across the screen behind a box tied with a red bow. "Kibontom" (EN
+  "Unwrap") unties the bow and shows what the feature does. Reloading does not show it again; the
+  audit log has one "Announcement seen" row. Help shows a "Christmas surprise" card whose "Unwrap
+  again" button replays it as often as wanted without a new audit row. Nobody else sees the box or
+  the Help card. With reduced motion (or the resource saver) the figures do not fall and the box
+  opens without animation.
+- Both languages and both themes, the dialogs and the gift on a phone.
+
 ## Regression Checklist For Every Release
 
 - An employee can record vacation and sick leave from yesterday on, a half day only on a single

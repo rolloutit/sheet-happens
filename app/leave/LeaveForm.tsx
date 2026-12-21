@@ -46,6 +46,13 @@ export type LeaveFormProps = {
   initial?: LeaveFormValues;
   /** The first selectable day; `undefined` lets an admin correct the past. */
   minDate?: string;
+  /** The first selectable day of a sick leave, which an employee may record further back. */
+  sickMinDate?: string;
+  /**
+   * The employee's today. Set only on the employee's own form: a sick leave that ended before it
+   * needs its sick note (admins are never held to that).
+   */
+  todayIso?: string;
   /** Holiday dates for the live workday count. Two years' worth comes with the page. */
   holidayDates: readonly string[];
   /** Work schedule periods by member id, so the live count matches what the server will count. */
@@ -70,6 +77,8 @@ export function LeaveForm({
   mode,
   initial,
   minDate,
+  sickMinDate,
+  todayIso,
   holidayDates,
   schedules,
   fixedMemberId,
@@ -97,6 +106,12 @@ export function LeaveForm({
   const endDate = range.to ?? range.from;
   const singleDay = Boolean(startDate && startDate === endDate);
   const effectiveDayPart = singleDay ? dayPart : "FULL";
+
+  const effectiveMinDate = type === "SICK" && sickMinDate ? sickMinDate : minDate;
+  // Mirrors `sickNoteRequired` on the server: the illness is over, so the doctor's note exists.
+  const sickNoteRequired = Boolean(
+    type === "SICK" && mode === "create" && todayIso && endDate && endDate < todayIso,
+  );
 
   const effectiveMemberId = memberOptions ? memberId : fixedMemberId;
   const schedule = effectiveMemberId ? schedules[effectiveMemberId] : undefined;
@@ -246,7 +261,13 @@ export function LeaveForm({
           id="leave-dates"
           label={t("form.dates")}
           required
-          hint={minDate ? t("form.datesHint") : undefined}
+          hint={
+            effectiveMinDate
+              ? type === "SICK" && sickMinDate
+                ? t("form.datesHintSick")
+                : t("form.datesHint")
+              : undefined
+          }
           error={state.fieldErrors?.startDate ?? state.fieldErrors?.endDate}
         >
           {({ id, describedBy, invalid }) => (
@@ -261,7 +282,7 @@ export function LeaveForm({
               label={t("form.dates")}
               placeholder={t("form.datesPlaceholder")}
               locale={locale}
-              min={minDate}
+              min={effectiveMinDate}
               labels={pickerLabels.range}
               aria-describedby={describedBy}
               invalid={invalid}
@@ -393,11 +414,23 @@ export function LeaveForm({
           <Field
             id="leave-file"
             label={t("form.file")}
-            hint={t("form.fileHint")}
+            required={sickNoteRequired}
+            hint={
+              sickNoteRequired
+                ? t("form.fileHintRequired")
+                : todayIso
+                  ? t("form.fileHintLater")
+                  : t("form.fileHint")
+            }
             error={state.fieldErrors?.file}
           >
             {({ id, describedBy, invalid }) => (
-              <SickNoteFileInput id={id} describedBy={describedBy} invalid={invalid} />
+              <SickNoteFileInput
+                id={id}
+                describedBy={describedBy}
+                invalid={invalid}
+                required={sickNoteRequired}
+              />
             )}
           </Field>
         ) : null}

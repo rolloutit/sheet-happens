@@ -32,6 +32,8 @@ import {
   type ManualTopicAudience,
   type ManualTopicView,
 } from "@/src/server/info-pages";
+import { SickNoteGift } from "@/app/dashboard/SickNoteGift";
+import { isAnnouncementRecipient } from "@/src/server/announcements";
 import {
   addDays,
   formatDateOnly,
@@ -91,6 +93,10 @@ export default async function HelpPage({ searchParams }: HelpPageProps) {
             ) : null
           }
         />
+
+        {isAnnouncementRecipient("sick-notes-2026", member) ? (
+          <GiftReplayCard name={member.firstName.trim() || member.displayName} />
+        ) : null}
 
         <nav
           className="inline-flex w-fit max-w-full flex-wrap rounded-[var(--radius-pill)] border border-border bg-secondary p-1"
@@ -154,6 +160,23 @@ export default async function HelpPage({ searchParams }: HelpPageProps) {
         )}
       </section>
     </AppShell>
+  );
+}
+
+/** Kitti's Christmas present, kept on Help so it can be unwrapped again whenever she likes. */
+async function GiftReplayCard({ name }: { name: string }) {
+  const t = await getTranslations("Announcements.sickNotes2026.replay");
+
+  return (
+    <Card variant="flat" density="lg" className="max-w-3xl">
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="grid gap-1">
+          <CardTitle className="text-lg">🎁 {t("title")}</CardTitle>
+          <CardDescription>{t("body")}</CardDescription>
+        </div>
+        <SickNoteGift mode="replay" name={name} />
+      </CardHeader>
+    </Card>
   );
 }
 

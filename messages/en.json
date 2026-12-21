@@ -748,6 +748,67 @@
         "title": "Last closed week: {range}",
         "description": "Members who logged nothing and marked nothing for a tracked project in the week that closed last. Declared projects and weeks covered by leave are left out.",
         "empty": "Everyone logged time for every tracked project."
+      },
+      "sickNotes": {
+        "title": "Sick notes",
+        "description": "Last month's and this month's sick leave: which still miss their sick note, the month's notes as one zip, and the send to the accountant. Employees are reminded on their own until they upload it.",
+        "missingBadge": "{count, plural, one {# note missing} other {# notes missing}}",
+        "currentMonth": "This month",
+        "previousMonth": "Last month",
+        "empty": "No sick leave this month.",
+        "stats": {
+          "leaves": "Sick leaves",
+          "withNote": "With note",
+          "missing": "Missing"
+        },
+        "missingTitle": "Still without a note",
+        "moreMissing": "And {count} more – full list",
+        "allIn": "Every sick note is in.",
+        "lastExport": {
+          "never": "Not sent to the accountant yet.",
+          "SENT": "Sent to the accountant: {date}, {name}, {count, plural, one {# note} other {# notes}}.",
+          "FAILED": "The last send failed ({date}, {name}). You can try again.",
+          "PENDING": "Sending ({date}, {name}).",
+          "UNRESOLVED": "Whether the last send went out is unknown ({date}, {name}). Check the mailbox before sending again."
+        },
+        "unsentSince": "{count, plural, one {# new note since.} other {# new notes since.}}",
+        "downloadZip": "Download zip ({count})",
+        "openList": "List",
+        "send": {
+          "open": "Send sick notes to the accountant",
+          "title": "Send sick notes: {month}",
+          "description": "Every uploaded sick note of the month goes as an attachment. The subject and message can be changed for this email only; edit the default in settings.",
+          "to": "To",
+          "cc": "Cc",
+          "attachments": "Attachments",
+          "attachmentModes": {
+            "files": "{count, plural, one {# note as a separate file} other {# notes as separate files}}",
+            "zip": "{count, plural, one {# note in one zip file} other {# notes in one zip file}}"
+          },
+          "missingWarning": "{count, plural, one {One sick leave has no note yet and will not be included. You can send it separately once it arrives.} other {# sick leaves have no note yet and will not be included. You can send them separately once they arrive.}}",
+          "recipientsHint": "The recipients are the same as for the attendance record and come from settings.",
+          "settingsLink": "Accountant settings",
+          "subject": "Subject",
+          "body": "Message",
+          "cancel": "Cancel",
+          "confirm": "Send",
+          "sending": "Sending…",
+          "sent": "{count, plural, one {The sick note went to the accountant.} other {The # sick notes went to the accountant.}}",
+          "duplicate": "This email was already sent and was not sent again.",
+          "errors": {
+            "network": "The connection dropped. Try again: it will not go out twice.",
+            "failed": "The mail server did not accept the email. You can try again.",
+            "pending": "An earlier send from this dialog has not finished, or its outcome is unknown. Check the mailbox before sending again; reopen the dialog for a new attempt.",
+            "stale": "The sick notes changed since you opened this dialog. Close it, open it again and review before sending.",
+            "generic": "The email could not be sent."
+          },
+          "blockers": {
+            "placeholderRecipient": "Enter the accountant's real address first.",
+            "deliveryUnavailable": "Email delivery is not set up on this server.",
+            "noNotes": "No sick note has been uploaded for this month yet.",
+            "tooLarge": "The notes together are too large for one email: download the zip and send it in parts."
+          }
+        }
       }
     },
     "timesheetStatus": {
@@ -2150,7 +2211,12 @@
         "attendance_export__sent": "Attendance record sent to the accountant",
         "attendance_export__send_failed": "Sending the attendance record failed",
         "attendance_export__file_read": "Sent attendance record opened",
-        "attendance_export__send_started": "Sending the attendance record started"
+        "attendance_export__send_started": "Sending the attendance record started",
+        "leave__sick_notes_downloaded": "Month's sick notes downloaded (zip)",
+        "sick_note_export__send_started": "Sending the sick notes started",
+        "sick_note_export__sent": "Sick notes sent to the accountant",
+        "sick_note_export__send_failed": "Sending the sick notes failed",
+        "announcement__seen": "Announcement seen"
       },
       "targets": {
         "assignment_rate_period": "Project rate",
@@ -2177,7 +2243,10 @@
         "time_reopening": "Time reopening",
         "attendance": "Attendance record",
         "payroll_settings": "Accountant settings",
-        "attendance_export": "Attendance record send"
+        "attendance_export": "Attendance record send",
+        "sick_note_month": "Month's sick notes",
+        "sick_note_export": "Sick note send",
+        "announcement": "Announcement"
       }
     },
     "client": {
@@ -2928,7 +2997,8 @@
         "LEAVE_HOLIDAYS_UNAVAILABLE": "Holiday calendar unavailable",
         "TIME_REOPENED": "Time reopened",
         "WEEK_CLOSED_SUMMARY": "Week closed summary",
-        "CLOSED_WEEK_MISSING_DIGEST": "Missing hours in the closed week"
+        "CLOSED_WEEK_MISSING_DIGEST": "Missing hours in the closed week",
+        "SICK_NOTE_REMINDER": "Sick note reminder"
       },
       "typeDescriptions": {
         "TIMESHEET_SUBMITTED": "Notifies active admins when a contractor submits or resubmits a timesheet for review.",
@@ -2946,7 +3016,8 @@
         "LEAVE_HOLIDAYS_UNAVAILABLE": "Tells every admin, once a year, when leave was recorded without an allowance check because that year's public holidays could not be fetched.",
         "TIME_REOPENED": "Notifies the member and every admin when closed time is reopened, by an admin or by a timesheet rejection: who, whose time, which dates, until when and why.",
         "WEEK_CLOSED_SUMMARY": "Sends every member with a tracked project the closed week's hours per project.",
-        "CLOSED_WEEK_MISSING_DIGEST": "Tells every admin on Tuesday morning who left a tracked project empty in the week that just closed."
+        "CLOSED_WEEK_MISSING_DIGEST": "Tells every admin on Tuesday morning who left a tracked project empty in the week that just closed.",
+        "SICK_NOTE_REMINDER": "Asks the employee for the sick note of their sick leave until it is uploaded."
       },
       "leave": {
         "title": "Monthly leave reminder",
@@ -2972,6 +3043,11 @@
         "slackInvalid": "The Slack token on the server is not a bot token (xoxb-…), so no channel can be chosen.",
         "slackError": "Slack did not return the bot's channels ({code}). If the code is missing_scope, add the channels:read and groups:read scopes to the Slack app and reinstall it.",
         "save": "Save channel"
+      },
+      "sickNote": {
+        "title": "Sick note reminder",
+        "description": "Asks the employee for the sick note of a sick leave: on its first and last day, on their first workday back, then every workday until it is uploaded or the month is over.",
+        "timing": "Sent at 9:00 in the company time zone. After the leave it only goes out on workdays, for the last time on the month's last workday."
       }
     },
     "setupBanner": {
@@ -3131,7 +3207,7 @@
     },
     "payroll": {
       "title": "Accountant",
-      "description": "Where the monthly attendance record is sent, and what the email and the spreadsheet say.",
+      "description": "Where the monthly attendance record and the sick notes go, and what the emails and the spreadsheet say.",
       "placeholderWarning": "An address is still a placeholder (example.com). Sending the attendance record stays off until you replace it with the accountant's real address.",
       "record": "Attendance record",
       "employerName": "Employer",
@@ -3151,7 +3227,20 @@
       "subjectTemplate": "Subject",
       "subjectExample": "This month it reads: {subject}",
       "bodyTemplate": "Message",
-      "save": "Save"
+      "save": "Save",
+      "sickNote": {
+        "title": "Sick notes email",
+        "variablesHint": "Goes to the same addresses as the attendance record. Variables: {year} the year, {months} the month in lowercase, {count} the number of attached notes, {list} one line per note with the name and the days of the sick leave.",
+        "attachmentMode": "Attachments",
+        "modes": {
+          "files": "As separate files",
+          "zip": "In one zip file"
+        },
+        "modeHints": {
+          "files": "Every note is its own attachment, named after the person and the dates; any mail client opens it in one click.",
+          "zip": "All notes in a single compressed attachment, tidier when there are many."
+        }
+      }
     }
   },
   "AdminReports": {
@@ -3392,7 +3481,7 @@
         "TOO_LONG": "{field} is too long.",
         "INVALID_EMAIL": "{field}: {detail} is not a valid email address.",
         "TOO_MANY_EMAILS": "{field}: at most 10 addresses.",
-        "UNKNOWN_TOKEN": "{field}: {detail} is not a variable. Use {year} or {months}.",
+        "UNKNOWN_TOKEN": "{field}: {detail} is not a variable. You can use: {allowed}.",
         "INVALID_LANGUAGE": "Choose Hungarian or English.",
         "fields": {
           "employerName": "Employer",
@@ -3401,8 +3490,12 @@
           "ccEmails": "Copy (CC)",
           "language": "Language",
           "subjectTemplate": "Subject",
-          "bodyTemplate": "Message"
-        }
+          "bodyTemplate": "Message",
+          "sickNoteSubjectTemplate": "Sick notes: subject",
+          "sickNoteBodyTemplate": "Sick notes: message",
+          "sickNoteAttachmentMode": "Sick notes: attachments"
+        },
+        "INVALID_ATTACHMENT_MODE": "Choose how the notes are attached: as separate files or in one zip file."
       }
     }
   },
@@ -3600,7 +3693,10 @@
       "updated": "Leave updated.",
       "chooseFile": "Choose file",
       "noFile": "No file chosen",
-      "summaryNoSchedule": "No work schedule is recorded for these days."
+      "summaryNoSchedule": "No work schedule is recorded for these days.",
+      "datesHintSick": "You can record sick leave back to the first day of last month. For earlier days, ask an admin.",
+      "fileHintRequired": "This illness is already over, so the sick note is required. PDF, JPG or PNG, up to 10 MB.",
+      "fileHintLater": "The doctor issues the sick note when the illness is over. If you do not have it yet, upload it later; we will remind you by email until then. PDF, JPG or PNG, up to 10 MB."
     },
     "discardDialog": {
       "title": "Discard your changes?",
@@ -3659,7 +3755,9 @@
       "sickNoteAttached": "Remove the sick note before changing this leave to vacation.",
       "outsideEmployment": "Some of these days fall outside your employment period. Ask an admin to check your work schedule.",
       "overAllowance": "This goes over your vacation allowance by {overage}. Ask an admin if you need more days.",
-      "cancelTooLate": "Leave that started before yesterday can only be removed by an admin."
+      "cancelTooLate": "Leave that started before yesterday can only be removed by an admin.",
+      "beforePreviousMonth": "You can record sick leave back to the first day of last month. For earlier days, ask an admin.",
+      "sickNoteRequired": "Upload the sick note for a sick leave that is already over."
     },
     "admin": {
       "title": "Leave",
@@ -4039,6 +4137,34 @@
         "UNRESOLVED": "Outcome unknown"
       },
       "download": "Spreadsheet ({months})"
+    }
+  },
+  "Announcements": {
+    "sickNotes2026": {
+      "wrapped": {
+        "eyebrow": "From Balázs and Claude",
+        "title": "{name}, this one is for you",
+        "body": "Something you asked for, tied with a red bow. Open it!",
+        "unwrap": "Unwrap"
+      },
+      "title": "Sick notes now collect themselves",
+      "body": "No more chasing anyone: the platform reminds people, gathers the sick notes and sends them to the accountant in one click.",
+      "highlights": {
+        "pastLeave": "Past sick leave can be recorded (back to the 1st of last month), but only with its sick note.",
+        "reminders": "An automatic email on the first and last day of the illness, on the day back, then every workday at 9:00 until it is uploaded.",
+        "dashboard": "The dashboard shows which sick leave still misses its note.",
+        "zip": "All of a month's sick notes download as one zip.",
+        "accountant": "A “Send sick notes to the accountant” button, with an email template you can edit in settings."
+      },
+      "signature": "Merry Christmas! – Balázs and Claude 🎄",
+      "primary": "See it on the dashboard",
+      "settings": "Set up the email template",
+      "close": "Close",
+      "replay": {
+        "title": "Christmas surprise",
+        "body": "The sick-note collection, tied with a red bow. Unwrap it again any time.",
+        "button": "Unwrap again"
+      }
     }
   }
 }

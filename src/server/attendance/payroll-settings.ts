@@ -1,7 +1,12 @@
 import {
+  ATTENDANCE_TEMPLATE_TOKENS,
   unknownTemplateTokens,
   type AttendanceTemplateLanguage,
 } from "@/src/lib/attendance-templates";
+import {
+  SICK_NOTE_TEMPLATE_TOKENS,
+  type SickNoteAttachmentMode,
+} from "@/src/lib/sick-note-templates";
 import { prisma } from "@/src/server/db/client";
 import type { Prisma } from "@/src/server/db/generated/client";
 
@@ -19,6 +24,10 @@ export type PayrollSettingsValue = {
   language: AttendanceTemplateLanguage;
   subjectTemplate: string;
   bodyTemplate: string;
+  /** The sick note email: same recipients, its own words and attachment style. */
+  sickNoteSubjectTemplate: string;
+  sickNoteBodyTemplate: string;
+  sickNoteAttachmentMode: SickNoteAttachmentMode;
 };
 
 export const payrollSettingsDefaults: PayrollSettingsValue = {
@@ -30,6 +39,12 @@ export const payrollSettingsDefaults: PayrollSettingsValue = {
   language: "hu",
   subjectTemplate: "Munkaidőnapló {year} {months}",
   bodyTemplate: "Sziasztok!\n\nKüldöm a munkaidő nyilvántartást.\n\nÜdv,\nRollout Office",
+  // Mirrored by the column defaults of the migration that added them.
+  sickNoteSubjectTemplate: "Orvosi igazolások {year} {months}",
+  sickNoteBodyTemplate:
+    "Sziasztok!\n\nCsatolom a(z) {year} {months} havi orvosi igazolásokat ({count} db):\n{list}\n\nÜdv,\nRollout Office",
+  // Separate files open with one click in any mail client; a zip is there for long months.
+  sickNoteAttachmentMode: "files",
 };
 
 export const PAYROLL_LIMITS = {
@@ -50,7 +65,8 @@ export type PayrollSettingsErrorCode =
   | "INVALID_EMAIL"
   | "TOO_MANY_EMAILS"
   | "UNKNOWN_TOKEN"
-  | "INVALID_LANGUAGE";
+  | "INVALID_LANGUAGE"
+  | "INVALID_ATTACHMENT_MODE";
 
 export class PayrollSettingsError extends Error {
   constructor(
@@ -95,6 +111,9 @@ export async function getPayrollSettings(
     language: row.language === "en" ? "en" : "hu",
     subjectTemplate: row.subjectTemplate,
     bodyTemplate: row.bodyTemplate,
+    sickNoteSubjectTemplate: row.sickNoteSubjectTemplate,
+    sickNoteBodyTemplate: row.sickNoteBodyTemplate,
+    sickNoteAttachmentMode: row.sickNoteAttachmentMode === "zip" ? "zip" : "files",
   };
 }
 
@@ -118,11 +137,15 @@ export function normalizePayrollSettings(value: PayrollSettingsValue): PayrollSe
     if (invalid) throw new PayrollSettingsError(field, "INVALID_EMAIL", invalid);
     return list;
   };
-  const template = (field: "subjectTemplate" | "bodyTemplate", limit: number) => {
+  const template = (
+    field: "subjectTemplate" | "bodyTemplate" | "sickNoteSubjectTemplate" | "sickNoteBodyTemplate",
+    limit: number,
+    tokens: readonly string[] = ATTENDANCE_TEMPLATE_TOKENS,
+  ) => {
     const trimmed = value[field].replace(/\r\n?/g, "\n").trim();
     if (!trimmed) throw new PayrollSettingsError(field, "REQUIRED");
     if (trimmed.length > limit) throw new PayrollSettingsError(field, "TOO_LONG");
-    const unknown = unknownTemplateTokens(trimmed);
+    const unknown = unknownTemplateTokens(trimmed, tokens);
     if (unknown.length > 0) {
       throw new PayrollSettingsError(field, "UNKNOWN_TOKEN", `{${unknown[0]}}`);
     }
@@ -130,6 +153,9 @@ export function normalizePayrollSettings(value: PayrollSettingsValue): PayrollSe
   };
   if (value.language !== "hu" && value.language !== "en") {
     throw new PayrollSettingsError("language", "INVALID_LANGUAGE");
+  }
+  if (value.sickNoteAttachmentMode !== "files" && value.sickNoteAttachmentMode !== "zip") {
+    throw new PayrollSettingsError("sickNoteAttachmentMode", "INVALID_ATTACHMENT_MODE");
   }
 
   return {
@@ -140,6 +166,17 @@ export function normalizePayrollSettings(value: PayrollSettingsValue): PayrollSe
     language: value.language,
     subjectTemplate: template("subjectTemplate", PAYROLL_LIMITS.subject),
     bodyTemplate: template("bodyTemplate", PAYROLL_LIMITS.body),
+    sickNoteSubjectTemplate: template(
+      "sickNoteSubjectTemplate",
+      PAYROLL_LIMITS.subject,
+      SICK_NOTE_TEMPLATE_TOKENS,
+    ),
+    sickNoteBodyTemplate: template(
+      "sickNoteBodyTemplate",
+      PAYROLL_LIMITS.body,
+      SICK_NOTE_TEMPLATE_TOKENS,
+    ),
+    sickNoteAttachmentMode: value.sickNoteAttachmentMode,
   };
 }
 

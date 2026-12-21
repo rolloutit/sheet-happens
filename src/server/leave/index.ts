@@ -14,6 +14,7 @@ export {
   deleteLeaveForAdmin,
   dismissHrCancellations,
   getLeaveEarliestStartDate,
+  getSickLeaveEarliestStartDate,
   listCancelledAfterRegistration,
   listLeaveCalendar,
   listLeaveForAdmin,
@@ -40,6 +41,7 @@ export {
   LEAVE_ATTACHMENT_MAX_BYTES,
   LEAVE_NOTE_MAX_LENGTH,
   LeaveError,
+  sickNoteRequired,
   validateLeaveAttachment,
   validateLeaveInput,
 } from "./leave-rules";
@@ -59,3 +61,21 @@ export type {
   PayslipReconcileOutcome,
   PayslipReconcileSkipReason,
 } from "./payslip-balance";
+export {
+  SICK_NOTE_EMAIL_MAX_BYTES,
+  SickNoteError,
+  buildSickNoteZip,
+  draftSickNoteEmail,
+  getSickNoteMonth,
+  getSickNoteOverview,
+  parseSickNoteMonth,
+  sendSickNotesToAccountant,
+  sickNoteSendBlockers,
+} from "./sick-notes";
+export type {
+  SickNoteExportSummary,
+  SickNoteMonth,
+  SickNoteMonthRow,
+  SickNoteSendBlocker,
+  SickNoteSendResult,
+} from "./sick-notes";

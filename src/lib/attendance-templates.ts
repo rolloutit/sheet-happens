@@ -14,8 +14,11 @@ export type AttendanceTemplateLanguage = "hu" | "en";
 const TOKEN_PATTERN = /\{([^{}]*)\}/g;
 
 /** Every `{…}` in a template that is not a known variable, in order of appearance. */
-export function unknownTemplateTokens(template: string) {
-  const known = new Set<string>(ATTENDANCE_TEMPLATE_TOKENS);
+export function unknownTemplateTokens(
+  template: string,
+  tokens: readonly string[] = ATTENDANCE_TEMPLATE_TOKENS,
+) {
+  const known = new Set<string>(tokens);
   return [...template.matchAll(TOKEN_PATTERN)]
     .map((match) => match[1]!)
     .filter((token) => !known.has(token));
