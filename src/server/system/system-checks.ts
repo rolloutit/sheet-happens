@@ -3,6 +3,12 @@ import { randomUUID } from "node:crypto";
 import { getGoogleAuthSettings } from "@/src/server/auth/sign-in-methods";
 import { prisma } from "@/src/server/db/client";
 import { getEmailDeliveryMode } from "@/src/server/email/mailer";
+import {
+  getLeaveSlackChannelSetting,
+  getLeaveSyncConfig,
+  LEAVE_SYNC_ENV,
+  type LeaveSlackChannelSetting,
+} from "@/src/server/leave-sync";
 import { renderTypstDocument } from "@/src/server/pdf";
 import { getObjectStorage, type ObjectStorage } from "@/src/server/storage";
 
@@ -15,7 +21,8 @@ export type SystemCheckId =
   | "email"
   | "googleOAuth"
   | "typst"
-  | "notificationDispatcher";
+  | "notificationDispatcher"
+  | "leaveSync";
 
 export type SystemCheckCode =
   | "ok"
@@ -32,7 +39,11 @@ export type SystemCheckCode =
   | "typstProbeFailed"
   | "notificationDispatcherNeverRun"
   | "notificationDispatcherStale"
-  | "notificationDispatcherFailed";
+  | "notificationDispatcherFailed"
+  | "leaveSyncDisabled"
+  | "leaveSyncInvalidConfig"
+  | "leaveSyncNoSlackChannel"
+  | "leaveSyncFailures";
 
 export type SystemCheckDetail = {
   label: string;
@@ -60,6 +71,8 @@ export type RunSystemChecksDeps = {
   env?: SystemCheckEnv;
   db?: Pick<typeof prisma, "$queryRawUnsafe">;
   notificationJobs?: Pick<typeof prisma.jobRun, "findFirst">;
+  leaveSyncs?: Pick<typeof prisma.leaveExternalSync, "count">;
+  leaveSlackChannel?: () => Promise<LeaveSlackChannelSetting>;
   storage?: ObjectStorage;
   typstRenderer?: typeof renderTypstDocument;
   now?: Date;
@@ -106,6 +119,12 @@ export async function runSystemChecks(deps: RunSystemChecksDeps = {}): Promise<S
       checkedAt,
       now,
       notificationJobs: deps.notificationJobs,
+    }),
+    runLeaveSyncCheck({
+      env,
+      checkedAt,
+      leaveSyncs: deps.leaveSyncs,
+      leaveSlackChannel: deps.leaveSlackChannel,
     }),
   ]);
 
@@ -162,6 +181,78 @@ export async function runNotificationDispatcherCheck(input: {
         code: "notificationDispatcherStale",
         details,
       };
+    }
+
+    return { status: "pass", code: "ok", details };
+  });
+}
+
+/**
+ * The leave sync's channels: each is off until configured, a half-configured one fails, and a sync
+ * that gave up after its last retry is a warning an admin has to look at.
+ */
+export async function runLeaveSyncCheck(input: {
+  env: SystemCheckEnv;
+  checkedAt: string;
+  leaveSyncs?: Pick<typeof prisma.leaveExternalSync, "count">;
+  leaveSlackChannel?: () => Promise<LeaveSlackChannelSetting>;
+}): Promise<SystemCheckResult> {
+  return timeCheck("leaveSync", input.checkedAt, async () => {
+    // The stored channel matters only once a bot token is set, so an unconfigured deployment
+    // never queries for it.
+    const tokenOnly = getLeaveSyncConfig(input.env);
+    const channel =
+      tokenOnly.slack.state === "noChannel"
+        ? await (input.leaveSlackChannel ?? getLeaveSlackChannelSetting)()
+        : null;
+    const config = getLeaveSyncConfig(input.env, channel?.id ?? null);
+    const details: SystemCheckDetail[] = [
+      { label: "googleCalendar", value: config.googleCalendar.state },
+      { label: "slack", value: config.slack.state },
+    ];
+    if (config.googleCalendar.state === "enabled") {
+      details.push({ label: "workspaceDomains", value: config.googleCalendar.domains.join(", ") });
+    }
+    if (channel) {
+      details.push({
+        label: "slackChannel",
+        value: channel.name ? `#${channel.name}` : channel.id,
+      });
+    }
+
+    const problems = [config.googleCalendar, config.slack].flatMap((channel) =>
+      channel.state === "invalid" ? [channel.problem] : [],
+    );
+    if (problems.length > 0) {
+      return {
+        status: "fail",
+        code: "leaveSyncInvalidConfig",
+        error: problems.join(" "),
+        details,
+      };
+    }
+
+    if (config.googleCalendar.state === "disabled" && config.slack.state === "disabled") {
+      return {
+        status: "warning",
+        code: "leaveSyncDisabled",
+        details: [
+          ...details,
+          envPresenceDetail(LEAVE_SYNC_ENV.googleKey, input.env),
+          envPresenceDetail(LEAVE_SYNC_ENV.slackToken, input.env),
+        ],
+      };
+    }
+
+    const failed = await (input.leaveSyncs ?? prisma.leaveExternalSync).count({
+      where: { status: "FAILED" },
+    });
+    details.push({ label: "failedSyncs", value: String(failed) });
+    if (failed > 0) {
+      return { status: "warning", code: "leaveSyncFailures", details };
+    }
+    if (config.slack.state === "noChannel") {
+      return { status: "warning", code: "leaveSyncNoSlackChannel", details };
     }
 
     return { status: "pass", code: "ok", details };

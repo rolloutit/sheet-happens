@@ -29,6 +29,7 @@ import { listMcpConnections, type McpConnection } from "@/src/server/mcp/connect
 import { groupConsentScopes } from "@/src/server/mcp/consent";
 import { MCP_SCOPES } from "@/src/server/mcp/scopes";
 import { getNotificationConfiguration } from "@/src/server/notifications";
+import { getLeaveSlackChannelOptions, getLeaveSlackChannelSetting } from "@/src/server/leave-sync";
 import type { ConnectedAppView } from "./ConnectedAppsClient";
 import { SettingsWorkspace } from "./SettingsWorkspace";
 
@@ -55,8 +56,15 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
   const securityState = await getSecurityState(authUser.id);
   const connectedApps = await listMcpConnections({ authUserId: authUser.id });
   const googleAuthSettings = getGoogleAuthSettings();
-  const notificationConfiguration =
-    member.role === "ADMIN" ? await getNotificationConfiguration() : undefined;
+  const [notificationConfiguration, leaveSlackChannel] =
+    member.role === "ADMIN"
+      ? await Promise.all([
+          getNotificationConfiguration(),
+          Promise.all([getLeaveSlackChannelSetting(), getLeaveSlackChannelOptions()]).then(
+            ([current, options]) => ({ current, options }),
+          ),
+        ])
+      : [undefined, undefined];
   const hasSecurityMethod = securityState.twoFactorEnabled || securityState.passkeys.length > 0;
   const adminTotpRequired = member.role === "ADMIN" && !securityState.twoFactorEnabled;
   const showSetupBanner =
@@ -145,6 +153,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
           }}
           connectedApps={toConnectedAppViews(connectedApps)}
           notificationConfiguration={notificationConfiguration}
+          leaveSlackChannel={leaveSlackChannel}
         />
       </section>
     </AppShell>

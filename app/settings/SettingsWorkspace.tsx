@@ -17,6 +17,10 @@ import { cn } from "@/src/lib/utils";
 import type { DurationDisplayFormat } from "@/src/lib/formatting";
 import type { NotificationConfigurationValue } from "@/src/server/notifications";
 import { ConnectedAppsClient, type ConnectedAppView } from "./ConnectedAppsClient";
+import {
+  LeaveSlackChannelSettingsClient,
+  type LeaveSlackChannelView,
+} from "./LeaveSlackChannelSettingsClient";
 import { NotificationSettingsClient } from "./NotificationSettingsClient";
 import { ProfilePreferencesClient } from "./ProfilePreferencesClient";
 import { SecuritySettingsClient, type SecuritySettingsClientProps } from "./SecuritySettingsClient";
@@ -38,6 +42,7 @@ export type SettingsWorkspaceProps = {
   security: SecuritySettingsClientProps;
   connectedApps: readonly ConnectedAppView[];
   notificationConfiguration?: NotificationConfigurationValue;
+  leaveSlackChannel?: LeaveSlackChannelView;
 };
 
 export function SettingsWorkspace({
@@ -47,6 +52,7 @@ export function SettingsWorkspace({
   security,
   connectedApps,
   notificationConfiguration,
+  leaveSlackChannel,
 }: SettingsWorkspaceProps) {
   const t = useTranslations("Settings");
   const [activeSection, setActiveSection] = useState<SettingsSection>(defaultSection);
@@ -99,10 +105,15 @@ export function SettingsWorkspace({
             title={t("notifications.title")}
             description={t("notifications.description")}
           >
-            <NotificationSettingsClient
-              value={notificationConfiguration}
-              timezoneOptions={timezoneOptions}
-            />
+            <div className="grid gap-8">
+              <NotificationSettingsClient
+                value={notificationConfiguration}
+                timezoneOptions={timezoneOptions}
+              />
+              {leaveSlackChannel ? (
+                <LeaveSlackChannelSettingsClient {...leaveSlackChannel} />
+              ) : null}
+            </div>
           </SettingsPanel>
         ) : null}
         <SettingsPanel

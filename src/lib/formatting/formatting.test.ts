@@ -16,6 +16,8 @@ import {
   formatPeriodRange,
   formatRate,
   formatTimestamp,
+  formatWeekdayDateLabel,
+  formatWeekdayDateRangeLabel,
   formatWeekdayLabel,
 } from "./index";
 
@@ -261,5 +263,27 @@ describe("period headers", () => {
   it("names a day the way the period header does", () => {
     expect(formatDayHeading("2026-08-31", "en")).toBe("Monday, Aug 31, 2026");
     expect(formatDayHeading("2026-08-31", "hu")).toBe("2026. aug. 31., hétfő");
+  });
+});
+
+describe("weekday dates", () => {
+  it("names one day with its weekday and year", () => {
+    expect(formatWeekdayDateLabel("2027-01-13", "en")).toBe("Wed, Jan 13, 2027");
+    expect(formatWeekdayDateLabel("2027-01-13", "hu")).toBe("2027. jan. 13., Sze");
+  });
+
+  it("drops what the two ends of a range share, in plain spaces", () => {
+    expect(formatWeekdayDateRangeLabel("2027-01-04", "2027-01-08", "en")).toBe(
+      "Mon, Jan 4 – Fri, Jan 8, 2027",
+    );
+    expect(formatWeekdayDateRangeLabel("2027-01-04", "2027-01-08", "hu")).toBe(
+      "2027. jan. 4., H – 8., P",
+    );
+    expect(formatWeekdayDateRangeLabel("2026-12-28", "2027-01-04", "en")).toBe(
+      "Mon, Dec 28, 2026 – Mon, Jan 4, 2027",
+    );
+    expect(formatWeekdayDateRangeLabel("2026-12-28", "2027-01-04", "en")).not.toMatch(
+      /[\u2009\u202f]/,
+    );
   });
 });

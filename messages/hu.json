@@ -2064,6 +2064,13 @@
         "leave__attachment_uploaded": "Igazolás feltöltve",
         "leave__attachment_removed": "Igazolás törölve",
         "leave__attachment_read": "Igazolás megnyitva",
+        "leave__calendar_created": "Naptáresemény létrehozva",
+        "leave__calendar_updated": "Naptáresemény módosítva",
+        "leave__calendar_removed": "Naptáresemény törölve",
+        "leave_sync__slack_channel_updated": "Szabadság Slack-csatornája módosítva",
+        "leave__slack_posted": "Slackre kiküldve",
+        "leave__slack_updated": "Slack-üzenet módosítva",
+        "leave__slack_cancelled": "Slack-üzenet visszavontként jelölve",
         "time__reopened": "Idő visszanyitva"
       },
       "targets": {
@@ -2169,6 +2176,9 @@
         },
         "notificationDispatcher": {
           "title": "Értesítésküldő folyamat"
+        },
+        "leaveSync": {
+          "title": "Szabadság-szinkron (Google Naptár, Slack)"
         }
       }
     },
@@ -2187,7 +2197,11 @@
       "typstProbeFailed": "A Typst nem tudta lefordítani a PDF próbadokumentumot. A riport PDF export nem fog működni, amíg a renderelő nem elérhető.",
       "notificationDispatcherNeverRun": "Az alkalmazás indulása óta még nem fejeződött be az alkalmazáson belüli értesítésküldő folyamat.",
       "notificationDispatcherStale": "Az alkalmazáson belüli értesítésküldő folyamat az elmúlt egy percben nem fejeződött be.",
-      "notificationDispatcherFailed": "Az értesítésküldő folyamat legutóbbi futása sikertelen."
+      "notificationDispatcherFailed": "Az értesítésküldő folyamat legutóbbi futása sikertelen.",
+      "leaveSyncDisabled": "Sem a Google Naptár, sem a Slack nincs beállítva, így a rögzített szabadság nem jelenik meg a Sheet Happensen kívül.",
+      "leaveSyncInvalidConfig": "Egy szinkron-csatorna csak részben van beállítva; amíg a változói hiányosak, ki van kapcsolva.",
+      "leaveSyncNoSlackChannel": "A Slack csatlakoztatva van, de még egy admin sem választott csatornát, így semmi nem kerül ki. Válassz egyet a Beállítások → Értesítések alatt.",
+      "leaveSyncFailures": "Néhány szabadságot minden újrapróbálkozás után sem sikerült kiküldeni. A hibás sorok a leave_external_syncs táblában vannak."
     },
     "details": {
       "checkedAt": "Ellenőrizve",
@@ -2199,7 +2213,12 @@
       "probePdf": "PDF próba",
       "lastRun": "Utolsó futás",
       "jobStatus": "Folyamat állapota",
-      "ageSeconds": "Eltelt másodperc"
+      "ageSeconds": "Eltelt másodperc",
+      "googleCalendar": "Google Naptár",
+      "slack": "Slack",
+      "workspaceDomains": "Workspace-domainek",
+      "slackChannel": "Slack-csatorna",
+      "failedSyncs": "Sikertelen szinkronok"
     },
     "duration": "{durationMs} ms",
     "missingEnv": "Hiányzik: {names}"
@@ -2763,6 +2782,19 @@
         "supportEmail": "Support e-mail-cím",
         "supportEmailHint": "Megjelenik az összesítőben, és erre a címre mennek a válaszok (Reply-To).",
         "timing": "Kedden 9:00-kor (budapesti idő) megy ki, amint a heti időzár él."
+      },
+      "leaveSlack": {
+        "title": "Szabadság a Slacken",
+        "description": "A rögzített szabadság és betegszabadság ebbe a csatornába kerül ki, módosításkor és törléskor a poszt is frissül. Minden környezet a saját csatornáját választja.",
+        "channel": "Slack-csatorna",
+        "none": "Nincs – ne kerüljön ki szabadság a Slackre",
+        "notMember": "{channel} (a bot már nem tagja)",
+        "hint": "Csak azok a csatornák látszanak, amelyekbe a Sheet Happens botot meghívták. Hívd meg a /invite @Sheet Happens paranccsal, majd töltsd újra az oldalt. Az új csatorna az új posztokra vonatkozik, a meglévők a helyükön maradnak.",
+        "noChannels": "A bot még egyik csatornának sem tagja. Hívd meg a /invite @Sheet Happens paranccsal a kívánt csatornába, majd töltsd újra az oldalt.",
+        "slackDisabled": "A Slack nincs csatlakoztatva: csatorna választásához állítsd be a szerveren a LEAVE_SYNC_SLACK_BOT_TOKEN változót.",
+        "slackInvalid": "A szerveren beállított Slack-token nem bot-token (xoxb-…), így nem választható csatorna.",
+        "slackError": "A Slack nem adta vissza a bot csatornáit ({code}). Ha a kód missing_scope, add hozzá a Slack-apphoz a channels:read és groups:read scope-ot, és telepítsd újra.",
+        "save": "Csatorna mentése"
       }
     },
     "setupBanner": {
@@ -3106,7 +3138,9 @@
       "totpDisabledAudited": "Authenticator kikapcsolás naplózva.",
       "backupCodesRegeneratedAudited": "Tartalék kód generálás naplózva.",
       "connectedAppDisconnected": "Alkalmazás leválasztva.",
-      "notificationSettingsUpdated": "Értesítési beállítások frissítve."
+      "notificationSettingsUpdated": "Értesítési beállítások frissítve.",
+      "leaveSlackChannelUpdated": "A szabadságok mostantól a #{channel} csatornába kerülnek ki.",
+      "leaveSlackChannelCleared": "A szabadságok már nem kerülnek ki a Slackre."
     },
     "errors": {
       "avatarRequired": "Válassz profilképet.",
@@ -3131,7 +3165,11 @@
       "connectedAppDisconnectFailed": "Nem sikerült leválasztani az alkalmazást.",
       "noAuthAccount": "Ehhez a taghoz nincs kapcsolt auth fiók.",
       "notificationSettingsUpdateFailed": "Nem sikerült frissíteni az értesítési beállításokat.",
-      "notificationSettingsInvalid": "Ellenőrizd az értesítési ütemezést és a kézbesítési beállításokat."
+      "notificationSettingsInvalid": "Ellenőrizd az értesítési ütemezést és a kézbesítési beállításokat.",
+      "leaveSlackChannelSlackDisabled": "A szerveren nincs Slack csatlakoztatva, így nem választható csatorna.",
+      "leaveSlackChannelUnavailable": "A bot nem tagja annak a csatornának. Hívd meg, töltsd újra az oldalt, és válaszd ki újra.",
+      "leaveSlackChannelSlackUnreachable": "A Slack nem volt elérhető a csatorna ellenőrzéséhez. Próbáld újra egy perc múlva.",
+      "leaveSlackChannelUpdateFailed": "A Slack-csatornát nem sikerült menteni."
     }
   },
   "Payslips": {

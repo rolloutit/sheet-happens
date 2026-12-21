@@ -10,6 +10,7 @@ import {
   type NotificationRecipient,
 } from "./delivery";
 import { refreshStalePublicHolidays } from "@/src/server/leave/holidays";
+import { syncLeavesToExternalChannels } from "@/src/server/leave-sync";
 import { stopRunningTimersPastCutoff } from "@/src/server/time-tracking/time-entries";
 import { getDateCutoff, getTimeLockStartsAt } from "@/src/server/time-tracking/time-lock";
 import {
@@ -91,6 +92,8 @@ async function runLockedNotificationDispatcher(now: Date) {
         projectLeaveReminders({ now, configuration, rules }),
       ]);
     const deliveries = await processQueuedNotificationEmails({ now });
+    // Calendar events and Slack posts for recorded leave; never throws.
+    const leaveSync = await syncLeavesToExternalChannels({ since, now });
     refreshHolidaysInBackground(now);
 
     const result = {
@@ -101,6 +104,7 @@ async function runLockedNotificationDispatcher(now: Date) {
       leaveCount,
       stoppedTimerCount,
       deliveries,
+      leaveSync,
     };
     await prisma.jobRun.update({
       where: { id: job.id },
