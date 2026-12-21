@@ -57,4 +57,6 @@ regexes = [
 
 [[allowlists]]
 description = "Fake PEM in src/server/leave-sync/config.test.ts: a private-key-shaped string whose body is only 'abc', used to test the service account key parser"
+condition = "AND"
+paths = ['''src/server/leave-sync/config\.test\.ts$''']
 regexes = ['''-----BEGIN PRIVATE KEY-----\\\\nabc\\\\n-----END PRIVATE KEY-----''']
