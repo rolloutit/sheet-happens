@@ -4345,6 +4345,11 @@ file=@{INVOICE_PDF_FILE}` answers `201`, and the admin review shows the invoice 
   next `/api/v1` call answers `401 TOKEN_REVOKED`, and the audit log shows
   `member.api_tokens_revoked`. The same holds for _Reset authenticator_, whose dialog says so in
   Hungarian and English.
+- Demoting an admin who holds one token with _Read everyone's hours_ and one with only _Read my
+  hours_ revokes the first and keeps the second: the first answers `401 TOKEN_REVOKED`, the second
+  still reads the member's own hours, and the audit log shows `member.api_tokens_revoked` with
+  reason `member_demoted`. Promoting them back does not revive the revoked token. Promoting a member
+  revokes nothing.
 - An invoice upload streamed without `Content-Length` — `curl` with
   `-H "Transfer-Encoding: chunked"` and a `file` over 10 MB — answers `413 PAYLOAD_TOO_LARGE`
   without the server buffering the whole body.
