@@ -329,10 +329,17 @@ Claude does not reliably carry earlier scopes into a step-up consent.
    request signed into the query string**. There is no continuation endpoint for this —
    `/oauth2/continue` handles only `select_account`/`create`/`postLogin`. See §18.4 for what the
    hand-off actually is and why this app cannot use the provider's own mechanism.
-3. Session exists: the provider redirects to **`/consent`** (new page, Server Component +
-   one client form). The page calls `requireActiveAppMember("/consent?…")` first, so an invited,
-   inactive, deleted or not-yet-2FA member is bounced exactly as on `/time`; MCP never becomes a
-   side door around the account status machine or the security-setup requirement. The page shows
+3. Session exists: the `before` hook in `auth.ts` (`strong-auth-gate.ts`) runs first. A member
+   with an authenticator app whose session has not passed it — a magic link or Google sign-in
+   creates a complete Better Auth session before any second factor — is redirected to
+   `/two-factor?callbackURL=<this authorize URL>`, and a member with no factor at all to security
+   setup. This has to happen on the provider's endpoints, not only on `/consent`: authorize skips
+   the consent page entirely for a client the member already approved, and `POST
+/oauth2/consent` is reachable directly. Then the provider redirects to **`/consent`** (new page,
+   Server Component + one client form). The page calls `requireActiveAppMember("/consent?…")`
+   first, so an invited, inactive, deleted or not-yet-2FA member is bounced exactly as on `/time`;
+   MCP never becomes a side door around the account status machine or the security-setup
+   requirement. The page shows
    the client host, the requested scopes in plain HU/EN wording, and Allow/Deny. Allow posts to
    `/api/auth/oauth2/consent`; the provider stores the grant in `oauthConsent` and answers with the
    client redirect carrying `code` and `iss`. That answer is `{ redirect: true, url }`, **not**
@@ -795,11 +802,16 @@ database is rebuilt by `pnpm db:test`.
 - **Identity, not impersonation.** Every mutation is `memberId === actorMemberId`; admins get no
   extra power in v1. Token → `Member` resolution re-checks `ACTIVE` on every call.
 - **Same gates as the web.** Consent runs behind `requireActiveAppMember`, so invitation state,
-  inactivity, deletion, 2FA and security setup apply. Admin toolsets later should additionally
+  inactivity, deletion, 2FA and security setup apply — and the provider's own `/oauth2/authorize`,
+  `/oauth2/consent`, `/oauth2/continue` and `/oauth2/update-consent` re-apply 2FA and security setup
+  in a Better Auth `before` hook, because authorize skips `/consent` for an approved client. Admin toolsets later should additionally
   require TOTP-enabled admins at consent, matching `requireAdminAppMemberForAction`.
 - **Origin validation** (DNS rebinding) with 403; HTTPS everywhere except `localhost` development.
 - **Client registration.** CIMD only in production (no unbounded client table growth, no
-  attacker-registered clients); consent screen names the client host; redirect URIs come from the
+  attacker-registered clients). The provider's session-authenticated client-management endpoints
+  (`/oauth2/create-client`, `update-client`, `delete-client`, `client/rotate-secret`,
+  `client/rotate-keys`) are in Better Auth's `disabledPaths`: `mcp()` mounts them for any signed-in
+  user, and `allowDynamicClientRegistration` does not cover them; consent screen names the client host; redirect URIs come from the
   signed-by-TLS metadata document, loopback ports ignored only for `native` clients.
 - **Rate limits.** OAuth endpoints: provider defaults (token 20/min, authorize 30/min, register
   5/min per IP). MCP endpoint: 120 requests per minute per member, counted in `rate-limit.ts`
@@ -1203,3 +1215,21 @@ create → list → update → summary → delete → restore round trip with du
 display format; the audit row carrying `channel: "MCP"` and the client id; a bad argument coming back
 as `isError` at HTTP 200; `GET` → 405; a foreign `Origin` → 403; and the token endpoint accepting a
 POST with no `Origin`.
+
+### 18.12 Three gaps a security review found, and what closes them
+
+- **The 2FA plugin does not guard the session it lets through.** `twoFactor()` interrupts only
+  `/sign-in/email`, `/sign-in/username` and `/sign-in/phone-number`. A magic link or Google sign-in
+  ends in a complete Better Auth session for a member with TOTP, and every provider and plugin
+  endpoint accepts it: a first-factor session could register its own passkey (which then satisfies
+  the second factor), mint backup codes, switch TOTP off, or finish an OAuth grant — `/consent` is
+  skipped for an approved client. `strong-auth-gate.ts`, run as a `hooks.before` in `auth.ts`,
+  refuses those endpoints until the session carries the `sheet_happens_2fa` cookie or the passkey
+  marker, and sends a refused `/oauth2/authorize` to `/two-factor` with the authorization attached.
+- **A resource-bound access token is never stored.** It is a JWT checked against the JWKS alone, so
+  deleting `oauthAccessToken` rows on Disconnect matched nothing and the token lived out its hour.
+  `resolveMcpActor` now honours a token only while an `oauthConsent` row for its user and client
+  exists and is no younger than the token's `iat`.
+- **`mcp()` mounts client management for any session.** `/oauth2/create-client` and its siblings
+  need only a session unless `clientPrivileges` says otherwise, and `allowDynamicClientRegistration`
+  does not gate them. They are in `disabledPaths`.
