@@ -88,6 +88,21 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
+  /**
+   * The OAuth provider's client-management endpoints, which `mcp()` mounts and which accept any
+   * session: a member could register a client named "claude.ai" with their own redirect URI and send
+   * a colleague an authorization link the consent screen would present under that name. In
+   * production CIMD is the only way a client exists here (docs/mcp-server.md §11), and dev DCR goes
+   * through `/oauth2/register`, which is not on this list. `disabledPaths` only closes the HTTP
+   * routes; nothing in the app calls these server-side either.
+   */
+  disabledPaths: [
+    "/oauth2/create-client",
+    "/oauth2/update-client",
+    "/oauth2/delete-client",
+    "/oauth2/client/rotate-secret",
+    "/oauth2/client/rotate-keys",
+  ],
   rateLimit: {
     enabled: true,
     storage: "database",
