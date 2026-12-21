@@ -1,6 +1,17 @@
 "use client";
 
-import { Bell, Clock3, Info, Lock, Mail, MonitorDot, Palmtree, Save, Users } from "lucide-react";
+import {
+  Bell,
+  Clock3,
+  Info,
+  Lock,
+  Mail,
+  MonitorDot,
+  Palmtree,
+  Save,
+  Stethoscope,
+  Users,
+} from "lucide-react";
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -32,6 +43,8 @@ const workflowTypes = [
   "PAYSLIP_AVAILABLE",
   "TIME_ENTRY_ADMIN_MODIFIED",
   "LEAVE_RECORDED_BY_ADMIN",
+  "LEAVE_CHANGED_BY_ADMIN",
+  "LEAVE_HOLIDAYS_UNAVAILABLE",
   "TIME_REOPENED",
   "CLOSED_WEEK_MISSING_DIGEST",
 ] as const satisfies readonly ConfigurableNotificationType[];
@@ -160,6 +173,18 @@ export function NotificationSettingsClient({
         t={t}
       >
         <p className="sm:col-span-2 text-xs text-muted-foreground">{t("leave.timing")}</p>
+      </ScheduleRule>
+
+      <ScheduleRule
+        icon={Stethoscope}
+        title={t("sickNote.title")}
+        description={t("sickNote.description")}
+        type="SICK_NOTE_REMINDER"
+        emailEnabled={rules.get("SICK_NOTE_REMINDER")?.emailEnabled ?? true}
+        inAppEnabled={rules.get("SICK_NOTE_REMINDER")?.inAppEnabled ?? true}
+        t={t}
+      >
+        <p className="sm:col-span-2 text-xs text-muted-foreground">{t("sickNote.timing")}</p>
       </ScheduleRule>
 
       <section className="grid gap-3">

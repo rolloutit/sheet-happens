@@ -5,6 +5,7 @@ import { cache } from "react";
 import { AuthenticationError, AuthorizationError, getSession } from "./session";
 import { hasPasskeySatisfiedSecondFactor } from "./passkey-second-factor";
 import { hasSatisfiedSecondFactor } from "./second-factor";
+import { isSecuritySetupOptionalInDev } from "./security-setup-mode";
 import { prisma } from "@/src/server/db/client";
 
 export type AppAccessState =
@@ -415,12 +416,4 @@ function getInitials(name: string) {
 
 function hasCompletedSecuritySetup(authUser: AppAuthUser) {
   return authUser.twoFactorEnabled || authUser.passkeyCount > 0;
-}
-
-// Dockerfile hardcodes NODE_ENV=production for every deploy (prod and PR previews), so this can
-// only ever be true for a local `pnpm dev`/`next start` run, never a deployed environment.
-function isSecuritySetupOptionalInDev() {
-  return (
-    process.env.NODE_ENV !== "production" && process.env.AUTH_SECURITY_SETUP_MODE === "optional"
-  );
 }

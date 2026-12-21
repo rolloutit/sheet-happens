@@ -327,6 +327,10 @@ function printSummary(summary) {
   console.log(
     `- leave seeded this run: ${summary.leaves} (public holidays: ${summary.publicHolidays})`,
   );
+  console.log(
+    `- work schedules / leave allowances seeded this run: ` +
+      `${summary.employmentSchedules} / ${summary.leaveAllowances}`,
+  );
   console.log("- no payslips (create those by hand)");
   console.log("");
   console.log("Seeded invite links:");

@@ -1,6 +1,15 @@
 "use client";
 
-import { Bell, LockKeyhole, Plug, ShieldCheck, SlidersHorizontal, User } from "lucide-react";
+import {
+  Bell,
+  FileSpreadsheet,
+  KeyRound,
+  LockKeyhole,
+  Plug,
+  ShieldCheck,
+  SlidersHorizontal,
+  User,
+} from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -15,17 +24,27 @@ import {
 } from "@/src/components/ui/Card";
 import { cn } from "@/src/lib/utils";
 import type { DurationDisplayFormat } from "@/src/lib/formatting";
+import type { PayrollSettingsValue } from "@/src/server/attendance/payroll-settings";
 import type { NotificationConfigurationValue } from "@/src/server/notifications";
+import { ApiTokensClient, type ApiTokensClientProps } from "./ApiTokensClient";
 import { ConnectedAppsClient, type ConnectedAppView } from "./ConnectedAppsClient";
 import {
   LeaveSlackChannelSettingsClient,
   type LeaveSlackChannelView,
 } from "./LeaveSlackChannelSettingsClient";
 import { NotificationSettingsClient } from "./NotificationSettingsClient";
+import { PayrollSettingsClient } from "./PayrollSettingsClient";
 import { ProfilePreferencesClient } from "./ProfilePreferencesClient";
 import { SecuritySettingsClient, type SecuritySettingsClientProps } from "./SecuritySettingsClient";
 
-type SettingsSection = "profile" | "security" | "connectedApps" | "preferences" | "notifications";
+export type SettingsSection =
+  | "profile"
+  | "security"
+  | "connectedApps"
+  | "apiTokens"
+  | "preferences"
+  | "notifications"
+  | "payroll";
 
 export type SettingsWorkspaceProps = {
   defaultSection?: SettingsSection;
@@ -41,8 +60,11 @@ export type SettingsWorkspaceProps = {
   timezoneOptions: readonly { value: string; label: string }[];
   security: SecuritySettingsClientProps;
   connectedApps: readonly ConnectedAppView[];
+  apiTokens: ApiTokensClientProps;
   notificationConfiguration?: NotificationConfigurationValue;
   leaveSlackChannel?: LeaveSlackChannelView;
+  /** Admins only: the accountant section and the month its subject example renders for. */
+  payroll?: { value: PayrollSettingsValue; example: { year: number; month: number } };
 };
 
 export function SettingsWorkspace({
@@ -51,8 +73,10 @@ export function SettingsWorkspace({
   timezoneOptions,
   security,
   connectedApps,
+  apiTokens,
   notificationConfiguration,
   leaveSlackChannel,
+  payroll,
 }: SettingsWorkspaceProps) {
   const t = useTranslations("Settings");
   const [activeSection, setActiveSection] = useState<SettingsSection>(defaultSection);
@@ -60,9 +84,13 @@ export function SettingsWorkspace({
     { id: "profile" as const, icon: User, label: t("sections.profile") },
     { id: "security" as const, icon: ShieldCheck, label: t("sections.security") },
     { id: "connectedApps" as const, icon: Plug, label: t("sections.connectedApps") },
+    { id: "apiTokens" as const, icon: KeyRound, label: t("sections.apiTokens") },
     { id: "preferences" as const, icon: SlidersHorizontal, label: t("sections.preferences") },
     ...(notificationConfiguration
       ? [{ id: "notifications" as const, icon: Bell, label: t("sections.notifications") }]
+      : []),
+    ...(payroll
+      ? [{ id: "payroll" as const, icon: FileSpreadsheet, label: t("sections.payroll") }]
       : []),
   ];
 
@@ -116,6 +144,17 @@ export function SettingsWorkspace({
             </div>
           </SettingsPanel>
         ) : null}
+        {payroll ? (
+          <SettingsPanel
+            id="payroll"
+            active={activeSection === "payroll"}
+            title={t("payroll.title")}
+            description={t("payroll.description")}
+            compact
+          >
+            <PayrollSettingsClient value={payroll.value} example={payroll.example} />
+          </SettingsPanel>
+        ) : null}
         <SettingsPanel
           id="security"
           active={activeSection === "security"}
@@ -133,6 +172,15 @@ export function SettingsWorkspace({
           compact
         >
           <ConnectedAppsClient connections={connectedApps} />
+        </SettingsPanel>
+        <SettingsPanel
+          id="apiTokens"
+          active={activeSection === "apiTokens"}
+          title={t("apiTokens.title")}
+          description={t("apiTokens.description")}
+          compact
+        >
+          <ApiTokensClient {...apiTokens} />
         </SettingsPanel>
         <SettingsPanel
           id="preferences"

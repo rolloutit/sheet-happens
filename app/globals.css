@@ -1483,3 +1483,303 @@ body,
 [data-resource-saver] .animate-ping {
   display: none;
 }
+
+/* Holiday gift (`src/components/sheet/HolidayGift`): a feature handed over as a present. The one
+   festive surface in the app, so its colours are its own rather than tokens: a ribbon red and a
+   bow gold that read the same on the dark and the light card, over green-striped wrapping paper
+   mixed from the theme's own success hue so the paper follows the theme. */
+.holiday-gift-box {
+  --holiday-gift-red: #c8102e;
+  --holiday-gift-red-light: #ef3b4f;
+  --holiday-gift-gold: #f2c14e;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--success) 22%, var(--card)) 0 14px,
+    var(--card) 14px 28px
+  );
+}
+
+.holiday-gift-ribbon {
+  position: absolute;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    var(--holiday-gift-red),
+    var(--holiday-gift-red-light) 45%,
+    var(--holiday-gift-red)
+  );
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--holiday-gift-gold) 55%, transparent);
+}
+
+.holiday-gift-ribbon--vertical {
+  inset-block: 0;
+  left: calc(50% - 0.875rem);
+  width: 1.75rem;
+}
+
+.holiday-gift-ribbon--horizontal {
+  inset-inline: 0;
+  top: calc(50% - 0.875rem);
+  height: 1.75rem;
+  background: linear-gradient(
+    180deg,
+    var(--holiday-gift-red),
+    var(--holiday-gift-red-light) 45%,
+    var(--holiday-gift-red)
+  );
+}
+
+.holiday-gift-bow {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+.holiday-gift-bow-loop {
+  position: absolute;
+  top: -1.6rem;
+  width: 3.25rem;
+  height: 2.25rem;
+  border: 0.45rem solid var(--holiday-gift-red);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: color-mix(in srgb, var(--holiday-gift-red-light) 35%, transparent);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--holiday-gift-gold) 65%, transparent);
+}
+
+.holiday-gift-bow-loop--left {
+  right: 0.35rem;
+  transform: rotate(-18deg);
+  transform-origin: right center;
+}
+
+.holiday-gift-bow-loop--right {
+  left: 0.35rem;
+  transform: rotate(18deg);
+  transform-origin: left center;
+}
+
+.holiday-gift-bow-tail {
+  position: absolute;
+  top: 0.4rem;
+  width: 0.8rem;
+  height: 2.6rem;
+  background: linear-gradient(180deg, var(--holiday-gift-red), var(--holiday-gift-red-light));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+}
+
+.holiday-gift-bow-tail--left {
+  right: 0.1rem;
+  transform: rotate(22deg);
+  transform-origin: top center;
+}
+
+.holiday-gift-bow-tail--right {
+  left: 0.1rem;
+  transform: rotate(-22deg);
+  transform-origin: top center;
+}
+
+.holiday-gift-bow-knot {
+  position: absolute;
+  left: -0.8rem;
+  top: -0.8rem;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 0.5rem;
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--holiday-gift-red-light),
+    var(--holiday-gift-red)
+  );
+  box-shadow:
+    0 0 0 2px var(--holiday-gift-gold),
+    0 4px 10px rgb(0 0 0 / 0.25);
+}
+
+.holiday-gift-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  background: radial-gradient(
+    60% 90% at 50% 55%,
+    color-mix(in srgb, var(--holiday-gift-gold) 55%, transparent),
+    transparent 70%
+  );
+}
+
+.holiday-gift-bow {
+  scale: 1.2;
+}
+
+.holiday-gift-box--wrapped .holiday-gift-bow {
+  animation: holiday-gift-wiggle 2.6s ease-in-out infinite;
+}
+
+/* Unwrapping: the bow flies off, the ribbons slide away to either side and the paper lights up.
+   Every animation is finite and ends on its final frame, so a reduced-motion user (and a frozen
+   screenshot) lands straight on the unwrapped box. */
+.holiday-gift-box--unwrapped .holiday-gift-bow {
+  animation: holiday-gift-bow-off 0.7s var(--ease-standard, ease) forwards;
+}
+
+.holiday-gift-box--unwrapped .holiday-gift-ribbon--vertical {
+  animation: holiday-gift-ribbon-off-y 0.6s 0.15s ease-in forwards;
+}
+
+.holiday-gift-box--unwrapped .holiday-gift-ribbon--horizontal {
+  animation: holiday-gift-ribbon-off-x 0.6s 0.15s ease-in forwards;
+}
+
+.holiday-gift-box--unwrapped .holiday-gift-glow {
+  animation: holiday-gift-glow-in 0.8s 0.35s ease-out forwards;
+}
+
+.holiday-gift-surprise {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  font-size: 4.5rem;
+  line-height: 1;
+  translate: -50% -50%;
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.35));
+  animation: holiday-gift-pop 0.7s 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes holiday-gift-pop {
+  from {
+    opacity: 0;
+    scale: 0.2;
+    rotate: -20deg;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+
+.holiday-gift-reveal {
+  animation: holiday-gift-reveal 0.5s 0.3s ease-out both;
+}
+
+.holiday-gift-figures {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.holiday-gift-figure {
+  position: absolute;
+  top: -3rem;
+  line-height: 1;
+  animation-name: holiday-gift-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-fill-mode: backwards;
+  will-change: transform;
+}
+
+.holiday-gift-figure-inner {
+  display: inline-block;
+  animation: holiday-gift-sway 2.4s ease-in-out infinite alternate;
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.25));
+}
+
+@keyframes holiday-gift-fall {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+
+  to {
+    transform: translate3d(0, calc(100dvh + 6rem), 0) rotate(300deg);
+  }
+}
+
+@keyframes holiday-gift-sway {
+  from {
+    translate: calc(var(--holiday-gift-sway, 1rem) * -1) 0;
+  }
+
+  to {
+    translate: var(--holiday-gift-sway, 1rem) 0;
+  }
+}
+
+@keyframes holiday-gift-wiggle {
+  0%,
+  70%,
+  100% {
+    rotate: 0deg;
+  }
+
+  78% {
+    rotate: -7deg;
+  }
+
+  86% {
+    rotate: 6deg;
+  }
+
+  93% {
+    rotate: -3deg;
+  }
+}
+
+@keyframes holiday-gift-bow-off {
+  to {
+    opacity: 0;
+    translate: 0 -6rem;
+    rotate: 140deg;
+    scale: 0.4;
+  }
+}
+
+@keyframes holiday-gift-ribbon-off-y {
+  to {
+    opacity: 0;
+    translate: 0 -110%;
+  }
+}
+
+@keyframes holiday-gift-ribbon-off-x {
+  to {
+    opacity: 0;
+    translate: 110% 0;
+  }
+}
+
+@keyframes holiday-gift-glow-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes holiday-gift-reveal {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* Falling figures are pure decoration and a single fast-forwarded iteration would leave them
+   below the screen anyway, so for reduced motion and the resource saver they simply go. */
+@media (prefers-reduced-motion: reduce) {
+  .holiday-gift-figures {
+    display: none;
+  }
+}
+
+[data-resource-saver] .holiday-gift-figures {
+  display: none;
+}

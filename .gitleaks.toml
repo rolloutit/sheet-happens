@@ -56,7 +56,23 @@ regexes = [
 ]
 
 [[allowlists]]
+description = "REST API test fixtures: fake personal access tokens in unit tests and the shared test actor"
+condition = "AND"
+paths = ['''(\.test\.tsx?|src/server/rest-api/test-actor\.ts)$''']
+regexes = [
+  '''^sh_pat_AbCd1234$''',
+  '''^sh_pat_01234567$''',
+  '''^sh_pat_plaintextsecret$''',
+]
+
+[[allowlists]]
 description = "Fake PEM in src/server/leave-sync/config.test.ts: a private-key-shaped string whose body is only 'abc', used to test the service account key parser"
 condition = "AND"
 paths = ['''src/server/leave-sync/config\.test\.ts$''']
 regexes = ['''-----BEGIN PRIVATE KEY-----\\\\nabc\\\\n-----END PRIVATE KEY-----''']
+
+[[allowlists]]
+description = "Fixture UUID in app/admin/attendance/actions.test.ts: the send action's idempotency key, which the generic-api-key rule takes for a secret"
+condition = "AND"
+paths = ['''app/admin/attendance/actions\.test\.ts$''']
+regexes = ['''^7f1c2a3e-5b6d-4e8f-9a0b-1c2d3e4f5a6b$''']

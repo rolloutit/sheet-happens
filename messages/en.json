@@ -63,7 +63,8 @@
       "info": "Information page",
       "settings": "Settings",
       "leave": "Leave",
-      "leaveAdmin": "Leave"
+      "leaveAdmin": "Leave",
+      "attendance": "Attendance"
     },
     "notifications": {
       "trigger": "Notifications",
@@ -370,7 +371,8 @@
       "label": "Help content",
       "welcome": "Welcome",
       "manual": "Manual",
-      "connector": "Claude connector"
+      "connector": "Claude connector",
+      "api": "REST API"
     },
     "actions": {
       "editWelcome": "Edit welcome content"
@@ -422,6 +424,52 @@
         "body": "An agent using your connection reaches exactly what you reach in Sheet Happens: your own time entries, your own projects and your own totals. It can never see or change anyone else's hours, and a month with a submitted timesheet stays locked for an agent too.",
         "disconnect": "You decide how long it lasts. Until you disconnect it in Settings, the app can keep acting as you — including while you are not using it.",
         "openConnectedApps": "Open connected apps"
+      }
+    },
+    "api": {
+      "badge": "REST API",
+      "title": "Use Sheet Happens from your own scripts",
+      "description": "A JSON API for scripts and integrations: read your hours, check a month's timesheet status, submit it for approval and upload its invoice. It applies the same rules as the app — locked months stay locked.",
+      "baseUrlLabel": "Base URL",
+      "copy": "Copy",
+      "copied": "Copied to the clipboard.",
+      "copyFailed": "Copying failed. Select the text and copy it by hand.",
+      "createToken": "Create a token",
+      "openApi": "OpenAPI spec (JSON)",
+      "curlLabel": "Example: {method} {path}",
+      "token": {
+        "title": "Get a token",
+        "description": "Every request sends a personal access token in the Authorization header.",
+        "step1": "Open Settings → API tokens and click Create token.",
+        "step2": "Name it, pick only the scopes the script needs, and choose when it expires.",
+        "step3": "Copy the token right away — it is shown only once — and send it as: Authorization: Bearer YOUR_TOKEN. In the examples below, set it first with export TOKEN=…"
+      },
+      "endpoints": {
+        "title": "Endpoints",
+        "description": "Dates are YYYY-MM-DD, months YYYY-MM, durations whole minutes. The scope each endpoint needs is shown beside it.",
+        "hours": "Your time entries in a date range (at most 92 days), with page and range totals. Page with the nextCursor value it returns.",
+        "timesheets": "Every month of a year with its timesheet status — poll this to see whether a month is approved yet.",
+        "timesheet": "One month: status, revision, submitted/approved/rejected times, the reviewer's reason, totals and invoice status. A month with no timesheet yet reads not_submitted.",
+        "submit": "Submits the month for approval, exactly like the Submit button on Timesheets. Contractors only.",
+        "invoice": "Uploads the invoice PDF (max 10 MB) for an approved month, with the same checks as the upload form."
+      },
+      "errors": {
+        "title": "Errors and limits",
+        "description": "Every error has the same JSON shape; branch on the code, the message is for people.",
+        "status400": "Invalid input — details.fields names what is wrong.",
+        "status401": "Missing, invalid, expired or revoked token.",
+        "status403": "The token lacks a scope, the scope needs an admin, or the account is not a contractor.",
+        "status404": "Something you named does not exist.",
+        "status409": "The month's state does not allow it — for example it is already submitted or not yet approved.",
+        "status413": "The file is larger than 10 MB.",
+        "status415": "Not multipart/form-data, or the file is not a PDF.",
+        "status422": "The month cannot be submitted yet — for example missing descriptions or rates.",
+        "status429": "Too many requests — wait the number of seconds in Retry-After."
+      },
+      "limits": {
+        "rate": "Up to 120 requests a minute per token.",
+        "range": "Hours: at most 92 days per request and 200 entries per page.",
+        "upload": "Invoices: one PDF of at most 10 MB per request."
       }
     }
   },
@@ -700,6 +748,67 @@
         "title": "Last closed week: {range}",
         "description": "Members who logged nothing and marked nothing for a tracked project in the week that closed last. Declared projects and weeks covered by leave are left out.",
         "empty": "Everyone logged time for every tracked project."
+      },
+      "sickNotes": {
+        "title": "Sick notes",
+        "description": "Last month's and this month's sick leave: which still miss their sick note, the month's notes as one zip, and the send to the accountant. Employees are reminded on their own until they upload it.",
+        "missingBadge": "{count, plural, one {# note missing} other {# notes missing}}",
+        "currentMonth": "This month",
+        "previousMonth": "Last month",
+        "empty": "No sick leave this month.",
+        "stats": {
+          "leaves": "Sick leaves",
+          "withNote": "With note",
+          "missing": "Missing"
+        },
+        "missingTitle": "Still without a note",
+        "moreMissing": "And {count} more – full list",
+        "allIn": "Every sick note is in.",
+        "lastExport": {
+          "never": "Not sent to the accountant yet.",
+          "SENT": "Sent to the accountant: {date}, {name}, {count, plural, one {# note} other {# notes}}.",
+          "FAILED": "The last send failed ({date}, {name}). You can try again.",
+          "PENDING": "Sending ({date}, {name}).",
+          "UNRESOLVED": "Whether the last send went out is unknown ({date}, {name}). Check the mailbox before sending again."
+        },
+        "unsentSince": "{count, plural, one {# new note since.} other {# new notes since.}}",
+        "downloadZip": "Download zip ({count})",
+        "openList": "List",
+        "send": {
+          "open": "Send sick notes to the accountant",
+          "title": "Send sick notes: {month}",
+          "description": "Every uploaded sick note of the month goes as an attachment. The subject and message can be changed for this email only; edit the default in settings.",
+          "to": "To",
+          "cc": "Cc",
+          "attachments": "Attachments",
+          "attachmentModes": {
+            "files": "{count, plural, one {# note as a separate file} other {# notes as separate files}}",
+            "zip": "{count, plural, one {# note in one zip file} other {# notes in one zip file}}"
+          },
+          "missingWarning": "{count, plural, one {One sick leave has no note yet and will not be included. You can send it separately once it arrives.} other {# sick leaves have no note yet and will not be included. You can send them separately once they arrive.}}",
+          "recipientsHint": "The recipients are the same as for the attendance record and come from settings.",
+          "settingsLink": "Accountant settings",
+          "subject": "Subject",
+          "body": "Message",
+          "cancel": "Cancel",
+          "confirm": "Send",
+          "sending": "Sending…",
+          "sent": "{count, plural, one {The sick note went to the accountant.} other {The # sick notes went to the accountant.}}",
+          "duplicate": "This email was already sent and was not sent again.",
+          "errors": {
+            "network": "The connection dropped. Try again: it will not go out twice.",
+            "failed": "The mail server did not accept the email. You can try again.",
+            "pending": "An earlier send from this dialog has not finished, or its outcome is unknown. Check the mailbox before sending again; reopen the dialog for a new attempt.",
+            "stale": "The sick notes changed since you opened this dialog. Close it, open it again and review before sending.",
+            "generic": "The email could not be sent."
+          },
+          "blockers": {
+            "placeholderRecipient": "Enter the accountant's real address first.",
+            "deliveryUnavailable": "Email delivery is not set up on this server.",
+            "noNotes": "No sick note has been uploaded for this month yet.",
+            "tooLarge": "The notes together are too large for one email: download the zip and send it in parts."
+          }
+        }
       }
     },
     "timesheetStatus": {
@@ -1169,7 +1278,14 @@
       "emailHint": "The invitation link is sent here.",
       "defaultsTitle": "Role and defaults",
       "defaultsHint": "Pre-filled with the usual team settings. Change these only when this person differs.",
-      "inviteAnother": "Invite another after sending"
+      "inviteAnother": "Invite another after sending",
+      "employmentTitle": "Employment",
+      "employmentHint": "Starts the work schedule. Leave and the attendance record count from the start date.",
+      "employmentStart": "First working day",
+      "allowanceDays": "Vacation days in the starting year",
+      "allowanceHint": "Optional. Can be set later on the Leave page.",
+      "allowanceNote": "Allowance note",
+      "allowanceNotePlaceholder": "e.g. 20 days base + 3 days for age + 2 days for children"
     },
     "filters": {
       "search": "Search",
@@ -1271,7 +1387,7 @@
     "resetTotpDialog": {
       "title": "Reset authenticator?",
       "titleNamed": "Reset authenticator for {name}?",
-      "description": "This removes authenticator-app verification and backup codes for the selected member, then revokes active sessions. They can sign in again with another allowed method and set up an authenticator app again from security settings.",
+      "description": "This removes authenticator-app verification and backup codes for the selected member, then revokes active sessions and personal access tokens. They can sign in again with another allowed method and set up an authenticator app again from security settings.",
       "warning": "Use this only when the member has lost authenticator access and their backup codes are not available."
     },
     "editDrawer": {
@@ -1368,7 +1484,10 @@
       "displayNameMax": "Display name must be 120 characters or less.",
       "validEffectiveDate": "Choose a valid effective date.",
       "reasonMax": "Reason must be 500 characters or less.",
-      "validTrackingMode": "Choose how this member records hours."
+      "validTrackingMode": "Choose how this member records hours.",
+      "validSchedule": "Choose a work schedule.",
+      "validStartDate": "Choose the first working day.",
+      "validAllowance": "Give the allowance in days, in half-day steps, between 0 and 100."
     },
     "reopen": {
       "success": "Reopened for 24 hours. The member and the admins have been notified.",
@@ -2064,6 +2183,11 @@
         "leave__attachment_uploaded": "Sick note uploaded",
         "leave__attachment_removed": "Sick note removed",
         "leave__attachment_read": "Sick note opened",
+        "api_token__created": "API token created",
+        "api_token__revoked": "API token revoked",
+        "api_token__used": "API token used",
+        "api_token__cross_member_read": "Members' hours read via API",
+        "member__api_tokens_revoked": "API tokens revoked",
         "leave__calendar_created": "Calendar event created",
         "leave__calendar_updated": "Calendar event updated",
         "leave__calendar_removed": "Calendar event removed",
@@ -2071,7 +2195,28 @@
         "leave__slack_posted": "Posted to Slack",
         "leave__slack_updated": "Slack post updated",
         "leave__slack_cancelled": "Slack post marked cancelled",
-        "time__reopened": "Time reopened"
+        "leave__hr_reset": "Processed mark cleared by a change",
+        "leave__hr_cancellation_dismissed": "Cancellation after processing dismissed",
+        "leave_allowance__set": "Leave allowance set",
+        "leave_balance__reconciled": "Leave balance aligned to payslip",
+        "employment_schedule__created": "Work schedule added",
+        "employment_schedule__changed": "Work schedule changed",
+        "employment_schedule__updated": "Work schedule corrected",
+        "employment_schedule__ended": "Work schedule ended",
+        "employment_schedule__deleted": "Work schedule deleted",
+        "time__reopened": "Time reopened",
+        "attendance__downloaded": "Attendance record downloaded",
+        "attendance__acknowledged": "Attendance record marked as seen",
+        "payroll_settings__updated": "Accountant settings updated",
+        "attendance_export__sent": "Attendance record sent to the accountant",
+        "attendance_export__send_failed": "Sending the attendance record failed",
+        "attendance_export__file_read": "Sent attendance record opened",
+        "attendance_export__send_started": "Sending the attendance record started",
+        "leave__sick_notes_downloaded": "Month's sick notes downloaded (zip)",
+        "sick_note_export__send_started": "Sending the sick notes started",
+        "sick_note_export__sent": "Sick notes sent to the accountant",
+        "sick_note_export__send_failed": "Sending the sick notes failed",
+        "announcement__seen": "Announcement seen"
       },
       "targets": {
         "assignment_rate_period": "Project rate",
@@ -2094,7 +2239,14 @@
         "time_entry": "Time entry",
         "timesheet": "Timesheet",
         "leave": "Leave",
-        "time_reopening": "Time reopening"
+        "api_token": "API token",
+        "time_reopening": "Time reopening",
+        "attendance": "Attendance record",
+        "payroll_settings": "Accountant settings",
+        "attendance_export": "Attendance record send",
+        "sick_note_month": "Month's sick notes",
+        "sick_note_export": "Sick note send",
+        "announcement": "Announcement"
       }
     },
     "client": {
@@ -2635,8 +2787,10 @@
       "profile": "Profile",
       "security": "Security and sign-in",
       "connectedApps": "Connected apps",
+      "apiTokens": "API tokens",
       "preferences": "Preferences",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "payroll": "Accountant"
     },
     "profile": {
       "title": "Profile",
@@ -2672,6 +2826,94 @@
         "title": "Disconnect this app?",
         "body": "{app} loses access immediately, including any conversation that is already open. Your time entries stay exactly as they are, and you can connect the app again whenever you want.",
         "confirm": "Disconnect",
+        "cancel": "Cancel"
+      }
+    },
+    "apiTokens": {
+      "title": "API tokens",
+      "description": "Personal access tokens let your own scripts and tools call the Sheet Happens REST API as you.",
+      "intro": "Use them to read your hours, check whether a month is approved, submit it and upload its invoice. A token acts with your rights and only the scopes you give it. Treat it like a password.",
+      "baseUrlLabel": "API base URL",
+      "copyUrl": "Copy URL",
+      "urlCopied": "Base URL copied to the clipboard.",
+      "copyFailed": "Copying failed. Select the text and copy it by hand.",
+      "guideLink": "Read the API guide",
+      "openApiLink": "OpenAPI spec (JSON)",
+      "create": "Create token",
+      "listLabel": "Your API tokens",
+      "scopesLabel": "Scopes",
+      "createdLabel": "Created",
+      "lastUsedLabel": "Last used",
+      "expiresLabel": "Expires",
+      "never": "Never",
+      "noExpiry": "No expiry",
+      "adminOnly": "Admin",
+      "revoke": "Revoke",
+      "revokeToken": "Revoke {name}",
+      "note": "Revoking a token stops it immediately. Tokens also stop working if your account is deactivated, and admin scopes stop working if you are no longer an admin.",
+      "status": {
+        "expired": "Expired"
+      },
+      "empty": {
+        "title": "No API tokens",
+        "body": "Create a token to read your hours or submit your timesheet from a script. The full plaintext is shown only once, right after you create it."
+      },
+      "scopes": {
+        "hours_read": {
+          "title": "Read my hours",
+          "description": "List your own time entries and totals for a date range."
+        },
+        "timesheets_read": {
+          "title": "Read my timesheets",
+          "description": "See each month's timesheet status, totals, rejection reason and invoice status."
+        },
+        "timesheets_write": {
+          "title": "Submit my timesheet",
+          "description": "Submit your monthly contractor timesheet. This locks the month."
+        },
+        "invoices_write": {
+          "title": "Upload my invoice",
+          "description": "Upload the invoice PDF for a submitted month, which sends it for review."
+        },
+        "hours_read_all": {
+          "title": "Read everyone's hours",
+          "description": "List the time entries of any or all members. Works only while you are an admin with an authenticator app."
+        }
+      },
+      "expiry": {
+        "30": "30 days",
+        "90": "90 days",
+        "365": "1 year",
+        "never": "No expiry"
+      },
+      "createDialog": {
+        "title": "Create API token",
+        "body": "Name the token after where you will use it, so you can recognise it later.",
+        "nameLabel": "Name",
+        "nameHint": "For example: Monthly invoice script",
+        "scopesLabel": "What may this token do?",
+        "expiryLabel": "Expires after",
+        "submit": "Create token",
+        "cancel": "Cancel",
+        "close": "Close"
+      },
+      "createdDialog": {
+        "title": "Copy your new token",
+        "body": "Use it in the Authorization header: Bearer followed by the token.",
+        "onceWarning": "You won't see this token again. Copy it now and store it somewhere safe; if you lose it, revoke it and create a new one.",
+        "tokenLabel": "New API token",
+        "copy": "Copy token",
+        "copied": "Token copied to the clipboard.",
+        "copyFailed": "Copying failed. Select the token and copy it by hand.",
+        "done": "Done",
+        "exampleLabel": "Try it",
+        "copyExample": "Copy command",
+        "exampleCopied": "Command copied to the clipboard."
+      },
+      "revokeDialog": {
+        "title": "Revoke this token?",
+        "body": "{name} stops working immediately, and any script using it will get an error. This cannot be undone.",
+        "confirm": "Revoke",
         "cancel": "Cancel"
       }
     },
@@ -2751,9 +2993,12 @@
         "TIME_ENTRY_ADMIN_MODIFIED": "Time entry changed by admin",
         "LEAVE_MONTH_END_REMINDER": "Monthly leave reminder",
         "LEAVE_RECORDED_BY_ADMIN": "Leave recorded by admin",
+        "LEAVE_CHANGED_BY_ADMIN": "Leave changed by admin",
+        "LEAVE_HOLIDAYS_UNAVAILABLE": "Holiday calendar unavailable",
         "TIME_REOPENED": "Time reopened",
         "WEEK_CLOSED_SUMMARY": "Week closed summary",
-        "CLOSED_WEEK_MISSING_DIGEST": "Missing hours in the closed week"
+        "CLOSED_WEEK_MISSING_DIGEST": "Missing hours in the closed week",
+        "SICK_NOTE_REMINDER": "Sick note reminder"
       },
       "typeDescriptions": {
         "TIMESHEET_SUBMITTED": "Notifies active admins when a contractor submits or resubmits a timesheet for review.",
@@ -2767,9 +3012,12 @@
         "TIME_ENTRY_ADMIN_MODIFIED": "Notifies the affected member when an admin permanently changes one of their recorded time entries.",
         "LEAVE_MONTH_END_REMINDER": "Reminds employees on the second-to-last day of the month to record their vacation and sick leave.",
         "LEAVE_RECORDED_BY_ADMIN": "Notifies the employee when an admin records leave for them.",
+        "LEAVE_CHANGED_BY_ADMIN": "Notifies the employee when an admin edits or deletes their leave.",
+        "LEAVE_HOLIDAYS_UNAVAILABLE": "Tells every admin, once a year, when leave was recorded without an allowance check because that year's public holidays could not be fetched.",
         "TIME_REOPENED": "Notifies the member and every admin when closed time is reopened, by an admin or by a timesheet rejection: who, whose time, which dates, until when and why.",
         "WEEK_CLOSED_SUMMARY": "Sends every member with a tracked project the closed week's hours per project.",
-        "CLOSED_WEEK_MISSING_DIGEST": "Tells every admin on Tuesday morning who left a tracked project empty in the week that just closed."
+        "CLOSED_WEEK_MISSING_DIGEST": "Tells every admin on Tuesday morning who left a tracked project empty in the week that just closed.",
+        "SICK_NOTE_REMINDER": "Asks the employee for the sick note of their sick leave until it is uploaded."
       },
       "leave": {
         "title": "Monthly leave reminder",
@@ -2795,6 +3043,11 @@
         "slackInvalid": "The Slack token on the server is not a bot token (xoxb-…), so no channel can be chosen.",
         "slackError": "Slack did not return the bot's channels ({code}). If the code is missing_scope, add the channels:read and groups:read scopes to the Slack app and reinstall it.",
         "save": "Save channel"
+      },
+      "sickNote": {
+        "title": "Sick note reminder",
+        "description": "Asks the employee for the sick note of a sick leave: on its first and last day, on their first workday back, then every workday until it is uploaded, up to the 6th of the following month.",
+        "timing": "Sent at 9:00 in the company time zone. After the leave it only goes out on workdays, for the last time on the last workday on or before the 6th of the following month."
       }
     },
     "setupBanner": {
@@ -2951,6 +3204,43 @@
       "copyFailed": "Could not copy {label}.",
       "currentPasswordRequired": "Enter your current password to manage authenticator-app verification.",
       "invalidPassword": "Current password is required or incorrect."
+    },
+    "payroll": {
+      "title": "Accountant",
+      "description": "Where the monthly attendance record and the sick notes go, and what the emails and the spreadsheet say.",
+      "placeholderWarning": "An address is still a placeholder (example.com). Sending the attendance record stays off until you replace it with the accountant's real address.",
+      "record": "Attendance record",
+      "employerName": "Employer",
+      "workplace": "Workplace",
+      "language": "Language",
+      "languages": {
+        "hu": "Hungarian",
+        "en": "English"
+      },
+      "languageHint": "The spreadsheet's labels and the month names in the email.",
+      "recipients": "Recipients",
+      "accountantEmails": "Accountant's addresses",
+      "emailsHint": "One address per line, or separated by commas.",
+      "ccEmails": "Copy (CC)",
+      "email": "Email",
+      "variablesHint": "Variables: {year} is the year, {months} the selected months in lower case, for example \"january february\".",
+      "subjectTemplate": "Subject",
+      "subjectExample": "This month it reads: {subject}",
+      "bodyTemplate": "Message",
+      "save": "Save",
+      "sickNote": {
+        "title": "Sick notes email",
+        "variablesHint": "Goes to the same addresses as the attendance record. Variables: {year} the year, {months} the month in lowercase, {count} the number of attached notes, {list} one line per note with the name and the days of the sick leave.",
+        "attachmentMode": "Attachments",
+        "modes": {
+          "files": "As separate files",
+          "zip": "In one zip file"
+        },
+        "modeHints": {
+          "files": "Every note is its own attachment, named after the person and the dates; any mail client opens it in one click.",
+          "zip": "All notes in a single compressed attachment, tidier when there are many."
+        }
+      }
     }
   },
   "AdminReports": {
@@ -3139,8 +3429,11 @@
       "backupCodesRegeneratedAudited": "Backup-code regeneration audited.",
       "connectedAppDisconnected": "App disconnected.",
       "notificationSettingsUpdated": "Notification settings updated.",
+      "apiTokenCreated": "API token created.",
+      "apiTokenRevoked": "API token revoked.",
       "leaveSlackChannelUpdated": "Leave will be posted to #{channel}.",
-      "leaveSlackChannelCleared": "Leave is no longer posted to Slack."
+      "leaveSlackChannelCleared": "Leave is no longer posted to Slack.",
+      "payrollSettingsUpdated": "Accountant settings saved."
     },
     "errors": {
       "avatarRequired": "Choose a profile image.",
@@ -3166,10 +3459,44 @@
       "noAuthAccount": "No auth account is linked to this member.",
       "notificationSettingsUpdateFailed": "Notification settings could not be updated.",
       "notificationSettingsInvalid": "Check the notification schedule and delivery settings.",
+      "apiTokenInvalidInput": "Check the token details and try again.",
+      "apiTokenNameRequired": "Give the token a name.",
+      "apiTokenNameTooLong": "The name can be at most 80 characters.",
+      "apiTokenScopesRequired": "Choose at least one scope.",
+      "apiTokenScopeInvalid": "One of the chosen scopes is not available.",
+      "apiTokenAdminScopeForbidden": "Only admins can grant that scope.",
+      "apiTokenAdminScopeRequiresTotp": "Set up an authenticator app before creating a token with admin scopes.",
+      "apiTokenExpiryInvalid": "Choose a valid expiry.",
+      "apiTokenTooMany": "You have reached the limit of 20 active tokens. Revoke one you no longer use.",
+      "apiTokenNotFound": "This token no longer exists.",
+      "apiTokenCreateFailed": "The token could not be created.",
+      "apiTokenRevokeFailed": "The token could not be revoked.",
       "leaveSlackChannelSlackDisabled": "Slack is not connected on the server, so no channel can be chosen.",
       "leaveSlackChannelUnavailable": "The bot is not in that channel. Invite it, reload the page and choose again.",
       "leaveSlackChannelSlackUnreachable": "Slack could not be reached to check the channel. Try again in a minute.",
-      "leaveSlackChannelUpdateFailed": "The Slack channel could not be saved."
+      "leaveSlackChannelUpdateFailed": "The Slack channel could not be saved.",
+      "payrollSettingsUpdateFailed": "The accountant settings could not be saved.",
+      "payroll": {
+        "REQUIRED": "{field} is required.",
+        "TOO_LONG": "{field} is too long.",
+        "INVALID_EMAIL": "{field}: {detail} is not a valid email address.",
+        "TOO_MANY_EMAILS": "{field}: at most 10 addresses.",
+        "UNKNOWN_TOKEN": "{field}: {detail} is not a variable. You can use: {allowed}.",
+        "INVALID_LANGUAGE": "Choose Hungarian or English.",
+        "fields": {
+          "employerName": "Employer",
+          "workplace": "Workplace",
+          "accountantEmails": "Accountant's addresses",
+          "ccEmails": "Copy (CC)",
+          "language": "Language",
+          "subjectTemplate": "Subject",
+          "bodyTemplate": "Message",
+          "sickNoteSubjectTemplate": "Sick notes: subject",
+          "sickNoteBodyTemplate": "Sick notes: message",
+          "sickNoteAttachmentMode": "Sick notes: attachments"
+        },
+        "INVALID_ATTACHMENT_MODE": "Choose how the notes are attached: as separate files or in one zip file."
+      }
     }
   },
   "Payslips": {
@@ -3365,7 +3692,11 @@
       "created": "Leave added.",
       "updated": "Leave updated.",
       "chooseFile": "Choose file",
-      "noFile": "No file chosen"
+      "noFile": "No file chosen",
+      "summaryNoSchedule": "No work schedule is recorded for these days.",
+      "datesHintSick": "You can record sick leave back to the first day of last month. For earlier days, ask an admin.",
+      "fileHintRequired": "This illness is already over, so the sick note is required. PDF, JPG or PNG, up to 10 MB.",
+      "fileHintLater": "The doctor issues the sick note when the illness is over. If you do not have it yet, upload it later; we will remind you by email until then. PDF, JPG or PNG, up to 10 MB."
     },
     "discardDialog": {
       "title": "Discard your changes?",
@@ -3421,7 +3752,12 @@
       "notAllowed": "You are not allowed to do that.",
       "storageMissing": "File storage is not configured. Ask an admin.",
       "saveFailed": "Could not save. Try again.",
-      "sickNoteAttached": "Remove the sick note before changing this leave to vacation."
+      "sickNoteAttached": "Remove the sick note before changing this leave to vacation.",
+      "outsideEmployment": "Some of these days fall outside your employment period. Ask an admin to check your work schedule.",
+      "overAllowance": "This goes over your vacation allowance by {overage}. Ask an admin if you need more days.",
+      "cancelTooLate": "Leave that started before yesterday can only be removed by an admin.",
+      "beforePreviousMonth": "You can record sick leave back to the first day of last month. For earlier days, ask an admin.",
+      "sickNoteRequired": "Upload the sick note for a sick leave that is already over."
     },
     "admin": {
       "title": "Leave",
@@ -3484,6 +3820,93 @@
       },
       "views": {
         "list": "List"
+      },
+      "cancelled": {
+        "title": "{count, plural, one {# registered leave was cancelled} other {# registered leaves were cancelled}}",
+        "hint": "HR had already registered these. Undo them in the payroll system, then mark them handled.",
+        "deletedAt": "Cancelled {date}",
+        "dismiss": "Handled",
+        "dismissAll": "Mark all handled",
+        "dismissed": "{count, plural, one {# cancellation marked handled.} other {# cancellations marked handled.}}"
+      },
+      "unreviewedSchedules": "{count, plural, one {The work schedule of {names} was filled in automatically and needs a check.} other {The work schedules of {names} were filled in automatically and need a check.}} Open them on the People page."
+    },
+    "allowance": {
+      "title": "Vacation allowance",
+      "yearLabel": "{year}",
+      "notSet": "No allowance has been set for this year yet. Ask an admin.",
+      "notSetShort": "Not set",
+      "total": "Allowance",
+      "used": "Taken",
+      "planned": "Planned",
+      "remaining": "Remaining",
+      "holidaysUnknown": "The public holiday calendar is not available yet, so these numbers may change.",
+      "formLeft": "{days} left after this leave.",
+      "formOver": "This is {days} over your allowance.",
+      "overageYear": "{days, plural, one {# day} other {# days}} in {year}",
+      "confirm": "This goes over the allowance by {overage}. Record it anyway?",
+      "confirmAction": "Record over the allowance",
+      "warnings": {
+        "unset": "No vacation allowance is set for {year}, so it could not be checked.",
+        "holidays": "The public holiday calendar for {year} is not available, so the allowance could not be checked."
+      },
+      "adminTitle": "Vacation allowances",
+      "yearSelect": "Allowance year",
+      "columns": {
+        "member": "Employee",
+        "actions": "Actions"
+      },
+      "editFor": "Edit the allowance of {name}",
+      "editTitle": "Allowance of {name}",
+      "editDescription": "Vacation days for {year}. Only vacation counts against it; sick leave does not.",
+      "formLabel": "Allowance for {year}",
+      "daysLabel": "Days in {year}",
+      "noteLabel": "Note",
+      "notePlaceholder": "e.g. 20 days base + 3 days for age + 2 days for children",
+      "save": "Save allowance",
+      "saved": "Allowance saved.",
+      "errors": {
+        "invalid": "Give the allowance in days, in half-day steps, between 0 and 100."
+      },
+      "payslipBasis": "Per payslip, {month}"
+    },
+    "cancel": {
+      "action": "Cancel this leave",
+      "confirm": "Cancel this leave? It is removed from the calendar for everyone.",
+      "confirmAction": "Yes, cancel it",
+      "done": "Leave cancelled."
+    },
+    "payslipReconcile": {
+      "action": "Reconcile from the latest payslips",
+      "hint": "Aligns the vacation allowance and the days taken to each employee's latest uploaded payslip. Safe to run again: when everything already matches, nothing changes.",
+      "done": "Reconciliation finished.",
+      "failed": "The reconciliation failed. Try again.",
+      "resultTitle": "Reconciliation result",
+      "summary": "{matched} matched, {updated} changed, {skipped} skipped.",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "notSet": "not set",
+      "matched": "{month}: matches the payslip (allowance {total}, taken {used}, remaining {available}).",
+      "updated": "{month}: aligned to the payslip. {changes}",
+      "skipped": "Skipped: {reason}.",
+      "change": {
+        "allowanceSet": "Allowance set: {to}",
+        "allowanceChanged": "Allowance: {from} → {to}",
+        "used": "Taken: {from} → {to}",
+        "available": "Remaining: {from} → {to}"
+      },
+      "reasons": {
+        "unreadable": "the PDF could not be read",
+        "leave_block_missing": "the PDF has no “Fizetett szabadság” block",
+        "invalid_number": "the leave numbers are not valid",
+        "inconsistent_numbers": "the payslip numbers are inconsistent (total − used ≠ available)",
+        "period_missing": "the month could not be read from the PDF",
+        "name_missing": "the name could not be read from the PDF",
+        "name_mismatch": "the name on the PDF does not match the employee",
+        "month_mismatch": "the month on the PDF does not match the payslip's month",
+        "older_than_applied": "it is older than the payslip already applied",
+        "not_employee": "not an employee",
+        "no_payslip": "no payslip uploaded yet",
+        "failed": "an unexpected error occurred"
       }
     }
   },
@@ -3553,5 +3976,195 @@
     },
     "loadYear": "Show {year}",
     "loadingYear": "Loading {year}…"
+  },
+  "WorkSchedule": {
+    "title": "Employment and work schedule",
+    "description": "The schedule periods are the employment record: the first one starts the employment, an ended last one closes it. Leave and the attendance record count days from these.",
+    "label": "Work schedule",
+    "presets": {
+      "FULL_40": "Full time, 40 h (Mon–Fri 9–17)",
+      "PART_32": "Part time, 32 h (Mon–Thu 9–17)",
+      "PART_30": "Part time, 30 h (Mon–Wed 9–17, Thu 9–15)",
+      "PART_20": "Part time, 20 h (Mon–Fri 9–13)"
+    },
+    "loading": "Loading…",
+    "none": "No work schedule is recorded. Add the first period to start the employment.",
+    "periodsLabel": "Schedule periods",
+    "openFrom": "From {date}",
+    "needsReview": "Needs check",
+    "edit": "Correct this period",
+    "delete": "Delete this period",
+    "deleteConfirm": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "addPeriod": "Add a period",
+    "editTitle": "Correct a period",
+    "validFrom": "From",
+    "validTo": "Until",
+    "validToHint": "Leave empty while the period is ongoing.",
+    "changeTitle": "Change the schedule from a date",
+    "changeFrom": "Effective from",
+    "changeAction": "Change",
+    "allowanceTitle": "Vacation allowance",
+    "changed": "Work schedule changed.",
+    "created": "Schedule period added.",
+    "updated": "Schedule period corrected.",
+    "deleted": "Schedule period deleted.",
+    "errors": {
+      "notAllowed": "Only admins can change work schedules.",
+      "INVALID_RANGE": "Check the dates: the end cannot be before the start.",
+      "INVALID_PRESET": "Choose a work schedule.",
+      "OVERLAP": "This period overlaps another one.",
+      "EMPLOYEE_REQUIRED": "Only employees have a work schedule.",
+      "LEAVE_OUTSIDE": "Recorded leave would fall outside the employment: {leaves}. Move or delete that leave first.",
+      "NOT_FOUND": "This period no longer exists.",
+      "saveFailed": "The work schedule could not be saved. Try again.",
+      "loadFailed": "The employment details could not be loaded."
+    }
+  },
+  "Attendance": {
+    "title": "Attendance record",
+    "subtitle": "The monthly record for the accountant, built from work schedules, leave and public holidays.",
+    "year": "Year",
+    "months": "Months",
+    "download": "Download (xlsx)",
+    "notices": {
+      "unreviewed": "Backfilled work schedule nobody has checked yet: {names}.",
+      "noAllowance": "No {year} vacation allowance yet: {names}.",
+      "holidaysUnavailable": "The public holidays for {years} are not available yet, so the record would show them as workdays. Download is disabled until they load."
+    },
+    "table": {
+      "caption": "Attendance record, {month}",
+      "date": "Date",
+      "empty": "Nobody was employed in {month}.",
+      "openMember": "Open {name} in People",
+      "hours": "Hours",
+      "vacationDays": "Vacation (days)",
+      "sickDays": "Sick leave (days)"
+    },
+    "cells": {
+      "none": "not employed",
+      "weekend": "weekend",
+      "holiday": "public holiday",
+      "off": "day off",
+      "vacation": "Vacation",
+      "sick": "Sick leave",
+      "halfVacation": "½ vacation",
+      "halfSick": "½ sick leave",
+      "time": "{start}–{end}"
+    },
+    "changes": {
+      "title": "{month} changed since it was last seen",
+      "lastSeen": "Last seen by {name}, {date}.",
+      "noChanges": "Seen by {name}, {date}. No changes since.",
+      "never": "Nobody has marked {month} as seen yet. Mark it to be told about later changes.",
+      "memberAdded": "{name} joined the record",
+      "memberRemoved": "{name} left the record",
+      "cell": "{name} · {date}: {before} → {after}",
+      "more": "…and {count, plural, one {# more change} other {# more changes}}",
+      "acknowledge": "Seen",
+      "acknowledged": "{month} marked as seen.",
+      "stale": "The record changed while this page was open. It has been reloaded; check it again.",
+      "failed": "Could not mark it as seen. Try again.",
+      "holidaysUnavailable": "The holiday calendar is not available yet, so holidays would count as workdays. The month can be marked as seen once it loads."
+    },
+    "xlsx": {
+      "title": "ATTENDANCE RECORD",
+      "employer": "Employer: {name}",
+      "workplace": "Place of work: {place}",
+      "workTime": "Working time",
+      "workTimeShort": "Hours",
+      "date": "Date",
+      "day": "Day",
+      "start": "Start",
+      "end": "End",
+      "hours": "h",
+      "signature": "Employee signature",
+      "totalHours": "Total (hours)",
+      "vacationDays": "Vacation (days)",
+      "sickDays": "Sick leave (days)",
+      "vacation": "Vacation",
+      "sick": "Sick leave",
+      "halfVacation": "½ vacation",
+      "halfSick": "½ sick leave",
+      "legendHoliday": "Public holiday",
+      "legendHalfDay": "Half-day vacation or sick leave"
+    },
+    "send": {
+      "open": "Send to accountant",
+      "title": "Send the attendance record to the accountant",
+      "description": "The spreadsheet of the selected months goes out as an attachment. The subject and message can be changed for this email only.",
+      "to": "To",
+      "cc": "Cc",
+      "attachment": "Attachment",
+      "recipientsHint": "Recipients come from the settings.",
+      "settingsLink": "Accountant settings",
+      "subject": "Subject",
+      "body": "Message",
+      "cancel": "Cancel",
+      "confirm": "Send",
+      "sending": "Sending…",
+      "sent": "Attendance record sent to the accountant.",
+      "duplicate": "This email was already sent; it was not sent again.",
+      "errors": {
+        "network": "The connection dropped. Try again: it will not be sent twice.",
+        "failed": "The mail server did not accept the email. The attempt is in the send log; you can try again.",
+        "pending": "An earlier attempt from this dialog has not finished, or its outcome is unknown. Check the send log and the mailbox before sending again; reopen the dialog to start a new attempt.",
+        "stale": "The record changed since you opened this page. Reload and review it before sending.",
+        "generic": "The email could not be sent."
+      },
+      "blockers": {
+        "placeholderRecipient": "Set the accountant's real address first.",
+        "holidaysUnavailable": "Public holidays of the year are unavailable.",
+        "deliveryUnavailable": "Email delivery is not configured on this server."
+      }
+    },
+    "exports": {
+      "title": "Sent to the accountant in {year}",
+      "empty": "Nothing was sent to the accountant in {year} yet.",
+      "caption": "Attendance records sent to the accountant in {year}",
+      "when": "When",
+      "months": "Months",
+      "recipients": "Recipients",
+      "sentBy": "Sent by",
+      "status": "Status",
+      "file": "File",
+      "ccList": "Cc: {cc}",
+      "statuses": {
+        "PENDING": "Sending",
+        "SENT": "Sent",
+        "FAILED": "Failed",
+        "UNRESOLVED": "Outcome unknown"
+      },
+      "download": "Spreadsheet ({months})"
+    }
+  },
+  "Announcements": {
+    "sickNotes2026": {
+      "wrapped": {
+        "eyebrow": "From Balázs and Claude",
+        "title": "{name}, this one is for you",
+        "body": "Something you asked for, tied with a red bow. Open it!",
+        "unwrap": "Unwrap"
+      },
+      "title": "Sick notes now collect themselves",
+      "body": "No more chasing anyone: the platform reminds people, gathers the sick notes and sends them to the accountant in one click.",
+      "highlights": {
+        "pastLeave": "Past sick leave can be recorded (back to the 1st of last month), but only with its sick note.",
+        "reminders": "An automatic email on the first and last day of the illness, on the day back, then every workday at 9:00 until it is uploaded.",
+        "dashboard": "The dashboard shows which sick leave still misses its note.",
+        "zip": "All of a month's sick notes download as one zip.",
+        "accountant": "A “Send sick notes to the accountant” button, with an email template you can edit in settings."
+      },
+      "signature": "Merry Christmas! – Balázs and Claude 🎄",
+      "primary": "See it on the dashboard",
+      "settings": "Set up the email template",
+      "close": "Close",
+      "replay": {
+        "title": "Christmas surprise",
+        "body": "The sick-note collection, tied with a red bow. Unwrap it again any time.",
+        "button": "Unwrap again"
+      }
+    }
   }
 }

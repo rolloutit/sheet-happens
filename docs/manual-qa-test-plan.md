@@ -4276,6 +4276,117 @@ word used to come out as the family name ("Hi, Szabó!").
   are both greeted by first name.
 - A member with a two-part first name (e.g. "Anna Mária") is greeted with both parts.
 
+## REST API And Personal Access Tokens
+
+Scripts call `https://{DOMAIN_NAME}/api/v1` with a personal access token created in `/settings`.
+The API is a thin layer over the same domain functions as the web app, so every refusal the
+browser gives must come back from the API too. Endpoints, scopes and error codes are in
+`docs/rest-api.md`. Use `curl` with `-H "Authorization: Bearer $TOKEN"`.
+
+### Creating and revoking tokens
+
+1. Sign in as `{CONTRACTOR_EMAIL}`, open `/settings` → API tokens. Confirm the empty state reads
+   correctly in Hungarian and English.
+2. Click Create token. Confirm only Read my hours and Submit my timesheet are offered — no Read
+   everyone's hours. Name it, tick both scopes, choose 90 days, and create it.
+3. Confirm the full token (`sh_pat_…`) is shown once with a Copy token button and a clear warning
+   that it will not be shown again. Copy it, close the dialog, and reopen Create token: the secret is
+   gone and appears nowhere on the page.
+4. Confirm the list shows the name, the `sh_pat_xxxxxxxx…` prefix, both scopes, the creation date,
+   Last used `Never` and the expiry date. Call any endpoint, reload, and confirm Last used is set.
+5. Sign in as `{ADMIN_EMAIL}` (with an authenticator app set up) and confirm Read everyone's hours
+   is offered, marked Admin. Without an authenticator app, creating a token with that scope is
+   refused with a message asking to set one up.
+6. Click Revoke on a token. Confirm a confirmation dialog names it and that Cancel changes nothing.
+   Confirm Revoke removes it from the list, and that the next API call with it answers `401
+TOKEN_REVOKED`.
+7. Check the section at 1440, 1024 and 390 px wide in both languages and both themes: nothing
+   overflows, long Hungarian labels wrap, and the expiry choices wrap instead of squeezing.
+
+### Reading hours
+
+- `GET /api/v1/hours?from=…&to=…` returns only the token owner's entries, with project, date,
+  minutes, description, source, `locked`, page and range totals, and a `nextCursor` when more pages
+  follow. Paging with `limit=2` and the cursor returns every entry once and ends with `null`.
+- A range over 92 days answers `400 RANGE_TOO_LARGE`; a malformed date, a `limit` over 200 or an
+  edited cursor answers `400` naming the field.
+- With a member token, `memberId=<someone else>` or `memberId=all` answers `403
+INSUFFICIENT_SCOPE`. With an admin token holding Read everyone's hours, `memberId=all`, one id or
+  several ids return those members' entries, each labelled with the member; an unknown id answers
+  `404`. Each such call appears in `{AUDIT_LOG_VIEW}` as a cross-member read.
+- Demote that admin to member in `/admin/people`: the same token still reads its owner's own hours,
+  but `memberId=all` now answers `403 ADMIN_REQUIRED`. Promote back and it works again.
+- Deactivate a member who holds a token: the next call answers `401`, and after reactivation the
+  old token still does not work (it was revoked with the deactivation).
+
+### Submitting a timesheet and uploading an invoice
+
+- As `{CONTRACTOR_EMAIL}`, `POST /api/v1/timesheets/{TIMESHEET_MONTH}/submit` on an open month
+  answers `201` with the revision totals; `/timesheets` shows the month submitted and the period is
+  locked on `/time`, exactly as after the Submit button. Admins get the usual notification.
+- Submitting the same month again, or a paid one, answers `409 MONTH_LOCKED`; a month with no
+  entries answers `422`. An employee's token answers `403 CONTRACTOR_REQUIRED`.
+- After an admin approves the month, `POST /api/v1/timesheets/{TIMESHEET_MONTH}/invoice` with
+  `-F invoiceNumber={INVOICE_NUMBER} -F declaredAmount={INVOICE_AMOUNT} -F currencyCode=EUR -F
+file=@{INVOICE_PDF_FILE}` answers `201`, and the admin review shows the invoice exactly as if it
+  had been uploaded from `/timesheets`.
+- A wrong currency answers `400` naming `currencyCode`; a non-PDF answers `415`; a file over 10 MB
+  answers `413`; a JSON body answers `415`; uploading for a month that is not approved, or a second
+  time, answers `409`.
+- Submitting needs _Submit my timesheet_ and uploading needs _Upload my invoice_: a token with only
+  one of them answers `403 INSUFFICIENT_SCOPE` on the other endpoint. In Settings, the curl example
+  shown for a new token with only _Upload my invoice_ is an invoice upload.
+- In `{AUDIT_LOG_VIEW}` the submission and upload carry the same action names as from the browser,
+  with channel `API` and the token's id, and no row contains the token itself.
+
+### Tokens and sessions stay apart
+
+- Calling `/api/v1/hours` from a signed-in browser tab (cookie only, no header) answers `401`.
+- Calling a browser route such as `/api/notifications` with only a bearer token answers `401`.
+- More than 120 calls a minute with one token answer `429` with a `Retry-After` header.
+- An admin's _Revoke sessions_ on a member also revokes that member's personal access tokens: their
+  next `/api/v1` call answers `401 TOKEN_REVOKED`, and the audit log shows
+  `member.api_tokens_revoked`. The same holds for _Reset authenticator_, whose dialog says so in
+  Hungarian and English.
+- Demoting an admin who holds one token with _Read everyone's hours_ and one with only _Read my
+  hours_ revokes the first and keeps the second: the first answers `401 TOKEN_REVOKED`, the second
+  still reads the member's own hours, and the audit log shows `member.api_tokens_revoked` with
+  reason `member_demoted`. Promoting them back does not revive the revoked token. Promoting a member
+  revokes nothing.
+- An admin with a _Read everyone's hours_ token who switches their authenticator app off in Settings
+  gets `403 ADMIN_REQUIRED` on `memberId=all` from their very next call, while their own hours still
+  read with _Read my hours_. Switching the authenticator back on makes the token work again.
+- An invoice upload streamed without `Content-Length` — `curl` with
+  `-H "Transfer-Encoding: chunked"` and a `file` over 10 MB — answers `413 PAYLOAD_TOO_LARGE`
+  without the server buffering the whole body.
+
+### Timesheet status over the API
+
+- Create a token with Read my timesheets as `{CONTRACTOR_EMAIL}`. `GET /api/v1/timesheets/{TIMESHEET_MONTH}`
+  returns the same status, revision, dates and totals `/timesheets` shows for that month; a submitted,
+  an approved and a paid month each report their own status, and the paid one its accepted invoice.
+- A month with no timesheet yet reads `not_submitted` with `totals.source: "live"` matching the
+  running total on `/timesheets`.
+- After an admin rejects a month with a reason, the status reads `rejected` with that reason; after
+  an invoice is rejected, `invoice.status` is `rejected` with the admin's reason.
+- `GET /api/v1/timesheets?year=…` lists all twelve months, newest first; `year=26` answers `400`.
+- A token with only Submit my timesheet gets `403` on both reads (scopes are never implied), and an
+  employee's token gets `403 CONTRACTOR_REQUIRED`.
+- The submit and invoice responses carry the same status object under `timesheet`.
+
+### Finding the API from the app
+
+- `/help` has a REST API tab. It shows this deployment's base URL with a Copy button, how to create
+  a token, the scopes in the same words as Settings, one curl example per endpoint with the real
+  base URL (each copyable), the error codes and the limits, in Hungarian and English. Check it at
+  1440, 768 and 390 px: the tabs wrap instead of overflowing and long curl lines scroll inside their
+  box.
+- Its OpenAPI link opens `/api/v1/openapi.json` without signing in; the document's `servers` URL is
+  the same base URL.
+- `/settings` → API tokens shows the base URL with a copy button, a Read the API guide link that
+  opens that Help tab, and the OpenAPI link. After creating a token, the dialog shows a Try it curl
+  command that already contains the new token and works when pasted into a terminal.
+
 ## Time View: Days, Weeks And Months Tabs
 
 `/time` opens on **Days**, a scrolling log of days newest first, grouped by ISO week. Three folder
@@ -4658,13 +4769,255 @@ seconds.
 - Record twenty leaves at once with Google unreachable (for example a wrong key): notification
   e-mails still go out on time, and `/admin/system` does not report a stale dispatcher.
 
+## Leave Allowance And Work Schedules
+
+`docs/leave-allowance-timesheet-export.md` (phase 1). Each employee has a work schedule over time
+(their employment record) and a yearly vacation allowance, enforced from 2027.
+
+Set-up: `pnpm db:dev:seed` gives every seeded employee a schedule from 2024-01-01 (Bence Nagy on
+20 h, the rest on 40 h) and 25 days for this year and 2027. Sign in as an admin and as an employee
+in separate browsers.
+
+- `/leave` as the employee: "Vacation allowance" (HU "Szabadságkeret") shows a card per year with
+  allowance, taken, planned and remaining. A year without an allowance says so instead of numbers.
+- Add a 2027 vacation: under the workday count the form says how many days are left after it. Ask
+  for more than remains: the form shows how far over it is, and saving is refused with "This goes
+  over your vacation allowance by …". Nothing is recorded.
+- The same over-allowance leave entered by an admin for the employee on `/admin/leave` shows an
+  orange box "This goes over the allowance by … Record it anyway?" and records only after
+  "Record over the allowance". The audit row carries `overAllowanceBy`.
+- Lower an allowance below what is already booked: remaining goes negative and the row is
+  highlighted in the `/admin/leave` allowance table.
+- A 2027 vacation for an employee with no 2027 allowance is recorded with an orange warning toast
+  "No vacation allowance is set for 2027, so it could not be checked."
+- Bence Nagy (20 h): a full day counts as 1 workday and a half day as 0.5, the same as a full-timer;
+  a day outside his schedule periods is refused with "Some of these days fall outside your
+  employment period."
+- `/leave` → own leave starting today or later → Details → "Cancel this leave": confirm, the leave is
+  gone for everyone. A leave that started two days ago offers no cancel.
+- `/admin/leave` → tick a leave as processed, then edit its dates: the tick clears and the audit log
+  shows "Processed mark cleared by a change". Edit only the note: the tick stays.
+- Delete a processed leave: it appears under "1 registered leave was cancelled" until "Handled" is
+  pressed. The employee gets a "Leave changed by admin" notification for both the edit and the
+  delete.
+- `/admin/leave` allowance table: switch the year, edit an allowance with a note, the note shows
+  under the name. Both languages, both themes.
+- `/admin/people` → an employee → "Employment and work schedule": the periods are listed;
+  "Change the schedule from a date" ends the current period the day before and opens the new one;
+  correcting, ending and deleting a period work; a change that would leave recorded leave outside
+  the employment is refused and names that leave. Contractors have no such section.
+- Invite an employee: the Employment section (schedule, first working day defaulting to today in
+  the admin's time zone, optional allowance for the starting year with a note) appears only for the
+  Employee profile. After sending, the member drawer shows the schedule and the allowance.
+- Change an employee's profile to contractor from a date: their open schedule ends the day before.
+  With a vacation recorded after that date, the change is refused, the drawer names that leave
+  ("Recorded leave would fall outside the employment: …", HU too) and the profile and schedule stay
+  as they were; delete or move the leave and the change goes through. Change back: a 40 h period opens marked "Needs check", and `/admin/leave` lists them until an
+  admin corrects the period.
+- Notification settings list "Leave changed by admin" and "Holiday calendar unavailable".
+- With Slack leave posts on (see "Leave In Google Calendar And Slack"): record a Monday-to-Friday
+  vacation for a 32 h employee. The post says 4 working days (Friday is off), matching the leave
+  page; the same week for a 40 h employee says 5. Then change the 32 h employee's schedule to 40 h:
+  the old post is not edited. An employee with no schedule at all still gets a Monday-to-Friday
+  count, never 0.
+- Over-allowance remaining: on `/admin/leave` set an employee's allowance below what they have
+  used and planned. The row's Remaining reads negative (e.g. -2 workdays) in larger, bold red text,
+  not in the warning colour; a zero or positive Remaining stays the normal size and colour. The
+  employee's own allowance card on `/leave` shows the same negative figure in the same red.
+
+## Payslip Leave Reconciliation
+
+`docs/leave-allowance-timesheet-export.md` § Payslip reconciliation. The accountant's payslip PDF
+carries the official "Fizetett szabadság" figures (Összes, Eddig felhasznált, Felhasználható); the app
+aligns the employee's allowance and used days to them. Use a real payslip of a test employee, or one
+made for a test name; never a colleague's.
+
+- `/admin/payslips` → upload the employee's payslip for the month printed on it. The toast names the
+  result: "aligned to the payslip" with the numbers that changed (allowance set or from → to, taken
+  from → to, remaining), or "matches the payslip" when the app already agreed. Both languages.
+- `/admin/leave` allowance table for the payslip's year: the row shows allowance = Összes, taken =
+  Eddig felhasznált plus vacation recorded after the payslip's month, and "Per payslip, <month>" under
+  the name. The employee's own `/leave` card shows the same line and numbers.
+- Record a vacation in a month after the payslip's: taken and remaining move by its workdays. Record
+  one on or before the payslip's month: nothing moves.
+- Upload the same month again: "Payslip replaced" and the same figures; the audit log shows no second
+  "Leave balance aligned to payslip" row when nothing changed.
+- Upload a later month's payslip: the numbers move to it. Then upload an earlier month's: the toast
+  says it was skipped because it is older than the payslip already applied, and the table is unchanged.
+- Delete the latest payslip: the previous month's figures apply again and the allowance note names
+  that month. Delete the last one: the allowance stays, the "Per payslip" line and the note go.
+- Upload a PDF made for another person, or for another month than the one chosen: the payslip is
+  saved, the toast warns (name or month does not match) and the balance is untouched. A PDF that is
+  not a payslip says it could not be read or has no leave block.
+- `/admin/leave` → "Reconcile from the latest payslips" (HU "Egyeztetés a legutóbbi bérjegyzékekből"):
+  a list shows every employee with matched, changed (with numbers) or skipped (with the reason, such
+  as "no payslip uploaded yet"). Press it again: everyone is "matches the payslip" and the audit log
+  gains no new rows.
+- A non-admin cannot reach the button's action (the page itself is admin only).
+- A 2026 allowance set from a payslip never blocks a 2026 leave; a 2027 leave is still checked against
+  the 2027 allowance only.
+
+## Attendance Record
+
+`docs/leave-allowance-timesheet-export.md` (phase 2). `/admin/attendance` (sidebar "Attendance",
+HU "Munkaidő-nyilvántartás") builds the monthly record for the accountant from schedules, leave and
+public holidays.
+
+Set-up: as for "Leave Allowance And Work Schedules". Sign in as an admin.
+
+- Pick a year and several months: one table per month, a column per employee employed in it (admins
+  with the employee profile included) in Hungarian name order, sticky date column on a narrow
+  window. Weekends are grey; a public holiday is red and labelled "public holiday".
+- Cells: a 40 h employee shows 09:00–17:00, Bence Nagy 09:00–13:00; a full-day leave shows
+  "Vacation" / "Sick leave"; a half day shows the worked half's times with "½ vacation" or "½ sick
+  leave"; a morning and an afternoon leave on the same day show both halves. A 32 h employee's
+  Friday shows "–", a day before the first schedule period is empty. Totals under each column: hours,
+  vacation days and sick-leave days.
+- A month nobody has acknowledged says so; "Seen" (HU "Láttam") turns it into "Seen by …, no changes
+  since" and writes an `attendance.acknowledged` audit row.
+- Record, edit or delete a leave in an acknowledged month, then reopen it: a banner lists each
+  change ("Name · date: before → after"). Refreshing or downloading keeps the banner; only "Seen"
+  clears it. Leave the page open, change a leave in another tab, then press "Seen": it refuses
+  with "The record changed while this page was open" and reloads.
+- "Download (xlsx)": one month gives `munkaido-nyilvantartas-YYYY-MM.xlsx`, several give
+  `munkaido-nyilvantartas-YYYY.xlsx`. Open it in Excel and LibreOffice: one sheet per month named
+  after the month, the header "MUNKAIDŐ NYILVÁNTARTÁS", employer and place of work, three columns
+  per employee (start, end, hours) with times as hh:mm, red holiday rows, the signature row and the
+  totals (the hours total is a SUM formula). Half days carry a comment naming the half leave. The
+  audit log shows "Attendance record downloaded"; the change banner does not clear.
+- A name such as `=1+1` stays text in the xlsx.
+- Notices above the table: employees with an unchecked backfilled schedule, employees without an
+  allowance for the year. With a year whose public holidays could not be fetched, a red notice
+  appears and the download button is disabled; the API answers 409. The "Seen" button is disabled
+  too (its tooltip says why), and an acknowledge forced through anyway is refused with "The holiday
+  calendar is not available yet…" (HU "Az ünnepnaptár még nem érhető el…"); no snapshot is stored.
+- A non-admin opening `/admin/attendance` or `/api/admin/attendance` is refused.
+- Both languages and both themes; the xlsx labels follow the language set under Settings → Accountant
+  (Hungarian by default), not the interface language.
+
+## Accountant Email
+
+`docs/leave-allowance-timesheet-export.md` (phase 3). The attendance record goes to the accountant
+from `/admin/attendance`; who receives it and what the email says is set on `/settings` in the
+"Accountant" section (HU "Könyvelő", `/settings?section=payroll`).
+
+Set-up: as for "Attendance Record". To actually receive the email, run with
+`AUTH_EMAIL_DELIVERY_MODE=smtp` and a test SMTP server (for example Mailpit); with `file` mode the
+email lands in `AUTH_EMAIL_FILE`. Sign in as an admin.
+
+- Settings → Accountant on a fresh database shows the defaults: Runios IT Kft., Remote /
+  Székesfehérvár, `accountant@example.com`, CC `office@rolloutit.net`, Hungarian, subject
+  `Munkaidőnapló {year} {months}`, and an orange warning that the address is a placeholder. The
+  subject line below the field renders this month's example ("Munkaidőnapló 2026 december") and
+  follows typing and the language switch.
+- Saving refuses an invalid address, an empty recipient list, more than 10 addresses, an unknown
+  variable such as `{month}`, and an empty subject or message, each with a message naming the field.
+  Addresses typed with capitals, commas or several per line are saved lower-cased, one each. The
+  audit log shows "Accountant settings updated" with only the changed fields.
+- Change the employer, the workplace or the language and download the xlsx: the header and the
+  labels follow.
+- On `/admin/attendance`, while an address is on `example.com`, "Send to accountant" (HU "Küldés a
+  könyvelőnek") is disabled with a note and a link to the settings. It is also disabled while a
+  selected year's public holidays are unavailable, and on a server whose mail goes to the console.
+- With a real address, the dialog shows To and CC read-only, the attachment name, and the subject
+  and message rendered for the selected months ("Munkaidőnapló 2026 január február" for two
+  months). Edit the subject and message, send: a toast confirms, the send log below the tables gets a
+  "Sent" row with the months, recipients, CC and sender, and the change banners of the sent months
+  read "no changes since". The email has the workbook attached, the edited subject and message,
+  Reply-To set to the sending admin, and the sender `AUTH_EMAIL_FROM`. The settings keep their
+  templates: the edit was for this email only.
+- The send log's link downloads exactly the workbook that was sent; the audit log shows "Sent
+  attendance record opened".
+- Open the dialog, change a leave in the month in another tab, then press Send: it refuses with "The
+  record changed since you opened this page" and nothing is sent.
+- Double-click Send, or send while the connection drops and press Send again: only one email goes
+  out and the log has one row.
+- With an SMTP server that refuses the message (or is unreachable), the dialog says the mail server
+  did not accept it, the log shows a "Failed" row with the error, the audit log shows "Sending the
+  attendance record failed", and the month snapshots do not move. Sending again creates a new row.
+- Every send shows two audit rows: "Sending the attendance record started" (written before the mail
+  leaves) and then "…sent" or "…failed" (HU "Munkaidő-nyilvántartás küldése elindítva").
+- Stop the server right after the mail leaves (or break the database connection then): the log row
+  stays "Sending"; after ten minutes it reads "Outcome unknown" (HU "Ismeretlen kimenetel"), and the
+  audit log still has the "started" row. Pressing Send again in the same dialog does not send: it
+  says the earlier attempt has not finished and to check the log and the mailbox.
+- A non-admin cannot reach the Accountant section, the send action or
+  `/api/admin/attendance/exports/<id>` (404/403).
+- Both languages and both themes, the dialog on a narrow window.
+
+## Sick Note Collection
+
+The platform collects sick notes (HU "orvosi igazolás") itself. Employees record sick leave on
+`/leave`, are reminded by email until the note is uploaded, and the admin dashboard counts what is
+missing, zips the month's notes and sends them to the accountant. Who receives them and what the
+email says is set on `/settings?section=payroll` under "Sick notes" (HU "Orvosi igazolások").
+
+Set-up: as for "Accountant Email". Sign in as an employee for the `/leave` checks and as an admin
+for the rest. For the reminders, let the dev server run past 09:00 company time.
+
+- As an employee on `/leave`, the start date of sick leave can be set back to the 1st of the
+  previous month, no further; vacation still stops at yesterday. The dates hint says so.
+- Record sick leave that is already over (end date before today): the sick note field is marked
+  required and saving without a file is refused with "Upload the sick note for a sick leave that is already over." on the file field.
+  With a PDF or photo attached it saves, and the leave shows the note.
+- Record sick leave that is still running or lies in the future (a planned operation): it saves
+  without a note, and the field says the note can be uploaded later.
+- An admin recording sick leave for an employee on `/admin/leave` is never asked for a note and
+  can choose any date.
+- Reminders (Settings → Notifications lists "Sick note reminder" with email and in-app switches):
+  for sick leave without a note, one email goes out at 09:00 on the first day, one on the last day,
+  one on the first workday back, then one every workday until the 6th of the month after the one
+  the illness ended in; the last one, on the last workday on or before the 6th, says it is the final
+  reminder. Weekends and public holidays get none. A sick leave ending on the month's last workday
+  still gets its "welcome back" email on the first workday of the next month. Every reminder names
+  the deadline and asks, in Hungarian "Ha a határidőig (… 6.) nem kapod meg az orvosi igazolást,
+  kérlek, azonnal jelezd nekünk: szólj az adminnak.", to say so straight away if the note will not
+  be in by then.
+  Uploading the note stops them the next morning. Turning the rule's email switch off stops the
+  emails, not the in-app notice. Every email links to `/leave?view=list`.
+- Settings → Accountant → Sick notes shows the defaults: subject `Orvosi igazolások {year}
+{months}`, a message listing `{count}` notes and `{list}`, and attachments "Separate files". The
+  live example under the subject follows typing. An unknown variable such as `{month}` is refused,
+  and the refusal names the variables allowed for that field (`{year} {months} {count} {list}`).
+- The admin dashboard shows an "Orvosi igazolások" panel for last month and this month: the number
+  of sick leaves, how many have a note and how many are missing, the names still missing (linking
+  to `/admin/leave` filtered to sick leave), and the last send to the accountant. A month without
+  sick leave says so. Employees and contractors never see the panel.
+- "Download zip" downloads `orvosi-igazolasok-YYYY-MM.zip` holding one file per note, named
+  `Surname_Firstname_start_end` with an ASCII-only name. The audit log shows "Month's sick notes
+  downloaded (zip)". A non-admin gets 403 from `/api/admin/sick-notes?month=YYYY-MM`.
+- "Send sick notes to the accountant" (HU "Orvosi igazolások elküldése a könyvelőnek") is disabled,
+  with the reason, while the accountant address is a placeholder, mail delivery is off, the month
+  has no note, or the notes are too large for one email. The dialog warns how many sick leaves still
+  have no note and are left out.
+- Send with "Separate files" and then with "One zip file": the email carries the notes as chosen,
+  the edited subject and message, and Reply-To set to the admin. The panel shows "Sent…" with the
+  date, sender and count, and a note uploaded afterwards shows as "1 new note since".
+- Change a note in another tab, then press Send: it refuses with "The sick notes changed since you
+  opened the page" and sends nothing. Double-clicking Send sends one email. A refused or unreachable
+  SMTP server shows the failure and a "failed" audit row; every send has a "started" audit row
+  written before the mail leaves.
+- The Christmas surprise: signed in as `kitti@rolloutit.net` (an admin), the first dashboard visit
+  drops Christmas figures across the screen behind a box tied with a red bow. "Kibontom" (EN
+  "Unwrap") unties the bow and shows what the feature does. Reloading does not show it again; the
+  audit log has one "Announcement seen" row. Help shows a "Christmas surprise" card whose "Unwrap
+  again" button replays it as often as wanted without a new audit row. Nobody else sees the box or
+  the Help card. With reduced motion (or the resource saver) the figures do not fall and the box
+  opens without animation.
+- Both languages and both themes, the dialogs and the gift on a phone.
+
 ## Regression Checklist For Every Release
 
 - An employee can record vacation and sick leave from yesterday on, a half day only on a single
   date, and never an overlap.
 - Colleagues see each other's leave as `Away` only; the sick note is reachable by its owner and
   admins alone.
+- From 2027 an employee cannot record vacation over their allowance; an admin can, after confirming.
 - The admin can filter leave, tick it as processed, edit and delete it.
+- `/admin/attendance` previews the month, flags changes since "Seen", and downloads an xlsx that
+  opens in Excel.
+- "Send to accountant" stays disabled for a placeholder address, sends once to the addresses in
+  Settings → Accountant, and logs every attempt with its workbook.
 - Invitation activation works for a new invited user.
 - Magic-link login works for an active user.
 - Password setup, password login, and password reset work for active users.
@@ -4837,6 +5190,14 @@ seconds.
   and reuses that wording instead of inventing its own.
 - The e-mail field on `/login` shows a neutral `te@example.com` / `you@example.com` placeholder in
   Hungarian and English, never a real company domain.
+- Personal access tokens are created and revoked from `/settings` → API tokens, the secret is shown
+  exactly once, and admin scopes are offered only to admins.
+- `/api/v1` reads only the caller's own hours unless an admin token asks for others, submits and
+  invoices only the caller's own contractor months, and refuses locked months and invalid invoices
+  with the same rules as the web app.
+- A script can poll `GET /api/v1/timesheets/{month}` to learn whether a month is approved, and the
+  Help page's REST API tab and `/api/v1/openapi.json` describe every endpoint with this deployment's
+  base URL.
 - `/time` opens on Days, the tabs switch views, old `?scope=`/`?lens=`/`?zoom=`/`?week=` links land
   on the matching tab, and ▷ on any row starts (or switches to) a timer without an error.
 - On `/time` a past public holiday with nothing logged is named, never flagged "nothing logged", in

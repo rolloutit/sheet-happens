@@ -1,7 +1,7 @@
 "use client";
 
 import { Send } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -12,12 +12,15 @@ import {
 } from "@/src/components/sheet/FormDrawer";
 import { Button } from "@/src/components/ui/Button";
 import { Checkbox } from "@/src/components/ui/Checkbox";
+import { DatePicker } from "@/src/components/ui/DatePicker";
 import { Field } from "@/src/components/ui/Field";
 import { FormSection } from "@/src/components/ui/FormSection";
 import { Input } from "@/src/components/ui/Input";
 import { Select } from "@/src/components/ui/Select";
+import { Textarea } from "@/src/components/ui/Textarea";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
 import type { MemberPreferenceOptions } from "@/src/lib/member-preferences";
+import { WORK_SCHEDULE_PRESETS } from "@/src/lib/work-schedules";
 import { inviteMemberAction } from "./actions";
 import type { InviteMemberActionState, InviteMemberField } from "./actions.types";
 
@@ -35,6 +38,10 @@ const fieldOrder: InviteMemberField[] = [
   "defaultCurrencyCode",
   "timezone",
   "locale",
+  "schedulePreset",
+  "employmentStart",
+  "allowanceDays",
+  "allowanceNote",
 ];
 
 /** Stable ids so a server-side field error can move focus without a ref per control. */
@@ -44,6 +51,8 @@ function fieldId(field: InviteMemberField) {
 
 export type InviteMemberFormProps = {
   preferenceOptions: MemberPreferenceOptions;
+  /** `YYYY-MM-DD`, the default first working day of a new employee. */
+  todayDate: string;
   onDirtyChange: (dirty: boolean) => void;
   /** Called once the invitation is sent and the drawer should hand the result back to the page. */
   onInvited: (message: string) => void;
@@ -51,10 +60,13 @@ export type InviteMemberFormProps = {
 
 export function InviteMemberForm({
   preferenceOptions,
+  todayDate,
   onDirtyChange,
   onInvited,
 }: InviteMemberFormProps) {
   const t = useTranslations("AdminPeople");
+  const tSchedule = useTranslations("WorkSchedule");
+  const locale = useLocale();
   const pickerLabels = usePickerLabels();
   const requestClose = useFormDrawerClose();
   const [state, formAction] = useActionState(inviteMemberAction, initialState);
@@ -72,6 +84,8 @@ export function InviteMemberForm({
    * on what was typed; a success clears them so the next invitation starts blank.
    */
   const defaults = state.status === "success" ? {} : submitted;
+  // The employment section only makes sense for an employee, so the profile is followed live.
+  const [profile, setProfile] = useState(defaults.profile ?? "CONTRACTOR");
 
   useEffect(() => {
     if (handledStateRef.current === state) return;
@@ -184,7 +198,11 @@ export function InviteMemberForm({
                   id={id}
                   name="profile"
                   label={t("form.profile")}
-                  defaultValue={defaults.profile ?? "CONTRACTOR"}
+                  value={profile}
+                  onValueChange={(value) => {
+                    setProfile(value);
+                    onDirtyChange(true);
+                  }}
                   aria-describedby={describedBy}
                   invalid={invalid}
                   required={required}
@@ -284,6 +302,96 @@ export function InviteMemberForm({
             )}
           </Field>
         </FormSection>
+
+        {profile === "EMPLOYEE" ? (
+          <FormSection title={t("invite.employmentTitle")} description={t("invite.employmentHint")}>
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+              <Field
+                id={fieldId("schedulePreset")}
+                label={tSchedule("label")}
+                required
+                error={state.fieldErrors?.schedulePreset}
+              >
+                {({ id, describedBy, invalid, required }) => (
+                  <Select
+                    id={id}
+                    name="schedulePreset"
+                    label={tSchedule("label")}
+                    defaultValue={defaults.schedulePreset ?? "FULL_40"}
+                    aria-describedby={describedBy}
+                    invalid={invalid}
+                    required={required}
+                    labels={pickerLabels.combobox}
+                    options={WORK_SCHEDULE_PRESETS.map((preset) => ({
+                      value: preset,
+                      label: tSchedule(`presets.${preset}`),
+                    }))}
+                  />
+                )}
+              </Field>
+              <Field
+                id={fieldId("employmentStart")}
+                label={t("invite.employmentStart")}
+                required
+                error={state.fieldErrors?.employmentStart}
+              >
+                {({ id, describedBy, invalid, required }) => (
+                  <DatePicker
+                    id={id}
+                    name="employmentStart"
+                    label={t("invite.employmentStart")}
+                    locale={locale}
+                    defaultValue={defaults.employmentStart ?? todayDate}
+                    aria-describedby={describedBy}
+                    invalid={invalid}
+                    required={required}
+                    labels={pickerLabels.date}
+                  />
+                )}
+              </Field>
+            </div>
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+              <Field
+                id={fieldId("allowanceDays")}
+                label={t("invite.allowanceDays")}
+                hint={t("invite.allowanceHint")}
+                error={state.fieldErrors?.allowanceDays}
+              >
+                {({ id, describedBy, invalid }) => (
+                  <Input
+                    id={id}
+                    name="allowanceDays"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    max={100}
+                    step={0.5}
+                    defaultValue={defaults.allowanceDays ?? ""}
+                    aria-describedby={describedBy}
+                    invalid={invalid}
+                  />
+                )}
+              </Field>
+              <Field
+                id={fieldId("allowanceNote")}
+                label={t("invite.allowanceNote")}
+                error={state.fieldErrors?.allowanceNote}
+              >
+                {({ id, describedBy }) => (
+                  <Textarea
+                    id={id}
+                    name="allowanceNote"
+                    rows={2}
+                    maxLength={500}
+                    defaultValue={defaults.allowanceNote ?? ""}
+                    placeholder={t("invite.allowanceNotePlaceholder")}
+                    aria-describedby={describedBy}
+                  />
+                )}
+              </Field>
+            </div>
+          </FormSection>
+        ) : null}
 
         {state.status === "error" && state.message ? (
           <p

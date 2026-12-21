@@ -1,4 +1,6 @@
 import { eachDateValue, isWeekendDateValue } from "@/src/lib/leave-days";
+import { scheduleSlotOn } from "@/src/lib/work-schedules";
+import { listSchedulePeriods } from "@/src/server/attendance/schedules";
 import { prisma } from "@/src/server/db/client";
 import { getPublicHolidaysInRange } from "@/src/server/leave/holidays";
 import { addDays, formatDateOnly, parseDateOnly } from "@/src/server/time-tracking/dates";
@@ -13,6 +15,8 @@ import { resolveTrackingMode } from "@/src/server/time-tracking/tracking-mode";
  * Only **tracked** assignments count. A declared project has no weekly deadline, so it is neither
  * reminded about nor reported missing. A member whose every workday that week is a public holiday
  * or a full-day leave is `leaveCovered`: they get no reminder, no summary and no digest line.
+ * Workdays follow the work schedule for an employee who has one (a 32-hour week has no Friday);
+ * everyone else works Monday to Friday.
  */
 
 export type MemberWeekProject = {
@@ -71,7 +75,7 @@ export async function loadTrackedWeekStatus(input: {
   const weekStartIso = formatDateOnly(input.weekStart);
   const weekEndIso = formatDateOnly(input.weekEnd);
 
-  const [entries, inactiveWeeks, leaves, holidays] = await Promise.all([
+  const [entries, inactiveWeeks, leaves, holidays, schedules] = await Promise.all([
     prisma.timeEntry.groupBy({
       by: ["memberId", "projectId"],
       where: {
@@ -101,6 +105,7 @@ export async function loadTrackedWeekStatus(input: {
       select: { memberId: true, startDate: true, endDate: true },
     }),
     getPublicHolidaysInRange(weekStartIso, weekEndIso, { now: input.now }),
+    listSchedulePeriods(memberIds),
   ]);
 
   const minutesByPair = new Map(
@@ -110,9 +115,13 @@ export async function loadTrackedWeekStatus(input: {
     inactiveWeeks.map(({ memberId, projectId }) => `${memberId}:${projectId}`),
   );
   const holidayDates = new Set(holidays.map((holiday) => holiday.date));
-  const workdays = eachDateValue(weekStartIso, weekEndIso).filter(
-    (day) => !isWeekendDateValue(day) && !holidayDates.has(day),
-  );
+  const weekDays = eachDateValue(weekStartIso, weekEndIso).filter((day) => !holidayDates.has(day));
+  const workdaysOf = (memberId: string) => {
+    const periods = schedules.get(memberId) ?? [];
+    return periods.length === 0
+      ? weekDays.filter((day) => !isWeekendDateValue(day))
+      : weekDays.filter((day) => scheduleSlotOn(periods, day) !== null);
+  };
   const leaveDatesByMember = new Map<string, Set<string>>();
   for (const leave of leaves) {
     const dates = leaveDatesByMember.get(leave.memberId) ?? new Set<string>();
@@ -136,7 +145,7 @@ export async function loadTrackedWeekStatus(input: {
         email: assignment.member.email,
         locale: assignment.member.locale,
         memberName: assignment.member.displayName,
-        leaveCovered: workdays.every((day) => leaveDates?.has(day) ?? false),
+        leaveCovered: workdaysOf(assignment.memberId).every((day) => leaveDates?.has(day) ?? false),
         projects: [],
       };
       byMember.set(assignment.memberId, status);

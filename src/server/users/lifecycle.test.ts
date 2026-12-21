@@ -52,6 +52,7 @@ function createLifecycleDb(
     revokedAccessTokenCount?: number;
     revokedRefreshTokenCount?: number;
     removedConsentCount?: number;
+    revokedApiTokenCount?: number;
   } = {},
 ) {
   const tx = {
@@ -83,6 +84,9 @@ function createLifecycleDb(
     },
     oauthConsent: {
       deleteMany: vi.fn().mockResolvedValue({ count: overrides.removedConsentCount ?? 1 }),
+    },
+    apiToken: {
+      updateMany: vi.fn().mockResolvedValue({ count: overrides.revokedApiTokenCount ?? 0 }),
     },
     user: {
       findUnique: vi.fn().mockResolvedValue(
@@ -526,7 +530,39 @@ describe("member lifecycle services", () => {
     expect(result).toEqual({
       memberId: "member-1",
       revokedSessionCount: 2,
+      revokedApiTokenCount: 0,
     });
+  });
+
+  it.each([
+    ["revoking sessions", revokeMemberSessions],
+    ["resetting TOTP", resetMemberTotp],
+  ])("revokes the member's personal access tokens when %s", async (_label, action) => {
+    const now = new Date("2026-11-30T12:00:00.000Z");
+    const { db, tx } = createLifecycleDb({ revokedApiTokenCount: 2 });
+
+    const result = await action(
+      { memberId: "member-1", actorMemberId: "admin-1" },
+      {
+        db,
+        now: () => now,
+      },
+    );
+
+    expect(tx.apiToken.updateMany).toHaveBeenCalledWith({
+      where: { memberId: "member-1", revokedAt: null },
+      data: { revokedAt: now },
+    });
+    expect(tx.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          action: "member.api_tokens_revoked",
+          targetId: "member-1",
+          after: { reason: "admin_revoke", revokedApiTokens: 2 },
+        }),
+      }),
+    );
+    expect(result).toMatchObject({ revokedApiTokenCount: 2 });
   });
 
   it("resets linked member TOTP, revokes sessions, and audits without secrets", async () => {
@@ -582,6 +618,7 @@ describe("member lifecycle services", () => {
           after: {
             twoFactorEnabled: false,
             revokedSessionCount: 2,
+            revokedApiTokenCount: 0,
           },
         }),
       }),
@@ -590,6 +627,7 @@ describe("member lifecycle services", () => {
       memberId: "member-1",
       hadTotp: true,
       revokedSessionCount: 2,
+      revokedApiTokenCount: 0,
     });
   });
 
@@ -649,6 +687,59 @@ describe("member lifecycle services", () => {
         { db: unlinkedDb },
       ),
     ).rejects.toThrow("This member has no linked auth account.");
+  });
+
+  it("revokes admin-scoped API tokens when an admin is demoted", async () => {
+    const now = new Date("2026-12-21T10:00:00.000Z");
+    const { db, tx } = createLifecycleDb({
+      member: { ...baseMember, role: "ADMIN" },
+      revokedApiTokenCount: 1,
+    });
+
+    const result = await changeMemberRole(
+      { memberId: "member-1", actorMemberId: "admin-1", role: "MEMBER" },
+      { db, now: () => now },
+    );
+
+    expect(tx.apiToken.updateMany).toHaveBeenCalledWith({
+      where: { memberId: "member-1", revokedAt: null, scopes: { hasSome: ["hours:read:all"] } },
+      data: { revokedAt: now },
+    });
+    expect(tx.auditLog.create).toHaveBeenCalledWith({
+      data: {
+        actorMemberId: "admin-1",
+        action: "member.api_tokens_revoked",
+        targetType: "member",
+        targetId: "member-1",
+        after: { reason: "member_demoted", revokedApiTokens: 1 },
+      },
+    });
+    expect(result.revokedApiTokenCount).toBe(1);
+  });
+
+  it("leaves API tokens alone on a promotion and writes no revocation audit", async () => {
+    const { db, tx } = createLifecycleDb();
+
+    const result = await changeMemberRole(
+      { memberId: "member-1", actorMemberId: "admin-1", role: "ADMIN" },
+      { db },
+    );
+
+    expect(tx.apiToken.updateMany).not.toHaveBeenCalled();
+    expect(tx.auditLog.create).toHaveBeenCalledTimes(1);
+    expect(result.revokedApiTokenCount).toBe(0);
+  });
+
+  it("writes no revocation audit when a demoted admin had no admin-scoped tokens", async () => {
+    const { db, tx } = createLifecycleDb({ member: { ...baseMember, role: "ADMIN" } });
+
+    await changeMemberRole(
+      { memberId: "member-1", actorMemberId: "admin-1", role: "MEMBER" },
+      { db },
+    );
+
+    expect(tx.apiToken.updateMany).toHaveBeenCalledTimes(1);
+    expect(tx.auditLog.create).toHaveBeenCalledTimes(1);
   });
 
   it("changes roles but rejects self role changes", async () => {

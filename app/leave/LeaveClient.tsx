@@ -11,8 +11,11 @@ import { Button } from "@/src/components/ui/Button";
 import { SectionHead } from "@/src/components/ui/SectionHead";
 import { SegmentedControl } from "@/src/components/ui/SegmentedControl";
 import { formatList } from "@/src/lib/formatting";
+import type { SchedulePeriod } from "@/src/lib/work-schedules";
+import type { AllowanceSummary } from "@/src/server/leave/allowance";
 import { useOverlayParam } from "@/src/lib/use-overlay-param";
 import { createLeaveAction } from "./actions";
+import { AllowanceOverview } from "./AllowanceOverview";
 import { LeaveDetailsDialog } from "./LeaveDetailsDialog";
 import { LeaveFormDrawer } from "./LeaveFormDrawer";
 import { LeaveMonthNav } from "./LeaveMonthNav";
@@ -33,8 +36,15 @@ export type LeaveClientProps = {
   past: LeaveView[];
   /** First day the employee may still record leave for. */
   minDate: string;
+  /** First day the employee may still record sick leave for: the first of last month. */
+  sickMinDate: string;
   /** Holidays of this year and next, for the form's live workday count. */
   formHolidayDates: string[];
+  memberId: string;
+  /** The employee's work schedule, for the form's live workday count. */
+  schedule: SchedulePeriod[];
+  /** This year's allowance, and next year's once it has one or a planned vacation. */
+  allowances: AllowanceSummary[];
 };
 
 export function LeaveClient({
@@ -48,7 +58,11 @@ export function LeaveClient({
   upcoming,
   past,
   minDate,
+  sickMinDate,
   formHolidayDates,
+  memberId,
+  schedule,
+  allowances,
 }: LeaveClientProps) {
   const text = useLeaveText();
   const { t } = text;
@@ -77,6 +91,15 @@ export function LeaveClient({
   };
 
   const handleCreated = useCallback((message: string) => notify("success", message), []);
+  const schedules = useMemo(() => ({ [memberId]: schedule }), [memberId, schedule]);
+  const remaining = useMemo(
+    () => ({
+      [memberId]: Object.fromEntries(
+        allowances.map((summary) => [summary.year, summary.remainingHalfDays]),
+      ),
+    }),
+    [memberId, allowances],
+  );
   const summaryEmpty = ownSummary.vacation === 0 && ownSummary.sick === 0;
 
   return (
@@ -90,6 +113,8 @@ export function LeaveClient({
           </Button>
         }
       />
+
+      <AllowanceOverview allowances={allowances} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
@@ -150,11 +175,18 @@ export function LeaveClient({
         action={createLeaveAction}
         mode="create"
         minDate={minDate}
+        sickMinDate={sickMinDate}
+        todayIso={todayIso}
         holidayDates={formHolidayDates}
+        schedules={schedules}
+        fixedMemberId={memberId}
+        remaining={remaining}
       />
 
       <LeaveDetailsDialog
         leave={selected}
+        cancelFrom={minDate}
+        sickCancelFrom={sickMinDate}
         onOpenChange={(open) => {
           if (!open) setSelectedId(null);
         }}

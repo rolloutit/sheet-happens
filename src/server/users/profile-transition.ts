@@ -1,4 +1,9 @@
+import {
+  endScheduleForProfileChange,
+  startScheduleForProfileChange,
+} from "@/src/server/attendance/schedules";
 import { prisma } from "@/src/server/db/client";
+import type { Prisma } from "@/src/server/db/generated/client";
 
 export type MemberProfileTransitionProfile = "EMPLOYEE" | "CONTRACTOR";
 
@@ -93,7 +98,40 @@ type MemberProfilePeriod = {
 export type ScheduleMemberProfileTransitionDeps = {
   db?: MemberProfileTransitionDb;
   now?: () => Date;
+  /**
+   * Keeps the work schedule in step with the profile: becoming a contractor ends the employment
+   * period, becoming an employee opens one for review. Defaults to the real implementation only
+   * with the real database; a test that injects `db` opts in by passing it.
+   */
+  syncSchedule?: (
+    tx: MemberProfileTransitionTransaction,
+    input: {
+      memberId: string;
+      profile: MemberProfileTransitionProfile;
+      from: string;
+      actorMemberId: string;
+      now: Date;
+    },
+  ) => Promise<void>;
 };
+
+async function syncScheduleWithProfile(
+  tx: MemberProfileTransitionTransaction,
+  input: {
+    memberId: string;
+    profile: MemberProfileTransitionProfile;
+    from: string;
+    actorMemberId: string;
+    now: Date;
+  },
+) {
+  const client = tx as unknown as Prisma.TransactionClient;
+  if (input.profile === "CONTRACTOR") {
+    await endScheduleForProfileChange(client, input);
+  } else {
+    await startScheduleForProfileChange(client, input);
+  }
+}
 
 export class MemberProfileTransitionError extends Error {
   constructor(message: string) {
@@ -237,6 +275,15 @@ export async function scheduleMemberProfileTransition(
         },
       });
     }
+
+    const syncSchedule = deps.syncSchedule ?? (deps.db ? null : syncScheduleWithProfile);
+    await syncSchedule?.(tx, {
+      memberId: member.id,
+      profile: input.profile,
+      from: formatDateOnly(validFrom),
+      actorMemberId: input.actorMemberId,
+      now: deps.now?.() ?? new Date(),
+    });
 
     await tx.auditLog.create({
       data: {

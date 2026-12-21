@@ -5,6 +5,7 @@ import {
   leaveRangesOverlap,
   type LeaveRange,
 } from "@/src/lib/leave-days";
+import type { SchedulePeriod } from "@/src/lib/work-schedules";
 
 export { LEAVE_NOTE_MAX_LENGTH };
 
@@ -16,6 +17,8 @@ export type LeaveErrorCode =
   | "HALF_DAY_RANGE"
   | "NO_WORKDAYS"
   | "BEFORE_YESTERDAY"
+  | "BEFORE_PREVIOUS_MONTH"
+  | "SICK_NOTE_REQUIRED"
   | "TOO_LONG"
   | "OVERLAP"
   | "TIME_ENTRIES_ON_DAYS"
@@ -25,16 +28,55 @@ export type LeaveErrorCode =
   | "ATTACHMENT_REQUIRED"
   | "ATTACHMENT_TOO_LARGE"
   | "ATTACHMENT_TYPE"
-  | "SICK_NOTE_ATTACHED";
+  | "SICK_NOTE_ATTACHED"
+  | "OUTSIDE_EMPLOYMENT"
+  | "OVER_ALLOWANCE"
+  | "OVER_ALLOWANCE_CONFIRM"
+  | "CANCEL_TOO_LATE";
+
+/** How far a leave goes past a year's allowance, in half days. */
+export type AllowanceOverage = { year: number; halfDays: number };
 
 export class LeaveError extends Error {
   readonly code: LeaveErrorCode;
+  /** For the allowance codes: every year the leave goes over, and by how much. */
+  readonly overages: AllowanceOverage[];
 
-  constructor(message: string, code: LeaveErrorCode) {
+  constructor(message: string, code: LeaveErrorCode, overages: AllowanceOverage[] = []) {
     super(message);
     this.name = "LeaveError";
     this.code = code;
+    this.overages = overages;
   }
+}
+
+/** The first year whose allowance is enforced; earlier years are never checked. */
+export const ALLOWANCE_FIRST_YEAR = 2027;
+
+export type AllowanceCheck =
+  | { kind: "ok" }
+  | { kind: "over"; halfDays: number }
+  | { kind: "unset" }
+  | { kind: "unverifiable" };
+
+/**
+ * Whether a vacation fits one year's allowance. All figures are half days. Without the year's
+ * holidays the counts are an upper bound (every holiday counted as a workday): if even that fits,
+ * the leave fits, and only otherwise is the year reported as unverifiable.
+ */
+export function checkAllowance(input: {
+  allowanceHalfDays: number | null;
+  bookedHalfDays: number;
+  requestedHalfDays: number;
+  holidaysKnown: boolean;
+}): AllowanceCheck {
+  if (input.requestedHalfDays <= 0) return { kind: "ok" };
+  if (input.allowanceHalfDays === null) return { kind: "unset" };
+
+  const total = input.bookedHalfDays + input.requestedHalfDays;
+  if (total <= input.allowanceHalfDays) return { kind: "ok" };
+  if (!input.holidaysKnown) return { kind: "unverifiable" };
+  return { kind: "over", halfDays: total - input.allowanceHalfDays };
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -47,7 +89,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * `earliestStartDate` is the employee's yesterday; an admin edit passes `null`
  * because correcting a past leave is exactly what the admin is for.
  */
-export function assertLeaveRangeShape(input: LeaveRange & { earliestStartDate: string | null }) {
+export function assertLeaveRangeShape(
+  input: LeaveRange & { earliestStartDate: string | null; type?: "VACATION" | "SICK" },
+) {
   if (!isDateValue(input.startDate) || !isDateValue(input.endDate)) {
     throw new LeaveError("Choose valid dates.", "INVALID_RANGE");
   }
@@ -61,7 +105,12 @@ export function assertLeaveRangeShape(input: LeaveRange & { earliestStartDate: s
   }
 
   if (input.earliestStartDate && input.startDate < input.earliestStartDate) {
-    throw new LeaveError("Leave can only be recorded from yesterday on.", "BEFORE_YESTERDAY");
+    throw input.type === "SICK"
+      ? new LeaveError(
+          "Sick leave can only be recorded from the first day of last month on.",
+          "BEFORE_PREVIOUS_MONTH",
+        )
+      : new LeaveError("Leave can only be recorded from yesterday on.", "BEFORE_YESTERDAY");
   }
 
   const spanDays =
@@ -80,14 +129,22 @@ export function assertLeaveRangeShape(input: LeaveRange & { earliestStartDate: s
  */
 export function validateLeaveInput(
   input: LeaveRange & {
+    type?: "VACATION" | "SICK";
     holidayDates: Iterable<string>;
     earliestStartDate: string | null;
     existing: readonly LeaveRange[];
+    schedule: readonly SchedulePeriod[];
   },
 ) {
   assertLeaveRangeShape(input);
 
   const count = countLeaveWorkdays(input);
+  if (count.outsideEmploymentDays > 0) {
+    throw new LeaveError(
+      "Some of these days are outside the employment period.",
+      "OUTSIDE_EMPLOYMENT",
+    );
+  }
   if (count.workdays === 0) {
     throw new LeaveError("The selected days contain no workday.", "NO_WORKDAYS");
   }
@@ -97,6 +154,21 @@ export function validateLeaveInput(
   }
 
   return count;
+}
+
+/**
+ * An employee's sick leave that is already over must come with its sick note: in Hungary the
+ * doctor issues it when the illness ends, so by then it exists. A sick leave still running today
+ * or later records without one, and the reminders ask for it afterwards. Admins are never held to
+ * this, since they may be recording what an employee told them by phone.
+ */
+export function sickNoteRequired(input: {
+  type: "VACATION" | "SICK";
+  endDate: string;
+  today: string;
+  actorIsAdmin: boolean;
+}) {
+  return input.type === "SICK" && !input.actorIsAdmin && input.endDate < input.today;
 }
 
 export type LeaveAttachmentInput = {

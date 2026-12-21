@@ -17,10 +17,14 @@ export const E2E_OUTBOX_PATH = ".mail/e2e-outbox.jsonl";
 /** One line of the outbox, as written by `createFileMailer` in src/server/email/mailer.ts. */
 export type OutboxEntry = {
   sentAt: string;
-  to: string;
+  to: string | string[];
+  cc?: string[];
+  replyTo?: string;
   subject: string;
   text: string;
   html?: string;
+  /** Metadata only: the file mailer never writes the bytes. */
+  attachments?: Array<{ filename: string; contentType: string; byteSize: number }>;
 };
 
 /** A Better Auth magic-link sign-in URL. */

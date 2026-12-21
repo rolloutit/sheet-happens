@@ -9,6 +9,11 @@
 #
 # Installed by `pnpm setup:git`, which points core.hooksPath at scripts/githooks.
 #
+# Claude Code (it sets CLAUDECODE in every shell it runs) gets a stricter rule: it
+# pushes feature branches only. develop changes through a pull request it may merge,
+# main is production and only a developer moves it. .claude/hooks/guard-prod.mjs
+# refuses the same pushes before they run and blocks --no-verify around this hook.
+#
 # POSIX sh on purpose: this hook mainly exists to catch pushes from GUI clients,
 # which launch with a minimal PATH that often has no node on it. A node hook
 # would silently fail to run in exactly the case it is here for.
@@ -54,7 +59,10 @@ refuse() {
 			printf "\n" >&2
 		fi
 	done
-	printf "\n  Override (rarely correct): git push --no-verify\n\n" >&2
+	if [ -z "${CLAUDECODE:-}" ]; then
+		printf "\n  Override (rarely correct): git push --no-verify\n" >&2
+	fi
+	printf "\n" >&2
 	status=1
 }
 
@@ -67,6 +75,17 @@ while read -r local_ref local_oid remote_ref remote_oid; do
 	esac
 
 	is_protected "$remote_branch" || continue
+
+	if [ -n "${CLAUDECODE:-}" ]; then
+		refuse "${local_ref#refs/heads/}" "$remote_branch" \
+			"Claude Code pushes feature branches only." \
+			"develop changes through a merged pull request; main is production." \
+			"" \
+			"Push the feature branch and open a PR:" \
+			"  git push -u $remote_name <feature-branch>" \
+			"  gh pr create --base develop"
+		continue
+	fi
 
 	if [ "$local_ref" = "(delete)" ]; then
 		refuse "(delete)" "$remote_branch" \

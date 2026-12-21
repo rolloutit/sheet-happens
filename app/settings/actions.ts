@@ -12,9 +12,25 @@ import {
 } from "@/src/server/auth/app-access";
 import { clearSecondFactorCookie } from "@/src/server/auth/second-factor";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
+import { ATTENDANCE_TEMPLATE_TOKENS } from "@/src/lib/attendance-templates";
+import {
+  API_TOKEN_EXPIRY_OPTIONS,
+  ApiTokenError,
+  createApiToken,
+  isAdminApiTokenScope,
+  isApiTokenScope,
+  revokeApiToken,
+  type ApiTokenErrorCode,
+} from "@/src/server/api-tokens";
 import { resourceSaverCookieName, resourceSaverMaxAgeSeconds } from "@/src/lib/resource-saver";
+import { SICK_NOTE_TEMPLATE_TOKENS } from "@/src/lib/sick-note-templates";
 import { prisma } from "@/src/server/db/client";
 import { disconnectMcpConnection } from "@/src/server/mcp/connections";
+import {
+  parseEmailList,
+  PayrollSettingsError,
+  updatePayrollSettings,
+} from "@/src/server/attendance/payroll-settings";
 import {
   deleteMemberAvatar,
   MemberPreferenceError,
@@ -29,11 +45,15 @@ import {
   updateNotificationConfiguration,
 } from "@/src/server/notifications";
 import type {
+  CreateApiTokenActionInput,
+  CreateApiTokenActionState,
   DeletePasskeyActionInput,
   DisconnectConnectedAppActionInput,
   MemberPreferenceActionState,
   NotificationSettingsActionState,
+  PayrollSettingsActionState,
   RenamePasskeyActionInput,
+  RevokeApiTokenActionInput,
   SecuritySettingsActionState,
 } from "./actions.types";
 
@@ -130,6 +150,75 @@ export async function updateLeaveSlackChannelAction(
           : error instanceof AuthenticationError || error instanceof AuthorizationError
             ? translateSettingsActionMessage(error.message, t)
             : t("errors.leaveSlackChannelUpdateFailed"),
+    };
+  }
+}
+
+/** The raw form shape; the domain's `normalizePayrollSettings` does the real checks. */
+const payrollSettingsFormSchema = z.object({
+  employerName: z.string().max(1_000),
+  workplace: z.string().max(1_000),
+  accountantEmails: z.string().max(5_000),
+  ccEmails: z.string().max(5_000).default(""),
+  language: z.enum(["hu", "en"]),
+  subjectTemplate: z.string().max(1_000),
+  bodyTemplate: z.string().max(20_000),
+  sickNoteSubjectTemplate: z.string().max(1_000),
+  sickNoteBodyTemplate: z.string().max(20_000),
+  sickNoteAttachmentMode: z.enum(["files", "zip"]),
+});
+
+/** The "Könyvelő" section: where the attendance record is sent and how the email reads. */
+export async function updatePayrollSettingsAction(
+  _state: PayrollSettingsActionState,
+  formData: FormData,
+): Promise<PayrollSettingsActionState> {
+  const t = await getTranslations("SettingsActions");
+
+  try {
+    const { member } = await requireAdminAppMemberForAction();
+    const parsed = payrollSettingsFormSchema.safeParse(Object.fromEntries(formData));
+    if (!parsed.success) {
+      return { status: "error", message: t("errors.payrollSettingsUpdateFailed") };
+    }
+    const requestHeaders = await headers();
+    await updatePayrollSettings({
+      actorMemberId: member.id,
+      value: {
+        ...parsed.data,
+        accountantEmails: parseEmailList(parsed.data.accountantEmails),
+        ccEmails: parseEmailList(parsed.data.ccEmails),
+      },
+      requestMetadata: getRequestMetadata(requestHeaders),
+    });
+    revalidatePath("/settings");
+    revalidatePath("/admin/attendance");
+    revalidatePath("/dashboard");
+    return { status: "success", message: t("success.payrollSettingsUpdated") };
+  } catch (error) {
+    if (error instanceof PayrollSettingsError) {
+      return {
+        status: "error",
+        field: error.field,
+        message: t(`errors.payroll.${error.code}`, {
+          field: t(`errors.payroll.fields.${error.field}`),
+          detail: error.detail ?? "",
+          // The template variables themselves, printed literally in the message.
+          allowed: (error.field.startsWith("sickNote")
+            ? SICK_NOTE_TEMPLATE_TOKENS
+            : ATTENDANCE_TEMPLATE_TOKENS
+          )
+            .map((token) => `{${token}}`)
+            .join(", "),
+        }),
+      };
+    }
+    return {
+      status: "error",
+      message:
+        error instanceof AuthenticationError || error instanceof AuthorizationError
+          ? translateSettingsActionMessage(error.message, t)
+          : t("errors.payrollSettingsUpdateFailed"),
     };
   }
 }
@@ -627,6 +716,119 @@ export async function disconnectConnectedAppAction(
       status: "error",
       message: t("errors.connectedAppDisconnectFailed"),
     };
+  }
+}
+
+const createApiTokenSchema = z.object({
+  name: z.string().max(200),
+  scopes: z.array(z.string()).max(10),
+  expiry: z.enum(API_TOKEN_EXPIRY_OPTIONS),
+});
+
+const apiTokenErrorKeys: Record<ApiTokenErrorCode, string> = {
+  NAME_REQUIRED: "errors.apiTokenNameRequired",
+  NAME_TOO_LONG: "errors.apiTokenNameTooLong",
+  SCOPES_REQUIRED: "errors.apiTokenScopesRequired",
+  SCOPE_INVALID: "errors.apiTokenScopeInvalid",
+  ADMIN_SCOPE_FORBIDDEN: "errors.apiTokenAdminScopeForbidden",
+  EXPIRY_INVALID: "errors.apiTokenExpiryInvalid",
+  TOO_MANY_TOKENS: "errors.apiTokenTooMany",
+  TOKEN_NOT_FOUND: "errors.apiTokenNotFound",
+  MEMBER_NOT_FOUND: "errors.memberNotFound",
+};
+
+/** Creates a personal access token; the plaintext is in the result and nowhere else. */
+export async function createApiTokenAction(
+  input: CreateApiTokenActionInput,
+): Promise<CreateApiTokenActionState> {
+  const t = await getTranslations("SettingsActions");
+  const parsed = createApiTokenSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return { status: "error", message: t("errors.apiTokenInvalidInput") };
+  }
+
+  try {
+    const { member } = await requireActiveAppMemberForAction();
+    const wantsAdminScope = parsed.data.scopes.some(
+      (scope) => isApiTokenScope(scope) && isAdminApiTokenScope(scope),
+    );
+
+    // Admin scopes are a back-office power, so they need the same TOTP gate as admin actions.
+    if (wantsAdminScope && member.role === "ADMIN") {
+      try {
+        await requireAdminAppMemberForAction();
+      } catch (error) {
+        if (error instanceof AuthorizationError) {
+          return { status: "error", message: t("errors.apiTokenAdminScopeRequiresTotp") };
+        }
+
+        throw error;
+      }
+    }
+
+    const created = await createApiToken({
+      memberId: member.id,
+      name: parsed.data.name,
+      scopes: parsed.data.scopes,
+      expiry: parsed.data.expiry,
+      requestMetadata: getRequestMetadata(await headers()),
+    });
+
+    revalidatePath("/settings");
+
+    return { status: "success", message: t("success.apiTokenCreated"), token: created.token };
+  } catch (error) {
+    if (error instanceof ApiTokenError) {
+      return { status: "error", message: t(apiTokenErrorKeys[error.code]) };
+    }
+
+    if (error instanceof AuthenticationError || error instanceof AuthorizationError) {
+      return { status: "error", message: translateSettingsActionMessage(error.message, t) };
+    }
+
+    console.error("[settings] api token creation failed", error);
+
+    return { status: "error", message: t("errors.apiTokenCreateFailed") };
+  }
+}
+
+const revokeApiTokenSchema = z.object({ tokenId: z.string().uuid() });
+
+export async function revokeApiTokenAction(
+  input: RevokeApiTokenActionInput,
+): Promise<SecuritySettingsActionState> {
+  const t = await getTranslations("SettingsActions");
+  const parsed = revokeApiTokenSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return { status: "error", message: t("errors.apiTokenNotFound") };
+  }
+
+  try {
+    const { member } = await requireActiveAppMemberForAction();
+
+    await revokeApiToken({
+      memberId: member.id,
+      tokenId: parsed.data.tokenId,
+      requestMetadata: getRequestMetadata(await headers()),
+    });
+
+    revalidatePath("/settings");
+
+    return { status: "success", message: t("success.apiTokenRevoked") };
+  } catch (error) {
+    if (error instanceof ApiTokenError) {
+      return { status: "error", message: t(apiTokenErrorKeys[error.code]) };
+    }
+
+    if (error instanceof AuthenticationError || error instanceof AuthorizationError) {
+      return { status: "error", message: translateSettingsActionMessage(error.message, t) };
+    }
+
+    console.error("[settings] api token revocation failed", error);
+
+    return { status: "error", message: t("errors.apiTokenRevokeFailed") };
   }
 }
 

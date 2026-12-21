@@ -8,6 +8,8 @@ import {
   type LeaveRange,
 } from "@/src/lib/leave-days";
 import { listSearchParam, type SearchParamValue } from "@/src/lib/search-params";
+import type { SchedulePeriod } from "@/src/lib/work-schedules";
+import { getSchedulePeriods, listSchedulePeriods } from "@/src/server/attendance/schedules";
 import { prisma } from "@/src/server/db/client";
 import type { Prisma } from "@/src/server/db/generated/client";
 import type { LeaveType } from "@/src/server/db/generated/enums";
@@ -22,9 +24,17 @@ import {
   parseDateOnly,
 } from "@/src/server/time-tracking/dates";
 
+import {
+  assessLeaveAllowance,
+  loadYearHolidays,
+  yearsOf,
+  type AllowanceWarning,
+} from "./allowance";
 import { getPublicHolidaysInRange, type PublicHolidayValue } from "./holidays";
 import {
   assertLeaveRangeShape,
+  sickNoteRequired,
+  type AllowanceOverage,
   LeaveError,
   validateLeaveAttachment,
   validateLeaveInput,
@@ -36,8 +46,12 @@ import {
  *
  * There is no approval. A leave is valid the moment it is recorded; the admin's only workflow
  * state is `hrProcessedAt`, a private tick for "entered into the HR system". Employees record
- * their own leave from yesterday on and can afterwards only add a sick note; every
- * edit and delete is the admin's, and an admin can also record leave for an employee, for any date.
+ * their own leave from yesterday on, add a sick note, and cancel their own leave while it starts
+ * yesterday or later; every edit is the admin's, and an admin can also record and delete leave for
+ * an employee, for any date.
+ *
+ * Workdays come from the member's work schedule, and vacation is checked against the yearly
+ * allowance (see `allowance.ts`). An admin may go over it after confirming; an employee may not.
  *
  * What a viewer sees is decided here, not in the UI: colleagues see that someone is away, never
  * why, and never the note or the attachment.
@@ -70,6 +84,13 @@ export type LeaveItem = {
   isOwn: boolean;
   note: string | null;
   attachment: { filename: string } | null;
+};
+
+export type LeaveWriteResult = {
+  leaveId: string;
+  workdays: number;
+  /** Shown to the user as warnings: the allowance could not be checked for these years. */
+  warnings: AllowanceWarning[];
 };
 
 export type AdminLeaveRow = LeaveItem & {
@@ -113,18 +134,37 @@ export function getLeaveEarliestStartDate(timezone: string, now = new Date()) {
   return shiftDateValue(getTodayIsoInTimezone(timezone, now), -1);
 }
 
+/**
+ * The first day an employee may still record sick leave for: the first of last month, in their
+ * own time zone. The sick note arrives once the illness is over, so the leave often gets recorded
+ * afterwards; payroll for last month is still open then, anything older is the admin's.
+ */
+export function getSickLeaveEarliestStartDate(timezone: string, now = new Date()) {
+  const today = getTodayIsoInTimezone(timezone, now);
+  const year = Number.parseInt(today.slice(0, 4), 10);
+  const month = Number.parseInt(today.slice(5, 7), 10);
+  const previous = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
+  return `${previous.year}-${String(previous.month).padStart(2, "0")}-01`;
+}
+
 type CreateLeaveInput = LeaveFormInput & {
   memberId: string;
   file?: LeaveAttachmentInput | null;
   requestMetadata?: LeaveRequestMetadata;
 };
 
+/** What an admin confirmed going over the allowance by, per year; ignored for employees. */
+type AdminOverride = { confirmedOverage?: readonly AllowanceOverage[] | null };
+
 /** An employee recording their own leave, from yesterday on. */
 export function createLeave(
   input: CreateLeaveInput,
   deps: { storage?: ObjectStorage; now?: Date } = {},
 ) {
-  return recordLeave({ ...input, actorMemberId: input.memberId, adminCorrection: false }, deps);
+  return recordLeave(
+    { ...input, actorMemberId: input.memberId, adminCorrection: false, confirmedOverage: null },
+    deps,
+  );
 }
 
 /**
@@ -132,16 +172,16 @@ export function createLeave(
  * at least one workday and no logged time underneath.
  */
 export function createLeaveForAdmin(
-  input: CreateLeaveInput & { actorMemberId: string },
+  input: CreateLeaveInput & AdminOverride & { actorMemberId: string },
   deps: { storage?: ObjectStorage; now?: Date } = {},
 ) {
   return recordLeave({ ...input, adminCorrection: true }, deps);
 }
 
 async function recordLeave(
-  input: CreateLeaveInput & { actorMemberId: string; adminCorrection: boolean },
+  input: CreateLeaveInput & AdminOverride & { actorMemberId: string; adminCorrection: boolean },
   deps: { storage?: ObjectStorage; now?: Date },
-) {
+): Promise<LeaveWriteResult> {
   const now = deps.now ?? new Date();
   const member = await prisma.member.findFirst({
     where: { id: input.memberId, ...liveEmployee, status: "ACTIVE" },
@@ -159,11 +199,32 @@ async function recordLeave(
   const contentType = input.file ? validateLeaveAttachment(input.file) : null;
   const earliestStartDate = input.adminCorrection
     ? null
-    : getLeaveEarliestStartDate(member.timezone, now);
+    : input.type === "SICK"
+      ? getSickLeaveEarliestStartDate(member.timezone, now)
+      : getLeaveEarliestStartDate(member.timezone, now);
   assertLeaveRangeShape({ ...input, earliestStartDate });
-  const holidays = await getHolidayDates(input.startDate, input.endDate);
+  if (
+    !input.file &&
+    sickNoteRequired({
+      type: input.type,
+      endDate: input.endDate,
+      today: getTodayIsoInTimezone(member.timezone, now),
+      actorIsAdmin: input.adminCorrection,
+    })
+  ) {
+    throw new LeaveError("A sick leave that is over needs its sick note.", "SICK_NOTE_REQUIRED");
+  }
+  // Whole years, since the allowance check counts every leave of each year the dates touch.
+  const holidaysByYear = await loadYearHolidays(yearsOf(input));
+  const holidays = flattenHolidays(holidaysByYear);
   // Fails fast before the upload; repeated inside the transaction against a locked member row.
-  validateLeaveInput({ ...input, holidayDates: holidays, earliestStartDate, existing: [] });
+  validateLeaveInput({
+    ...input,
+    holidayDates: holidays,
+    earliestStartDate,
+    existing: [],
+    schedule: await getSchedulePeriods(member.id),
+  });
 
   const leaveId = randomUUID();
   const stored =
@@ -178,13 +239,23 @@ async function recordLeave(
   try {
     return await prisma.$transaction(async (tx) => {
       await lockMember(tx, member.id);
+      const schedule = await getSchedulePeriods(member.id, tx);
       const counted = validateLeaveInput({
         ...input,
         holidayDates: holidays,
         earliestStartDate,
         existing: await listLiveRanges(tx, member.id),
+        schedule,
       });
       await assertNoTimeEntriesOnLeaveDays(tx, member.id, input);
+      const allowance = await assessLeaveAllowance(tx, {
+        memberId: member.id,
+        leave: input,
+        schedule,
+        holidaysByYear,
+        actorIsAdmin: input.adminCorrection,
+        confirmedOverage: input.adminCorrection ? input.confirmedOverage : null,
+      });
 
       const document = stored
         ? await tx.document.create({
@@ -222,13 +293,14 @@ async function recordLeave(
             ...auditSnapshot(input),
             workdays: counted.workdays,
             documentId: document?.id ?? null,
+            ...allowanceAudit(allowance),
           },
           ...input.requestMetadata,
           createdAt: now,
         },
       });
 
-      return { leaveId: leave.id, workdays: counted.workdays };
+      return { leaveId: leave.id, workdays: counted.workdays, warnings: allowance.warnings };
     });
   } catch (error) {
     if (stored) await stored.storage.deleteObject(stored.ref).catch(() => undefined);
@@ -236,20 +308,34 @@ async function recordLeave(
   }
 }
 
-/** An admin correction: any date, any type, but still no overlap and at least one workday. */
+/**
+ * An admin correction: any date, any type, but every rule re-runs after the member lock, the
+ * allowance included. A change to the dates, the day part or the type clears the HR tick, so the
+ * leave shows up as "to register" again.
+ */
 export async function updateLeaveForAdmin(
-  input: LeaveFormInput & {
-    leaveId: string;
-    actorMemberId: string;
-    requestMetadata?: LeaveRequestMetadata;
-  },
+  input: LeaveFormInput &
+    AdminOverride & {
+      leaveId: string;
+      actorMemberId: string;
+      requestMetadata?: LeaveRequestMetadata;
+    },
   deps: { now?: Date } = {},
-) {
+): Promise<LeaveWriteResult> {
   const now = deps.now ?? new Date();
   assertLeaveRangeShape({ ...input, earliestStartDate: null });
-  const holidays = await getHolidayDates(input.startDate, input.endDate);
+  const holidaysByYear = await loadYearHolidays(yearsOf(input));
+  const holidays = flattenHolidays(holidaysByYear);
+  const owner = await prisma.leave.findFirst({
+    where: { id: input.leaveId, deletedAt: null },
+    select: { memberId: true },
+  });
+  if (!owner) throw new LeaveError("Leave not found.", "NOT_FOUND");
 
   return prisma.$transaction(async (tx) => {
+    // Everything below is read after the lock, so a concurrent write for the same member cannot
+    // slip between the checks and the update.
+    await lockMember(tx, owner.memberId);
     const existing = await tx.leave.findFirst({
       where: { id: input.leaveId, deletedAt: null },
       select: {
@@ -261,10 +347,13 @@ export async function updateLeaveForAdmin(
         dayPart: true,
         note: true,
         attachmentDocumentId: true,
+        hrProcessedAt: true,
       },
     });
 
-    if (!existing) throw new LeaveError("Leave not found.", "NOT_FOUND");
+    if (!existing || existing.memberId !== owner.memberId) {
+      throw new LeaveError("Leave not found.", "NOT_FOUND");
+    }
     // A sick note is health data; it must not stay attached to what is now a vacation, and
     // deleting it as a side effect of an edit would be a surprise. The admin removes it first.
     if (input.type !== "SICK" && existing.attachmentDocumentId) {
@@ -274,14 +363,36 @@ export async function updateLeaveForAdmin(
       );
     }
 
-    await lockMember(tx, existing.memberId);
+    const schedule = await getSchedulePeriods(existing.memberId, tx);
     const counted = validateLeaveInput({
       ...input,
       holidayDates: holidays,
       earliestStartDate: null,
       existing: await listLiveRanges(tx, existing.memberId, existing.id),
+      schedule,
     });
     await assertNoTimeEntriesOnLeaveDays(tx, existing.memberId, input);
+    const allowance = await assessLeaveAllowance(tx, {
+      memberId: existing.memberId,
+      leave: input,
+      excludeLeaveId: existing.id,
+      schedule,
+      holidaysByYear,
+      actorIsAdmin: true,
+      confirmedOverage: input.confirmedOverage,
+    });
+
+    const before = {
+      type: existing.type,
+      startDate: formatDateOnly(existing.startDate),
+      endDate: formatDateOnly(existing.endDate),
+      dayPart: existing.dayPart,
+      note: existing.note,
+    };
+    const changedFields = (["type", "startDate", "endDate", "dayPart"] as const).filter(
+      (field) => before[field] !== input[field],
+    );
+    const resetHr = existing.hrProcessedAt !== null && changedFields.length > 0;
 
     // The note check above is a plain read, and uploads do not take the member lock; repeating it
     // in the update closes the window in which a sick note lands on what this edit makes a vacation.
@@ -298,9 +409,11 @@ export async function updateLeaveForAdmin(
         dayPart: input.dayPart,
         note: input.note,
         updatedAt: now,
+        ...(resetHr ? { hrProcessedAt: null, hrProcessedByMemberId: null } : {}),
       },
     });
     if (updated.count === 0) {
+      // A delete does not take the member lock, so the leave may also have gone meanwhile.
       const live = await tx.leave.findFirst({
         where: { id: existing.id, deletedAt: null },
         select: { id: true },
@@ -319,33 +432,73 @@ export async function updateLeaveForAdmin(
         action: "leave.updated",
         targetType: "leave",
         targetId: existing.id,
-        before: auditSnapshot({
-          type: existing.type,
-          startDate: formatDateOnly(existing.startDate),
-          endDate: formatDateOnly(existing.endDate),
-          dayPart: existing.dayPart,
-          note: existing.note,
-        }),
-        after: { ...auditSnapshot(input), workdays: counted.workdays },
+        // `memberId` on both sides: the dispatcher reads the employee from it.
+        before: { memberId: existing.memberId, ...auditSnapshot(before) },
+        after: {
+          memberId: existing.memberId,
+          ...auditSnapshot(input),
+          workdays: counted.workdays,
+          ...allowanceAudit(allowance),
+        },
         ...input.requestMetadata,
         createdAt: now,
       },
     });
+    if (resetHr) {
+      await tx.auditLog.create({
+        data: {
+          actorMemberId: input.actorMemberId,
+          action: "leave.hr_reset",
+          targetType: "leave",
+          targetId: existing.id,
+          after: { memberId: existing.memberId, changedFields },
+          ...input.requestMetadata,
+          createdAt: now,
+        },
+      });
+    }
 
-    return { leaveId: existing.id, workdays: counted.workdays };
+    return { leaveId: existing.id, workdays: counted.workdays, warnings: allowance.warnings };
   });
 }
 
-export async function deleteLeaveForAdmin(
+export function deleteLeaveForAdmin(
   input: { leaveId: string; actorMemberId: string; requestMetadata?: LeaveRequestMetadata },
   deps: { storage?: ObjectStorage; now?: Date } = {},
+) {
+  return removeLeave({ ...input, ownerOnly: false }, deps);
+}
+
+/**
+ * An employee cancelling their own leave. Allowed while its first day is yesterday or later in
+ * their time zone, the same window as recording, so a mistake can always be undone.
+ */
+export function cancelOwnLeave(
+  input: { leaveId: string; memberId: string; requestMetadata?: LeaveRequestMetadata },
+  deps: { storage?: ObjectStorage; now?: Date } = {},
+) {
+  return removeLeave({ ...input, actorMemberId: input.memberId, ownerOnly: true }, deps);
+}
+
+async function removeLeave(
+  input: {
+    leaveId: string;
+    actorMemberId: string;
+    ownerOnly: boolean;
+    requestMetadata?: LeaveRequestMetadata;
+  },
+  deps: { storage?: ObjectStorage; now?: Date },
 ) {
   const now = deps.now ?? new Date();
   const storage = deps.storage ?? getObjectStorage();
 
   const deleted = await prisma.$transaction(async (tx) => {
     const existing = await tx.leave.findFirst({
-      where: { id: input.leaveId, deletedAt: null },
+      where: {
+        id: input.leaveId,
+        deletedAt: null,
+        ...(input.ownerOnly ? { memberId: input.actorMemberId } : {}),
+      },
       select: {
         id: true,
         memberId: true,
@@ -354,10 +507,23 @@ export async function deleteLeaveForAdmin(
         endDate: true,
         dayPart: true,
         note: true,
+        hrProcessedAt: true,
+        member: { select: { timezone: true } },
       },
     });
 
     if (!existing) throw new LeaveError("Leave not found.", "NOT_FOUND");
+    // The cancel window matches the recording window, so a leave the employee could record they can
+    // also take back: sick leave reaches back to the first of last month, vacation to yesterday.
+    if (
+      input.ownerOnly &&
+      formatDateOnly(existing.startDate) <
+        (existing.type === "SICK"
+          ? getSickLeaveEarliestStartDate(existing.member.timezone, now)
+          : getLeaveEarliestStartDate(existing.member.timezone, now))
+    ) {
+      throw new LeaveError("This leave can no longer be cancelled.", "CANCEL_TOO_LATE");
+    }
 
     // The sick note goes with the leave: nothing can reach it once the leave is gone. Read from
     // the update itself, which holds the row, so a note an upload attached a moment ago is caught.
@@ -392,6 +558,7 @@ export async function deleteLeaveForAdmin(
             note: existing.note,
           }),
           attachmentDocumentId: note?.id ?? null,
+          hrProcessedAt: existing.hrProcessedAt?.toISOString() ?? null,
         },
         ...input.requestMetadata,
         createdAt: now,
@@ -408,6 +575,78 @@ export async function deleteLeaveForAdmin(
   }
 
   return { leaveId: deleted.leaveId };
+}
+
+/**
+ * Leave that HR had registered and that was then deleted: HR has to undo it in their own records.
+ * Listed until an admin dismisses it.
+ */
+export async function listCancelledAfterRegistration() {
+  const records = await prisma.leave.findMany({
+    where: {
+      deletedAt: { not: null },
+      hrProcessedAt: { not: null },
+      hrCancellationDismissedAt: null,
+    },
+    orderBy: [{ deletedAt: "desc" }, { id: "asc" }],
+    take: 100,
+    select: {
+      id: true,
+      type: true,
+      startDate: true,
+      endDate: true,
+      dayPart: true,
+      deletedAt: true,
+      member: { select: { displayName: true } },
+    },
+  });
+
+  return records.map((record) => ({
+    id: record.id,
+    memberName: record.member.displayName,
+    kind: record.type === "SICK" ? ("sick" as const) : ("vacation" as const),
+    startDate: formatDateOnly(record.startDate),
+    endDate: formatDateOnly(record.endDate),
+    dayPart: record.dayPart,
+    deletedAt: record.deletedAt!,
+  }));
+}
+
+export async function dismissHrCancellations(
+  input: { leaveIds: string[]; actorMemberId: string; requestMetadata?: LeaveRequestMetadata },
+  deps: { now?: Date } = {},
+) {
+  const now = deps.now ?? new Date();
+
+  return prisma.$transaction(async (tx) => {
+    const targets = await tx.leave.findMany({
+      where: {
+        id: { in: input.leaveIds },
+        deletedAt: { not: null },
+        hrProcessedAt: { not: null },
+        hrCancellationDismissedAt: null,
+      },
+      select: { id: true },
+    });
+    if (targets.length === 0) return { changed: 0 };
+
+    await tx.leave.updateMany({
+      where: { id: { in: targets.map(({ id }) => id) } },
+      data: { hrCancellationDismissedAt: now },
+    });
+    await tx.auditLog.createMany({
+      data: targets.map(({ id }) => ({
+        actorMemberId: input.actorMemberId,
+        action: "leave.hr_cancellation_dismissed",
+        targetType: "leave",
+        targetId: id,
+        ...input.requestMetadata,
+        createdAt: now,
+      })),
+    });
+
+    return { changed: targets.length };
+  });
 }
 
 /** Ticks or unticks "entered into HR" on several leaves at once; unchanged ones are skipped. */
@@ -709,8 +948,11 @@ export async function listLeaveCalendar(input: {
   ]);
   // A leave can run past the grid, so its workdays need the holidays of its whole range, not only
   // the ones drawn; otherwise a leave into January counts New Year's Day in December's view.
-  const holidayDates = await getHolidayDatesFor(records);
-  const items = records.map((record) => toLeaveItem(record, input.viewer, holidayDates));
+  const [holidayDates, schedules] = await Promise.all([
+    getHolidayDatesFor(records),
+    schedulesFor(records),
+  ]);
+  const items = records.map((record) => toLeaveItem(record, input.viewer, holidayDates, schedules));
   const monthFirst = formatDateOnly(monthStart);
   const monthLast = formatDateOnly(monthEnd);
   const ownSummary = { vacation: 0, sick: 0 };
@@ -722,6 +964,7 @@ export async function listLeaveCalendar(input: {
       endDate: item.endDate > monthLast ? monthLast : item.endDate,
       dayPart: item.dayPart,
       holidayDates,
+      schedule: schedules.get(item.memberId) ?? [],
     }).workdays;
   }
 
@@ -742,9 +985,12 @@ export async function listOwnLeave(input: { memberId: string; today: string }) {
     orderBy: [{ startDate: "desc" }, { id: "desc" }],
     select: leaveItemSelect,
   });
-  const holidayDates = await getHolidayDatesFor(records);
+  const [holidayDates, schedules] = await Promise.all([
+    getHolidayDatesFor(records),
+    schedulesFor(records),
+  ]);
   const viewer = { memberId: input.memberId, isAdmin: false };
-  const items = records.map((record) => toLeaveItem(record, viewer, holidayDates));
+  const items = records.map((record) => toLeaveItem(record, viewer, holidayDates, schedules));
 
   return {
     upcoming: items.filter((item) => item.endDate >= input.today).reverse(),
@@ -840,11 +1086,16 @@ export async function listLeaveForAdmin(
       hrProcessedBy: { select: { displayName: true } },
     },
   });
-  const holidayDates = await getHolidayDatesFor(records);
+  const [holidayDates, schedules] = await Promise.all([
+    getHolidayDatesFor(records),
+    schedulesFor(records),
+  ]);
   const admin = { memberId: "", isAdmin: true };
 
   const rows: AdminLeaveRow[] = records.map((record) => ({
-    ...(toLeaveItem(record, admin, holidayDates) as LeaveItem & { kind: "vacation" | "sick" }),
+    ...(toLeaveItem(record, admin, holidayDates, schedules) as LeaveItem & {
+      kind: "vacation" | "sick";
+    }),
     memberEmail: record.member.email,
     createdAt: record.createdAt,
     hrProcessedAt: record.hrProcessedAt,
@@ -871,6 +1122,7 @@ function toLeaveItem(
   record: LeaveItemRecord,
   viewer: LeaveViewer,
   holidayDates: string[],
+  schedules: ReadonlyMap<string, readonly SchedulePeriod[]>,
 ): LeaveItem {
   const isOwn = record.memberId === viewer.memberId;
   const canSeeDetails = isOwn || viewer.isAdmin;
@@ -889,8 +1141,13 @@ function toLeaveItem(
     dayPart: record.dayPart,
     startDate,
     endDate,
-    workdays: countLeaveWorkdays({ startDate, endDate, dayPart: record.dayPart, holidayDates })
-      .workdays,
+    workdays: countLeaveWorkdays({
+      startDate,
+      endDate,
+      dayPart: record.dayPart,
+      holidayDates,
+      schedule: schedules.get(record.memberId) ?? [],
+    }).workdays,
     isOwn,
     note: canSeeDetails ? record.note : null,
     attachment,
@@ -899,6 +1156,33 @@ function toLeaveItem(
 
 async function getHolidayDates(start: string, end: string) {
   return (await getPublicHolidaysInRange(start, end)).map(({ date }) => date);
+}
+
+function flattenHolidays(byYear: Map<number, { dates: string[] }>) {
+  return [...byYear.values()].flatMap(({ dates }) => dates);
+}
+
+async function schedulesFor(records: ReadonlyArray<{ memberId: string }>) {
+  return listSchedulePeriods([...new Set(records.map(({ memberId }) => memberId))]);
+}
+
+/**
+ * The allowance facts a leave write leaves in its audit row: what an admin went over by, and
+ * which years could not be checked. The dispatcher reads `allowanceUnchecked` to tell admins once
+ * a year that the holiday calendar is missing.
+ */
+function allowanceAudit(allowance: { warnings: AllowanceWarning[]; overages: AllowanceOverage[] }) {
+  return {
+    ...(allowance.overages.length ? { overAllowanceBy: allowance.overages } : {}),
+    ...(allowance.warnings.length
+      ? {
+          allowanceUnchecked: allowance.warnings.map((warning) => ({
+            reason: warning.code === "ALLOWANCE_UNSET" ? "unset" : "holidays",
+            year: warning.year,
+          })),
+        }
+      : {}),
+  };
 }
 
 async function getHolidayDatesFor(records: ReadonlyArray<{ startDate: Date; endDate: Date }>) {

@@ -177,9 +177,16 @@ Detailed workflow lives in the `/git-workflow` skill (`.claude/skills/git-workfl
 - Create branches with `git switch -c <name> --no-track origin/develop`; push with
   `git push -u origin <branch>`, never a `HEAD:<other-branch>` refspec.
 - Conventional Commits: `type(scope): imperative subject`, lowercase, no trailing period.
-- **YOU MUST NEVER push to a remote** and never rewrite history that exists on `origin`. Commit
-  locally, then hand the push and PR to the developer. `git push` is blocked by a deny rule in
-  `.claude/settings.json`.
+- **Claude may push and merge into `develop`, never into `main`.** `main` is production (Railway
+  deploys it); `develop` is the dev environment. Claude may push its own feature branch
+  (`git push -u origin <branch>`), open a PR with `--base develop`, and merge a PR whose base is
+  `develop` once the developer asks, CI is green and `/code-review` is done. Pushing to `main` or
+  `develop` directly, force pushes, branch deletion, `--no-verify`, `--admin` merges, PRs into
+  `main`, and release merges are the developer's. Never rewrite history that exists on `origin`.
+- Enforced by `.claude/hooks/guard-prod.mjs` (PreToolUse hook in `.claude/settings.json`; it checks
+  a PR's base with `gh pr view` before any merge) and by `scripts/githooks/pre-push`, which refuses
+  any push to `develop` or `main` from a Claude Code shell. Neither is server-side: branch
+  protection on `main` is the only guard Claude cannot route around.
 
 ## Reference docs — read on demand, don't duplicate here
 
@@ -188,6 +195,7 @@ Detailed workflow lives in the `/git-workflow` skill (`.claude/skills/git-workfl
 - `docs/mcp-server.md` — the MCP/OAuth layer: scopes, the consent and login hand-off, the toolset
   registry, and §18's record of every place the installed Better Auth / MCP SDK behaviour differs
   from its docs. Read before touching `src/server/mcp`, `app/consent` or the auth plugin list.
+- `docs/rest-api.md` — the `/api/v1` REST API: personal access tokens, scopes, endpoints, errors.
 - `docs/database-schema.md` · `docs/auth-user-management.md` · `docs/frontend-stack.md`
 - `docs/tokens.md` — design tokens · `docs/component-library-audit.md` — component inventory
 - `docs/local-dev-db.md` · `docs/manual-qa-test-plan.md`

@@ -7,7 +7,13 @@ import {
   requireAdminAppMember,
 } from "@/src/server/auth/app-access";
 import {
+  listMembersWithUnreviewedSchedule,
+  listSchedulePeriods,
+} from "@/src/server/attendance/schedules";
+import {
+  getAllowanceSummaries,
   getPublicHolidaysInRange,
+  listCancelledAfterRegistration,
   listLeaveForAdmin,
   normalizeAdminLeaveFilters,
 } from "@/src/server/leave";
@@ -43,17 +49,42 @@ export default async function AdminLeavePage({ searchParams }: AdminLeavePagePro
   const gridStart = new Date(Date.UTC(gridYear, gridMonth - 1, -6)).toISOString().slice(0, 10);
   const gridEnd = new Date(Date.UTC(gridYear, gridMonth, 7)).toISOString().slice(0, 10);
 
-  const [locale, result, formHolidays, calendarHolidays] = await Promise.all([
-    getLocale(),
-    listLeaveForAdmin(
-      filters,
-      view === "calendar"
-        ? { pageSize: CALENDAR_PAGE_SIZE, range: { from: gridStart, to: gridEnd } }
-        : {},
+  const requestedYear = Number.parseInt(
+    (Array.isArray(params.year) ? params.year[0] : params.year) ?? "",
+    10,
+  );
+  const allowanceYears = [thisYear - 1, thisYear, thisYear + 1];
+  const allowanceYear = allowanceYears.includes(requestedYear) ? requestedYear : thisYear;
+
+  const [locale, result, formHolidays, calendarHolidays, cancelled, unreviewed] = await Promise.all(
+    [
+      getLocale(),
+      listLeaveForAdmin(
+        filters,
+        view === "calendar"
+          ? { pageSize: CALENDAR_PAGE_SIZE, range: { from: gridStart, to: gridEnd } }
+          : {},
+      ),
+      getPublicHolidaysInRange(`${thisYear - 1}-01-01`, `${thisYear + 1}-12-31`),
+      view === "calendar" ? getPublicHolidaysInRange(gridStart, gridEnd) : Promise.resolve([]),
+      listCancelledAfterRegistration(),
+      listMembersWithUnreviewedSchedule(),
+    ],
+  );
+  const employeeIds = result.employeeOptions.map(({ id }) => id);
+  const activeIds = result.employeeOptions.filter(({ active }) => active).map(({ id }) => id);
+  const [schedules, tableSummaries, ...formSummaries] = await Promise.all([
+    listSchedulePeriods(employeeIds),
+    getAllowanceSummaries({ memberIds: employeeIds, year: allowanceYear, today: todayIso }),
+    ...[thisYear, thisYear + 1].map((year) =>
+      getAllowanceSummaries({ memberIds: activeIds, year, today: todayIso }),
     ),
-    getPublicHolidaysInRange(`${thisYear - 1}-01-01`, `${thisYear + 1}-12-31`),
-    view === "calendar" ? getPublicHolidaysInRange(gridStart, gridEnd) : Promise.resolve([]),
   ]);
+  const remaining: Record<string, Record<number, number | null>> = {};
+  for (const summary of formSummaries.flat()) {
+    (remaining[summary.memberId] ??= {})[summary.year] = summary.remainingHalfDays;
+  }
+  const nameById = new Map(result.employeeOptions.map((option) => [option.id, option.name]));
 
   return (
     <AppShell
@@ -102,6 +133,32 @@ export default async function AdminLeavePage({ searchParams }: AdminLeavePagePro
             : null
         }
         formHolidayDates={formHolidays.map(({ date }) => date)}
+        schedules={Object.fromEntries(
+          [...schedules].map(([memberId, periods]) => [
+            memberId,
+            periods.map(({ preset, validFrom, validTo }) => ({ preset, validFrom, validTo })),
+          ]),
+        )}
+        remaining={remaining}
+        allowance={{
+          year: allowanceYear,
+          years: allowanceYears,
+          holidaysUnknown: tableSummaries.some((summary) => summary.holidaysUnknown),
+          rows: tableSummaries
+            .map((summary) => ({
+              memberId: summary.memberId,
+              memberName: nameById.get(summary.memberId) ?? "",
+              allowanceHalfDays: summary.allowanceHalfDays,
+              note: summary.note,
+              usedHalfDays: summary.usedHalfDays,
+              plannedHalfDays: summary.plannedHalfDays,
+              remainingHalfDays: summary.remainingHalfDays,
+              statementMonth: summary.statement?.asOfMonth.slice(0, 7) ?? null,
+            }))
+            .sort((left, right) => left.memberName.localeCompare(right.memberName, locale)),
+        }}
+        cancelled={cancelled.map((row) => ({ ...row, deletedAt: row.deletedAt.toISOString() }))}
+        unreviewedSchedules={unreviewed.map(({ name }) => name)}
       />
     </AppShell>
   );

@@ -4,6 +4,7 @@ import { CalendarCheck2, Sunrise, Sunset, Sun } from "lucide-react";
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
 
 import { leaveKindIcons } from "@/src/components/sheet/LeaveKindBadge";
+import { notify } from "@/src/components/sheet/Toast";
 import {
   FormDrawerBody,
   FormDrawerFooter,
@@ -22,6 +23,7 @@ import {
   type LeaveDayPartValue,
 } from "@/src/lib/leave-days";
 import { cn } from "@/src/lib/utils";
+import type { SchedulePeriod } from "@/src/lib/work-schedules";
 import type { LeaveActionState } from "./action-state";
 import { initialLeaveActionState } from "./action-state";
 import { SickNoteFileInput } from "./SickNoteFileInput";
@@ -44,8 +46,24 @@ export type LeaveFormProps = {
   initial?: LeaveFormValues;
   /** The first selectable day; `undefined` lets an admin correct the past. */
   minDate?: string;
+  /** The first selectable day of a sick leave, which an employee may record further back. */
+  sickMinDate?: string;
+  /**
+   * The employee's today. Set only on the employee's own form: a sick leave that ended before it
+   * needs its sick note (admins are never held to that).
+   */
+  todayIso?: string;
   /** Holiday dates for the live workday count. Two years' worth comes with the page. */
   holidayDates: readonly string[];
+  /** Work schedule periods by member id, so the live count matches what the server will count. */
+  schedules: Readonly<Record<string, readonly SchedulePeriod[]>>;
+  /** Whose leave this is when the form has no member picker. */
+  fixedMemberId?: string;
+  /**
+   * Remaining vacation by member and year, in half days, `null` when no allowance is set. Only for
+   * a new leave: the "X days left after this" line.
+   */
+  remaining?: Readonly<Record<string, Readonly<Record<number, number | null>>>>;
   /** Whose leave an admin is editing, shown read-only above the form. */
   memberName?: string;
   /** The employees an admin can record leave for; shows the picker when set. */
@@ -59,7 +77,12 @@ export function LeaveForm({
   mode,
   initial,
   minDate,
+  sickMinDate,
+  todayIso,
   holidayDates,
+  schedules,
+  fixedMemberId,
+  remaining,
   memberName,
   memberOptions,
   onDirtyChange,
@@ -84,18 +107,46 @@ export function LeaveForm({
   const singleDay = Boolean(startDate && startDate === endDate);
   const effectiveDayPart = singleDay ? dayPart : "FULL";
 
+  const effectiveMinDate = type === "SICK" && sickMinDate ? sickMinDate : minDate;
+  // Mirrors `sickNoteRequired` on the server: the illness is over, so the doctor's note exists.
+  const sickNoteRequired = Boolean(
+    type === "SICK" && mode === "create" && todayIso && endDate && endDate < todayIso,
+  );
+
+  const effectiveMemberId = memberOptions ? memberId : fixedMemberId;
+  const schedule = effectiveMemberId ? schedules[effectiveMemberId] : undefined;
+
   const count = useMemo(
     () =>
-      startDate && endDate && endDate >= startDate
-        ? countLeaveWorkdays({ startDate, endDate, dayPart: effectiveDayPart, holidayDates })
+      startDate && endDate && endDate >= startDate && schedule
+        ? countLeaveWorkdays({
+            startDate,
+            endDate,
+            dayPart: effectiveDayPart,
+            holidayDates,
+            schedule,
+          })
         : null,
-    [startDate, endDate, effectiveDayPart, holidayDates],
+    [startDate, endDate, effectiveDayPart, holidayDates, schedule],
   );
+
+  // "X days left after this": only for a new vacation inside one year with an allowance set.
+  const remainingAfter = useMemo(() => {
+    if (mode !== "create" || type !== "VACATION" || !count || count.workdays === 0) return null;
+    if (!startDate || !endDate || startDate.slice(0, 4) !== endDate.slice(0, 4)) return null;
+    const year = Number.parseInt(startDate.slice(0, 4), 10);
+    const left = effectiveMemberId ? remaining?.[effectiveMemberId]?.[year] : undefined;
+    if (left === undefined || left === null) return null;
+    return (left - count.workdays * 2) / 2;
+  }, [mode, type, count, startDate, endDate, effectiveMemberId, remaining]);
 
   useEffect(() => {
     if (handledStateRef.current === state) return;
     handledStateRef.current = state;
-    if (state.status === "success") onDone(state.message);
+    if (state.status === "success") {
+      for (const warning of state.warnings ?? []) notify("warning", warning);
+      onDone(state.message);
+    }
   }, [state, onDone]);
 
   const markDirty = () => onDirtyChange(true);
@@ -108,7 +159,9 @@ export function LeaveForm({
         // Dispatched by hand rather than through `action=`, which resets the form after every
         // submit and would wipe a rejected leave's dates and note.
         event.preventDefault();
-        const formData = new FormData(event.currentTarget);
+        // The submitter carries `confirmedOverage` when the admin confirms going over the allowance.
+        const submitter = (event.nativeEvent as SubmitEvent).submitter;
+        const formData = new FormData(event.currentTarget, submitter);
         startTransition(() => formAction(formData));
       }}
     >
@@ -208,7 +261,13 @@ export function LeaveForm({
           id="leave-dates"
           label={t("form.dates")}
           required
-          hint={minDate ? t("form.datesHint") : undefined}
+          hint={
+            effectiveMinDate
+              ? type === "SICK" && sickMinDate
+                ? t("form.datesHintSick")
+                : t("form.datesHint")
+              : undefined
+          }
           error={state.fieldErrors?.startDate ?? state.fieldErrors?.endDate}
         >
           {({ id, describedBy, invalid }) => (
@@ -223,7 +282,7 @@ export function LeaveForm({
               label={t("form.dates")}
               placeholder={t("form.datesPlaceholder")}
               locale={locale}
-              min={minDate}
+              min={effectiveMinDate}
               labels={pickerLabels.range}
               aria-describedby={describedBy}
               invalid={invalid}
@@ -294,7 +353,13 @@ export function LeaveForm({
           />
           <p className="text-sm">
             {!count ? (
-              <span className="text-muted-foreground">{t("form.summaryEmpty")}</span>
+              <span className="text-muted-foreground">
+                {startDate && effectiveMemberId && !schedule
+                  ? t("form.summaryNoSchedule")
+                  : t("form.summaryEmpty")}
+              </span>
+            ) : count.outsideEmploymentDays > 0 ? (
+              <span className="text-warning">{t("errors.outsideEmployment")}</span>
             ) : count.workdays === 0 ? (
               <span className="text-muted-foreground">{t("form.summaryNoWorkdays")}</span>
             ) : (
@@ -306,6 +371,18 @@ export function LeaveForm({
                   <span className="text-muted-foreground">
                     {" "}
                     {t("form.summarySkipped", { count: count.skippedHolidays })}
+                  </span>
+                ) : null}
+                {remainingAfter !== null ? (
+                  <span
+                    className={cn(
+                      "block text-xs",
+                      remainingAfter < 0 ? "text-warning" : "text-muted-foreground",
+                    )}
+                  >
+                    {remainingAfter < 0
+                      ? t("allowance.formOver", { days: workdays(-remainingAfter) })
+                      : t("allowance.formLeft", { days: workdays(remainingAfter) })}
                   </span>
                 ) : null}
               </>
@@ -337,16 +414,47 @@ export function LeaveForm({
           <Field
             id="leave-file"
             label={t("form.file")}
-            hint={t("form.fileHint")}
+            required={sickNoteRequired}
+            hint={
+              sickNoteRequired
+                ? t("form.fileHintRequired")
+                : todayIso
+                  ? t("form.fileHintLater")
+                  : t("form.fileHint")
+            }
             error={state.fieldErrors?.file}
           >
             {({ id, describedBy, invalid }) => (
-              <SickNoteFileInput id={id} describedBy={describedBy} invalid={invalid} />
+              <SickNoteFileInput
+                id={id}
+                describedBy={describedBy}
+                invalid={invalid}
+                required={sickNoteRequired}
+              />
             )}
           </Field>
         ) : null}
 
-        {state.status === "error" && !state.fieldErrors ? (
+        {state.status === "error" && state.confirm ? (
+          <div
+            role="alert"
+            className="grid gap-3 rounded-[var(--radius-lg)] border border-warning/40 bg-warning-soft px-4 py-3"
+          >
+            <p className="text-sm text-foreground">{state.confirm.message}</p>
+            <div>
+              <Button
+                type="submit"
+                size="sm"
+                variant="danger"
+                name="confirmedOverage"
+                value={state.confirm.overage}
+                disabled={pending}
+              >
+                {t("allowance.confirmAction")}
+              </Button>
+            </div>
+          </div>
+        ) : state.status === "error" && !state.fieldErrors ? (
           <FormMessage tone="error">{state.message}</FormMessage>
         ) : null}
       </FormDrawerBody>

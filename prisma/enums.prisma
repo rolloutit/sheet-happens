@@ -123,6 +123,7 @@ enum DocumentType {
   PAYSLIP            @map("payslip")
   HOURS_PROOF        @map("hours_proof")
   SICK_NOTE          @map("sick_note")
+  ATTENDANCE_EXPORT  @map("attendance_export")
 
   @@map("document_type")
 }
@@ -197,6 +198,9 @@ enum NotificationType {
   TIME_REOPENED              @map("time_reopened")
   WEEK_CLOSED_SUMMARY        @map("week_closed_summary")
   CLOSED_WEEK_MISSING_DIGEST @map("closed_week_missing_digest")
+  LEAVE_CHANGED_BY_ADMIN     @map("leave_changed_by_admin")
+  LEAVE_HOLIDAYS_UNAVAILABLE @map("leave_holidays_unavailable")
+  SICK_NOTE_REMINDER         @map("sick_note_reminder")
 
   @@map("notification_type")
 }
@@ -226,10 +230,35 @@ enum LeaveType {
   @@map("leave_type")
 }
 
+enum WorkSchedulePreset {
+  FULL_40 @map("full_40")
+  PART_32 @map("part_32")
+  PART_30 @map("part_30")
+  PART_20 @map("part_20")
+
+  @@map("work_schedule_preset")
+}
+
 enum LeaveDayPart {
   FULL      @map("full")
   MORNING   @map("morning")
   AFTERNOON @map("afternoon")
 
   @@map("leave_day_part")
+}
+
+enum SickNoteExportStatus {
+  PENDING @map("pending")
+  SENT    @map("sent")
+  FAILED  @map("failed")
+
+  @@map("sick_note_export_status")
+}
+
+enum AttendanceExportStatus {
+  PENDING @map("pending")
+  SENT    @map("sent")
+  FAILED  @map("failed")
+
+  @@map("attendance_export_status")
 }

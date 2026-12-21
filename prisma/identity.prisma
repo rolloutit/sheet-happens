@@ -26,6 +26,7 @@ model Member {
 
   authUser User? @relation(fields: [authUserId], references: [id], onDelete: Restrict)
 
+  apiTokens                         ApiToken[]
   auditLogs                         AuditLog[]                  @relation("AuditActor")
   assignmentRatePeriods             AssignmentRatePeriod[]      @relation("AssignmentRateCreatedBy")
   contractorInvoices                ContractorInvoice[]         @relation("ContractorInvoiceUploadedBy")
@@ -44,6 +45,18 @@ model Member {
   leavesCreated                     Leave[]                     @relation("LeaveCreatedBy")
   leavesDeleted                     Leave[]                     @relation("LeaveDeletedBy")
   leavesHrProcessed                 Leave[]                     @relation("LeaveHrProcessedBy")
+  leaveAllowances                   LeaveAllowance[]            @relation("LeaveAllowanceMember")
+  leaveAllowancesCreated            LeaveAllowance[]            @relation("LeaveAllowanceCreatedBy")
+  leaveAllowancesUpdated            LeaveAllowance[]            @relation("LeaveAllowanceUpdatedBy")
+  leaveBalanceStatements            LeaveBalanceStatement[]     @relation("LeaveBalanceStatementMember")
+  leaveBalanceStatementsCreated     LeaveBalanceStatement[]     @relation("LeaveBalanceStatementCreatedBy")
+  employmentSchedules               EmploymentSchedule[]        @relation("EmploymentScheduleMember")
+  employmentSchedulesCreated        EmploymentSchedule[]        @relation("EmploymentScheduleCreatedBy")
+  employmentSchedulesUpdated        EmploymentSchedule[]        @relation("EmploymentScheduleUpdatedBy")
+  attendanceSnapshotsAcknowledged   AttendanceMonthSnapshot[]   @relation("AttendanceMonthSnapshotAcknowledgedBy")
+  attendanceExportsSent             AttendanceExport[]          @relation("AttendanceExportSentBy")
+  sickNoteExportsSent               SickNoteExport[]            @relation("SickNoteExportSentBy")
+  payrollSettingsUpdated            PayrollSettings[]           @relation("PayrollSettingsUpdatedBy")
   notificationDeliveries            NotificationDelivery[]
   notificationPreferences           NotificationPreference?
   notifications                     Notification[]

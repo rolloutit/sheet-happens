@@ -8,7 +8,11 @@ export type InviteMemberField =
   | "role"
   | "defaultCurrencyCode"
   | "timezone"
-  | "locale";
+  | "locale"
+  | "schedulePreset"
+  | "employmentStart"
+  | "allowanceDays"
+  | "allowanceNote";
 
 export type UpdateMemberDetailsField =
   | "firstName"

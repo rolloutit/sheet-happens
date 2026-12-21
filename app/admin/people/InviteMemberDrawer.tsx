@@ -11,11 +11,16 @@ import { INVITE_OVERLAY_PARAM, INVITE_OVERLAY_VALUE } from "./invite-overlay";
 
 export type InviteMemberDrawerProps = {
   preferenceOptions: MemberPreferenceOptions;
+  todayDate: string;
   /** Hands the confirmation back to the directory, which owns the page's result banner. */
   onInvited: (message: string) => void;
 };
 
-export function InviteMemberDrawer({ preferenceOptions, onInvited }: InviteMemberDrawerProps) {
+export function InviteMemberDrawer({
+  preferenceOptions,
+  todayDate,
+  onInvited,
+}: InviteMemberDrawerProps) {
   const t = useTranslations("AdminPeople");
   const [open, setOpen] = useOverlayParam(INVITE_OVERLAY_PARAM, INVITE_OVERLAY_VALUE);
   const [dirty, setDirty] = useState(false);
@@ -54,6 +59,7 @@ export function InviteMemberDrawer({ preferenceOptions, onInvited }: InviteMembe
     >
       <InviteMemberForm
         preferenceOptions={preferenceOptions}
+        todayDate={todayDate}
         onDirtyChange={setDirty}
         onInvited={handleInvited}
       />
