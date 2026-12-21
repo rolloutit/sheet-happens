@@ -60,3 +60,9 @@ description = "Fake PEM in src/server/leave-sync/config.test.ts: a private-key-s
 condition = "AND"
 paths = ['''src/server/leave-sync/config\.test\.ts$''']
 regexes = ['''-----BEGIN PRIVATE KEY-----\\\\nabc\\\\n-----END PRIVATE KEY-----''']
+
+[[allowlists]]
+description = "Translation key in app/leave/leave-action-helpers.ts that the generic-api-key rule takes for a secret: a `key:` property whose value is the message id 'errors.outsideEmployment'"
+condition = "AND"
+paths = ['''app/leave/leave-action-helpers\.ts$''']
+regexes = ['''^errors\.outsideEmployment$''']
