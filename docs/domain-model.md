@@ -531,6 +531,21 @@ Vacation allowance (`leave_allowances`, `src/server/leave/allowance.ts`):
 - Employees see their own allowance (total, taken up to today, planned after today, remaining). Admins see
   everyone's. Colleagues see none.
 - Audit: `leave_allowance.set`.
+- **Payslip statements** (`leave_balance_statements`, `src/server/leave/payslip-balance.ts`): the
+  accountant's payslip carries the official "Fizetett szabadság" figures (total, used so far,
+  available). Uploading a payslip reads them from the PDF and stores them as a statement for
+  (member, year), as of the payslip's month. For that year the allowance is the statement's total
+  and used is the statement's used plus the vacation recorded in the app on dates **after** that
+  month's end (counted like every other leave: schedule, holidays, half days); leave recorded on or
+  before that month no longer counts, because the payslip already includes it. Available is the
+  allowance minus used. Without a statement everything works as before. The latest month per
+  (member, year) wins; an older payslip is stored but changes nothing; re-uploading a month replaces
+  its statement, deleting a payslip deletes its statement so the previous one applies again. The
+  `leave_allowances` row is upserted to the statement total with the note "Bérjegyzék alapján (2026.
+  november)" so the allowance UI and the enforcement keep working. A hand-edited allowance wins in
+  the numbers shown until the next reconcile. `ALLOWANCE_FIRST_YEAR` still only governs blocking.
+  Audit: `leave_balance.reconciled` (before/after numbers, the payslip id), written only when
+  something changed.
 
 Rules:
 

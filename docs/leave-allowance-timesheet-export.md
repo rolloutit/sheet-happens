@@ -567,3 +567,38 @@ enter the 2027 allowances (nothing blocks without them, but every recording warn
 - Logged time in the record; schedule-driven capacity bars.
 - Editing the record online (see §5).
 - Automatic or scheduled sending.
+
+## Payslip reconciliation
+
+Status: implemented. The accountant's monthly payslip (bérjegyzék) holds the official paid-leave
+figures, so the app aligns to it instead of the other way round.
+
+- **Source.** The "Fizetett szabadság" block: `Összes` (total), `Eddig felhasznált` (used so far
+  this year, through the payslip's month) and `Felhasználható` (available), in days, with a decimal
+  comma allowed (values are converted to half days; anything else is refused). Plus the header
+  ("2026. november") and the employee line `Name (tax id)`. Only the three numbers and the period
+  are stored; the tax id, salary and address are never read out of the parser or logged.
+- **Parsing is deterministic.** No network, no model. `extractPdfTextItems` (`unpdf`, page 1) gives
+  text items with positions; `parsePayslipLeave` is pure and finds the labels by geometry, because
+  the content stream is not in reading order. A value is the number on the label's baseline to its
+  right; `Összes:` must be in the column of `Eddig felhasznált:` just above it, which keeps the other
+  "Összes ..." labels and the "Fizetett szabadság:" row of another column out. Total − used must
+  equal available.
+- **Semantics (baseline plus what is recorded after).** Allowance = the statement's total. Used = the
+  statement's used + vacation recorded on dates after the end of the statement's month. Available =
+  allowance − used. Leave recorded on or before that month is not counted again; the payslip
+  includes it whether or not it was recorded in the app. The latest month per (member, year) wins.
+  Details and invariants: `docs/domain-model.md` § Leave.
+- **When.** On every payslip upload, and from "Reconcile from the latest payslips" on `/admin/leave`,
+  which runs the same logic for every employee's latest uploaded payslip. The bulk run is idempotent:
+  a second run reports "matched" for everyone and writes nothing.
+- **Guards.** The name on the PDF must match the member (case, accents and spacing ignored; display
+  name or first + last in either order) and the PDF's month must equal the payslip's month.
+  Otherwise the payslip is still uploaded and the admin is told why the balance was not touched.
+- **What the admin sees.** The upload toast and the bulk result list say, per member, "matched" (the
+  app already agreed), what changed (allowance set or changed from → to, used from → to, remaining),
+  or why it was skipped (unreadable PDF, no leave block, inconsistent numbers, name or month
+  mismatch, older than the applied payslip). The allowance tables mark numbers that come from a
+  payslip ("Per payslip, November 2026").
+- **Not changed.** Nothing new is enforced for 2026: `ALLOWANCE_FIRST_YEAR` (2027) still only governs
+  blocking.

@@ -904,6 +904,23 @@ An employee's vacation allowance for one calendar year.
 - `created_at`, `updated_at timestamptz not null`
 - unique `(member_id, year)`
 
+### leave_balance_statements
+
+The official paid-leave figures read from one payslip PDF ("Fizetett szabadság"), in half days.
+Only these three numbers and the period are kept, never anything else from the payslip.
+
+- `id uuid primary key`
+- `member_id uuid not null references members(id)`
+- `payslip_id uuid not null unique references payslips(id) on delete cascade`: deleting the payslip
+  deletes its statement
+- `year integer not null`
+- `as_of_month date not null`: first day of the payslip's month; leave through the end of that month
+  is covered by the statement
+- `total_half_days`, `used_half_days`, `available_half_days integer not null`
+- `created_by_member_id uuid not null references members(id)`
+- `created_at timestamptz not null`
+- index `(member_id, year, as_of_month)`
+
 ### employment_schedules
 
 An employee's work schedule over time, which is also their employment record.
