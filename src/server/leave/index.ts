@@ -54,7 +54,13 @@ export {
   listMemberAllowances,
   setLeaveAllowance,
 } from "./allowance";
-export type { AllowanceSummary, AllowanceWarning } from "./allowance";
+export type { AllowanceStatement, AllowanceSummary, AllowanceWarning } from "./allowance";
+export { PAYSLIP_ALLOWANCE_NOTE_PREFIX } from "./payslip-balance";
+export type {
+  BalanceNumbers,
+  PayslipReconcileOutcome,
+  PayslipReconcileSkipReason,
+} from "./payslip-balance";
 export {
   SICK_NOTE_EMAIL_MAX_BYTES,
   SickNoteError,

@@ -12,7 +12,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useActionState, useEffect, useId, useMemo, useState, useTransition } from "react";
+import { useActionState, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -36,6 +36,8 @@ import {
   getPayslipMonthWindow,
   type AdminPayslipMonthOption,
 } from "@/src/lib/payslip-month-options";
+import { usePayslipReconcileText } from "@/app/admin/leave/use-payslip-reconcile-text";
+import { notify } from "@/src/components/sheet/Toast";
 import { deletePayslipAction, uploadPayslipAction } from "./actions";
 import { initialAdminPayslipActionState } from "./action-state";
 
@@ -387,11 +389,24 @@ function PayslipUploadDialog({
   );
   const visibleYear = visibleMonths[0]?.yearLabel ?? "";
 
+  const { describe } = usePayslipReconcileText();
+  const notifiedState = useRef<typeof state | null>(null);
+
   useEffect(() => {
     if (state.status !== "success") return;
+    // The payslip is saved either way; the toast says what it did to the leave balance. The
+    // dialog's callbacks change identity on every parent render, so say it once per result.
+    if (state.leaveReconciliation && notifiedState.current !== state) {
+      notifiedState.current = state;
+      const { kind, text } = describe(state.leaveReconciliation);
+      notify(kind === "skipped" ? "warning" : "success", state.message, {
+        description: text,
+        duration: 12000,
+      });
+    }
     onOpenChange(false);
     router.refresh();
-  }, [onOpenChange, router, state.status]);
+  }, [describe, onOpenChange, router, state]);
 
   function selectFile(file: File | null) {
     if (!file) return;

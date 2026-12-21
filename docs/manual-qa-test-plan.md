@@ -4825,6 +4825,38 @@ in separate browsers.
   not in the warning colour; a zero or positive Remaining stays the normal size and colour. The
   employee's own allowance card on `/leave` shows the same negative figure in the same red.
 
+## Payslip Leave Reconciliation
+
+`docs/leave-allowance-timesheet-export.md` § Payslip reconciliation. The accountant's payslip PDF
+carries the official "Fizetett szabadság" figures (Összes, Eddig felhasznált, Felhasználható); the app
+aligns the employee's allowance and used days to them. Use a real payslip of a test employee, or one
+made for a test name; never a colleague's.
+
+- `/admin/payslips` → upload the employee's payslip for the month printed on it. The toast names the
+  result: "aligned to the payslip" with the numbers that changed (allowance set or from → to, taken
+  from → to, remaining), or "matches the payslip" when the app already agreed. Both languages.
+- `/admin/leave` allowance table for the payslip's year: the row shows allowance = Összes, taken =
+  Eddig felhasznált plus vacation recorded after the payslip's month, and "Per payslip, <month>" under
+  the name. The employee's own `/leave` card shows the same line and numbers.
+- Record a vacation in a month after the payslip's: taken and remaining move by its workdays. Record
+  one on or before the payslip's month: nothing moves.
+- Upload the same month again: "Payslip replaced" and the same figures; the audit log shows no second
+  "Leave balance aligned to payslip" row when nothing changed.
+- Upload a later month's payslip: the numbers move to it. Then upload an earlier month's: the toast
+  says it was skipped because it is older than the payslip already applied, and the table is unchanged.
+- Delete the latest payslip: the previous month's figures apply again and the allowance note names
+  that month. Delete the last one: the allowance stays, the "Per payslip" line and the note go.
+- Upload a PDF made for another person, or for another month than the one chosen: the payslip is
+  saved, the toast warns (name or month does not match) and the balance is untouched. A PDF that is
+  not a payslip says it could not be read or has no leave block.
+- `/admin/leave` → "Reconcile from the latest payslips" (HU "Egyeztetés a legutóbbi bérjegyzékekből"):
+  a list shows every employee with matched, changed (with numbers) or skipped (with the reason, such
+  as "no payslip uploaded yet"). Press it again: everyone is "matches the payslip" and the audit log
+  gains no new rows.
+- A non-admin cannot reach the button's action (the page itself is admin only).
+- A 2026 allowance set from a payslip never blocks a 2026 leave; a 2027 leave is still checked against
+  the 2027 allowance only.
+
 ## Attendance Record
 
 `docs/leave-allowance-timesheet-export.md` (phase 2). `/admin/attendance` (sidebar "Attendance",

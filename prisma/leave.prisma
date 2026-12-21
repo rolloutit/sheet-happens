@@ -71,3 +71,28 @@ model LeaveAllowance {
   @@unique([memberId, year])
   @@map("leave_allowances")
 }
+
+/// The official paid-leave figures of one payslip ("Fizetett szabadság"), read from its PDF, in half
+/// days. For a (member, year) the statement with the latest `as_of_month` is the baseline: used =
+/// statement used + vacation recorded after that month. Deleting the payslip deletes its statement,
+/// so the previous one applies again. Never holds anything but these three numbers and the period.
+model LeaveBalanceStatement {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId          String   @map("member_id") @db.Uuid
+  payslipId         String   @unique @map("payslip_id") @db.Uuid
+  year              Int
+  /// First day of the payslip's month: the statement counts leave through the end of it.
+  asOfMonth         DateTime @map("as_of_month") @db.Date
+  totalHalfDays     Int      @map("total_half_days")
+  usedHalfDays      Int      @map("used_half_days")
+  availableHalfDays Int      @map("available_half_days")
+  createdByMemberId String   @map("created_by_member_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  member    Member  @relation("LeaveBalanceStatementMember", fields: [memberId], references: [id], onDelete: Restrict)
+  payslip   Payslip @relation(fields: [payslipId], references: [id], onDelete: Cascade)
+  createdBy Member  @relation("LeaveBalanceStatementCreatedBy", fields: [createdByMemberId], references: [id], onDelete: Restrict)
+
+  @@index([memberId, year, asOfMonth])
+  @@map("leave_balance_statements")
+}

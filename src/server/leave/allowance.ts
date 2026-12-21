@@ -39,6 +39,20 @@ export type AllowanceSummary = {
   remainingHalfDays: number | null;
   /** The year's holidays are not known, so the counts may be too high. */
   holidaysUnknown: boolean;
+  /**
+   * The payslip statement the year's numbers are based on, if any: used then is the statement's
+   * used plus vacation recorded after its month, and earlier recorded leave no longer counts.
+   */
+  statement: AllowanceStatement | null;
+};
+
+/** An official paid-leave statement read from a payslip; `asOfMonth` is `YYYY-MM-01`. */
+export type AllowanceStatement = {
+  payslipId: string;
+  asOfMonth: string;
+  totalHalfDays: number;
+  usedHalfDays: number;
+  availableHalfDays: number;
 };
 
 type Client = Prisma.TransactionClient | typeof prisma;
@@ -73,14 +87,56 @@ export async function loadYearHolidays(years: Iterable<number>) {
   return result;
 }
 
-/** Vacation half days a leave charges to one year. */
-function halfDaysInYear(
+/** The first day a payslip statement does not cover: the day after its month's last day. */
+export function statementCutoff(asOfMonth: string) {
+  const [year, month] = asOfMonth.split("-").map(Number) as [number, number];
+  return month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`;
+}
+
+/** The latest statement of each member for one year; later months win. */
+export async function loadLatestStatements(
+  client: Client,
+  memberIds: readonly string[],
+  year: number,
+) {
+  const rows = await client.leaveBalanceStatement.findMany({
+    where: { memberId: { in: [...memberIds] }, year },
+    orderBy: { asOfMonth: "asc" },
+    select: {
+      memberId: true,
+      payslipId: true,
+      asOfMonth: true,
+      totalHalfDays: true,
+      usedHalfDays: true,
+      availableHalfDays: true,
+    },
+  });
+  const byMember = new Map<string, AllowanceStatement>();
+  for (const row of rows) {
+    byMember.set(row.memberId, {
+      payslipId: row.payslipId,
+      asOfMonth: formatDateOnly(row.asOfMonth),
+      totalHalfDays: row.totalHalfDays,
+      usedHalfDays: row.usedHalfDays,
+      availableHalfDays: row.availableHalfDays,
+    });
+  }
+  return byMember;
+}
+
+/**
+ * Vacation half days a leave charges to one year. `notBefore` leaves out the days a payslip
+ * statement already counts.
+ */
+export function halfDaysInYear(
   leave: LeaveRange,
   year: number,
   schedule: readonly SchedulePeriod[],
   holidayDates: readonly string[],
+  notBefore?: string,
 ) {
-  const { start, end } = yearRange(year);
+  const { start: yearStart, end } = yearRange(year);
+  const start = notBefore && notBefore > yearStart ? notBefore : yearStart;
   if (leave.endDate < start || leave.startDate > end) return 0;
   const count = countLeaveWorkdays({
     ...leave,
@@ -127,7 +183,7 @@ export async function assessLeaveAllowance(
   const years = yearsOf(input.leave).filter((year) => year >= ALLOWANCE_FIRST_YEAR);
   if (years.length === 0) return { warnings, overages };
 
-  const [allowances, others] = await Promise.all([
+  const [allowances, others, statements] = await Promise.all([
     tx.leaveAllowance.findMany({
       where: { memberId: input.memberId, year: { in: years } },
       select: { year: true, halfDays: true },
@@ -143,27 +199,41 @@ export async function assessLeaveAllowance(
       },
       select: { startDate: true, endDate: true, dayPart: true },
     }),
+    Promise.all(years.map((year) => loadLatestStatements(tx, [input.memberId], year))),
   ]);
   const allowanceByYear = new Map(allowances.map((row) => [row.year, row.halfDays]));
 
-  for (const year of years) {
+  for (const [index, year] of years.entries()) {
     const holidays = input.holidaysByYear.get(year) ?? { dates: [], known: false };
-    const requestedHalfDays = halfDaysInYear(input.leave, year, input.schedule, holidays.dates);
-    const bookedHalfDays = others.reduce(
-      (sum, other) =>
-        sum +
-        halfDaysInYear(
-          {
-            startDate: formatDateOnly(other.startDate),
-            endDate: formatDateOnly(other.endDate),
-            dayPart: other.dayPart,
-          },
-          year,
-          input.schedule,
-          holidays.dates,
-        ),
-      0,
+    // A payslip statement already counts every day through its month, so only later days are
+    // charged, on top of the statement's own used days.
+    const statement = statements[index]?.get(input.memberId) ?? null;
+    const notBefore = statement ? statementCutoff(statement.asOfMonth) : undefined;
+    const requestedHalfDays = halfDaysInYear(
+      input.leave,
+      year,
+      input.schedule,
+      holidays.dates,
+      notBefore,
     );
+    const bookedHalfDays =
+      (statement?.usedHalfDays ?? 0) +
+      others.reduce(
+        (sum, other) =>
+          sum +
+          halfDaysInYear(
+            {
+              startDate: formatDateOnly(other.startDate),
+              endDate: formatDateOnly(other.endDate),
+              dayPart: other.dayPart,
+            },
+            year,
+            input.schedule,
+            holidays.dates,
+            notBefore,
+          ),
+        0,
+      );
     const result = checkAllowance({
       allowanceHalfDays: allowanceByYear.get(year) ?? null,
       bookedHalfDays,
@@ -207,7 +277,7 @@ export async function getAllowanceSummaries(input: {
   if (input.memberIds.length === 0) return [];
   const { start, end } = yearRange(input.year);
 
-  const [holidays, schedules, allowances, leaves] = await Promise.all([
+  const [holidays, schedules, allowances, leaves, statements] = await Promise.all([
     loadYearHolidays([input.year]),
     listSchedulePeriods(input.memberIds),
     prisma.leaveAllowance.findMany({
@@ -224,6 +294,7 @@ export async function getAllowanceSummaries(input: {
       },
       select: { memberId: true, startDate: true, endDate: true, dayPart: true },
     }),
+    loadLatestStatements(prisma, input.memberIds, input.year),
   ]);
   const yearHolidays = holidays.get(input.year) ?? { dates: [], known: false };
   const allowanceByMember = new Map(allowances.map((row) => [row.memberId, row]));
@@ -231,7 +302,10 @@ export async function getAllowanceSummaries(input: {
 
   return input.memberIds.map((memberId) => {
     const schedule = schedules.get(memberId) ?? [];
-    let usedHalfDays = 0;
+    const statement = statements.get(memberId) ?? null;
+    const notBefore = statement ? statementCutoff(statement.asOfMonth) : undefined;
+    // The payslip already counts everything through its month, recorded or not.
+    let usedHalfDays = statement?.usedHalfDays ?? 0;
     let plannedHalfDays = 0;
 
     for (const leave of leaves) {
@@ -249,6 +323,7 @@ export async function getAllowanceSummaries(input: {
           input.year,
           schedule,
           yearHolidays.dates,
+          notBefore,
         );
       }
       if (range.endDate > yesterdayLimit) {
@@ -259,12 +334,14 @@ export async function getAllowanceSummaries(input: {
           input.year,
           schedule,
           yearHolidays.dates,
+          notBefore,
         );
       }
     }
 
     const allowance = allowanceByMember.get(memberId);
-    const allowanceHalfDays = allowance?.halfDays ?? null;
+    // A hand-edited allowance wins over the statement; the next reconcile sets it back.
+    const allowanceHalfDays = allowance?.halfDays ?? statement?.totalHalfDays ?? null;
 
     return {
       memberId,
@@ -276,6 +353,7 @@ export async function getAllowanceSummaries(input: {
       remainingHalfDays:
         allowanceHalfDays === null ? null : allowanceHalfDays - usedHalfDays - plannedHalfDays,
       holidaysUnknown: !yearHolidays.known,
+      statement,
     };
   });
 }

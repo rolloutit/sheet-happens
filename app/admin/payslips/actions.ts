@@ -72,11 +72,14 @@ export async function uploadPayslipAction(
 
     revalidatePath("/admin/payslips");
     revalidatePath("/payslips");
+    revalidatePath("/admin/leave");
+    revalidatePath("/leave");
 
     return {
       status: "success",
       message: result.replaced ? t("admin.upload.replaced") : t("admin.upload.success"),
       replaced: result.replaced,
+      leaveReconciliation: result.leaveReconciliation,
     };
   } catch (error) {
     console.error("[payslips] upload failed", error);

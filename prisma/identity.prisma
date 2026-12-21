@@ -48,6 +48,8 @@ model Member {
   leaveAllowances                   LeaveAllowance[]            @relation("LeaveAllowanceMember")
   leaveAllowancesCreated            LeaveAllowance[]            @relation("LeaveAllowanceCreatedBy")
   leaveAllowancesUpdated            LeaveAllowance[]            @relation("LeaveAllowanceUpdatedBy")
+  leaveBalanceStatements            LeaveBalanceStatement[]     @relation("LeaveBalanceStatementMember")
+  leaveBalanceStatementsCreated     LeaveBalanceStatement[]     @relation("LeaveBalanceStatementCreatedBy")
   employmentSchedules               EmploymentSchedule[]        @relation("EmploymentScheduleMember")
   employmentSchedulesCreated        EmploymentSchedule[]        @relation("EmploymentScheduleCreatedBy")
   employmentSchedulesUpdated        EmploymentSchedule[]        @relation("EmploymentScheduleUpdatedBy")

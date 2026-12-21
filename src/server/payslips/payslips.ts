@@ -5,6 +5,10 @@ import type { Prisma } from "@/src/server/db/generated/client";
 import { getObjectStorage, type ObjectStorage } from "@/src/server/storage";
 import { listSearchParam } from "@/src/lib/search-params";
 import { formatDateOnly, getMonthStart, normalizeDateOnly } from "@/src/server/time-tracking";
+import { restoreAfterStatementRemoved } from "@/src/server/leave/payslip-balance";
+import type { PayslipReconcileOutcome } from "@/src/server/leave/payslip-balance";
+
+import { reconcileLeaveFromPayslip } from "./leave-reconciliation";
 
 export const PAYSLIP_MAX_BYTES = 10 * 1024 * 1024;
 const PAYSLIP_SIGNED_URL_TTL_SECONDS = 5 * 60;
@@ -113,7 +117,12 @@ export class PayslipError extends Error {
 export async function uploadPayslip(
   input: UploadPayslipInput,
   deps: { storage?: ObjectStorage; now?: Date } = {},
-) {
+): Promise<{
+  payslipId: string;
+  documentId: string;
+  replaced: boolean;
+  leaveReconciliation: PayslipReconcileOutcome;
+}> {
   const now = deps.now ?? new Date();
   const storage = deps.storage ?? getObjectStorage();
   const periodStart = getMonthStart(normalizeDateOnly(input.periodStart));
@@ -220,6 +229,24 @@ export async function uploadPayslip(
           });
 
       if (existing) {
+        // The figures came from the replaced document; the new one re-states them or leaves the
+        // year on the previous statement.
+        const replacedStatement = await tx.leaveBalanceStatement.findUnique({
+          where: { payslipId: payslip.id },
+          select: { year: true, asOfMonth: true },
+        });
+        if (replacedStatement) {
+          await tx.leaveBalanceStatement.delete({ where: { payslipId: payslip.id } });
+          // Until the new document is read, the year stands on the previous statement, if any.
+          await restoreAfterStatementRemoved(tx, {
+            memberId: input.employeeMemberId,
+            year: replacedStatement.year,
+            removedAsOfMonth: formatDateOnly(replacedStatement.asOfMonth),
+            actorMemberId: input.actorMemberId,
+            now,
+            requestMetadata: input.requestMetadata,
+          });
+        }
         await tx.document.update({
           where: { id: existing.documentId },
           data: {
@@ -270,7 +297,23 @@ export async function uploadPayslip(
         .catch(() => undefined);
     }
 
-    return result;
+    // The payslip stands whatever the PDF holds; the reconciliation reports why it did not apply.
+    const leaveReconciliation = await reconcileLeaveFromPayslip(
+      {
+        payslipId: result.payslipId,
+        bytes: input.file.bytes,
+        actorMemberId: input.actorMemberId,
+        requestMetadata: input.requestMetadata,
+      },
+      { storage, now },
+    );
+
+    return {
+      payslipId: result.payslipId,
+      documentId: result.documentId,
+      replaced: result.replaced,
+      leaveReconciliation,
+    };
   } catch (error) {
     await storage.deleteObject(objectRef).catch(() => undefined);
     throw error;
@@ -303,6 +346,7 @@ export async function deletePayslip(
             checksumSha256: true,
           },
         },
+        leaveBalanceStatement: { select: { year: true, asOfMonth: true } },
       },
     });
 
@@ -314,6 +358,18 @@ export async function deletePayslip(
       where: { id: payslip.id },
       select: { id: true },
     });
+    // The payslip's statement went with it (cascade), so the year's previous one applies again.
+    const statement = payslip.leaveBalanceStatement;
+    if (statement) {
+      await restoreAfterStatementRemoved(tx, {
+        memberId: payslip.employeeMemberId,
+        year: statement.year,
+        removedAsOfMonth: formatDateOnly(statement.asOfMonth),
+        actorMemberId: input.actorMemberId,
+        now,
+        requestMetadata: input.requestMetadata,
+      });
+    }
     await tx.document.update({
       where: { id: payslip.documentId },
       data: {

@@ -25,3 +25,8 @@ export type {
   PayslipRequestMetadata,
   UploadPayslipInput,
 } from "./payslips";
+export {
+  reconcileLeaveFromLatestPayslips,
+  reconcileLeaveFromPayslip,
+} from "./leave-reconciliation";
+export type { MemberReconcileResult } from "./leave-reconciliation";
