@@ -36,6 +36,8 @@ export type LeaveClientProps = {
   past: LeaveView[];
   /** First day the employee may still record leave for. */
   minDate: string;
+  /** First day the employee may still record sick leave for: the first of last month. */
+  sickMinDate: string;
   /** Holidays of this year and next, for the form's live workday count. */
   formHolidayDates: string[];
   memberId: string;
@@ -56,6 +58,7 @@ export function LeaveClient({
   upcoming,
   past,
   minDate,
+  sickMinDate,
   formHolidayDates,
   memberId,
   schedule,
@@ -172,6 +175,8 @@ export function LeaveClient({
         action={createLeaveAction}
         mode="create"
         minDate={minDate}
+        sickMinDate={sickMinDate}
+        todayIso={todayIso}
         holidayDates={formHolidayDates}
         schedules={schedules}
         fixedMemberId={memberId}
@@ -181,6 +186,7 @@ export function LeaveClient({
       <LeaveDetailsDialog
         leave={selected}
         cancelFrom={minDate}
+        sickCancelFrom={sickMinDate}
         onOpenChange={(open) => {
           if (!open) setSelectedId(null);
         }}

@@ -540,6 +540,24 @@ Rules:
   time zone, calendar day: on a Monday that is Sunday, so Friday is already the admin's). Anything
   earlier is recorded by an admin. The month-end reminder's "by 12:00 tomorrow" is a request, not a
   lock.
+- Sick leave is the exception: an employee may start it as early as the 1st of the previous month
+  (`BEFORE_PREVIOUS_MONTH` otherwise), because people often record an illness only once they are
+  back. Sick leave that is already over (end date before today) must carry its sick note when an
+  employee records it (`SICK_NOTE_REQUIRED`); ongoing or future sick leave saves without one, since
+  the doctor issues the note at the end. The rule is `sickNoteRequired` in `leave-rules.ts`, and an
+  admin is never held to it.
+- Until a sick leave has a live note, `SICK_NOTE_REMINDER` emails its employee at 09:00 company
+  time: on the first day, the last day, the first workday back, then every workday until the end of
+  the month in which the illness ended, or of the month the employee is back in when that is later
+  (`projectSickNoteReminders`, one idempotency key per stage and day). Uploading the note stops
+  them.
+- The month's sick notes are an admin surface on the dashboard: missing notes per month, a zip of
+  the month's notes (`GET /api/admin/sick-notes?month=`, audited as
+  `leave.sick_notes_downloaded`), and a send to the accountant on the same model as the attendance
+  record (below): recipients only from `payroll_settings`, a hash of the note ids for `STALE`, an
+  idempotency key, `sick_note_exports` rows with the leave and document ids sent (never copies of
+  the files), and `sick_note_export.send_started|sent|send_failed` audit rows. The subject, body and
+  whether the notes go as separate files or one zip are `payroll_settings.sick_note_*`.
 - An admin can record leave for any active employee, for any date, sick note included. Every other
   rule below still applies. `created_by_member_id` then holds the admin, and so does the audit
   actor; the HR tick stays a separate step.

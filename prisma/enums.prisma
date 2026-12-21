@@ -200,6 +200,7 @@ enum NotificationType {
   CLOSED_WEEK_MISSING_DIGEST @map("closed_week_missing_digest")
   LEAVE_CHANGED_BY_ADMIN     @map("leave_changed_by_admin")
   LEAVE_HOLIDAYS_UNAVAILABLE @map("leave_holidays_unavailable")
+  SICK_NOTE_REMINDER         @map("sick_note_reminder")
 
   @@map("notification_type")
 }
@@ -244,6 +245,14 @@ enum LeaveDayPart {
   AFTERNOON @map("afternoon")
 
   @@map("leave_day_part")
+}
+
+enum SickNoteExportStatus {
+  PENDING @map("pending")
+  SENT    @map("sent")
+  FAILED  @map("failed")
+
+  @@map("sick_note_export_status")
 }
 
 enum AttendanceExportStatus {

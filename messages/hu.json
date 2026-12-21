@@ -748,6 +748,67 @@
         "title": "Legutóbb lezárt hét: {range}",
         "description": "Akik a legutóbb lezárt héten egy követett projektjükre sem időt nem rögzítettek, sem inaktív hetet nem jelöltek. A deklarált projektek és a szabadsággal lefedett hetek kimaradnak.",
         "empty": "Mindenki rögzített időt minden követett projektjére."
+      },
+      "sickNotes": {
+        "title": "Orvosi igazolások",
+        "description": "Az előző és az aktuális hónap betegszabadságai: melyikhez hiányzik még az igazolás, a hónap igazolásai egy zipben, és küldés a könyvelőnek. A munkavállalók maguktól is kapnak emlékeztetőt, amíg fel nem töltik.",
+        "missingBadge": "{count, plural, one {# igazolás hiányzik} other {# igazolás hiányzik}}",
+        "currentMonth": "Aktuális hónap",
+        "previousMonth": "Előző hónap",
+        "empty": "Ebben a hónapban nincs betegszabadság.",
+        "stats": {
+          "leaves": "Betegszabadság",
+          "withNote": "Igazolással",
+          "missing": "Hiányzik"
+        },
+        "missingTitle": "Még nincs igazolás",
+        "moreMissing": "És még {count} – teljes lista",
+        "allIn": "Minden igazolás megérkezett.",
+        "lastExport": {
+          "never": "Még nem küldted el a könyvelőnek.",
+          "SENT": "Elküldve a könyvelőnek: {date}, {name}, {count} igazolás.",
+          "FAILED": "Az utolsó küldés nem sikerült ({date}, {name}). Újrapróbálhatod.",
+          "PENDING": "Küldés folyamatban ({date}, {name}).",
+          "UNRESOLVED": "Nem tudni, elment-e az utolsó küldés ({date}, {name}). Újraküldés előtt nézd meg a postafiókot."
+        },
+        "unsentSince": "{count, plural, one {Azóta # új igazolás érkezett.} other {Azóta # új igazolás érkezett.}}",
+        "downloadZip": "Zip letöltése ({count})",
+        "openList": "Lista",
+        "send": {
+          "open": "Orvosi igazolások elküldése a könyvelőnek",
+          "title": "Orvosi igazolások küldése: {month}",
+          "description": "A hónap összes feltöltött orvosi igazolása csatolmányként megy. A tárgy és az üzenet csak ehhez az e-mailhez módosítható; az alapértelmezést a beállításokban szerkesztheted.",
+          "to": "Címzett",
+          "cc": "Másolat",
+          "attachments": "Csatolmány",
+          "attachmentModes": {
+            "files": "{count, plural, one {# igazolás külön fájlként} other {# igazolás külön fájlokként}}",
+            "zip": "{count, plural, one {# igazolás egy zip-fájlban} other {# igazolás egy zip-fájlban}}"
+          },
+          "missingWarning": "{count, plural, one {Egy betegszabadsághoz még nincs igazolás; az nem kerül bele. Ha később megérkezik, külön elküldheted.} other {# betegszabadsághoz még nincs igazolás; azok nem kerülnek bele. Ha később megérkeznek, külön elküldheted őket.}}",
+          "recipientsHint": "A címzettek ugyanazok, mint a munkaidő-nyilvántartásnál, és a beállításokból jönnek.",
+          "settingsLink": "Könyvelő beállításai",
+          "subject": "Tárgy",
+          "body": "Üzenet",
+          "cancel": "Mégse",
+          "confirm": "Küldés",
+          "sending": "Küldés…",
+          "sent": "{count, plural, one {Az orvosi igazolás elment a könyvelőnek.} other {A # orvosi igazolás elment a könyvelőnek.}}",
+          "duplicate": "Ez az e-mail már elment, nem küldtük el újra.",
+          "errors": {
+            "network": "Megszakadt a kapcsolat. Próbáld újra: kétszer nem megy el.",
+            "failed": "A levelezőszerver nem fogadta el az e-mailt. Újrapróbálhatod.",
+            "pending": "Egy korábbi küldés ebből az ablakból még nem fejeződött be, vagy nem tudni, mi lett vele. Újraküldés előtt nézd meg a postafiókot; új próbálkozáshoz nyisd meg újra az ablakot.",
+            "stale": "Az igazolások változtak, mióta megnyitottad ezt az ablakot. Zárd be, nyisd meg újra, és nézd át küldés előtt.",
+            "generic": "Az e-mailt nem sikerült elküldeni."
+          },
+          "blockers": {
+            "placeholderRecipient": "Előbb add meg a könyvelő valódi címét.",
+            "deliveryUnavailable": "Ezen a szerveren nincs beállítva e-mail-küldés.",
+            "noNotes": "Ebben a hónapban még nincs feltöltött igazolás.",
+            "tooLarge": "Az igazolások együtt túl nagyok egy e-mailhez: töltsd le a zipet, és küldd el több részletben."
+          }
+        }
       }
     },
     "timesheetStatus": {
@@ -2149,7 +2210,12 @@
         "attendance_export__sent": "Munkaidő-nyilvántartás elküldve a könyvelőnek",
         "attendance_export__send_failed": "A munkaidő-nyilvántartás küldése sikertelen",
         "attendance_export__file_read": "Elküldött munkaidő-nyilvántartás megnyitva",
-        "attendance_export__send_started": "Munkaidő-nyilvántartás küldése elindítva"
+        "attendance_export__send_started": "Munkaidő-nyilvántartás küldése elindítva",
+        "leave__sick_notes_downloaded": "Havi orvosi igazolások letöltve (zip)",
+        "sick_note_export__send_started": "Orvosi igazolások küldése elindítva",
+        "sick_note_export__sent": "Orvosi igazolások elküldve a könyvelőnek",
+        "sick_note_export__send_failed": "Az orvosi igazolások küldése sikertelen",
+        "announcement__seen": "Újdonság megnézve"
       },
       "targets": {
         "assignment_rate_period": "Projektóradíj",
@@ -2176,7 +2242,10 @@
         "time_reopening": "Idő-visszanyitás",
         "attendance": "Munkaidő-nyilvántartás",
         "payroll_settings": "Könyvelő beállításai",
-        "attendance_export": "Munkaidő-nyilvántartás küldése"
+        "attendance_export": "Munkaidő-nyilvántartás küldése",
+        "sick_note_month": "Havi orvosi igazolások",
+        "sick_note_export": "Orvosi igazolások küldése",
+        "announcement": "Újdonság"
       }
     },
     "client": {
@@ -2927,7 +2996,8 @@
         "LEAVE_HOLIDAYS_UNAVAILABLE": "Nem érhető el az ünnepnaptár",
         "TIME_REOPENED": "Idő visszanyitva",
         "WEEK_CLOSED_SUMMARY": "Heti zárási összesítő",
-        "CLOSED_WEEK_MISSING_DIGEST": "Hiányzó órák a lezárt héten"
+        "CLOSED_WEEK_MISSING_DIGEST": "Hiányzó órák a lezárt héten",
+        "SICK_NOTE_REMINDER": "Orvosi igazolás emlékeztető"
       },
       "typeDescriptions": {
         "TIMESHEET_SUBMITTED": "Az aktív adminokat értesíti, amikor egy kontraktor beküld vagy újraküld egy timesheetet jóváhagyásra.",
@@ -2945,7 +3015,8 @@
         "LEAVE_HOLIDAYS_UNAVAILABLE": "Évente egyszer értesít minden admint, ha egy szabadságot keret-ellenőrzés nélkül kellett menteni, mert az adott év ünnepnapjai nem tölthetők le.",
         "TIME_REOPENED": "A tagot és minden admint értesít, amikor lezárt időt nyitnak vissza (admin vagy timesheet-elutasítás): ki, kinek, mely napokat, meddig és miért.",
         "WEEK_CLOSED_SUMMARY": "Minden követett projekttel rendelkező tagnak elküldi a lezárt hét óráit projektenként.",
-        "CLOSED_WEEK_MISSING_DIGEST": "Kedd reggel minden adminnak elküldi, ki hagyott üresen követett projektet az épp lezárt héten."
+        "CLOSED_WEEK_MISSING_DIGEST": "Kedd reggel minden adminnak elküldi, ki hagyott üresen követett projektet az épp lezárt héten.",
+        "SICK_NOTE_REMINDER": "Elkéri a munkavállalótól a betegszabadsághoz tartozó orvosi igazolást, amíg fel nem tölti."
       },
       "leave": {
         "title": "Havi szabadság-emlékeztető",
@@ -2971,6 +3042,11 @@
         "slackInvalid": "A szerveren beállított Slack-token nem bot-token (xoxb-…), így nem választható csatorna.",
         "slackError": "A Slack nem adta vissza a bot csatornáit ({code}). Ha a kód missing_scope, add hozzá a Slack-apphoz a channels:read és groups:read scope-ot, és telepítsd újra.",
         "save": "Csatorna mentése"
+      },
+      "sickNote": {
+        "title": "Orvosi igazolás emlékeztető",
+        "description": "Betegszabadság esetén elkéri az orvosi igazolást a munkavállalótól: a betegszabadság első és utolsó napján, a visszatérés első munkanapján, majd minden munkanap, amíg fel nem tölti, vagy véget nem ér a hónap.",
+        "timing": "Kiküldés 9:00-kor, a céges időzóna szerint. A betegszabadság után csak munkanapokon megy ki; a hónap utolsó munkanapján utoljára."
       }
     },
     "setupBanner": {
@@ -3130,7 +3206,7 @@
     },
     "payroll": {
       "title": "Könyvelő",
-      "description": "Hova menjen a havi munkaidő-nyilvántartás, és mi álljon az e-mailben és a táblázatban.",
+      "description": "Hova menjen a havi munkaidő-nyilvántartás és az orvosi igazolások, és mi álljon az e-mailekben és a táblázatban.",
       "placeholderWarning": "Valamelyik cím még helykitöltő (example.com). Amíg nem cseréled a könyvelő valódi címére, a nyilvántartás nem küldhető el.",
       "record": "Munkaidő-nyilvántartás",
       "employerName": "Munkáltató",
@@ -3150,7 +3226,20 @@
       "subjectTemplate": "Tárgy",
       "subjectExample": "Ebben a hónapban így néz ki: {subject}",
       "bodyTemplate": "Üzenet",
-      "save": "Mentés"
+      "save": "Mentés",
+      "sickNote": {
+        "title": "Orvosi igazolások e-mailje",
+        "variablesHint": "Ugyanazokra a címekre megy, mint a nyilvántartás. Változók: {year} az év, {months} a hónap kisbetűvel, {count} a csatolt igazolások száma, {list} soronként a név és a betegszabadság napjai.",
+        "attachmentMode": "Csatolás",
+        "modes": {
+          "files": "Külön fájlokként",
+          "zip": "Egy zip-fájlban"
+        },
+        "modeHints": {
+          "files": "Minden igazolás külön melléklet, névvel és dátummal elnevezve; bármely levelezőben egy kattintással megnyílik.",
+          "zip": "Az összes igazolás egyetlen tömörített mellékletben, sok igazolásnál áttekinthetőbb."
+        }
+      }
     }
   },
   "AdminReports": {
@@ -3391,7 +3480,7 @@
         "TOO_LONG": "{field}: túl hosszú.",
         "INVALID_EMAIL": "{field}: a(z) {detail} nem érvényes e-mail-cím.",
         "TOO_MANY_EMAILS": "{field}: legfeljebb 10 cím adható meg.",
-        "UNKNOWN_TOKEN": "{field}: a(z) {detail} nem változó. Használható: {year}, {months}.",
+        "UNKNOWN_TOKEN": "{field}: a(z) {detail} nem változó. Használható: {allowed}.",
         "INVALID_LANGUAGE": "Válassz magyar vagy angol nyelvet.",
         "fields": {
           "employerName": "Munkáltató",
@@ -3400,8 +3489,12 @@
           "ccEmails": "Másolat (CC)",
           "language": "Nyelv",
           "subjectTemplate": "Tárgy",
-          "bodyTemplate": "Üzenet"
-        }
+          "bodyTemplate": "Üzenet",
+          "sickNoteSubjectTemplate": "Orvosi igazolások: tárgy",
+          "sickNoteBodyTemplate": "Orvosi igazolások: üzenet",
+          "sickNoteAttachmentMode": "Orvosi igazolások: csatolás"
+        },
+        "INVALID_ATTACHMENT_MODE": "Válaszd ki, hogyan menjenek az igazolások: külön fájlokként vagy egy zip-fájlban."
       }
     }
   },
@@ -3599,7 +3692,10 @@
       "updated": "Szabadság módosítva.",
       "chooseFile": "Fájl kiválasztása",
       "noFile": "Nincs kiválasztott fájl",
-      "summaryNoSchedule": "Ezekre a napokra nincs rögzített munkarend."
+      "summaryNoSchedule": "Ezekre a napokra nincs rögzített munkarend.",
+      "datesHintSick": "Betegszabadságot visszamenőleg az előző hónap 1-jéig vihetsz fel. Korábbi napokhoz szólj az adminnak.",
+      "fileHintRequired": "A betegség már véget ért, ezért az orvosi igazolás feltöltése kötelező. PDF, JPG vagy PNG, legfeljebb 10 MB.",
+      "fileHintLater": "Az orvosi igazolást az orvos a betegség végén adja ki. Ha most még nincs meg, utólag töltsd fel; addig e-mailben emlékeztetünk. PDF, JPG vagy PNG, legfeljebb 10 MB."
     },
     "discardDialog": {
       "title": "Elveted a változtatásokat?",
@@ -3658,7 +3754,9 @@
       "sickNoteAttached": "Előbb töröld az orvosi igazolást, csak utána lehet szabadságra váltani.",
       "outsideEmployment": "A napok egy része kívül esik a munkaviszonyodon. Kérd meg egy admint, hogy nézze meg a munkarendedet.",
       "overAllowance": "Ez {overage} túllépi a szabadságkeretedet. Ha több nap kell, szólj egy adminnak.",
-      "cancelTooLate": "A tegnapnál korábban kezdődött szabadságot csak admin törölheti."
+      "cancelTooLate": "A tegnapnál korábban kezdődött szabadságot csak admin törölheti.",
+      "beforePreviousMonth": "Betegszabadságot visszamenőleg az előző hónap 1-jéig vihetsz fel. Korábbi napokhoz szólj az adminnak.",
+      "sickNoteRequired": "A már lezárult betegszabadsághoz töltsd fel az orvosi igazolást."
     },
     "admin": {
       "title": "Szabadságok",
@@ -4004,6 +4102,34 @@
         "UNRESOLVED": "Ismeretlen kimenetel"
       },
       "download": "Táblázat ({months})"
+    }
+  },
+  "Announcements": {
+    "sickNotes2026": {
+      "wrapped": {
+        "eyebrow": "Balázs és Claude üzeni",
+        "title": "{name}, ez a csomag neked szól",
+        "body": "Valami, amit kértél, piros masniba kötve. Bontsd ki!",
+        "unwrap": "Kibontom"
+      },
+      "title": "Az orvosi igazolások mostantól maguktól jönnek",
+      "body": "Nem kell többé utánajárnod senkinek: a platform szól a kollégáknak, összegyűjti az igazolásokat, és egy gombbal elküldi őket a könyvelőnek.",
+      "highlights": {
+        "pastLeave": "Múltbeli betegszabadság is rögzíthető (az előző hónap 1-jéig), de csak az igazolással együtt.",
+        "reminders": "Automatikus e-mail a betegség első és utolsó napján, a visszatéréskor, majd minden munkanap 9-kor, amíg fel nem töltik.",
+        "dashboard": "A vezérlőpulton látod, melyik betegszabadsághoz hiányzik még igazolás.",
+        "zip": "A hónap összes igazolása egyetlen zipben letölthető.",
+        "accountant": "„Orvosi igazolások elküldése a könyvelőnek” gomb, a beállításokban szerkeszthető e-mail-sablonnal."
+      },
+      "signature": "Boldog karácsonyt! – Balázs és Claude 🎄",
+      "primary": "Megnézem a vezérlőpulton",
+      "settings": "E-mail-sablon beállítása",
+      "close": "Bezárás",
+      "replay": {
+        "title": "Karácsonyi meglepetés",
+        "body": "Az orvosi igazolások gyűjtése piros masniba kötve. Bármikor újra kibonthatod.",
+        "button": "Újra kibontom"
+      }
     }
   }
 }

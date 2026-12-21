@@ -13,6 +13,7 @@ import {
   getAllowanceSummaries,
   getLeaveEarliestStartDate,
   getPublicHolidaysInRange,
+  getSickLeaveEarliestStartDate,
   listLeaveCalendar,
   listOwnLeave,
 } from "@/src/server/leave";
@@ -39,13 +40,15 @@ export default async function LeavePage({ searchParams }: LeavePageProps) {
   const month = readMonthParam(params.month, currentMonth);
   const view = params.view === "list" ? "list" : "calendar";
   const thisYear = Number.parseInt(todayIso.slice(0, 4), 10);
+  const sickMinDate = getSickLeaveEarliestStartDate(member.timezone);
   const viewer = { memberId: member.id, isAdmin: false };
 
   const [locale, calendar, own, formHolidays, schedule, allowances] = await Promise.all([
     getLocale(),
     listLeaveCalendar({ month, viewer }),
     listOwnLeave({ memberId: member.id, today: todayIso }),
-    getPublicHolidaysInRange(`${thisYear}-01-01`, `${thisYear + 1}-12-31`),
+    // From the earliest sick leave on, which in January reaches back into last year.
+    getPublicHolidaysInRange(sickMinDate, `${thisYear + 1}-12-31`),
     getSchedulePeriods(member.id),
     Promise.all(
       [thisYear, thisYear + 1].map((year) =>
@@ -81,6 +84,7 @@ export default async function LeavePage({ searchParams }: LeavePageProps) {
         upcoming={own.upcoming.map(toLeaveView)}
         past={own.past.map(toLeaveView)}
         minDate={getLeaveEarliestStartDate(member.timezone)}
+        sickMinDate={sickMinDate}
         formHolidayDates={formHolidays.map(({ date }) => date)}
         memberId={member.id}
         schedule={schedule.map(({ preset, validFrom, validTo }) => ({

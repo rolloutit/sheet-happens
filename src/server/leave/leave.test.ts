@@ -312,6 +312,50 @@ describe("createLeave over logged time", () => {
     ).rejects.toMatchObject({ code: "BEFORE_YESTERDAY" });
   });
 
+  it("records past sick leave back to the first of last month, with its sick note", async () => {
+    const sick = { ...input, type: "SICK" as const };
+    const storage = {
+      putObject: vi.fn(async ({ key }: { key: string }) => ({ bucket: "leave", key })),
+      deleteObject: vi.fn(async () => undefined),
+    };
+    const file = {
+      bytes: Buffer.from("%PDF-1.7\nexample"),
+      originalFilename: "igazolas.pdf",
+      contentType: "application/pdf",
+      byteSize: 16,
+    };
+    db.document.create.mockResolvedValue({ id: "document-new" });
+
+    // Today is 1 October in Budapest: September is still open, August is the admin's.
+    await expect(
+      createLeave({ ...sick, startDate: "2026-08-31", endDate: "2026-09-01" }, { now }),
+    ).rejects.toMatchObject({ code: "BEFORE_PREVIOUS_MONTH" });
+    await expect(
+      createLeave({ ...sick, startDate: "2026-09-01", endDate: "2026-09-02" }, { now }),
+    ).rejects.toMatchObject({ code: "SICK_NOTE_REQUIRED" });
+    await expect(
+      createLeave(
+        { ...sick, startDate: "2026-09-01", endDate: "2026-09-02", file },
+        { now, storage: storage as never },
+      ),
+    ).resolves.toMatchObject({ leaveId: "leave-new" });
+  });
+
+  it("records sick leave that is still running without its sick note", async () => {
+    await expect(
+      createLeave(
+        { ...input, type: "SICK", startDate: "2026-09-28", endDate: "2026-10-01" },
+        { now },
+      ),
+    ).resolves.toMatchObject({ leaveId: "leave-new" });
+  });
+
+  it("still refuses a past vacation before yesterday", async () => {
+    await expect(
+      createLeave({ ...input, startDate: "2026-09-01", endDate: "2026-09-02" }, { now }),
+    ).rejects.toMatchObject({ code: "BEFORE_YESTERDAY" });
+  });
+
   it("records a half day even when the day has time", async () => {
     db.timeEntry.findFirst.mockResolvedValue({ id: "entry-1" });
 
@@ -405,6 +449,16 @@ describe("createLeaveForAdmin", () => {
     db.timeEntry.findFirst.mockReset();
     db.timeEntry.findFirst.mockResolvedValue(null);
     db.runningTimer.findUnique.mockResolvedValue(null);
+  });
+
+  it("records past sick leave without a sick note, which the employee cannot", async () => {
+    const sick = { ...input, type: "SICK" as const };
+    await expect(createLeave(sick, { now })).rejects.toMatchObject({
+      code: "SICK_NOTE_REQUIRED",
+    });
+    await expect(createLeaveForAdmin(sick, { now })).resolves.toMatchObject({
+      leaveId: "leave-new",
+    });
   });
 
   it("records a leave before yesterday, which the employee cannot", async () => {
@@ -700,6 +754,26 @@ describe("cancelOwnLeave", () => {
   it("refuses a leave that started before yesterday", async () => {
     db.leave.findFirst.mockResolvedValue(ownLeave("2026-10-11"));
 
+    await expect(
+      cancelOwnLeave(
+        { leaveId: "leave-1", memberId: "member-own" },
+        { storage: storage as never, now },
+      ),
+    ).rejects.toMatchObject({ code: "CANCEL_TOO_LATE" });
+    expect(db.leave.update).not.toHaveBeenCalled();
+  });
+
+  it("cancels sick leave as far back as it could be recorded: the first of last month", async () => {
+    db.leave.findFirst.mockResolvedValue({ ...ownLeave("2026-09-01"), type: "SICK" });
+
+    await cancelOwnLeave(
+      { leaveId: "leave-1", memberId: "member-own" },
+      { storage: storage as never, now },
+    );
+    expect(db.leave.update).toHaveBeenCalled();
+
+    db.leave.update.mockClear();
+    db.leave.findFirst.mockResolvedValue({ ...ownLeave("2026-08-31"), type: "SICK" });
     await expect(
       cancelOwnLeave(
         { leaveId: "leave-1", memberId: "member-own" },

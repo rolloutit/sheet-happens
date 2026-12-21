@@ -28,7 +28,10 @@ export type PayrollSettingsActionState =
         | "ccEmails"
         | "language"
         | "subjectTemplate"
-        | "bodyTemplate";
+        | "bodyTemplate"
+        | "sickNoteSubjectTemplate"
+        | "sickNoteBodyTemplate"
+        | "sickNoteAttachmentMode";
     };
 
 export type RenamePasskeyActionInput = {
