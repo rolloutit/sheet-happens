@@ -231,7 +231,22 @@ export async function uploadPayslip(
       if (existing) {
         // The figures came from the replaced document; the new one re-states them or leaves the
         // year on the previous statement.
-        await tx.leaveBalanceStatement.deleteMany({ where: { payslipId: payslip.id } });
+        const replacedStatement = await tx.leaveBalanceStatement.findUnique({
+          where: { payslipId: payslip.id },
+          select: { year: true, asOfMonth: true },
+        });
+        if (replacedStatement) {
+          await tx.leaveBalanceStatement.delete({ where: { payslipId: payslip.id } });
+          // Until the new document is read, the year stands on the previous statement, if any.
+          await restoreAfterStatementRemoved(tx, {
+            memberId: input.employeeMemberId,
+            year: replacedStatement.year,
+            removedAsOfMonth: formatDateOnly(replacedStatement.asOfMonth),
+            actorMemberId: input.actorMemberId,
+            now,
+            requestMetadata: input.requestMetadata,
+          });
+        }
         await tx.document.update({
           where: { id: existing.documentId },
           data: {
@@ -331,6 +346,7 @@ export async function deletePayslip(
             checksumSha256: true,
           },
         },
+        leaveBalanceStatement: { select: { year: true, asOfMonth: true } },
       },
     });
 
@@ -343,13 +359,17 @@ export async function deletePayslip(
       select: { id: true },
     });
     // The payslip's statement went with it (cascade), so the year's previous one applies again.
-    await restoreAfterStatementRemoved(tx, {
-      memberId: payslip.employeeMemberId,
-      year: payslip.periodStart.getUTCFullYear(),
-      actorMemberId: input.actorMemberId,
-      now,
-      requestMetadata: input.requestMetadata,
-    });
+    const statement = payslip.leaveBalanceStatement;
+    if (statement) {
+      await restoreAfterStatementRemoved(tx, {
+        memberId: payslip.employeeMemberId,
+        year: statement.year,
+        removedAsOfMonth: formatDateOnly(statement.asOfMonth),
+        actorMemberId: input.actorMemberId,
+        now,
+        requestMetadata: input.requestMetadata,
+      });
+    }
     await tx.document.update({
       where: { id: payslip.documentId },
       data: {

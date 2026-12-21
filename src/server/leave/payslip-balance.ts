@@ -336,15 +336,18 @@ export async function applyLeaveBalanceStatement(
 }
 
 /**
- * After a payslip (and its statement) is gone, the year's previous statement applies again: set the
- * allowance back to its total, or, with none left, drop the note this module wrote. Runs inside the
- * delete's transaction.
+ * After a payslip's statement is gone, the year's previous statement applies again: set the
+ * allowance back to its total, or, with none left, drop the note this module wrote. Only when the
+ * removed statement was the applied (latest) one: removing an older, never-applied statement leaves
+ * the allowance, a hand edit included, alone. Runs inside the delete's or replace's transaction.
  */
 export async function restoreAfterStatementRemoved(
   tx: Prisma.TransactionClient,
   input: {
     memberId: string;
     year: number;
+    /** `YYYY-MM-01` of the statement that was removed. */
+    removedAsOfMonth: string;
     actorMemberId: string;
     now: Date;
     requestMetadata?: { ipAddress?: string | null; userAgent?: string | null };
@@ -354,6 +357,8 @@ export async function restoreAfterStatementRemoved(
   const previous = (await loadLatestStatements(tx, [input.memberId], input.year)).get(
     input.memberId,
   );
+  // A newer statement is still there, so the removed one was never the applied one.
+  if (previous && previous.asOfMonth > input.removedAsOfMonth) return;
   const row = await tx.leaveAllowance.findUnique({
     where: { memberId_year: { memberId: input.memberId, year: input.year } },
     select: { halfDays: true, note: true },

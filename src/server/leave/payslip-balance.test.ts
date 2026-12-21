@@ -235,6 +235,7 @@ describe("restoreAfterStatementRemoved", () => {
     await restoreAfterStatementRemoved(db.tx as never, {
       memberId: "member-1",
       year: 2026,
+      removedAsOfMonth: "2026-11-01",
       actorMemberId: "admin-1",
       now,
     });
@@ -255,6 +256,7 @@ describe("restoreAfterStatementRemoved", () => {
     await restoreAfterStatementRemoved(db.tx as never, {
       memberId: "member-1",
       year: 2026,
+      removedAsOfMonth: "2026-11-01",
       actorMemberId: "admin-1",
       now,
     });
@@ -269,10 +271,31 @@ describe("restoreAfterStatementRemoved", () => {
     await restoreAfterStatementRemoved(db.tx as never, {
       memberId: "member-1",
       year: 2026,
+      removedAsOfMonth: "2026-11-01",
       actorMemberId: "admin-1",
       now,
     });
 
     expect(db.state.allowances[0]).toMatchObject({ note: "Agreed in the contract" });
+  });
+
+  it("leaves a hand-edited allowance alone when an older, never-applied payslip is deleted", async () => {
+    db.state.allowances[0]!.halfDays = 70;
+    db.state.allowances[0]!.note = "Agreed in the contract";
+    const auditsBefore = db.state.audits.length;
+    db.removePayslip("p-oct");
+    await restoreAfterStatementRemoved(db.tx as never, {
+      memberId: "member-1",
+      year: 2026,
+      removedAsOfMonth: "2026-10-01",
+      actorMemberId: "admin-1",
+      now,
+    });
+
+    expect(db.state.allowances[0]).toMatchObject({
+      halfDays: 70,
+      note: "Agreed in the contract",
+    });
+    expect(db.state.audits).toHaveLength(auditsBefore);
   });
 });
