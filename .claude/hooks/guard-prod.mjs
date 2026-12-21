@@ -55,40 +55,54 @@ function readInput() {
 function check(fullCommand, dir) {
   const raw = stripHeredocs(fullCommand);
   const problems = [];
-  let sawPush = false;
-  let sawGh = false;
 
   for (const words of segments(raw).map(stripPrefix)) {
     if (words.length === 0) continue;
     const head = basename(words[0]);
-    if (head === "git") {
-      const result = checkGit(words.slice(1), dir);
-      problems.push(...result.problems);
-      sawPush ||= result.push;
-    } else if (head === "gh") {
-      const result = checkGh(words.slice(1), dir);
-      problems.push(...result.problems);
-      sawGh ||= result.gh;
-    }
+    if (head === "git") problems.push(...checkGit(words.slice(1), dir).problems);
+    else if (head === "gh") problems.push(...checkGh(words.slice(1), dir).problems);
+    problems.push(...checkHidden(head, words));
   }
+  return [...new Set(problems)];
+}
 
-  // A push or merge the parser did not see as its own command is one it cannot judge.
-  if (!sawPush && /\bgit\b[^\n]*\bpush\b/.test(raw) && WRAPPER.test(raw)) {
-    problems.push(
-      "`git push` inside a wrapper (bash -c, eval, $(...)): run it as a plain command.",
-    );
-  }
-  if (!sawGh && /\bgh\s+(pr\s+(merge|create|edit)|api)\b/.test(raw) && WRAPPER.test(raw)) {
-    problems.push(
-      "`gh` write inside a wrapper (bash -c, eval, $(...)): run it as a plain command.",
-    );
+// Programs that run a string argument as code.
+const WRAPPERS = new Set([
+  "bash",
+  "sh",
+  "zsh",
+  "eval",
+  "xargs",
+  "python",
+  "python3",
+  "node",
+  "perl",
+  "ruby",
+  "ssh",
+]);
+const HIDDEN_PUSH = /\bgit\b.*\bpush\b/s;
+const HIDDEN_GH = /\bgh\s+(pr\s+(merge|create|edit)|api)\b/;
+
+// A push or merge the parser cannot see as its own command is one it cannot judge: one
+// handed to a wrapper program, or inside a quoted $(...) or backtick substitution. Judged
+// per command, so a grep pattern or commit message that only mentions them passes.
+function checkHidden(head, words) {
+  const suspects = WRAPPERS.has(head)
+    ? [words.slice(1).join(" ")]
+    : words.filter((w) => /\$\(|`/.test(w));
+  const problems = [];
+  for (const text of suspects) {
+    if (HIDDEN_PUSH.test(text))
+      problems.push(
+        "`git push` inside a wrapper (bash -c, eval, $(...)): run it as a plain command.",
+      );
+    if (HIDDEN_GH.test(text))
+      problems.push(
+        "`gh` write inside a wrapper (bash -c, eval, $(...)): run it as a plain command.",
+      );
   }
   return problems;
 }
-
-// Something that runs a string as code: a shell, eval, xargs, an interpreter's -c/-e,
-// command substitution.
-const WRAPPER = /\b(bash|sh|zsh|eval|xargs|python3?|node|perl|ruby)\b|\$\(|`/;
 
 // A heredoc body is data (a commit message, a file being written) unless a shell reads it,
 // so it is dropped before parsing; one fed to bash/sh/zsh/eval is kept and checked.
@@ -103,7 +117,8 @@ function stripHeredocs(cmd) {
       (m) => m[2],
     );
     if (markers.length === 0) continue;
-    const shellReadsIt = /\b(bash|sh|zsh|eval)\b[^\n]*<</.test(line);
+    // The shell must be a command word: `cases.sh <<EOF` (cat into a file) is data.
+    const shellReadsIt = /(^|[\s;&|(])(bash|sh|zsh|eval)(?=\s|$)[^\n]*<</.test(line);
     for (const marker of markers) {
       while (i < lines.length && lines[i].replace(/^\t+/, "") !== marker) {
         if (shellReadsIt) out.push(lines[i]);
