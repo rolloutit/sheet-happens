@@ -23,14 +23,23 @@ const STAGES = {
 } as const;
 
 // A fork deploying its own project gets the defaults: `main`, no resource limits, no custom domain.
+// The region and everything else below apply to every project, forks included.
 const DEFAULT_STAGE = { branch: "main", limits: undefined, domains: [] as string[] };
 
 export default defineRailway((ctx) => {
+  // The CLI fills this from the linked (or --project) project. Without it the stage cannot be
+  // chosen, and silently falling back to the fork defaults would retarget prod at `main` defaults.
+  const projectName = ctx.projectName;
+  if (!projectName) {
+    throw new Error("No Railway project name: link a project or pass --project.");
+  }
   const stage: {
     branch: string;
     limits?: { cpu: number; memoryBytes: number };
     domains: readonly string[];
-  } = STAGES[ctx.projectName as keyof typeof STAGES] ?? DEFAULT_STAGE;
+  } = Object.hasOwn(STAGES, projectName)
+    ? STAGES[projectName as keyof typeof STAGES]
+    : DEFAULT_STAGE;
 
   const sheetHappensNext = service("sheet-happens-next", {
     source: github("rolloutit/sheet-happens", { branch: stage.branch, checkSuites: false }),
@@ -41,11 +50,16 @@ export default defineRailway((ctx) => {
     healthcheck: "/api/health",
     healthcheckTimeout: 100,
     replicas: { "europe-west4-drams3a": 1 },
-    ...(stage.limits ? { deploy: { limitOverride: { containers: stage.limits } } } : {}),
+    deploy: {
+      // Carried over from railway.json: restart a crashed container, give up after 10 tries.
+      restartPolicyType: "ON_FAILURE",
+      restartPolicyMaxRetries: 10,
+      ...(stage.limits ? { limitOverride: { containers: stage.limits } } : {}),
+    },
     ...(stage.domains.length > 0 ? { domains: [...stage.domains] } : {}),
   });
 
-  return project(ctx.projectName, {
+  return project(projectName, {
     // Secrets and per-stage settings live in the dashboard; IaC never reads or writes them.
     variables: { managed: false },
     resources: [sheetHappensNext],

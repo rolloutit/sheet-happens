@@ -35,10 +35,13 @@ computed at deploy time rather than stored, so no redeploy is triggered.
    rename it in the dashboard if this project is for another stage).
 2. `railway add --database postgres` — Railway provisions it private-network only.
 3. Add a bucket (Railway object storage or any S3-compatible service).
-4. `railway add --service <app-service>`, connect it to your fork of the repo and the branch it should
-   deploy. Then `railway config plan` and `railway config apply` from the linked repo set its build and
-   deploy settings from `.railway/railway.ts` (a project name it does not know gets `main`, no
-   resource limits and no custom domain).
+4. `railway add --service sheet-happens-next`, connect it to your fork of the repo and the branch it
+   should deploy. The name matters: `.railway/railway.ts` declares the service by that name and
+   `partial` scopes IaC to it, so a service named otherwise is not configured and `apply` would
+   create a second one. Then `railway config plan` and `railway config apply` from the linked repo
+   set its build and deploy settings (a project name the file does not know gets `main`, no resource
+   limits and no custom domain; the region `europe-west4-drams3a`, the V3 build environment and
+   `checkSuites: false` apply to every project).
 5. Set the variables listed in `.env.example`, in particular:
    - `DATABASE_URL` as the reference `${{Postgres.DATABASE_URL}}`
    - `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` from the
@@ -163,17 +166,24 @@ how it is used here, checked with CLI 5.77.3 against both projects on 2026-12-21
 - **Neither service had a Config File path set**: Railway auto-detects `railway.json` at the repo
   root. So `railway config migrate cutover` has nothing to clear, and `plan` does not refuse.
 - `railway config migrate --apply --variables=unmanaged` generated the file (its `--show` preview
-  left `preDeploy` out; the written file had it). The restart policy is not expressible in IaC;
-  it stays whatever the service settings say.
+  left `preDeploy` out; the written file had it). It also left the restart policy out, although
+  the SDK's `deploy` block takes it; the file now declares `railway.json`'s `On Failure` with 10
+  retries there (see below for what `plan` makes of it).
+- The file is type-checked by `pnpm typecheck` (`tsconfig.json` includes `.railway/`, which the
+  `**/*.ts` glob skips as a dot-directory) and executed by `.railway/railway.test.ts` in `pnpm test`
+  for prod, dev, a fork and a missing project name, which it refuses rather than guess a stage.
 - The SDK the file imports is the `railway` devDependency.
 
 Both projects were moved on 2026-12-21, dev first: `railway config plan` showed exactly the five
 settings above changing from `null`, `railway config apply` wrote them (no deployment started), a
 second plan reported the configuration up to date, and the live service settings carried them.
-`railway.json` was deleted afterwards, in a commit of its own. The restart policy has no value of
-its own on either service, so Railway's default applies; `railway.json` asked for `On Failure` with
-10 retries, so check it once in the dashboard (Settings → Deploy). To repeat the move for another
+`railway.json` was deleted afterwards, in a commit of its own. To repeat the move for another
 project: link it, plan, apply, plan again.
+
+The restart policy was added to the file the same day. With it declared, `plan` still reports both
+projects up to date, while the live service settings hold no restart policy of their own (Railway's
+default applies). So CLI 5.77.3 does not diff the field, and whether `apply` writes it is unproven:
+check it once in the dashboard (Settings → Deploy, `On Failure`, 10 retries).
 
 Rerun `railway config plan` against both projects after any change to the file or to the service
 settings in the dashboard; a setting changed by hand shows up as drift there.

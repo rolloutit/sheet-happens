@@ -247,11 +247,14 @@ with Railway's default resources and no custom domain. It selects the Dockerfile
 - **pre-deploy command** `pnpm db:migrate:deploy && pnpm railway:bootstrap-admin`: every deploy
   applies migrations first and (re-)ensures the first admin invitation, in the private network, before
   traffic switches over;
-- **start command** `pnpm start` and **health check** `/api/health` (100 s timeout). Set the restart
-  policy in the service settings to `On Failure` with up to 10 retries; IaC cannot express it.
+- **start command** `pnpm start` and **health check** `/api/health` (100 s timeout), and the
+  **restart policy** `On Failure` with up to 10 retries. Check that one once in the service settings
+  (Settings → Deploy): `railway config plan` does not show it as a change, so it is not proven that
+  `apply` writes it.
 
 Create three things in a Railway project: a **PostgreSQL** database, an **object bucket** (Railway's
-or any S3-compatible one) and one **app service** connected to your fork of the repository. Then set
+or any S3-compatible one) and one **app service** named `sheet-happens-next` (the name the IaC file
+declares) connected to your fork of the repository. Then set
 the app service's variables:
 
 | Variable                                                                                                   | Value                                                           |
