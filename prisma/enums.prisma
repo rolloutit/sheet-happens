@@ -123,6 +123,7 @@ enum DocumentType {
   PAYSLIP            @map("payslip")
   HOURS_PROOF        @map("hours_proof")
   SICK_NOTE          @map("sick_note")
+  ATTENDANCE_EXPORT  @map("attendance_export")
 
   @@map("document_type")
 }
@@ -243,4 +244,12 @@ enum LeaveDayPart {
   AFTERNOON @map("afternoon")
 
   @@map("leave_day_part")
+}
+
+enum AttendanceExportStatus {
+  PENDING @map("pending")
+  SENT    @map("sent")
+  FAILED  @map("failed")
+
+  @@map("attendance_export_status")
 }
