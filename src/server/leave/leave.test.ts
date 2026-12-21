@@ -762,6 +762,26 @@ describe("cancelOwnLeave", () => {
     ).rejects.toMatchObject({ code: "CANCEL_TOO_LATE" });
     expect(db.leave.update).not.toHaveBeenCalled();
   });
+
+  it("cancels sick leave as far back as it could be recorded: the first of last month", async () => {
+    db.leave.findFirst.mockResolvedValue({ ...ownLeave("2026-09-01"), type: "SICK" });
+
+    await cancelOwnLeave(
+      { leaveId: "leave-1", memberId: "member-own" },
+      { storage: storage as never, now },
+    );
+    expect(db.leave.update).toHaveBeenCalled();
+
+    db.leave.update.mockClear();
+    db.leave.findFirst.mockResolvedValue({ ...ownLeave("2026-08-31"), type: "SICK" });
+    await expect(
+      cancelOwnLeave(
+        { leaveId: "leave-1", memberId: "member-own" },
+        { storage: storage as never, now },
+      ),
+    ).rejects.toMatchObject({ code: "CANCEL_TOO_LATE" });
+    expect(db.leave.update).not.toHaveBeenCalled();
+  });
 });
 
 describe("updateLeaveForAdmin and the HR tick", () => {

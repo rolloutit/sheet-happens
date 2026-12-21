@@ -47,6 +47,8 @@ export type LeaveDetailsDialogProps = {
   admin?: LeaveAdminControls;
   /** The employee screen: their own leave starting on or after this day can be cancelled. */
   cancelFrom?: string;
+  /** The same for their own sick leave, which may be recorded, and so cancelled, further back. */
+  sickCancelFrom?: string;
 };
 
 function isAdminLeave(leave: LeaveView | AdminLeaveView): leave is AdminLeaveView {
@@ -65,9 +67,12 @@ export function LeaveDetailsDialog({
   onOpenChange,
   admin,
   cancelFrom,
+  sickCancelFrom,
 }: LeaveDetailsDialogProps) {
   const text = useLeaveText();
   const { t, locale } = text;
+  // Sick leave may be recorded, and so cancelled, further back than vacation.
+  const ownCancelFrom = leave?.kind === "sick" ? (sickCancelFrom ?? cancelFrom) : cancelFrom;
 
   return (
     <Dialog open={leave !== null} onOpenChange={onOpenChange}>
@@ -111,7 +116,7 @@ export function LeaveDetailsDialog({
 
             {admin && isAdminLeave(leave) ? (
               <AdminSection leave={leave} admin={admin} onClose={() => onOpenChange(false)} />
-            ) : leave.isOwn && cancelFrom && leave.startDate >= cancelFrom ? (
+            ) : leave.isOwn && ownCancelFrom && leave.startDate >= ownCancelFrom ? (
               <OwnCancelSection leave={leave} onClose={() => onOpenChange(false)} />
             ) : leave.isOwn ? (
               <p className="text-xs text-muted-foreground">{t("details.adminOnly")}</p>

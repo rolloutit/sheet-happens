@@ -513,9 +513,14 @@ async function removeLeave(
     });
 
     if (!existing) throw new LeaveError("Leave not found.", "NOT_FOUND");
+    // The cancel window matches the recording window, so a leave the employee could record they can
+    // also take back: sick leave reaches back to the first of last month, vacation to yesterday.
     if (
       input.ownerOnly &&
-      formatDateOnly(existing.startDate) < getLeaveEarliestStartDate(existing.member.timezone, now)
+      formatDateOnly(existing.startDate) <
+        (existing.type === "SICK"
+          ? getSickLeaveEarliestStartDate(existing.member.timezone, now)
+          : getLeaveEarliestStartDate(existing.member.timezone, now))
     ) {
       throw new LeaveError("This leave can no longer be cancelled.", "CANCEL_TOO_LATE");
     }

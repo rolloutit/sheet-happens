@@ -186,6 +186,7 @@ export function LeaveClient({
       <LeaveDetailsDialog
         leave={selected}
         cancelFrom={minDate}
+        sickCancelFrom={sickMinDate}
         onOpenChange={(open) => {
           if (!open) setSelectedId(null);
         }}
