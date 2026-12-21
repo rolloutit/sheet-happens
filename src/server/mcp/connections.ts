@@ -6,11 +6,15 @@ import { clientIdHost } from "./consent";
  * The member-facing view of "which apps can act as me", and the two ways that access ends.
  *
  * A grant here is three things at once: an `oauthConsent` row recording what was allowed, and any
- * number of live access and refresh tokens issued under it. Removing only the consent would stop the
- * *next* authorization while leaving a token that keeps working until it expires — up to an hour for
- * an access token and thirty days for a refresh token. So "Disconnect" has to delete all three, and
- * that is the whole reason this module exists rather than the settings page calling the provider's
- * `delete-consent` endpoint directly.
+ * number of access and refresh tokens issued under it. "Disconnect" deletes all three, which is the
+ * reason this module exists rather than the settings page calling the provider's `delete-consent`
+ * endpoint directly.
+ *
+ * Deleting the stored access tokens is not what ends an app's access, though. Tokens bound to
+ * `/api/mcp` are JWTs the provider never writes to `oauthAccessToken`, so that delete usually matches
+ * nothing (and `activeAccessTokens` below is usually 0). What cuts a live token off is the consent
+ * row going away: `resolveMcpActor` honours a token only while a consent for its client exists and is
+ * no younger than the token.
  */
 export type McpConnection = {
   consentId: string;
