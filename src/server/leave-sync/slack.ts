@@ -1,5 +1,6 @@
 /**
- * The three Slack Web API calls the #ooo channel needs, with a bot token (`chat:write`).
+ * The Slack Web API calls the #ooo channel needs, with a bot token: `chat:write` to post and edit,
+ * and optionally `channels:history` to find a post again whose answer was lost.
  *
  * A bot token rather than an incoming webhook because a webhook post cannot be edited later, and
  * a changed or cancelled leave has to change its post.
@@ -25,9 +26,22 @@ export class SlackError extends Error {
 
 type SlackTarget = { botToken: string; channelId: string };
 
+/**
+ * Which leave a message belongs to, stored as Slack message metadata. It is invisible in the
+ * channel and lets a retry recognise a message it already posted.
+ */
+export type SlackMessageMarker = {
+  leaveId: string;
+  kind: "post" | "change_note";
+  /** For a change note: the dates it announced, so a later change gets a note of its own. */
+  to?: string;
+};
+
+const MARKER_EVENT_TYPE = "sheet_happens_leave";
+
 /** Posts a message, or a reply when `threadTs` is given; answers the new message's `ts`. */
 export async function postSlackMessage(
-  input: SlackTarget & { text: string; threadTs?: string },
+  input: SlackTarget & { text: string; threadTs?: string; marker?: SlackMessageMarker },
   deps: SlackDeps = {},
 ) {
   const body = await callSlack(
@@ -39,6 +53,11 @@ export async function postSlackMessage(
       unfurl_links: false,
       unfurl_media: false,
       ...(input.threadTs ? { thread_ts: input.threadTs } : {}),
+      ...(input.marker
+        ? {
+            metadata: { event_type: MARKER_EVENT_TYPE, event_payload: markerPayload(input.marker) },
+          }
+        : {}),
     },
     deps,
   );
@@ -60,19 +79,74 @@ export async function updateSlackMessage(
   );
 }
 
+/**
+ * Finds a message with the given marker posted since `oldest`: in the channel, or among the
+ * replies of `threadTs`. Answers its `ts`, or null when there is none. Needs `channels:history`
+ * (`groups:history` for a private channel); without it Slack answers `missing_scope`.
+ */
+export async function findSlackMessage(
+  input: SlackTarget & { marker: SlackMessageMarker; oldest: Date; threadTs?: string },
+  deps: SlackDeps = {},
+) {
+  const wanted = markerPayload(input.marker);
+  const body = await callSlack(
+    input.botToken,
+    input.threadTs ? "conversations.replies" : "conversations.history",
+    {
+      channel: input.channelId,
+      ...(input.threadTs ? { ts: input.threadTs } : {}),
+      oldest: (input.oldest.getTime() / 1000).toFixed(6),
+      include_all_metadata: "true",
+      limit: "200",
+    },
+    deps,
+    // Slack's read methods take form fields only; JSON bodies are for the write methods.
+    "form",
+  );
+  const messages = Array.isArray(body.messages) ? (body.messages as SlackMessage[]) : [];
+  const match = messages.find(
+    (message) =>
+      message.metadata?.event_type === MARKER_EVENT_TYPE &&
+      Object.entries(wanted).every(
+        ([key, value]) => message.metadata?.event_payload?.[key] === value,
+      ),
+  );
+  return typeof match?.ts === "string" ? match.ts : null;
+}
+
+type SlackMessage = {
+  ts?: unknown;
+  metadata?: { event_type?: unknown; event_payload?: Record<string, unknown> };
+};
+
+function markerPayload(marker: SlackMessageMarker): Record<string, string> {
+  return {
+    leave_id: marker.leaveId,
+    kind: marker.kind,
+    ...(marker.to ? { to: marker.to } : {}),
+  };
+}
+
 async function callSlack(
   botToken: string,
   method: string,
   payload: Record<string, unknown>,
   deps: SlackDeps,
+  encoding: "json" | "form" = "json",
 ) {
   const response = await (deps.fetch ?? fetch)(`${SLACK_API}/${method}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${botToken}`,
-      "Content-Type": "application/json; charset=utf-8",
+      "Content-Type":
+        encoding === "json"
+          ? "application/json; charset=utf-8"
+          : "application/x-www-form-urlencoded",
     },
-    body: JSON.stringify(payload),
+    body:
+      encoding === "json"
+        ? JSON.stringify(payload)
+        : new URLSearchParams(payload as Record<string, string>).toString(),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 

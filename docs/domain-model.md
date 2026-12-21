@@ -514,12 +514,23 @@ configured (`LEAVE_SYNC_*`, see `docs/self-hosting.md`). Code: `src/server/leave
   struck through, not removed. A leave whose last day has passed is posted in the past tense.
 - Neither channel ever says what kind of leave it is: vacation and sick leave look the same, the
   redaction colleagues get in `listLeaveCalendar`.
-- Trigger: the notification dispatcher's tick marks the leaves its window's `leave.created`,
-  `.updated` and `.deleted` rows touched as due in `leave_external_syncs` (one row per leave and
+- Trigger: the notification dispatcher's tick marks the leaves touched by `leave.created`,
+  `.updated` and `.deleted` rows as due in `leave_external_syncs` (one row per leave and
   channel), then reconciles the due rows against the leave as it is now, so a retry never
-  publishes twice. Slack only learns of a leave from its `leave.created` row; the calendar also
-  publishes, once, the live leave that had not ended when it was enabled. Failed calls retry with
-  backoff (1 minute up to a day, eight attempts) and then stay `failed` for `/admin/system`.
+  publishes twice. Each channel reads the audit rows from its own cursor (kept in the
+  `leave_sync:state` job run), which moves only once they are enqueued: a failed tick, or a channel
+  that was switched off, catches up instead of skipping changes; a pause replays at most 14 days.
+  Slack only learns of a leave from its `leave.created` row; the calendar also publishes, once,
+  the live leave that had not ended when it was enabled.
+- Failures: calls retry with backoff (1 minute up to a day, eight attempts), then the row is
+  `failed` for `/admin/system` and is still tried once a day. A change to the channel's
+  configuration (key, domains, token or channel) gives its failed rows fresh attempts at once. A
+  tick spends at most 30 s on external calls, since it holds the dispatcher's lock; the rest wait
+  for the next tick.
+- Slack has no idempotency key, so every post carries its leave in Slack message metadata, the
+  attempt is recorded before the call, and a retry first looks for the post (or thread note) the
+  earlier attempt may have made. That lookup needs the bot scope `channels:history`; without it the
+  retry posts again, so a lost answer can still duplicate a post.
 - Facts the Calendar API fixed, checked against a live Workspace calendar: out-of-office events
   cannot be all-day and must not carry a description (the leave id rides in
   `extendedProperties.private`), `eventType` cannot be patched, and a deleted event keeps its id

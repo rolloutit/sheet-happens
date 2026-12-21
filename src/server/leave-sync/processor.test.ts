@@ -6,7 +6,7 @@ const db = vi.hoisted(() => ({
   $transaction: vi.fn(async (operations: Promise<unknown>[]) => Promise.all(operations)),
   auditLog: { findMany: vi.fn(), create: vi.fn(async () => ({})) },
   leave: { findMany: vi.fn() },
-  jobRun: { findUnique: vi.fn(), create: vi.fn(async () => ({})) },
+  jobRun: { findUnique: vi.fn(), create: vi.fn(async () => ({})), upsert: vi.fn(async () => ({})) },
   leaveExternalSync: {
     findMany: vi.fn(),
     upsert: vi.fn(async () => ({})),
@@ -19,10 +19,22 @@ const google = vi.hoisted(() => ({
   upsertOutOfOfficeEvent: vi.fn(async () => undefined),
   deleteOutOfOfficeEvent: vi.fn(async () => undefined),
 }));
-const slack = vi.hoisted(() => ({
-  postSlackMessage: vi.fn(async () => "1797800000.000100"),
-  updateSlackMessage: vi.fn(async () => undefined),
-}));
+const slack = vi.hoisted(() => {
+  class SlackError extends Error {
+    constructor(
+      message: string,
+      readonly code: string,
+    ) {
+      super(message);
+    }
+  }
+  return {
+    SlackError,
+    postSlackMessage: vi.fn(async () => "1797800000.000100"),
+    updateSlackMessage: vi.fn(async () => undefined),
+    findSlackMessage: vi.fn(async (): Promise<string | null> => null),
+  };
+});
 
 vi.mock("@/src/server/db/client", () => ({ prisma: db }));
 vi.mock("@/src/server/leave/holidays", () => ({
@@ -33,8 +45,13 @@ vi.mock("@/src/server/leave/holidays", () => ({
 vi.mock("./google-calendar", () => google);
 vi.mock("./slack", () => slack);
 
-const { enqueueChangedLeaves, processDueLeaveSyncs, syncLeavesToExternalChannels } =
-  await import("./processor");
+const {
+  configFingerprint,
+  enqueueChangedLeaves,
+  processDueLeaveSyncs,
+  syncLeavesToExternalChannels,
+  windowStart,
+} = await import("./processor");
 
 const now = new Date("2026-12-21T09:00:00.000Z");
 const leaveId = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
@@ -80,11 +97,51 @@ const publishedWeek = {
   removed: false,
 };
 
+const BACKFILL_KEY = "leave_sync:google_calendar:backfill";
+const STATE_KEY = "leave_sync:state";
+let syncState: Record<string, unknown> | null;
+let backfillDone: boolean;
+
 beforeEach(() => {
   vi.clearAllMocks();
+  // clearAllMocks keeps queued *Once values; reset the ones a failing test could leave behind.
+  for (const mock of [db.auditLog.findMany, db.leave.findMany, db.leaveExternalSync.findMany]) {
+    mock.mockReset();
+  }
+  db.auditLog.findMany.mockResolvedValue([]);
   db.leave.findMany.mockResolvedValue([leaveRecord()]);
-  db.jobRun.findUnique.mockResolvedValue({ id: "done" });
+  db.leaveExternalSync.findMany.mockResolvedValue([]);
+  syncState = null;
+  backfillDone = true;
+  db.jobRun.findUnique.mockImplementation(
+    async ({ where }: { where: { idempotencyKey: string } }) => {
+      if (where.idempotencyKey === BACKFILL_KEY) return backfillDone ? { id: "done" } : null;
+      if (where.idempotencyKey === STATE_KEY) return syncState ? { metadata: syncState } : null;
+      return null;
+    },
+  );
 });
+
+function savedState() {
+  const call = db.jobRun.upsert.mock.calls.at(-1) as unknown as
+    | [
+        {
+          update: {
+            metadata: { cursors: Record<string, string>; fingerprints: Record<string, string> };
+          };
+        },
+      ]
+    | undefined;
+  return call?.[0].update.metadata;
+}
+
+function auditWindows() {
+  return (
+    db.auditLog.findMany.mock.calls as unknown as [
+      { where: { createdAt: { gte: Date; lte: Date } } },
+    ][]
+  ).map(([query]) => query.where.createdAt.gte.toISOString());
+}
 
 async function processOne(row: ReturnType<typeof syncRow>) {
   db.leaveExternalSync.findMany.mockResolvedValueOnce([row]);
@@ -102,7 +159,9 @@ function auditedAction() {
 
 describe("enqueueing changed leave", () => {
   it("marks a recorded leave due for both channels", async () => {
-    db.auditLog.findMany.mockResolvedValueOnce([{ action: "leave.created", targetId: leaveId }]);
+    db.auditLog.findMany.mockResolvedValueOnce([
+      { id: "a1", action: "leave.created", targetId: leaveId },
+    ]);
     await enqueueChangedLeaves({ since: now, now, channels: [...both] });
 
     expect(db.leaveExternalSync.upsert).toHaveBeenCalledTimes(2);
@@ -115,7 +174,9 @@ describe("enqueueing changed leave", () => {
   });
 
   it("never announces on Slack a leave it did not see recorded, only refreshes an existing post", async () => {
-    db.auditLog.findMany.mockResolvedValueOnce([{ action: "leave.updated", targetId: leaveId }]);
+    db.auditLog.findMany.mockResolvedValueOnce([
+      { id: "a1", action: "leave.updated", targetId: leaveId },
+    ]);
     await enqueueChangedLeaves({ since: now, now, channels: [...both] });
 
     expect(db.leaveExternalSync.upsert).toHaveBeenCalledTimes(1);
@@ -128,6 +189,175 @@ describe("enqueueing changed leave", () => {
       where: { leaveId, channel: "SLACK" },
       data: { status: "PENDING", attemptCount: 0, nextAttemptAt: now },
     });
+  });
+
+  it("reads every page of a burst of changes instead of stopping at the first thousand", async () => {
+    const page = (from: number, count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        id: `a${from + index}`,
+        action: "leave.created",
+        targetId: `leave-${from + index}`,
+      }));
+    db.auditLog.findMany
+      .mockResolvedValueOnce(page(0, 1_000))
+      .mockResolvedValueOnce(page(1_000, 3));
+
+    const count = await enqueueChangedLeaves({ since: now, now, channels: ["GOOGLE_CALENDAR"] });
+
+    expect(count).toBe(1_003);
+    expect(db.auditLog.findMany).toHaveBeenCalledTimes(2);
+    expect(db.auditLog.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cursor: { id: "a999" }, skip: 1 }),
+    );
+  });
+
+  it("stops after a short page without asking for another", async () => {
+    db.auditLog.findMany.mockResolvedValueOnce([
+      { id: "a1", action: "leave.created", targetId: leaveId },
+    ]);
+    await enqueueChangedLeaves({ since: now, now, channels: ["GOOGLE_CALENDAR"] });
+    expect(db.auditLog.findMany).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the sync's own cursors", () => {
+  const earlier = new Date(now.getTime() - 10 * 60_000);
+
+  it("starts a channel without a cursor at the dispatcher's window, then saves one per channel", async () => {
+    await syncLeavesToExternalChannels({ since: earlier, now, config });
+
+    expect(auditWindows()).toEqual([earlier.toISOString(), earlier.toISOString()]);
+    expect(savedState()?.cursors).toEqual({
+      GOOGLE_CALENDAR: now.toISOString(),
+      SLACK: now.toISOString(),
+    });
+  });
+
+  it("reads from a minute before each channel's own cursor, not from the dispatcher's window", async () => {
+    syncState = {
+      cursors: { GOOGLE_CALENDAR: "2026-12-21T08:00:00.000Z", SLACK: "2026-12-21T08:30:00.000Z" },
+      fingerprints: {},
+    };
+    await syncLeavesToExternalChannels({ since: earlier, now, config });
+
+    expect(auditWindows()).toEqual(["2026-12-21T07:59:00.000Z", "2026-12-21T08:29:00.000Z"]);
+  });
+
+  it("keeps every cursor where it was when enqueueing fails, so nothing in the gap is lost", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    syncState = { cursors: { GOOGLE_CALENDAR: "2026-12-21T08:00:00.000Z" }, fingerprints: {} };
+    db.auditLog.findMany.mockRejectedValueOnce(new Error("db blip"));
+
+    const result = await syncLeavesToExternalChannels({ since: earlier, now, config });
+
+    expect(result.enqueued).toBe(0);
+    expect(db.jobRun.upsert).not.toHaveBeenCalled();
+  });
+
+  it("still processes the rows already due when enqueueing fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    db.auditLog.findMany.mockRejectedValueOnce(new Error("db blip"));
+    db.leaveExternalSync.findMany.mockResolvedValueOnce([syncRow()]);
+
+    const result = await syncLeavesToExternalChannels({ since: earlier, now, config });
+
+    expect(result).toMatchObject({ processed: 1, synced: 1 });
+    expect(google.upsertOutOfOfficeEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a switched-off channel's cursor alone, so it catches up when switched back on", async () => {
+    syncState = {
+      cursors: { GOOGLE_CALENDAR: "2026-12-21T08:00:00.000Z", SLACK: "2026-12-20T09:00:00.000Z" },
+      fingerprints: {},
+    };
+    await syncLeavesToExternalChannels({
+      since: earlier,
+      now,
+      config: { ...config, slack: { state: "disabled" } },
+    });
+
+    expect(auditWindows()).toEqual(["2026-12-21T07:59:00.000Z"]);
+    expect(savedState()?.cursors).toEqual({
+      GOOGLE_CALENDAR: now.toISOString(),
+      SLACK: "2026-12-20T09:00:00.000Z",
+    });
+  });
+
+  it("replays at most two weeks of a long pause", () => {
+    expect(windowStart("2026-01-01T00:00:00.000Z", earlier, now).toISOString()).toBe(
+      "2026-12-07T09:00:00.000Z",
+    );
+  });
+
+  it.each([undefined, "", "not a date"])(
+    "falls back to the dispatcher's window for cursor %j",
+    (cursor) => {
+      expect(windowStart(cursor, earlier, now)).toBe(earlier);
+    },
+  );
+});
+
+describe("rows that gave up", () => {
+  it("are retried at once with fresh attempts after the channel's configuration changes", async () => {
+    syncState = {
+      cursors: {},
+      fingerprints: {
+        GOOGLE_CALENDAR: "an older configuration",
+        SLACK: configFingerprint(config, "SLACK"),
+      },
+    };
+    db.leaveExternalSync.updateMany.mockResolvedValueOnce({ count: 3 });
+
+    const result = await syncLeavesToExternalChannels({ since: now, now, config });
+
+    expect(db.leaveExternalSync.updateMany).toHaveBeenCalledTimes(1);
+    expect(db.leaveExternalSync.updateMany).toHaveBeenCalledWith({
+      where: { channel: "GOOGLE_CALENDAR", status: "FAILED" },
+      data: { status: "PENDING", attemptCount: 0, nextAttemptAt: now },
+    });
+    expect(result.enqueued).toBe(3);
+    expect(savedState()?.fingerprints.GOOGLE_CALENDAR).toBe(
+      configFingerprint(config, "GOOGLE_CALENDAR"),
+    );
+  });
+
+  it("are not requeued when the configuration is unchanged", async () => {
+    syncState = {
+      cursors: {},
+      fingerprints: {
+        GOOGLE_CALENDAR: configFingerprint(config, "GOOGLE_CALENDAR"),
+        SLACK: configFingerprint(config, "SLACK"),
+      },
+    };
+    await syncLeavesToExternalChannels({ since: now, now, config });
+    expect(db.leaveExternalSync.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("are not requeued on the very first run, which only records the configuration", async () => {
+    await syncLeavesToExternalChannels({ since: now, now, config });
+    expect(db.leaveExternalSync.updateMany).not.toHaveBeenCalled();
+    expect(Object.keys(savedState()?.fingerprints ?? {})).toEqual(["GOOGLE_CALENDAR", "SLACK"]);
+  });
+
+  it("never store a secret in the fingerprint", () => {
+    const fingerprint = configFingerprint(config, "SLACK");
+    expect(fingerprint).toMatch(/^[0-9a-f]{64}$/);
+    expect(fingerprint).not.toContain("xoxb");
+    expect(
+      configFingerprint(
+        { ...config, slack: { ...config.slack, botToken: "xoxb-other" } } as LeaveSyncConfig,
+        "SLACK",
+      ),
+    ).not.toBe(fingerprint);
+  });
+
+  it("are picked up again with the pending ones once they are due", async () => {
+    await processDueLeaveSyncs({ now, config, channels: [...both] });
+    expect(db.leaveExternalSync.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ status: { in: ["PENDING", "FAILED"] } }),
+      }),
+    );
   });
 });
 
@@ -143,10 +373,8 @@ describe("the dispatcher tick", () => {
   });
 
   it("publishes the calendar's existing future leave once, and Slack's never", async () => {
-    db.jobRun.findUnique.mockResolvedValueOnce(null);
-    db.auditLog.findMany.mockResolvedValueOnce([]);
+    backfillDone = false;
     db.leave.findMany.mockResolvedValueOnce([{ id: "a" }, { id: "b" }]);
-    db.leaveExternalSync.findMany.mockResolvedValueOnce([]);
 
     const result = await syncLeavesToExternalChannels({ since: now, now, config });
 
@@ -165,9 +393,15 @@ describe("the dispatcher tick", () => {
     );
   });
 
+  it("does not repeat the calendar backfill once it has run", async () => {
+    await syncLeavesToExternalChannels({ since: now, now, config });
+    expect(db.leaveExternalSync.createMany).not.toHaveBeenCalled();
+  });
+
   it("swallows a failure so the notifications in the same tick still run", async () => {
-    db.auditLog.findMany.mockRejectedValueOnce(new Error("db down"));
-    vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
+    db.auditLog.findMany.mockRejectedValue(new Error("db down"));
+    db.leaveExternalSync.findMany.mockRejectedValue(new Error("db down"));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     await expect(syncLeavesToExternalChannels({ since: now, now, config })).resolves.toMatchObject({
       processed: 0,
     });
@@ -284,9 +518,12 @@ describe("Slack", () => {
         botToken: "xoxb-test",
         channelId: "C0OOO",
         text: ":spiral_calendar_pad: *Eszter Anna* is out of office\nMon, Jan 4 – Fri, Jan 8, 2027 · 4 working days",
+        marker: { leaveId, kind: "post" },
       },
       {},
     );
+    // A first attempt has nothing to look for.
+    expect(slack.findSlackMessage).not.toHaveBeenCalled();
     expect(rowUpdate()).toMatchObject({ externalId: "1797800000.000100", externalTarget: "C0OOO" });
     expect(auditedAction()).toMatchObject({
       action: "leave.slack_posted",
@@ -335,6 +572,133 @@ describe("Slack", () => {
   });
 });
 
+describe("Slack retries never post twice", () => {
+  const earlierAttempt = new Date(now.getTime() - 60_000);
+
+  it("records the attempt before posting, so a lost answer is looked for next time", async () => {
+    const order: string[] = [];
+    db.leaveExternalSync.update.mockImplementationOnce(async () => {
+      order.push("attempt recorded");
+      return {};
+    });
+    slack.postSlackMessage.mockImplementationOnce(async () => {
+      order.push("posted");
+      return "1797800000.000100";
+    });
+    await processOne(syncRow({ channel: "SLACK" }));
+
+    expect(order).toEqual(["attempt recorded", "posted"]);
+    expect(db.leaveExternalSync.update.mock.calls[0]).toEqual([
+      { where: { id: "row-1" }, data: { lastAttemptAt: now } },
+    ]);
+  });
+
+  it("adopts the post an earlier attempt made instead of posting again", async () => {
+    slack.findSlackMessage.mockResolvedValueOnce("1797700000.000900");
+    await processOne(syncRow({ channel: "SLACK", lastAttemptAt: earlierAttempt }));
+
+    expect(slack.findSlackMessage).toHaveBeenCalledWith(
+      {
+        botToken: "xoxb-test",
+        channelId: "C0OOO",
+        marker: { leaveId, kind: "post" },
+        oldest: new Date(earlierAttempt.getTime() - 5 * 60_000),
+      },
+      {},
+    );
+    expect(slack.postSlackMessage).not.toHaveBeenCalled();
+    expect(rowUpdate()).toMatchObject({ status: "SYNCED", externalId: "1797700000.000900" });
+    expect(auditedAction()).toMatchObject({ action: "leave.slack_posted" });
+  });
+
+  it("posts when the earlier attempt left nothing in the channel", async () => {
+    await processOne(syncRow({ channel: "SLACK", lastAttemptAt: earlierAttempt }));
+    expect(slack.findSlackMessage).toHaveBeenCalledTimes(1);
+    expect(slack.postSlackMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("posts anyway, with a warning, when the bot may not read the channel", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    slack.findSlackMessage.mockRejectedValueOnce(
+      new slack.SlackError("Slack conversations.history failed: missing_scope", "missing_scope"),
+    );
+    await processOne(syncRow({ channel: "SLACK", lastAttemptAt: earlierAttempt }));
+
+    expect(slack.postSlackMessage).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("channels:history"));
+  });
+
+  it("does not post when the lookup itself fails for another reason, and retries later", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    slack.findSlackMessage.mockRejectedValueOnce(
+      new slack.SlackError("Slack conversations.history failed: ratelimited", "ratelimited"),
+    );
+    const result = await processOne(syncRow({ channel: "SLACK", lastAttemptAt: earlierAttempt }));
+
+    expect(slack.postSlackMessage).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ retrying: 1 });
+  });
+
+  const editedRow = () =>
+    syncRow({
+      channel: "SLACK",
+      externalId: "1",
+      externalTarget: "C0OOO",
+      published: { ...publishedWeek, endDate: "2027-01-05" },
+      lastAttemptAt: earlierAttempt,
+    });
+
+  it("does not repeat a change note an earlier attempt already posted", async () => {
+    slack.findSlackMessage.mockResolvedValueOnce("2");
+    await processOne(editedRow());
+
+    expect(slack.findSlackMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        threadTs: "1",
+        marker: { leaveId, kind: "change_note", to: "2027-01-04/2027-01-08/FULL" },
+      }),
+      {},
+    );
+    expect(slack.updateSlackMessage).toHaveBeenCalledTimes(1);
+    expect(slack.postSlackMessage).not.toHaveBeenCalled();
+    expect(auditedAction()).toMatchObject({ action: "leave.slack_updated" });
+  });
+
+  it("posts the change note when the thread does not have it yet", async () => {
+    await processOne(editedRow());
+    expect(slack.postSlackMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        threadTs: "1",
+        marker: { leaveId, kind: "change_note", to: "2027-01-04/2027-01-08/FULL" },
+      }),
+      {},
+    );
+  });
+});
+
+describe("the tick's time budget", () => {
+  it("stops starting new rows once the budget is spent and leaves the rest due", async () => {
+    db.leaveExternalSync.findMany.mockResolvedValueOnce([
+      syncRow({ id: "row-1" }),
+      syncRow({ id: "row-2" }),
+      syncRow({ id: "row-3" }),
+    ]);
+    const result = await processDueLeaveSyncs({ now, config, channels: [...both], budgetMs: 0 });
+
+    expect(result.processed).toBe(1);
+    expect(google.upsertOutOfOfficeEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("works through the whole batch while there is time left", async () => {
+    db.leaveExternalSync.findMany.mockResolvedValueOnce([
+      syncRow({ id: "row-1" }),
+      syncRow({ id: "row-2" }),
+    ]);
+    const result = await processDueLeaveSyncs({ now, config, channels: [...both] });
+    expect(result).toMatchObject({ processed: 2, synced: 2 });
+  });
+});
+
 describe("retries", () => {
   it("tries again a minute later, then backs off", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -359,6 +723,27 @@ describe("retries", () => {
     const result = await processOne(syncRow({ attemptCount: 7, lastAttemptAt: now }));
 
     expect(result).toMatchObject({ failed: 1 });
-    expect(rowUpdate()).toMatchObject({ status: "FAILED", attemptCount: 8 });
+    expect(rowUpdate()).toMatchObject({
+      status: "FAILED",
+      attemptCount: 8,
+      // Not forever: a fixed setup heals it on the daily retry.
+      nextAttemptAt: new Date(now.getTime() + 24 * 3_600_000),
+    });
+  });
+
+  it("keeps a row that gave up on its daily retry when it fails again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    google.upsertOutOfOfficeEvent.mockRejectedValueOnce(new Error("unauthorized_client"));
+    await processOne(syncRow({ attemptCount: 8, lastAttemptAt: now }));
+    expect(rowUpdate()).toMatchObject({
+      status: "FAILED",
+      attemptCount: 9,
+      nextAttemptAt: new Date(now.getTime() + 24 * 3_600_000),
+    });
+  });
+
+  it("clears the attempt count once a retry succeeds", async () => {
+    await processOne(syncRow({ attemptCount: 5, lastAttemptAt: now }));
+    expect(rowUpdate()).toMatchObject({ status: "SYNCED", attemptCount: 0, lastError: null });
   });
 });

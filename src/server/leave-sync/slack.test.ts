@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { postSlackMessage, updateSlackMessage } from "./slack";
+import { findSlackMessage, postSlackMessage, updateSlackMessage } from "./slack";
 
 function fakeSlack(response: Response) {
   const fetchMock = vi.fn(async (...args: Parameters<typeof fetch>) => {
@@ -63,10 +63,144 @@ describe("Slack client", () => {
     });
   });
 
+  it("tags a post with its leave in the message metadata", async () => {
+    const slack = fakeSlack(json(200, { ok: true, ts: "1" }));
+    await postSlackMessage(
+      {
+        ...target,
+        text: "hello",
+        marker: { leaveId: "leave-1", kind: "change_note", to: "a/b/FULL" },
+      },
+      slack,
+    );
+    expect(JSON.parse(String(slack.fetchMock.mock.calls[0]?.[1]?.body)).metadata).toEqual({
+      event_type: "sheet_happens_leave",
+      event_payload: { leave_id: "leave-1", kind: "change_note", to: "a/b/FULL" },
+    });
+  });
+
+  it("sends no metadata for an untagged post", async () => {
+    const slack = fakeSlack(json(200, { ok: true, ts: "1" }));
+    await postSlackMessage({ ...target, text: "hello" }, slack);
+    expect(JSON.parse(String(slack.fetchMock.mock.calls[0]?.[1]?.body))).not.toHaveProperty(
+      "metadata",
+    );
+  });
+
+  it("refuses an answer without a message ts", async () => {
+    const slack = fakeSlack(json(200, { ok: true }));
+    await expect(postSlackMessage({ ...target, text: "hello" }, slack)).rejects.toMatchObject({
+      code: "missing_ts",
+    });
+  });
+
   it("reports a rate limit as retryable", async () => {
     const slack = fakeSlack(json(429, {}, { "retry-after": "30" }));
     await expect(
       updateSlackMessage({ ...target, ts: "1", text: "x" }, slack),
     ).rejects.toMatchObject({ code: "ratelimited" });
+  });
+});
+
+describe("finding an earlier post", () => {
+  const marker = { leaveId: "leave-1", kind: "post" as const };
+  const oldest = new Date("2026-12-21T08:55:00.000Z");
+  const tagged = (ts: string, payload: Record<string, string>) => ({
+    ts,
+    metadata: { event_type: "sheet_happens_leave", event_payload: payload },
+  });
+
+  it("reads the channel history as form fields, with metadata, since the given time", async () => {
+    const slack = fakeSlack(json(200, { ok: true, messages: [] }));
+    await findSlackMessage({ ...target, marker, oldest }, slack);
+
+    const [url, init] = slack.fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe("https://slack.com/api/conversations.history");
+    expect(init?.headers).toMatchObject({ "Content-Type": "application/x-www-form-urlencoded" });
+    const form = new URLSearchParams(String(init?.body));
+    expect(Object.fromEntries(form)).toEqual({
+      channel: "C0OOO",
+      oldest: "1797843300.000000",
+      include_all_metadata: "true",
+      limit: "200",
+    });
+  });
+
+  it("answers the ts of the message carrying the same leave and kind", async () => {
+    const slack = fakeSlack(
+      json(200, {
+        ok: true,
+        messages: [
+          { ts: "1", text: "someone else" },
+          tagged("2", { leave_id: "leave-2", kind: "post" }),
+          tagged("3", { leave_id: "leave-1", kind: "change_note", to: "x" }),
+          tagged("4", { leave_id: "leave-1", kind: "post" }),
+        ],
+      }),
+    );
+    await expect(findSlackMessage({ ...target, marker, oldest }, slack)).resolves.toBe("4");
+  });
+
+  it("answers null when no message carries the leave", async () => {
+    const slack = fakeSlack(
+      json(200, { ok: true, messages: [tagged("2", { leave_id: "leave-2", kind: "post" })] }),
+    );
+    await expect(findSlackMessage({ ...target, marker, oldest }, slack)).resolves.toBeNull();
+  });
+
+  it("ignores a message whose metadata has another event type", async () => {
+    const slack = fakeSlack(
+      json(200, {
+        ok: true,
+        messages: [
+          {
+            ts: "9",
+            metadata: {
+              event_type: "other_app",
+              event_payload: { leave_id: "leave-1", kind: "post" },
+            },
+          },
+        ],
+      }),
+    );
+    await expect(findSlackMessage({ ...target, marker, oldest }, slack)).resolves.toBeNull();
+  });
+
+  it("matches a change note only for the same new dates", async () => {
+    const note = {
+      leaveId: "leave-1",
+      kind: "change_note" as const,
+      to: "2027-01-04/2027-01-08/FULL",
+    };
+    const slack = fakeSlack(
+      json(200, {
+        ok: true,
+        messages: [
+          tagged("5", {
+            leave_id: "leave-1",
+            kind: "change_note",
+            to: "2027-01-04/2027-01-05/FULL",
+          }),
+        ],
+      }),
+    );
+    await expect(
+      findSlackMessage({ ...target, marker: note, oldest, threadTs: "1" }, slack),
+    ).resolves.toBeNull();
+  });
+
+  it("reads a thread's replies when given a thread", async () => {
+    const slack = fakeSlack(json(200, { ok: true, messages: [] }));
+    await findSlackMessage({ ...target, marker, oldest, threadTs: "1" }, slack);
+    const [url, init] = slack.fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe("https://slack.com/api/conversations.replies");
+    expect(new URLSearchParams(String(init?.body)).get("ts")).toBe("1");
+  });
+
+  it("reports a missing history scope with Slack's code", async () => {
+    const slack = fakeSlack(json(200, { ok: false, error: "missing_scope" }));
+    await expect(findSlackMessage({ ...target, marker, oldest }, slack)).rejects.toMatchObject({
+      code: "missing_scope",
+    });
   });
 });

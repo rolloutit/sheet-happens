@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { countLeaveWorkdays, type LeaveDayPartValue } from "@/src/lib/leave-days";
 import { prisma } from "@/src/server/db/client";
 import type { Prisma } from "@/src/server/db/generated/client";
@@ -20,7 +22,14 @@ import {
   upsertOutOfOfficeEvent,
   type GoogleCalendarDeps,
 } from "./google-calendar";
-import { postSlackMessage, updateSlackMessage, type SlackDeps } from "./slack";
+import {
+  findSlackMessage,
+  postSlackMessage,
+  SlackError,
+  updateSlackMessage,
+  type SlackDeps,
+  type SlackMessageMarker,
+} from "./slack";
 
 /**
  * Publishes recorded leave to the external channels: an out-of-office event in the member's own
@@ -28,10 +37,15 @@ import { postSlackMessage, updateSlackMessage, type SlackDeps } from "./slack";
  *
  * Runs inside the notification dispatcher's tick, so under its advisory lock, one instance at a
  * time. Each tick it marks the leaves whose audit rows (`leave.created`, `.updated`, `.deleted`)
- * fell into the dispatcher's window as pending, then reconciles the due rows: it reads the leave as
- * it is now, compares it with what the row says was last published, and makes only the call that
- * closes the gap. A leave that changed twice between ticks is published once, and a failed call is
- * retried with backoff instead of being lost. Every external write leaves an audit row.
+ * arrived since the channel's own cursor as pending, then reconciles the due rows: it reads the
+ * leave as it is now, compares it with what the row says was last published, and makes only the
+ * call that closes the gap. A leave that changed twice between ticks is published once, and a
+ * failed call is retried with backoff instead of being lost. Every external write leaves an audit
+ * row.
+ *
+ * The cursors are the sync's own, not the dispatcher's: they move only once the audit rows up to
+ * them have been turned into due rows, so a failed tick or a channel that was off for a while
+ * picks up where it stopped instead of skipping what happened meanwhile.
  */
 
 const LEAVE_AUDIT_ACTIONS = ["leave.created", "leave.updated", "leave.deleted"];
@@ -46,9 +60,25 @@ const RETRY_DELAYS_MS = [
   24 * 3_600_000,
 ];
 const MAX_ATTEMPTS = RETRY_DELAYS_MS.length;
+/** A row that gave up is still tried once a day, so a fixed setup heals it without anyone acting. */
+const FAILED_RETRY_DELAY_MS = 24 * 3_600_000;
 const BATCH_SIZE = 25;
+/**
+ * How long one tick may spend on external calls. Each call can take up to its 10 s timeout, and the
+ * tick holds the dispatcher's lock: without a budget an outage would stall the notifications.
+ */
+const TICK_BUDGET_MS = 30_000;
+const AUDIT_PAGE_SIZE = 1_000;
+/** Matches the dispatcher's overlap: an audit row committed late still lands in a window. */
+const CURSOR_OVERLAP_MS = 60_000;
+/** A channel switched back on after a long pause replays at most this much history. */
+const MAX_REPLAY_MS = 14 * 86_400_000;
 /** Marks the one-off publication of the leave that existed before the calendar sync was enabled. */
 const CALENDAR_BACKFILL_KEY = "leave_sync:google_calendar:backfill";
+/** Holds each channel's cursor and the fingerprint of the configuration it last ran with. */
+const SYNC_STATE_KEY = "leave_sync:state";
+/** Earlier than its last attempt by this much is where a retry looks for a post it may have made. */
+const SLACK_LOOKBACK_MS = 5 * 60_000;
 
 export type LeaveSyncDeps = {
   fetch?: typeof fetch;
@@ -75,6 +105,9 @@ const EMPTY_RESULT: LeaveSyncRunResult = {
 /**
  * One dispatcher tick of the leave sync. Never throws: an outage of Google or Slack, or a bug
  * here, must not stop the notifications that run in the same tick.
+ *
+ * `since` is the dispatcher's window start. It is used only for a channel that has no cursor of
+ * its own yet, i.e. on the first tick after it was configured.
  */
 export async function syncLeavesToExternalChannels(input: {
   since: Date;
@@ -86,10 +119,15 @@ export async function syncLeavesToExternalChannels(input: {
   const channels = getEnabledChannels(config);
   if (channels.length === 0) return EMPTY_RESULT;
 
+  let enqueued = 0;
   try {
-    const enqueued =
-      (await enqueueChangedLeaves({ since: input.since, now: input.now, channels })) +
-      (channels.includes("GOOGLE_CALENDAR") ? await backfillCalendarOnce(input.now) : 0);
+    enqueued = await enqueueSinceCursors({ ...input, config, channels });
+  } catch (error) {
+    // The cursors stay where they were, so the next tick reads the same audit rows again.
+    console.error("[leave-sync] Enqueueing failed; the next tick retries it.", error);
+  }
+
+  try {
     const processed = await processDueLeaveSyncs({
       now: input.now,
       config,
@@ -99,8 +137,119 @@ export async function syncLeavesToExternalChannels(input: {
     return { ...processed, enqueued };
   } catch (error) {
     console.error("[leave-sync] Tick failed.", error);
-    return EMPTY_RESULT;
+    return { ...EMPTY_RESULT, enqueued };
   }
+}
+
+type SyncState = {
+  cursors: Partial<Record<LeaveSyncChannel, string>>;
+  fingerprints: Partial<Record<LeaveSyncChannel, string>>;
+};
+
+async function enqueueSinceCursors(input: {
+  since: Date;
+  now: Date;
+  config: LeaveSyncConfig;
+  channels: LeaveSyncChannel[];
+}) {
+  const state = await loadSyncState();
+  let enqueued = await requeueFailedAfterConfigChange(
+    state,
+    input.config,
+    input.channels,
+    input.now,
+  );
+
+  for (const channel of input.channels) {
+    enqueued += await enqueueChangedLeaves({
+      since: windowStart(state.cursors[channel], input.since, input.now),
+      now: input.now,
+      channels: [channel],
+    });
+    state.cursors[channel] = input.now.toISOString();
+  }
+  if (input.channels.includes("GOOGLE_CALENDAR")) enqueued += await backfillCalendarOnce(input.now);
+
+  // Written last: a failure above leaves every cursor where it was.
+  await prisma.jobRun.upsert({
+    where: { idempotencyKey: SYNC_STATE_KEY },
+    create: {
+      jobName: "leave_sync_state",
+      idempotencyKey: SYNC_STATE_KEY,
+      startedAt: input.now,
+      finishedAt: input.now,
+      status: "SUCCESS",
+      metadata: state,
+    },
+    update: { finishedAt: input.now, metadata: state },
+  });
+  return enqueued;
+}
+
+async function loadSyncState(): Promise<SyncState> {
+  const row = await prisma.jobRun.findUnique({
+    where: { idempotencyKey: SYNC_STATE_KEY },
+    select: { metadata: true },
+  });
+  const metadata = (row?.metadata ?? {}) as Partial<SyncState>;
+  return {
+    cursors: { ...(isRecord(metadata.cursors) ? metadata.cursors : {}) },
+    fingerprints: { ...(isRecord(metadata.fingerprints) ? metadata.fingerprints : {}) },
+  };
+}
+
+/** From a minute before the channel's cursor, but never more than the replay cap back. */
+export function windowStart(cursor: string | undefined, fallback: Date, now: Date) {
+  const parsed = cursor ? new Date(cursor) : null;
+  if (!parsed || Number.isNaN(parsed.getTime())) return fallback;
+  return new Date(Math.max(parsed.getTime() - CURSOR_OVERLAP_MS, now.getTime() - MAX_REPLAY_MS));
+}
+
+/**
+ * Rows that gave up usually failed for a reason in the setup: a delegation not granted yet, a bot
+ * not in the channel, a revoked token. When the channel's configuration changes, they get a fresh
+ * set of attempts at once instead of waiting for their daily retry.
+ */
+async function requeueFailedAfterConfigChange(
+  state: SyncState,
+  config: LeaveSyncConfig,
+  channels: LeaveSyncChannel[],
+  now: Date,
+) {
+  let count = 0;
+  for (const channel of channels) {
+    const fingerprint = configFingerprint(config, channel);
+    const previous = state.fingerprints[channel];
+    state.fingerprints[channel] = fingerprint;
+    if (!previous || previous === fingerprint) continue;
+    const requeued = await prisma.leaveExternalSync.updateMany({
+      where: { channel, status: "FAILED" },
+      data: { status: "PENDING", attemptCount: 0, nextAttemptAt: now },
+    });
+    count += requeued.count;
+  }
+  return count;
+}
+
+/** A hash, so the stored state never holds a secret. */
+export function configFingerprint(config: LeaveSyncConfig, channel: LeaveSyncChannel) {
+  const parts =
+    channel === "GOOGLE_CALENDAR"
+      ? config.googleCalendar.state === "enabled"
+        ? [
+            config.googleCalendar.serviceAccount.clientEmail,
+            config.googleCalendar.serviceAccount.privateKey,
+            ...config.googleCalendar.domains,
+          ]
+        : []
+      : config.slack.state === "enabled"
+        ? [config.slack.botToken, config.slack.channelId]
+        : [];
+  return createHash("sha256").update(parts.join("\n")).digest("hex");
+}
+
+function isRecord(value: unknown): value is Record<string, string> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export function getEnabledChannels(config: LeaveSyncConfig): LeaveSyncChannel[] {
@@ -111,8 +260,8 @@ export function getEnabledChannels(config: LeaveSyncConfig): LeaveSyncChannel[] 
 }
 
 /**
- * Marks every leave the window's audit rows touched as due. The dispatcher's window overlaps the
- * previous one by a minute, so a leave can be marked twice; reconciling it again is a no-op.
+ * Marks every leave the window's audit rows touched as due. Consecutive windows overlap by a
+ * minute, so a leave can be marked twice; reconciling it again is a no-op.
  *
  * Slack only learns about a leave from its `leave.created` row: a leave recorded before the
  * channel was connected has no post, and an edit must not suddenly announce it as new.
@@ -122,16 +271,24 @@ export async function enqueueChangedLeaves(input: {
   now: Date;
   channels: LeaveSyncChannel[];
 }) {
-  const events = await prisma.auditLog.findMany({
-    where: {
-      action: { in: LEAVE_AUDIT_ACTIONS },
-      targetType: "leave",
-      createdAt: { gte: input.since, lte: input.now },
-    },
-    orderBy: { createdAt: "asc" },
-    take: 1_000,
-    select: { action: true, targetId: true },
-  });
+  // Paged, so a burst of changes is never cut off at a page boundary.
+  const events: { id: string; action: string; targetId: string }[] = [];
+  for (;;) {
+    const last = events.at(-1);
+    const page = await prisma.auditLog.findMany({
+      where: {
+        action: { in: LEAVE_AUDIT_ACTIONS },
+        targetType: "leave",
+        createdAt: { gte: input.since, lte: input.now },
+      },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      take: AUDIT_PAGE_SIZE,
+      ...(last ? { cursor: { id: last.id }, skip: 1 } : {}),
+      select: { id: true, action: true, targetId: true },
+    });
+    events.push(...page);
+    if (page.length < AUDIT_PAGE_SIZE) break;
+  }
 
   const createdLeaveIds = new Set(
     events.filter((event) => event.action === "leave.created").map((event) => event.targetId),
@@ -247,10 +404,14 @@ export async function processDueLeaveSyncs(input: {
   channels: LeaveSyncChannel[];
   deps?: LeaveSyncDeps;
   limit?: number;
+  budgetMs?: number;
 }) {
+  const startedAt = Date.now();
+  const budgetMs = input.budgetMs ?? TICK_BUDGET_MS;
   const rows: SyncRow[] = await prisma.leaveExternalSync.findMany({
     where: {
-      status: "PENDING",
+      // FAILED rows come back once a day (see recordFailure).
+      status: { in: ["PENDING", "FAILED"] },
       channel: { in: input.channels },
       nextAttemptAt: { lte: input.now },
     },
@@ -267,13 +428,16 @@ export async function processDueLeaveSyncs(input: {
       lastAttemptAt: true,
     },
   });
-  const result = { processed: rows.length, synced: 0, skipped: 0, retrying: 0, failed: 0 };
+  const result = { processed: 0, synced: 0, skipped: 0, retrying: 0, failed: 0 };
   if (rows.length === 0) return result;
 
   const leaves = await loadLeaves([...new Set(rows.map((row) => row.leaveId))]);
   const holidayDates = await loadHolidayDates([...leaves.values()]);
 
   for (const row of rows) {
+    // The rest stay due and are picked up by the next tick.
+    if (result.processed > 0 && Date.now() - startedAt >= budgetMs) break;
+    result.processed += 1;
     const leave = leaves.get(row.leaveId);
     try {
       const outcome: Outcome = !leave
@@ -390,7 +554,11 @@ async function syncSlack(
   });
 
   if (!row.externalId) {
-    const ts = await postSlackMessage({ botToken, channelId, text }, deps);
+    const marker: SlackMessageMarker = { leaveId: leave.id, kind: "post" };
+    const target = { botToken, channelId };
+    const ts =
+      (await findEarlierSlackMessage(row, { ...target, marker }, deps)) ??
+      (await postMarked(row, input.now, { ...target, text, marker }, deps));
     return written("leave.slack_posted", {
       eventId: ts,
       target: channelId,
@@ -405,15 +573,21 @@ async function syncSlack(
 
   await updateSlackMessage({ botToken, channelId, ts: row.externalId, text }, deps);
   if (published) {
-    await postSlackMessage(
-      {
-        botToken,
-        channelId,
-        threadTs: row.externalId,
-        text: buildSlackChangeNote(published, locale),
-      },
-      deps,
-    );
+    const marker: SlackMessageMarker = {
+      leaveId: leave.id,
+      kind: "change_note",
+      to: snapshotKey(snapshot),
+    };
+    const target = { botToken, channelId, threadTs: row.externalId };
+    const earlier = await findEarlierSlackMessage(row, { ...target, marker }, deps);
+    if (!earlier) {
+      await postMarked(
+        row,
+        input.now,
+        { ...target, text: buildSlackChangeNote(published, locale), marker },
+        deps,
+      );
+    }
   }
   return written("leave.slack_updated", {
     eventId: row.externalId,
@@ -421,6 +595,58 @@ async function syncSlack(
     snapshot,
     removed: false,
   });
+}
+
+/**
+ * Slack has no idempotency key, so a post whose answer was lost (a timeout, or a crash before the
+ * row was written) would be made again by the retry. A post carries its leave in its metadata, and
+ * a row that was tried before looks for it first. Reading the channel needs `channels:history`;
+ * without that scope the lookup is skipped and the retry posts, as it did before.
+ */
+async function findEarlierSlackMessage(
+  row: SyncRow,
+  input: { botToken: string; channelId: string; threadTs?: string; marker: SlackMessageMarker },
+  deps: SlackDeps,
+) {
+  if (!row.lastAttemptAt) return null;
+  try {
+    return await findSlackMessage(
+      { ...input, oldest: new Date(row.lastAttemptAt.getTime() - SLACK_LOOKBACK_MS) },
+      deps,
+    );
+  } catch (error) {
+    if (error instanceof SlackError && SLACK_LOOKUP_UNAVAILABLE.has(error.code)) {
+      console.warn(
+        `[leave-sync] Cannot look for an earlier Slack post (${error.code}); posting again. Add the channels:history scope to rule out duplicates.`,
+      );
+      return null;
+    }
+    throw error;
+  }
+}
+
+const SLACK_LOOKUP_UNAVAILABLE = new Set(["missing_scope", "not_allowed_token_type"]);
+
+/** Records the attempt before the post, so a lost answer is looked for on the retry. */
+async function postMarked(
+  row: SyncRow,
+  now: Date,
+  input: {
+    botToken: string;
+    channelId: string;
+    threadTs?: string;
+    text: string;
+    marker: SlackMessageMarker;
+  },
+  deps: SlackDeps,
+) {
+  await prisma.leaveExternalSync.update({ where: { id: row.id }, data: { lastAttemptAt: now } });
+  row.lastAttemptAt = now;
+  return postSlackMessage(input, deps);
+}
+
+function snapshotKey(snapshot: LeaveSnapshot) {
+  return `${snapshot.startDate}/${snapshot.endDate}/${snapshot.dayPart}`;
 }
 
 function written(
@@ -456,6 +682,7 @@ async function recordOutcome(row: SyncRow, outcome: Outcome, now: Date) {
           externalId: outcome.externalId,
           externalTarget: outcome.externalTarget,
           published: outcome.published,
+          attemptCount: 0,
           lastAttemptAt: now,
           lastError: null,
           syncedAt: now,
@@ -480,11 +707,14 @@ async function recordOutcome(row: SyncRow, outcome: Outcome, now: Date) {
     data:
       outcome.kind === "skipped"
         ? { status: "SKIPPED", lastAttemptAt: now, lastError: outcome.reason }
-        : { status: "SYNCED", lastError: null, syncedAt: now },
+        : { status: "SYNCED", attemptCount: 0, lastError: null, syncedAt: now },
   });
 }
 
-/** Schedules the next try, or gives up after the last one. Answers whether it gave up. */
+/**
+ * Schedules the next try, or gives up after the last one and from then on tries once a day.
+ * Answers whether it gave up.
+ */
 async function recordFailure(row: SyncRow, error: unknown, now: Date) {
   const attempt = row.attemptCount + 1;
   const gaveUp = attempt >= MAX_ATTEMPTS;
@@ -496,7 +726,9 @@ async function recordFailure(row: SyncRow, error: unknown, now: Date) {
       status: gaveUp ? "FAILED" : "PENDING",
       attemptCount: attempt,
       lastAttemptAt: now,
-      nextAttemptAt: new Date(now.getTime() + (RETRY_DELAYS_MS[attempt - 1] ?? 86_400_000)),
+      nextAttemptAt: new Date(
+        now.getTime() + (gaveUp ? FAILED_RETRY_DELAY_MS : (RETRY_DELAYS_MS[attempt - 1] ?? 0)),
+      ),
       lastError: message.slice(0, 2_000),
     },
   });
