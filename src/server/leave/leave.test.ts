@@ -31,6 +31,7 @@ const db = vi.hoisted(() => ({
     ),
   },
   leaveAllowance: { findMany: vi.fn(async () => []) },
+  leaveBalanceStatement: { findMany: vi.fn(async () => []) },
   publicHoliday: {
     // Honours the range like the real query, so a lookup that misses the 23rd sees no holiday.
     findMany: vi.fn(async ({ where }: { where?: { date: { gte: Date; lte: Date } } }) =>

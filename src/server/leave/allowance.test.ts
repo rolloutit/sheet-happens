@@ -14,6 +14,14 @@ function vacation(startDate: string, endDate: string, dayPart: "FULL" | "MORNING
 function fakeTx(input: {
   allowanceHalfDays: number | null | Record<number, number>;
   booked?: Array<[string, string] | [string, string, "FULL" | "MORNING" | "AFTERNOON"]>;
+  /** A payslip statement of the member, per year, as the table stores it (half days). */
+  statements?: Array<{
+    year: number;
+    asOfMonth: string;
+    totalHalfDays: number;
+    usedHalfDays: number;
+    availableHalfDays: number;
+  }>;
 }) {
   const allowances =
     input.allowanceHalfDays === null
@@ -26,6 +34,18 @@ function fakeTx(input: {
           }));
   return {
     leaveAllowance: { findMany: vi.fn(async () => allowances) },
+    leaveBalanceStatement: {
+      findMany: vi.fn(async (args: { where: { year: number } }) =>
+        (input.statements ?? [])
+          .filter((statement) => statement.year === args.where.year)
+          .map((statement, index) => ({
+            memberId: "member-1",
+            payslipId: `payslip-${index}`,
+            ...statement,
+            asOfMonth: new Date(`${statement.asOfMonth}T00:00:00.000Z`),
+          })),
+      ),
+    },
     leave: {
       findMany: vi.fn(async () =>
         (input.booked ?? []).map(([start, end, dayPart]) => ({
@@ -245,5 +265,73 @@ describe("assessLeaveAllowance", () => {
     expect(fresh.leave.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.not.objectContaining({ id: expect.anything() }) }),
     );
+  });
+  describe("with a payslip statement", () => {
+    // The payslip of February 2027 says 33 days in total and 11 used: 66 and 22 half days.
+    const february = {
+      year: 2027,
+      asOfMonth: "2027-02-01",
+      totalHalfDays: 66,
+      usedHalfDays: 22,
+      availableHalfDays: 44,
+    };
+
+    it("charges the statement's used days plus only what is recorded after its month", async () => {
+      // January leave (5 days) is inside the statement and never counted again; the 3 March days
+      // recorded after it are. 22 + 6 + a 2-day request = 34 of 66 half days.
+      const tx = fakeTx({
+        allowanceHalfDays: 66,
+        statements: [february],
+        booked: [
+          ["2027-01-04", "2027-01-08"],
+          ["2027-03-01", "2027-03-03"],
+        ],
+      });
+      await expect(assess(tx, vacation("2027-03-08", "2027-03-09"))).resolves.toEqual({
+        warnings: [],
+        overages: [],
+      });
+    });
+
+    it("refuses going over once the statement's used days are counted", async () => {
+      // 64 of 66 half days used by the payslip: a 2-day request (4 half days) is 2 over.
+      const tx = fakeTx({
+        allowanceHalfDays: 66,
+        statements: [{ ...february, usedHalfDays: 64, availableHalfDays: 2 }],
+      });
+      await expect(assess(tx, vacation("2027-03-08", "2027-03-09"))).rejects.toMatchObject({
+        code: "OVER_ALLOWANCE",
+        overages: [{ year: 2027, halfDays: 2 }],
+      });
+    });
+
+    it("does not charge a leave dated on or before the statement month", async () => {
+      // Fully used according to the payslip, yet a leave inside the covered months adds nothing.
+      const tx = fakeTx({
+        allowanceHalfDays: 66,
+        statements: [{ ...february, usedHalfDays: 66, availableHalfDays: 0 }],
+      });
+      await expect(assess(tx, vacation("2027-02-22", "2027-02-26"))).resolves.toEqual({
+        warnings: [],
+        overages: [],
+      });
+      // ...while the first day after the month is charged again.
+      await expect(assess(tx, vacation("2027-03-01", "2027-03-01"))).rejects.toMatchObject({
+        code: "OVER_ALLOWANCE",
+      });
+    });
+
+    it("applies a statement of another year to that year only", async () => {
+      const tx = fakeTx({
+        allowanceHalfDays: 10,
+        statements: [{ ...february, year: 2028, asOfMonth: "2028-02-01" }],
+        booked: [["2027-02-01", "2027-02-03"]],
+      });
+      // 2027 has no statement: 6 booked + 10 requested half days against 10.
+      await expect(assess(tx, vacation("2027-01-04", "2027-01-08"))).rejects.toMatchObject({
+        code: "OVER_ALLOWANCE",
+        overages: [{ year: 2027, halfDays: 6 }],
+      });
+    });
   });
 });

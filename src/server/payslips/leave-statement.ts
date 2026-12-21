@@ -29,8 +29,7 @@ export type PayslipLeaveParseFailure =
   | "name_missing";
 
 export type PayslipLeaveParseResult =
-  | { ok: true; figures: PayslipLeaveFigures }
-  | { ok: false; reason: PayslipLeaveParseFailure };
+  { ok: true; figures: PayslipLeaveFigures } | { ok: false; reason: PayslipLeaveParseFailure };
 
 type Fragment = { text: string; x: number; end: number; y: number };
 
