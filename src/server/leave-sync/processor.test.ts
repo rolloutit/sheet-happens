@@ -43,7 +43,10 @@ vi.mock("@/src/server/leave/holidays", () => ({
     { date: "2027-01-06", localName: "Teszt", name: "Test holiday" },
   ]),
 }));
-vi.mock("./google-calendar", () => google);
+vi.mock("./google-calendar", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./google-calendar")>()),
+  ...google,
+}));
 vi.mock("./slack", () => slack);
 
 const {
@@ -53,6 +56,7 @@ const {
   syncLeavesToExternalChannels,
   windowStart,
 } = await import("./processor");
+const { GoogleCalendarError } = await import("./google-calendar");
 
 const now = new Date("2026-12-21T09:00:00.000Z");
 const leaveId = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
@@ -133,7 +137,11 @@ function savedState() {
     | [
         {
           update: {
-            metadata: { cursors: Record<string, string>; fingerprints: Record<string, string> };
+            metadata: {
+              cursors: Record<string, string>;
+              fingerprints: Record<string, string>;
+              seen: Record<string, { id: string; at: string }[]>;
+            };
           };
         },
       ]
@@ -513,6 +521,150 @@ describe("Google Calendar", () => {
       status: "SKIPPED",
       lastError: "anna@gmail.com is outside the Workspace domains.",
     });
+  });
+});
+
+describe("a calendar owner Google does not know", () => {
+  const tokenError = (description: string) =>
+    new GoogleCalendarError(`Token exchange failed: invalid_grant – ${description}`, 400, {
+      code: "invalid_grant",
+      description,
+    });
+
+  it("is skipped with the reason, not retried, when the address is no Workspace user", async () => {
+    db.leave.findMany.mockResolvedValueOnce([
+      leaveRecord({
+        member: {
+          email: "balazs+admin@example.com",
+          displayName: "Balázs Admin",
+          timezone: "Europe/Budapest",
+        },
+      }),
+    ]);
+    google.upsertOutOfOfficeEvent.mockRejectedValueOnce(tokenError("Invalid email or User ID"));
+
+    const result = await processOne(syncRow());
+
+    expect(result).toMatchObject({ skipped: 1, retrying: 0, failed: 0 });
+    expect(rowUpdate()).toMatchObject({
+      status: "SKIPPED",
+      lastError: expect.stringContaining("balazs+admin@example.com is not a Google Workspace user"),
+    });
+  });
+
+  it("keeps retrying any other refused token, such as a revoked key", async () => {
+    google.upsertOutOfOfficeEvent.mockRejectedValueOnce(tokenError("Invalid JWT Signature."));
+
+    const result = await processOne(syncRow());
+
+    expect(result).toMatchObject({ skipped: 0, retrying: 1 });
+    expect(rowUpdate()).toMatchObject({ status: "PENDING", attemptCount: 1 });
+  });
+
+  it("keeps retrying when the delegation is missing", async () => {
+    google.upsertOutOfOfficeEvent.mockRejectedValueOnce(
+      new GoogleCalendarError("Token exchange failed: unauthorized_client", 401, {
+        code: "unauthorized_client",
+        description: "Client is unauthorized to retrieve access tokens using this method.",
+      }),
+    );
+
+    await expect(processOne(syncRow())).resolves.toMatchObject({ retrying: 1 });
+  });
+});
+
+describe("the minute the windows overlap", () => {
+  const earlier = new Date(now.getTime() - 10 * 60_000);
+  const createdAt = new Date(now.getTime() - 20_000);
+  const created = { id: "a1", action: "leave.created", targetId: leaveId, createdAt };
+
+  it("enqueues an audit row once, even though the next window reads it again", async () => {
+    const seen = new Map<string, string>();
+    db.auditLog.findMany.mockResolvedValueOnce([created]);
+    await expect(
+      enqueueChangedLeaves({ since: earlier, now, channels: ["GOOGLE_CALENDAR"], seen }),
+    ).resolves.toBe(1);
+    expect(seen.get("a1")).toBe(createdAt.toISOString());
+
+    db.leaveExternalSync.upsert.mockClear();
+    db.auditLog.findMany.mockResolvedValueOnce([created]);
+    await expect(
+      enqueueChangedLeaves({ since: earlier, now, channels: ["GOOGLE_CALENDAR"], seen }),
+    ).resolves.toBe(0);
+    // Re-marking it due would reset a failing row's attempts and retry it at once.
+    expect(db.leaveExternalSync.upsert).not.toHaveBeenCalled();
+  });
+
+  it("still enqueues a new change to the same leave inside the overlap", async () => {
+    const seen = new Map([["a1", createdAt.toISOString()]]);
+    db.auditLog.findMany.mockResolvedValueOnce([
+      created,
+      { id: "a2", action: "leave.updated", targetId: leaveId, createdAt: now },
+    ]);
+
+    await expect(
+      enqueueChangedLeaves({ since: earlier, now, channels: ["GOOGLE_CALENDAR"], seen }),
+    ).resolves.toBe(1);
+    expect(db.leaveExternalSync.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ update: expect.objectContaining({ attemptCount: 0 }) }),
+    );
+  });
+
+  it("does not announce an edit in Slack as new because its creation was seen earlier", async () => {
+    const seen = new Map([["a1", createdAt.toISOString()]]);
+    db.auditLog.findMany.mockResolvedValueOnce([
+      created,
+      { id: "a2", action: "leave.updated", targetId: leaveId, createdAt: now },
+    ]);
+
+    await enqueueChangedLeaves({ since: earlier, now, channels: ["SLACK"], seen });
+
+    expect(db.leaveExternalSync.upsert).not.toHaveBeenCalled();
+    expect(db.leaveExternalSync.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { leaveId, channel: "SLACK" } }),
+    );
+  });
+
+  it("carries the rows the next overlap can read in the saved state, and drops older ones", async () => {
+    syncState = {
+      cursors: { GOOGLE_CALENDAR: new Date(now.getTime() - 15_000).toISOString() },
+      fingerprints: {},
+      seen: {
+        GOOGLE_CALENDAR: [
+          { id: "old", at: new Date(now.getTime() - 5 * 60_000).toISOString() },
+          { id: "a1", at: createdAt.toISOString() },
+        ],
+      },
+    };
+    db.auditLog.findMany.mockResolvedValueOnce([
+      created,
+      { id: "a2", action: "leave.updated", targetId: leaveId, createdAt: now },
+    ]);
+
+    const result = await syncLeavesToExternalChannels({
+      since: earlier,
+      now,
+      config: { ...config, slack: { state: "disabled" } },
+    });
+
+    expect(result.enqueued).toBe(1);
+    expect(savedState()?.seen.GOOGLE_CALENDAR).toEqual([
+      { id: "a1", at: createdAt.toISOString() },
+      { id: "a2", at: now.toISOString() },
+    ]);
+  });
+
+  it("starts from an empty memory when the saved state predates it", async () => {
+    syncState = { cursors: { GOOGLE_CALENDAR: now.toISOString() }, fingerprints: {} };
+    db.auditLog.findMany.mockResolvedValueOnce([created]);
+
+    const result = await syncLeavesToExternalChannels({
+      since: earlier,
+      now,
+      config: { ...config, slack: { state: "disabled" } },
+    });
+
+    expect(result.enqueued).toBe(1);
   });
 });
 

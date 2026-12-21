@@ -4620,6 +4620,12 @@ seconds.
   updated / marked cancelled" on the leave, with no actor, in both languages.
 - An employee whose e-mail is outside the Workspace domain still gets the Slack post, and no
   calendar error.
+- A member whose address is a plus address in the Workspace domain (e.g. `name+admin@…`) gets the
+  Slack post and no calendar event; the logs show one calendar error for that leave, not a retry
+  every few seconds, and `/admin/system` reports no failed sync for it.
+- Record a leave with Google unreachable (for example a wrong key): the logs show the failed
+  calendar call once, then again after about a minute, then after five minutes, never several
+  times in the first minute.
 - Remove the bot from the channel and record a leave: the post fails, is retried after a minute and
   then with growing gaps, and after the last try `/admin/system` warns about failed syncs.
 - First start with the calendar enabled: every live leave that has not ended yet gets its event,
