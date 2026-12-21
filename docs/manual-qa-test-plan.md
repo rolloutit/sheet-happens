@@ -4936,6 +4936,22 @@ Set-up: as for "Leave Allowance And Work Schedules". Sign in as an admin.
   explaining the percentage; moving the mouse from the cell into the panel keeps it open.
 - Logging, editing or deleting a time entry changes "Logged hours" after a refresh but never the
   xlsx, the change banner or the "Seen" state: it is not part of the accountant's record.
+- Click a worked day: an editor opens with the day's hours. Change 09:00–17:00 to 08:00–16:00 and
+  save: a toast confirms, the cell shows 08:00–16:00 with a pencil mark, its accessible name ends
+  "(corrected)", the month's hours total moves with it, and the audit log shows "Attendance record:
+  working hours corrected" with before and after. An end before the start is refused in the editor.
+- Reopen it: "Back to the schedule" (HU "Vissza a munkarendre") returns it to 09:00–17:00 and audits
+  "correction removed". Opening and saving without changing anything writes nothing.
+- A weekend, a holiday or a 32 h employee's Friday can be given hours the same way; the xlsx then
+  shows them in that row. On a half-leave day the editor says it edits the worked half.
+- A day a full leave covers does not edit: its panel links to the Leave page filtered to that person
+  and month. Record a full-day leave on a corrected day: the cell shows the leave, and deleting the
+  leave brings the correction back.
+- "Record leave for this day…" opens the admin leave form with the person (no picker) and the day
+  filled in, the workday count and allowance left showing; saving creates the leave exactly as on
+  the Leave page (notification, calendar, allowance warning) and the table refreshes with the tint.
+- In an acknowledged month, a correction or its removal shows in the change banner and stops a send
+  with "The record changed…" until the page is reloaded.
 
 ## Accountant Email
 
