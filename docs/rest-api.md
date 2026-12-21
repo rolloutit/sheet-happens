@@ -63,9 +63,8 @@ its member:
 
 - unknown, revoked or expired token → `401`;
 - owner `INACTIVE`, `DELETED`, `INVITED` or soft-deleted → `401` (`INVALID_TOKEN`);
-- **admin scopes are re-evaluated against the owner's live role**: a token created by an admin who
-  has since been demoted keeps its non-admin scopes, and every `hours:read:all` call answers `403
-ADMIN_REQUIRED`.
+- **admin scopes are re-evaluated against the owner's live role**: an admin scope only works while
+  its owner is an admin, so `hours:read:all` answers `403 ADMIN_REQUIRED` for anyone else.
 
 Deactivating or deleting a member also revokes all of their tokens in the same transaction
 (`member.api_tokens_revoked` in the audit log), so a later reactivation does not bring old tokens
@@ -73,6 +72,11 @@ back. The admin _Revoke sessions_ and _Reset authenticator_ actions do the same 
 member active: a token minted from a compromised session must not outlive that session, and an
 admin-scoped token, which could only be created behind an authenticator app, must not outlive the
 authenticator.
+
+Demoting an admin revokes the tokens that carry an admin scope (`member.api_tokens_revoked`, reason
+`member_demoted`); their other tokens keep working. The live-role check above already disables the
+admin scope, but without the revocation a later promotion would silently bring it back, bypassing the
+authenticator-app gate that creating such a token requires.
 
 ### Sessions and tokens do not mix
 
@@ -374,7 +378,8 @@ Revisit if the file limit ever grows past what a single request should carry.
 ```
 src/server/api-tokens/
   scopes.ts         API_TOKEN_SCOPES, admin scopes, live-role filtering (import-free: the Settings UI uses it)
-  tokens.ts         generate/hash, create, list, revoke, revokeAllApiTokensForMember
+  tokens.ts         generate/hash, create, list, revoke, revokeAllApiTokensForMember,
+                    revokeAdminScopedApiTokensForMember
   authenticate.ts   bearer parsing, authenticateApiToken (live member + role checks, lastUsedAt, sampled audit),
                     requireApiTokenScope, recordApiTokenCrossMemberRead
   rate-limit.ts     per-token limiter (createMcpRateLimiter keyed by token id)

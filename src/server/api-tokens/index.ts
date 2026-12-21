@@ -35,6 +35,7 @@ export {
   hashApiToken,
   listApiTokens,
   resolveApiTokenExpiry,
+  revokeAdminScopedApiTokensForMember,
   revokeAllApiTokensForMember,
   revokeApiToken,
 } from "./tokens";

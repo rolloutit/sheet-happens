@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@/src/server/db/client";
 
 import {
+  ADMIN_API_TOKEN_SCOPES,
   API_TOKEN_EXPIRY_OPTIONS,
   isAdminApiTokenScope,
   isApiTokenScope,
@@ -284,7 +285,7 @@ export async function revokeApiToken(
 export type ApiTokenRevocationWriter = {
   apiToken: {
     updateMany: (args: {
-      where: { memberId: string; revokedAt: null };
+      where: { memberId: string; revokedAt: null; scopes?: { hasSome: string[] } };
       data: { revokedAt: Date };
     }) => Promise<{ count: number }>;
   };
@@ -298,6 +299,28 @@ export async function revokeAllApiTokensForMember(
   const db = deps.db ?? (prisma as unknown as ApiTokenRevocationWriter);
   const result = await db.apiToken.updateMany({
     where: { memberId: input.memberId, revokedAt: null },
+    data: { revokedAt: input.now ?? new Date() },
+  });
+
+  return result.count;
+}
+
+/**
+ * Called when an admin is demoted. An admin scope already stops working while its owner is a
+ * MEMBER, but a later promotion would revive it without the TOTP gate that minting one requires,
+ * so tokens that carry one are revoked. Tokens with member scopes only keep working.
+ */
+export async function revokeAdminScopedApiTokensForMember(
+  input: { memberId: string; now?: Date },
+  deps: { db?: ApiTokenRevocationWriter } = {},
+) {
+  const db = deps.db ?? (prisma as unknown as ApiTokenRevocationWriter);
+  const result = await db.apiToken.updateMany({
+    where: {
+      memberId: input.memberId,
+      revokedAt: null,
+      scopes: { hasSome: [...ADMIN_API_TOKEN_SCOPES] },
+    },
     data: { revokedAt: input.now ?? new Date() },
   });
 

@@ -1,5 +1,8 @@
 import { prisma } from "@/src/server/db/client";
-import { revokeAllApiTokensForMember } from "@/src/server/api-tokens/tokens";
+import {
+  revokeAdminScopedApiTokensForMember,
+  revokeAllApiTokensForMember,
+} from "@/src/server/api-tokens/tokens";
 import { revokeAllMcpAccessForUser } from "@/src/server/mcp/connections";
 import { sendInvitationEmail } from "@/src/server/auth/auth-emails";
 import {
@@ -13,6 +16,8 @@ import { createInvitationToken, hashInvitationToken } from "@/src/server/users/i
 export type MemberLifecycleRole = "ADMIN" | "MEMBER";
 export type MemberLifecycleStatus = "INVITED" | "ACTIVE" | "INACTIVE" | "DELETED";
 export type SessionRevocationReason = "admin_revoke" | "member_deactivated" | "member_deleted";
+/** Why API tokens were revoked: every session revocation, plus a demotion from ADMIN. */
+type ApiTokenRevocationReason = SessionRevocationReason | "member_demoted";
 type MemberLifecycleProfile = "CONTRACTOR" | "EMPLOYEE";
 
 export type MemberLifecycleInput = {
@@ -142,7 +147,7 @@ type MemberLifecycleTransaction = {
   /** Personal access tokens, revoked in the same transaction for the same reason. */
   apiToken: {
     updateMany(args: {
-      where: { memberId: string; revokedAt: null };
+      where: { memberId: string; revokedAt: null; scopes?: { hasSome: string[] } };
       data: { revokedAt: Date };
     }): Promise<{ count: number }>;
   };
@@ -791,6 +796,7 @@ export async function changeMemberRole(
   deps: MemberLifecycleDeps = {},
 ) {
   const db: MemberLifecycleDb = deps.db ?? (prisma as unknown as MemberLifecycleDb);
+  const now = deps.now?.() ?? new Date();
 
   return db.$transaction(async (tx) => {
     const member = await findMember(tx, input.memberId);
@@ -824,8 +830,20 @@ export async function changeMemberRole(
       },
     });
 
+    const revokedApiTokenCount =
+      member.role === "ADMIN" && input.role !== "ADMIN"
+        ? await revokeApiTokensForMember(tx, {
+            member,
+            actorMemberId: input.actorMemberId,
+            reason: "member_demoted",
+            now,
+            only: "admin_scoped",
+          })
+        : 0;
+
     return {
       memberId: member.id,
+      revokedApiTokenCount,
     };
   });
 }
@@ -919,14 +937,17 @@ async function revokeApiTokensForMember(
   input: {
     member: { id: string };
     actorMemberId: string;
-    reason: SessionRevocationReason;
+    reason: ApiTokenRevocationReason;
     now: Date;
+    /** "admin_scoped" revokes only tokens that carry an admin scope. */
+    only?: "admin_scoped";
   },
 ) {
-  const revoked = await revokeAllApiTokensForMember(
-    { memberId: input.member.id, now: input.now },
-    { db: tx },
-  );
+  const revoke =
+    input.only === "admin_scoped"
+      ? revokeAdminScopedApiTokensForMember
+      : revokeAllApiTokensForMember;
+  const revoked = await revoke({ memberId: input.member.id, now: input.now }, { db: tx });
 
   if (revoked === 0) return 0;
 
