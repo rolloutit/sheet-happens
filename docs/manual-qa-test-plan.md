@@ -4333,6 +4333,9 @@ file=@{INVOICE_PDF_FILE}` answers `201`, and the admin review shows the invoice 
 - A wrong currency answers `400` naming `currencyCode`; a non-PDF answers `415`; a file over 10 MB
   answers `413`; a JSON body answers `415`; uploading for a month that is not approved, or a second
   time, answers `409`.
+- Submitting needs _Submit my timesheet_ and uploading needs _Upload my invoice_: a token with only
+  one of them answers `403 INSUFFICIENT_SCOPE` on the other endpoint. In Settings, the curl example
+  shown for a new token with only _Upload my invoice_ is an invoice upload.
 - In `{AUDIT_LOG_VIEW}` the submission and upload carry the same action names as from the browser,
   with channel `API` and the token's id, and no row contains the token itself.
 
