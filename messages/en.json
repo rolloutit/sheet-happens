@@ -752,7 +752,7 @@
             "network": "The connection dropped. Try again: it will not go out twice.",
             "failed": "The mail server did not accept the email. You can try again.",
             "pending": "An earlier send from this dialog has not finished, or its outcome is unknown. Check the mailbox before sending again; reopen the dialog for a new attempt.",
-            "stale": "The sick notes changed since you opened the page. Reload and review before sending.",
+            "stale": "The sick notes changed since you opened this dialog. Close it, open it again and review before sending.",
             "generic": "The email could not be sent."
           },
           "blockers": {

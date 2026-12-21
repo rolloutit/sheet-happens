@@ -752,7 +752,7 @@
             "network": "Megszakadt a kapcsolat. Próbáld újra: kétszer nem megy el.",
             "failed": "A levelezőszerver nem fogadta el az e-mailt. Újrapróbálhatod.",
             "pending": "Egy korábbi küldés ebből az ablakból még nem fejeződött be, vagy nem tudni, mi lett vele. Újraküldés előtt nézd meg a postafiókot; új próbálkozáshoz nyisd meg újra az ablakot.",
-            "stale": "Az igazolások változtak, mióta megnyitottad az oldalt. Töltsd újra, és nézd át küldés előtt.",
+            "stale": "Az igazolások változtak, mióta megnyitottad ezt az ablakot. Zárd be, nyisd meg újra, és nézd át küldés előtt.",
             "generic": "Az e-mailt nem sikerült elküldeni."
           },
           "blockers": {

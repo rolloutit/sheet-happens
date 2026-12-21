@@ -51,6 +51,10 @@ export function SendSickNotesDialog({ draft }: { draft: SickNoteSendDraft }) {
   const t = useTranslations("Dashboard.admin.sickNotes.send");
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  // What the dialog was opened on. The refresh after a send swaps `draft` for the month as it is
+  // now, but this dialog keeps sending what it showed: only reopening it picks up new notes, so a
+  // stale send is never retried with someone else's attachments under the old text.
+  const [shown, setShown] = useState(draft);
   const [subject, setSubject] = useState(draft.subject);
   const [body, setBody] = useState(draft.body);
   const [idempotencyKey, setIdempotencyKey] = useState("");
@@ -59,6 +63,7 @@ export function SendSickNotesDialog({ draft }: { draft: SickNoteSendDraft }) {
   const blocked = draft.blockers.length > 0;
 
   const reset = () => {
+    setShown(draft);
     setSubject(draft.subject);
     setBody(draft.body);
     setError("");
@@ -71,8 +76,8 @@ export function SendSickNotesDialog({ draft }: { draft: SickNoteSendDraft }) {
       let result;
       try {
         result = await sendSickNotesAction({
-          month: draft.month,
-          hash: draft.hash,
+          month: shown.month,
+          hash: shown.hash,
           idempotencyKey,
           subject,
           body,
@@ -85,7 +90,7 @@ export function SendSickNotesDialog({ draft }: { draft: SickNoteSendDraft }) {
 
       switch (result.status) {
         case "sent":
-          notify("success", t("sent", { count: draft.noteCount }));
+          notify("success", t("sent", { count: shown.noteCount }));
           setOpen(false);
           break;
         case "duplicate":
@@ -134,25 +139,25 @@ export function SendSickNotesDialog({ draft }: { draft: SickNoteSendDraft }) {
 
           <dl className="grid gap-2 rounded-[var(--radius-md)] bg-secondary p-3 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-4">
             <dt className="text-muted-foreground">{t("to")}</dt>
-            <dd className="break-all">{draft.recipients.join(", ")}</dd>
-            {draft.cc.length > 0 ? (
+            <dd className="break-all">{shown.recipients.join(", ")}</dd>
+            {shown.cc.length > 0 ? (
               <>
                 <dt className="text-muted-foreground">{t("cc")}</dt>
-                <dd className="break-all">{draft.cc.join(", ")}</dd>
+                <dd className="break-all">{shown.cc.join(", ")}</dd>
               </>
             ) : null}
             <dt className="text-muted-foreground">{t("attachments")}</dt>
             <dd className="flex items-center gap-1.5">
               <Paperclip className="size-4 shrink-0" aria-hidden="true" />
-              {t(`attachmentModes.${draft.attachmentMode}`, { count: draft.noteCount })}
+              {t(`attachmentModes.${shown.attachmentMode}`, { count: shown.noteCount })}
             </dd>
           </dl>
-          {draft.missingCount > 0 ? (
+          {shown.missingCount > 0 ? (
             <p
               role="status"
               className="rounded-[var(--radius-md)] border border-warning/45 bg-warning-soft px-3 py-2 text-sm"
             >
-              {t("missingWarning", { count: draft.missingCount })}
+              {t("missingWarning", { count: shown.missingCount })}
             </p>
           ) : null}
           <p className="text-xs text-muted-foreground">
