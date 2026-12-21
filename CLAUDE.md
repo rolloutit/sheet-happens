@@ -177,9 +177,16 @@ Detailed workflow lives in the `/git-workflow` skill (`.claude/skills/git-workfl
 - Create branches with `git switch -c <name> --no-track origin/develop`; push with
   `git push -u origin <branch>`, never a `HEAD:<other-branch>` refspec.
 - Conventional Commits: `type(scope): imperative subject`, lowercase, no trailing period.
-- **YOU MUST NEVER push to a remote** and never rewrite history that exists on `origin`. Commit
-  locally, then hand the push and PR to the developer. `git push` is blocked by a deny rule in
-  `.claude/settings.json`.
+- **Claude may push and merge into `develop`, never into `main`.** `main` is production (Railway
+  deploys it); `develop` is the dev environment. Claude may push its own feature branch
+  (`git push -u origin <branch>`), open a PR with `--base develop`, and merge a PR whose base is
+  `develop` once the developer asks, CI is green and `/code-review` is done. Pushing to `main` or
+  `develop` directly, force pushes, branch deletion, `--no-verify`, `--admin` merges, PRs into
+  `main`, and release merges are the developer's. Never rewrite history that exists on `origin`.
+- Enforced by `.claude/hooks/guard-prod.mjs` (PreToolUse hook in `.claude/settings.json`; it checks
+  a PR's base with `gh pr view` before any merge) and by `scripts/githooks/pre-push`, which refuses
+  any push to `develop` or `main` from a Claude Code shell. Neither is server-side: branch
+  protection on `main` is the only guard Claude cannot route around.
 
 ## Reference docs — read on demand, don't duplicate here
 
