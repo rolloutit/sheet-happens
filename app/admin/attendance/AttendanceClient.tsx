@@ -41,7 +41,11 @@ import type {
   AttendanceLeaveKind,
   AttendanceMonth,
 } from "@/src/server/attendance/attendance-month";
+import { createLeaveAction } from "@/app/admin/leave/actions";
+import { LeaveFormDrawer } from "@/app/leave/LeaveFormDrawer";
+import type { SchedulePeriod } from "@/src/lib/work-schedules";
 import { acknowledgeAttendanceMonthAction } from "./actions";
+import { AttendanceDayCell, type RecordLeaveRequest } from "./AttendanceDayCell";
 import { AttendanceExportLog, type AttendanceExportView } from "./AttendanceExportLog";
 import { SendToAccountantDialog, type AttendanceSendDraft } from "./SendToAccountantDialog";
 
@@ -68,6 +72,12 @@ export type AttendanceClientProps = {
   withoutAllowanceNames: string[];
   sendDraft: AttendanceSendDraft;
   exports: AttendanceExportView[];
+  /** What the leave form needs to count workdays and the allowance left, as on the leave page. */
+  leaveForm: {
+    holidayDates: string[];
+    schedules: Record<string, SchedulePeriod[]>;
+    remaining: Record<string, Record<number, number | null>>;
+  };
 };
 
 /** How many changes a banner lists before it summarises the rest. */
@@ -84,10 +94,12 @@ export function AttendanceClient({
   withoutAllowanceNames,
   sendDraft,
   exports,
+  leaveForm,
 }: AttendanceClientProps) {
   const t = useTranslations("Attendance");
   const locale = useLocale();
   const router = useRouter();
+  const [leaveFor, setLeaveFor] = useState<RecordLeaveRequest | null>(null);
   const holidaysMissing = missingHolidayYears.length > 0;
 
   const navigate = (nextYear: number, nextMonths: number[]) => {
@@ -178,8 +190,40 @@ export function AttendanceClient({
           month={month}
           timezone={timezone}
           holidaysMissing={holidaysMissing}
+          onRecordLeave={setLeaveFor}
         />
       ))}
+
+      <LeaveFormDrawer
+        // A fresh form per day, so a second day never shows the first one's dates.
+        key={leaveFor ? `${leaveFor.memberId}-${leaveFor.date}` : "closed"}
+        open={leaveFor !== null}
+        onOpenChange={(open) => {
+          if (!open) setLeaveFor(null);
+        }}
+        onDone={(message) => {
+          notify("success", message);
+          router.refresh();
+        }}
+        action={createLeaveAction}
+        mode="create"
+        fixedMemberId={leaveFor?.memberId}
+        memberName={leaveFor?.name}
+        initial={
+          leaveFor
+            ? {
+                type: "VACATION",
+                startDate: leaveFor.date,
+                endDate: leaveFor.date,
+                dayPart: "FULL",
+                note: "",
+              }
+            : undefined
+        }
+        holidayDates={leaveForm.holidayDates}
+        schedules={leaveForm.schedules}
+        remaining={leaveForm.remaining}
+      />
 
       <AttendanceExportLog year={year} exports={exports} timezone={timezone} />
     </section>
@@ -234,12 +278,14 @@ function MonthSection({
   month,
   timezone,
   holidaysMissing,
+  onRecordLeave,
 }: {
   month: AttendanceMonthView;
   timezone: string;
   holidaysMissing: boolean;
+  onRecordLeave: (request: RecordLeaveRequest) => void;
 }) {
-  const { t, locale, time, leave, half } = useCellText();
+  const { t, locale, time, leave, half, describe } = useCellText();
   const monthLabel = formatMonthLabel(`${month.days[0]!.date}`, locale);
   const headingId = `attendance-${month.year}-${month.month}`;
 
@@ -317,10 +363,15 @@ function MonthSection({
                   {month.members.map((member) => {
                     const cell = member.cells[dayIndex]!;
                     return (
-                      <td
+                      <AttendanceDayCell
                         key={member.memberId}
-                        className="px-3 py-1.5 whitespace-nowrap"
+                        cell={cell}
+                        memberId={member.memberId}
+                        name={`${member.lastName} ${member.firstName}`.trim()}
+                        date={day.date}
+                        valueLabel={describe(cell)}
                         style={leaveBackground(cell)}
+                        onRecordLeave={onRecordLeave}
                       >
                         {cell.kind === "work" ? (
                           <span className="tabular-nums">{time(cell.start, cell.end)}</span>
@@ -340,7 +391,7 @@ function MonthSection({
                         ) : cell.kind === "off" ? (
                           <span className="text-muted-foreground">–</span>
                         ) : null}
-                      </td>
+                      </AttendanceDayCell>
                     );
                   })}
                 </tr>

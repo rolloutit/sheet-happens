@@ -2207,6 +2207,8 @@
         "time__reopened": "Time reopened",
         "attendance__downloaded": "Attendance record downloaded",
         "attendance__acknowledged": "Attendance record marked as seen",
+        "attendance__day_corrected": "Attendance record: working hours corrected",
+        "attendance__day_correction_removed": "Attendance record: correction removed",
         "payroll_settings__updated": "Accountant settings updated",
         "attendance_export__sent": "Attendance record sent to the accountant",
         "attendance_export__send_failed": "Sending the attendance record failed",
@@ -4146,6 +4148,29 @@
       "empty": "Nothing logged this month.",
       "utilization": "Utilization: {value} of the record's {scheduled} of working time (excluding vacation, sick leave and public holidays).",
       "noScheduledHours": "No working time was scheduled this month, so there is no utilization to show."
+    },
+    "edit": {
+      "open": "{name}, {date}: {value}. Edit",
+      "corrected": "corrected",
+      "formLabel": "{name}'s working hours, {date}",
+      "hint": "The hours worked that day. Overrides the work schedule for this day only.",
+      "halfDayHint": "With a half-day leave: the hours of the half that was worked.",
+      "start": "Start",
+      "end": "End",
+      "save": "Save",
+      "resetButton": "Back to the schedule",
+      "recordLeave": "Record leave for this day…",
+      "onLeave": "A full-day leave is recorded for this day. Change or delete it on the Leave page.",
+      "openLeave": "Open on the Leave page",
+      "saved": "{name}'s hours saved ({date}).",
+      "reset": "{name}'s {date} is back to the work schedule.",
+      "errors": {
+        "invalidTime": "The end must be after the start.",
+        "notEmployed": "They were not employed on this day.",
+        "onLeave": "A leave was recorded for this day in the meantime, so its hours cannot be changed.",
+        "notFound": "This day was already returned to the schedule.",
+        "failed": "Saving failed. Try again."
+      }
     }
   },
   "Announcements": {

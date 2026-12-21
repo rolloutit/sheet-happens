@@ -40,7 +40,7 @@ export function LeaveFormDrawer({
 
   const create = formProps.mode === "create";
   // An admin recording for someone else picks the employee; the employee's own copy would be wrong.
-  const adminCreate = create && Boolean(formProps.memberOptions);
+  const adminCreate = create && Boolean(formProps.memberOptions || formProps.memberName);
 
   return (
     <FormDrawer

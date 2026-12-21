@@ -2207,6 +2207,8 @@
         "time__reopened": "Idő visszanyitva",
         "attendance__downloaded": "Munkaidő-nyilvántartás letöltve",
         "attendance__acknowledged": "Munkaidő-nyilvántartás látottnak jelölve",
+        "attendance__day_corrected": "Munkaidő-nyilvántartás: munkaidő javítva",
+        "attendance__day_correction_removed": "Munkaidő-nyilvántartás: javítás visszavonva",
         "payroll_settings__updated": "Könyvelő beállításai módosítva",
         "attendance_export__sent": "Munkaidő-nyilvántartás elküldve a könyvelőnek",
         "attendance_export__send_failed": "A munkaidő-nyilvántartás küldése sikertelen",
@@ -4146,6 +4148,29 @@
       "empty": "Ebben a hónapban nincs loggolt óra.",
       "utilization": "Kihasználtság: {value} a nyilvántartás {scheduled} munkaidejéhez képest (szabadság, betegszabadság és munkaszüneti nap nélkül).",
       "noScheduledHours": "Ebben a hónapban nem volt ledolgozandó munkaidő, ezért kihasználtság nem számolható."
+    },
+    "edit": {
+      "open": "{name}, {date}: {value}. Szerkesztés",
+      "corrected": "javítva",
+      "formLabel": "{name} munkaideje, {date}",
+      "hint": "Az aznap ledolgozott idő. A munkarendet csak erre a napra írja felül.",
+      "halfDayHint": "Félnapos szabadság mellett a ledolgozott fél nap ideje.",
+      "start": "Kezdés",
+      "end": "Befejezés",
+      "save": "Mentés",
+      "resetButton": "Vissza a munkarendre",
+      "recordLeave": "Szabadság rögzítése erre a napra…",
+      "onLeave": "Erre a napra egész napos szabadság van rögzítve. A szabadságot a Szabadságok oldalon módosíthatod vagy törölheted.",
+      "openLeave": "Megnyitás a Szabadságok oldalon",
+      "saved": "{name} munkaideje mentve ({date}).",
+      "reset": "{name} {date} napja visszaállt a munkarendre.",
+      "errors": {
+        "invalidTime": "A befejezés legyen később, mint a kezdés.",
+        "notEmployed": "Ezen a napon nem volt foglalkoztatva.",
+        "onLeave": "Időközben szabadság került erre a napra, ezért a munkaidő nem írható át.",
+        "notFound": "Ezt a napot időközben már visszaállították a munkarendre.",
+        "failed": "A mentés nem sikerült. Próbáld újra."
+      }
     }
   },
   "Announcements": {
