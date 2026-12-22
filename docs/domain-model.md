@@ -460,6 +460,10 @@ Model:
   so `scheduleSlotOn` gives the Saturday the hours of the weekday it stands in for. Leave counts,
   allowances, the attendance record and the reminders all follow it. Changing the list re-counts
   leave that is already recorded, like a corrected holiday does.
+- The daily target on `/time` (Days view) comes from `src/lib/daily-target.ts`: the hours of an
+  employee's work schedule, 8 hours a weekday for everyone else, nothing on a day off and half on a
+  half-day leave. `members.weekly_target_minutes` overrides the week's total and is spread over the
+  same days. It is display only, has no history, and does not touch the 8-hour soft warning.
 - `/time` reads the same cache to mark holidays in Days, Weeks and Months
   (`src/server/time-tracking/day-holidays.ts`). Display only: a past holiday is never flagged as a
   "nothing logged" gap, but it still takes entries, and timesheets, reports and the dashboard ignore

@@ -128,6 +128,14 @@ function createUpdateMemberDetailsSchema(t: AdminPeopleActionsTranslator) {
     defaultTrackingMode: z.enum(["TRACKED", "DECLARED"], {
       error: t("validation.validTrackingMode"),
     }),
+    weeklyTargetHours: z
+      .string()
+      .trim()
+      .transform((value) => value.replace(",", "."))
+      .refine((value) => {
+        const hours = Number(value);
+        return value === "" || (hours >= 0 && hours <= 80 && Number.isInteger(hours * 4));
+      }, t("validation.validWeeklyTarget")),
   });
 }
 
@@ -246,8 +254,10 @@ export async function updateMemberDetailsAction(
 
   try {
     const { member: admin } = await requireAdminAppMemberForAction();
+    const { weeklyTargetHours, ...details } = parsed.data;
     const result = await updateMemberDetails({
-      ...parsed.data,
+      ...details,
+      weeklyTargetMinutes: weeklyTargetHours === "" ? null : Number(weeklyTargetHours) * 60,
       actorMemberId: admin.id,
     });
 
@@ -649,7 +659,8 @@ function isUpdateMemberDetailsField(field: unknown): field is UpdateMemberDetail
     field === "defaultCurrencyCode" ||
     field === "timezone" ||
     field === "locale" ||
-    field === "defaultTrackingMode"
+    field === "defaultTrackingMode" ||
+    field === "weeklyTargetHours"
   );
 }
 

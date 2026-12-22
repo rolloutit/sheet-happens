@@ -1325,7 +1325,9 @@
       "displayName": "Display name",
       "displayNameHint": "Leave empty to use first and last name.",
       "defaultTrackingMode": "Hours tracking default",
-      "defaultTrackingModeHint": "Applies to every project this member is assigned to. A single assignment can override it on the Projects page."
+      "defaultTrackingModeHint": "Applies to every project this member is assigned to. A single assignment can override it on the Projects page.",
+      "weeklyTarget": "Weekly target (hours)",
+      "weeklyTargetHint": "Spread over the working days as the daily target on the time page. Leave it empty to follow the work schedule, or 8 hours a weekday for a contractor. 0 means no target."
     },
     "profiles": {
       "contractor": "Contractor",
@@ -1484,6 +1486,7 @@
       "displayNameMax": "Display name must be 120 characters or less.",
       "validEffectiveDate": "Choose a valid effective date.",
       "reasonMax": "Reason must be 500 characters or less.",
+      "validWeeklyTarget": "Enter 0 to 80 hours in quarter-hour steps, or leave it empty.",
       "validTrackingMode": "Choose how this member records hours.",
       "validSchedule": "Choose a work schedule.",
       "validStartDate": "Choose the first working day.",

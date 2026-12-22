@@ -284,3 +284,25 @@ describe("DayLog moving entries", () => {
     expect(row).not.toHaveAttribute("draggable");
   });
 });
+
+describe("DayLog daily targets", () => {
+  const [week] = dayLogWeeks;
+  const day = week!.days.find((item) => item.entries.length > 0)!;
+  const show = (overrides: Partial<typeof day>) =>
+    renderLog({ weeks: [{ ...week!, days: [{ ...day, today: false, ...overrides }] }] });
+
+  it("measures a day against its own target and shows no bar on a day off", () => {
+    show({ targetMinutes: 0 });
+    expect(screen.queryByRole("img", { name: / of / })).not.toBeInTheDocument();
+  });
+
+  it("folds an empty weekday that is off instead of flagging it", () => {
+    show({ targetMinutes: 0, entries: [], totalMinutes: 0 });
+    expect(screen.queryByText("Nothing logged on a workday")).not.toBeInTheDocument();
+  });
+
+  it("flags an empty transferred workday", () => {
+    show({ weekend: false, targetMinutes: 480, entries: [], totalMinutes: 0 });
+    expect(screen.getByText("Nothing logged on a workday")).toBeVisible();
+  });
+});

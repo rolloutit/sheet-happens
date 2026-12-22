@@ -17,6 +17,7 @@ const baseMember: PeopleMemberRow = {
   timezone: "Europe/Budapest",
   locale: "en",
   defaultTrackingMode: "TRACKED",
+  weeklyTargetMinutes: null,
   deletedAt: null,
 };
 
@@ -39,6 +40,7 @@ describe("mapMemberToPersonRow", () => {
       timezone: "Europe/Budapest",
       locale: "en",
       defaultTrackingMode: "TRACKED",
+      weeklyTargetMinutes: null,
       hasAuthUser: true,
     });
   });

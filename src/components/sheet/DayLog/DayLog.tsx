@@ -204,8 +204,9 @@ function DayCard({
   const running = day.today ? runningTimer : null;
   const empty = day.entries.length === 0 && !running;
   const closed = day.locked || Boolean(day.closed) || day.onLeave || Boolean(day.future);
-  // An empty public holiday is a day off like a weekend: folded, not flagged.
-  const collapsed = empty && (day.weekend || Boolean(day.holiday)) && !day.today && !day.onLeave;
+  const target = day.targetMinutes ?? capacityMinutes;
+  // An empty day off is folded, not flagged.
+  const collapsed = empty && isDayOff(day) && !day.today && !day.onLeave;
   const takesDrop =
     Boolean(onMoveEntry) && !closed && !disabled && dragged?.fromIsoDate !== day.isoDate;
   const dropHandlers =
@@ -273,11 +274,13 @@ function DayCard({
       >
         {formatMinutes(day.totalMinutes)}
       </span>
-      <ProgressBar
-        minutes={day.totalMinutes}
-        capacityMinutes={capacityMinutes}
-        label={labels.progress(day)}
-      />
+      {target > 0 ? (
+        <ProgressBar
+          minutes={day.totalMinutes}
+          capacityMinutes={target}
+          label={labels.progress(day)}
+        />
+      ) : null}
       {addButton}
     </div>
   );
@@ -365,8 +368,7 @@ function DayCard({
 }
 
 function EmptyLine({ day, labels }: { day: DayLogDay; labels: DayLogLabels }) {
-  const warn =
-    !day.onLeave && !day.today && !day.weekend && !day.holiday && !day.locked && !day.closed;
+  const warn = !day.onLeave && !day.today && !isDayOff(day) && !day.locked && !day.closed;
   const text = day.onLeave
     ? labels.onLeave
     : day.today
@@ -386,6 +388,10 @@ function EmptyLine({ day, labels }: { day: DayLogDay; labels: DayLogLabels }) {
       <span className="min-w-0 [overflow-wrap:anywhere]">{text}</span>
     </p>
   );
+}
+
+function isDayOff(day: DayLogDay) {
+  return day.weekend || Boolean(day.holiday) || day.targetMinutes === 0;
 }
 
 function ProgressBar({

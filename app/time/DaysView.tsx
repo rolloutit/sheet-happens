@@ -177,7 +177,9 @@ export function DaysView({ days, actions }: DaysViewProps) {
       fullLabel: formatDateLabel(day.isoDate, locale, { style: "full" }),
       today: day.state === "today",
       future: day.state === "future",
-      weekend: isWeekendIso(day.isoDate),
+      // A transferred workday is a Saturday with hours to log.
+      weekend: isWeekendIso(day.isoDate) && day.targetMinutes === 0,
+      targetMinutes: day.targetMinutes,
       locked: day.locked,
       closed: day.closed,
       onLeave: day.onLeave,
@@ -228,7 +230,6 @@ export function DaysView({ days, actions }: DaysViewProps) {
     weekStart: allWeeks.at(-1)?.weekStart ?? days.rangeStart,
     weekEnd: days.rangeEnd,
   };
-  const target = formatMinutesWithUnit(DAILY_SOFT_WARNING_MINUTES);
   // The declared figures are edited under the month calendar, in Weeks.
   const weeksLink = (chunks: React.ReactNode) => (
     <Link
@@ -326,7 +327,10 @@ export function DaysView({ days, actions }: DaysViewProps) {
         today: t("header.today"),
         addEntry: (day) => t("days.addEntry", { day: day.fullLabel }),
         progress: (day) =>
-          t("days.progress", { logged: formatMinutesWithUnit(day.totalMinutes), target }),
+          t("days.progress", {
+            logged: formatMinutesWithUnit(day.totalMinutes),
+            target: formatMinutesWithUnit(day.targetMinutes ?? DAILY_SOFT_WARNING_MINUTES),
+          }),
         edit: (entry) => t("week.editEntryNamed", { entry: entry.description }),
         delete: (entry) => t("week.deleteEntryNamed", { entry: entry.description }),
         continue: (entry) => t("card.continue", { description: entry.description }),

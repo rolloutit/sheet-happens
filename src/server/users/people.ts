@@ -40,6 +40,7 @@ export type PeopleMemberRow = {
   timezone: string;
   locale: string;
   defaultTrackingMode: TrackingMode;
+  weeklyTargetMinutes: number | null;
   deletedAt: Date | null;
   profilePeriods?: Array<{
     profile: PeopleMemberProfile;
@@ -59,6 +60,7 @@ export type AdminPersonRow = PersonTableRow & {
   timezone: string;
   locale: string;
   defaultTrackingMode: TrackingMode;
+  weeklyTargetMinutes: number | null;
 };
 
 export type PeopleStats = {
@@ -117,6 +119,7 @@ export async function listPeopleForAdmin(
       timezone: true,
       locale: true,
       defaultTrackingMode: true,
+      weeklyTargetMinutes: true,
       deletedAt: true,
       profilePeriods: {
         where: {
@@ -236,6 +239,7 @@ export function mapMemberToPersonRow(member: PeopleMemberRow): AdminPersonRow {
     timezone: member.timezone,
     locale: member.locale,
     defaultTrackingMode: member.defaultTrackingMode,
+    weeklyTargetMinutes: member.weeklyTargetMinutes,
     hasAuthUser: Boolean(member.authUserId),
   };
 }

@@ -25,6 +25,8 @@ export type UpdateMemberDetailsInput = {
   timezone: string;
   locale: string;
   defaultTrackingMode: TrackingMode;
+  /** Null follows the work schedule. */
+  weeklyTargetMinutes: number | null;
 };
 
 type EditableMemberDetails = Omit<UpdateMemberDetailsInput, "memberId" | "actorMemberId">;
@@ -47,6 +49,7 @@ type UpdateMemberDetailsTransaction = TrackingModeAssignmentClient &
           timezone: true;
           locale: true;
           defaultTrackingMode: true;
+          weeklyTargetMinutes: true;
           status: true;
           deletedAt: true;
         };
@@ -59,6 +62,7 @@ type UpdateMemberDetailsTransaction = TrackingModeAssignmentClient &
         timezone: string;
         locale: string;
         defaultTrackingMode: TrackingMode;
+        weeklyTargetMinutes: number | null;
         status: string;
         deletedAt: Date | null;
       } | null>;
@@ -114,6 +118,7 @@ export async function updateMemberDetails(
         timezone: true,
         locale: true,
         defaultTrackingMode: true,
+        weeklyTargetMinutes: true,
         status: true,
         deletedAt: true,
       },
@@ -183,6 +188,7 @@ function getNextDetails(input: UpdateMemberDetailsInput): EditableMemberDetails 
     timezone: normalizeTimeZone(input.timezone),
     locale: normalizeLocale(input.locale),
     defaultTrackingMode: input.defaultTrackingMode,
+    weeklyTargetMinutes: input.weeklyTargetMinutes,
   } satisfies EditableMemberDetails;
 
   if (
