@@ -24,8 +24,8 @@ type ReopenValues = Omit<ReopenMemberTimeActionInput, "memberId">;
 
 /**
  * Reopens one member's closed week, or one calendar month's dates, for 24 hours. Lists the
- * member's live reopenings with the time each closes again. Hidden while the weekly lock is not
- * live, when there is nothing to reopen.
+ * member's live reopenings with the time each closes again. Hidden when there is nothing to reopen:
+ * while the weekly lock is not live, and for an admin, whom it does not bind.
  */
 export function ReopenTimeForm({
   member,
@@ -84,6 +84,7 @@ export function ReopenTimeForm({
     });
   }
 
+  if (member.role === "ADMIN") return null;
   if (!lockActive && reopenings.length === 0) return null;
 
   return (

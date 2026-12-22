@@ -4725,6 +4725,12 @@ project and once as an admin, in separate browsers. Dispatcher notifications lan
 - Tuesday 09:00 Budapest: each tracked member gets the week's hours per project and the total, with
   the support address; replying goes to that address. Admins get the missing list when it is not
   empty. Friday and Monday 09:00 reminders list the hours so far and the closing time.
+- `/time` as the admin: no "Closed through" line and no locks. In a closed week, add an entry, edit
+  it, move it to another closed day, delete it and Undo: all succeed. A day in a month whose
+  timesheet is submitted still refuses.
+- `/admin/people` → an admin: there is no "Reopen closed time" form; a member still has it.
+- An admin's Friday and Monday reminders and Tuesday summary say they can still make changes as an
+  admin, in both languages; a member's are unchanged.
 - With `TIME_LOCK_STARTS_AT=off` nothing above appears and the old Friday 16:00 reminder runs.
 
 ## Leave In Google Calendar And Slack

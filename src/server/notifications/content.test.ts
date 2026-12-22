@@ -166,6 +166,24 @@ describe("weekly lock notification content", () => {
     expect(content.body).toContain("Total: 12.5 h");
   });
 
+  it("tells an admin the closed week still takes their changes", () => {
+    const exempt = { ...hours, lockExempt: true, closesAt: "2027-01-11T23:00:00.000Z" };
+    for (const [type, kind] of [
+      ["WEEKLY_HOURS_REMINDER", "friday"],
+      ["WEEKLY_HOURS_REMINDER", "monday"],
+      ["WEEK_CLOSED_SUMMARY", undefined],
+    ] as const) {
+      const metadata = { ...exempt, kind, supportEmail: "hello@rolloutit.net" };
+      const hu = buildNotificationContent(type, "hu", metadata).body;
+      const en = buildNotificationContent(type, "en", metadata).body;
+      expect(hu).toContain("adminként");
+      expect(en).toMatch(/admin/);
+      expect(hu).not.toContain("csak admin nyithatja");
+      expect(en).not.toContain("only an admin can reopen");
+      expect(en).not.toContain("hello@rolloutit.net");
+    }
+  });
+
   it("lists every member with an empty project in the admin digest", () => {
     const content = buildNotificationContent("CLOSED_WEEK_MISSING_DIGEST", "en", {
       weekStart: "2027-01-04",

@@ -193,10 +193,12 @@ Editable period rule:
 - Locked source time entries cannot be edited by the member.
 - Admin rejection or admin unlock is required for corrections.
 - **Weekly time lock** (`docs/weekly-time-lock.md`): from 2027-01-05 00:00 Budapest, a week
-  (Mon–Sun) closes at Monday 24:00 Budapest, the same instant for every member and for admins too.
+  (Mon–Sun) closes at Monday 24:00 Budapest, the same instant for every member.
   A closed date refuses every write path (`DATE_CLOSED`): create, edit (old and new date), move,
   delete, restore, timer start, inactive-week mark/unmark; copy/duplicate skip it. The lock is
   derived from the date and the clock, never stored; only reopenings are (`time_reopenings`).
+- **Admins are exempt from the weekly lock**: a write whose actor is an admin passes on a closed
+  date. The monthly lock of a submitted timesheet still binds them.
 - An admin reopens one member's week, or one calendar month's dates, for 24 hours with a reason. A
   timesheet rejection opens the rejected month the same way. A month with a submitted timesheet
   cannot be reopened; rejecting the timesheet is the way in.
