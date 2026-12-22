@@ -4943,7 +4943,12 @@ Set-up: as for "Leave Allowance And Work Schedules". Sign in as an admin.
 - Reopen it: "Back to the schedule" (HU "Vissza a munkarendre") returns it to 09:00–17:00 and audits
   "correction removed". Opening and saving without changing anything writes nothing.
 - A weekend, a holiday or a 32 h employee's Friday can be given hours the same way; the xlsx then
-  shows them in that row. On a half-leave day the editor says it edits the worked half.
+  shows them in that row. Saving the editor's 09:00–17:00 as it opens on such a day stores it. On a
+  half-leave day the editor says it edits the worked half, and hours that run into the half on
+  leave (12:00–17:00 after a morning off a 9–17 day) are refused with a message.
+- Saturday inside a Friday–Monday vacation shows "weekend" and takes hours like any weekend.
+- Correct a full day to 08:00–16:00, then record a morning off for it: the cell shows the schedule's
+  13:00–17:00 with ½ vacation, not 08:00–16:00, and the month counts 4 h for that day.
 - A day a full leave covers does not edit: its panel links to the Leave page filtered to that person
   and month. Record a full-day leave on a corrected day: the cell shows the leave, and deleting the
   leave brings the correction back.
