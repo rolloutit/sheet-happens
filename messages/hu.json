@@ -4168,6 +4168,7 @@
         "invalidTime": "A befejezés legyen később, mint a kezdés.",
         "notEmployed": "Ezen a napon nem volt foglalkoztatva.",
         "onLeave": "Időközben szabadság került erre a napra, ezért a munkaidő nem írható át.",
+        "leaveHalf": "A munkaidő nem nyúlhat bele a szabadságos félnapba. Add meg a ledolgozott fél nap idejét.",
         "notFound": "Ezt a napot időközben már visszaállították a munkarendre.",
         "failed": "A mentés nem sikerült. Próbáld újra."
       }

@@ -227,7 +227,7 @@ describe("buildAttendanceMonth with corrections", () => {
         leave({ startDate: "2027-01-07", endDate: "2027-01-07", dayPart: "AFTERNOON" }),
       ],
       overrides: [
-        corrected("2027-01-05", 12 * 60, 17 * 60),
+        corrected("2027-01-05", 13 * 60, 18 * 60),
         corrected("2027-01-06"),
         corrected("2027-01-07"),
       ],
@@ -237,13 +237,46 @@ describe("buildAttendanceMonth with corrections", () => {
       kind: "halfLeave",
       leave: "vacation",
       part: "MORNING",
-      start: 720,
-      end: 1020,
+      start: 780,
+      end: 1080,
       minutes: 300,
       edited: true,
     });
     expect(cellOn(month, "2027-01-06")).toEqual({ kind: "leave", leave: "sick" });
     expect(cellOn(month, "2027-01-07")).toMatchObject({ kind: "twoHalves" });
+  });
+
+  it("drops a correction that a half leave recorded later runs into", () => {
+    // Corrected to 8–16, then a morning off: 8–16 runs into 9–13, so the schedule's 13–17 stands.
+    const month = build({
+      leaves: [leave({ startDate: "2027-01-05", endDate: "2027-01-05", dayPart: "MORNING" })],
+      overrides: [corrected("2027-01-05")],
+    });
+
+    expect(cellOn(month, "2027-01-05")).toEqual({
+      kind: "halfLeave",
+      leave: "vacation",
+      part: "MORNING",
+      start: 780,
+      end: 1020,
+      minutes: 240,
+    });
+    expect(month.members[0]!.totals).toMatchObject({
+      minutes: expect.any(Number),
+      vacationHalfDays: 1,
+    });
+  });
+
+  it("keeps work on a weekend or a holiday inside a vacation", () => {
+    const month = build({
+      holidays: new Set(["2027-01-06"]),
+      leaves: [leave({ startDate: "2027-01-04", endDate: "2027-01-11", dayPart: "FULL" })],
+      overrides: [corrected("2027-01-06", 600, 840), corrected("2027-01-09", 600, 840)],
+    });
+
+    expect(cellOn(month, "2027-01-06")).toMatchObject({ kind: "work", minutes: 240, edited: true });
+    expect(cellOn(month, "2027-01-09")).toMatchObject({ kind: "work", minutes: 240, edited: true });
+    expect(cellOn(month, "2027-01-07")).toEqual({ kind: "leave", leave: "vacation" });
   });
 
   it("counts corrected minutes in the total and leaves an uncorrected month's hash alone", () => {

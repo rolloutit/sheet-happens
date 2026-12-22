@@ -274,9 +274,11 @@ member column and date, the first matching rule wins:
 
 1. Not employed that day (no schedule period): empty.
    1a. An admin's correction of that day (see "Corrections" below), unless a full-day leave or a
-   morning and an afternoon leave cover it: the corrected start, end and hours, marked `edited`. On
-   a half-leave day it is the worked half (rule 8 with the corrected times). It applies on a
-   weekend, a holiday or a free day too — that is how work on such a day gets into the record.
+   morning and an afternoon leave take it: the corrected start, end and hours, marked `edited`. On
+   a half-leave day it is the worked half (rule 8 with the corrected times), and it is dropped when
+   it runs into the half on leave. It applies on a weekend, a holiday or a free day too — that is
+   how work on such a day gets into the record. Leave only takes the days the schedule works, so
+   a weekend or a holiday inside a vacation can carry a correction.
 2. Saturday or Sunday: empty, grey row.
 3. Public holiday: empty, red fill (`#DE3C2B`, as today), legend "Munkaszüneti nap".
 4. Schedule has no slot (Tomi's Friday): empty.
@@ -355,9 +357,15 @@ updated_by)`, unique per member and day, `0 ≤ start < end ≤ 1440` checked in
   the truth about absences.
 - **Precedence**: a full-day leave (or a morning and an afternoon leave) beats a correction, so leave
   recorded later is never hidden; the correction row stays and reappears if the leave is deleted. On
-  a half-leave day the correction is the worked half. Not employed beats everything.
+  a half-leave day the correction is the worked half and must stay out of the half on leave (the
+  first half of the slot for a morning, the second for an afternoon): one that runs into it, such as
+  a full-day correction followed by a half-day leave, gives way to the schedule's other half until
+  it is corrected again. Leave only takes the days the schedule works, so a weekend or a holiday
+  inside a vacation stays correctable. Not employed beats everything. `correctionConflict` in
+  `attendance-month.ts` is the one rule the record and the write path share.
 - **Write path**: `src/server/attendance/attendance-overrides.ts`, under the member row lock. Refused
-  for a day the person is not employed or a leave covers whole. Every change is audited
+  for a day the person is not employed, a working day a leave takes whole, and hours that run into
+  the half on leave. Every change is audited
   (`attendance.day_corrected` with before and after, `attendance.day_correction_removed`). "Back to
   the schedule" deletes the row.
 - **Record and hash**: a corrected cell carries `edited: true`; uncorrected cells serialize as before,

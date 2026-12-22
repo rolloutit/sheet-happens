@@ -136,13 +136,14 @@ function sendResultStatus(result: { status: "PENDING" | "SENT" | "FAILED"; dupli
 
 export type AttendanceDayResult =
   | { status: "success" }
-  | { status: "invalidTime" | "notEmployed" | "onLeave" | "notFound" | "error" };
+  | { status: "invalidTime" | "notEmployed" | "onLeave" | "leaveHalf" | "notFound" | "error" };
 
 const dayOverrideErrors: Record<AttendanceOverrideErrorCode, AttendanceDayResult["status"]> = {
   INVALID_DATE: "error",
   INVALID_TIME: "invalidTime",
   NOT_EMPLOYED: "notEmployed",
   ON_LEAVE: "onLeave",
+  LEAVE_HALF: "leaveHalf",
   NOT_FOUND: "notFound",
 };
 

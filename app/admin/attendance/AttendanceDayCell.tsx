@@ -176,6 +176,7 @@ function DayEditor({
       invalidTime: "edit.errors.invalidTime",
       notEmployed: "edit.errors.notEmployed",
       onLeave: "edit.errors.onLeave",
+      leaveHalf: "edit.errors.leaveHalf",
       notFound: "edit.errors.notFound",
       error: "edit.errors.failed",
     } as const;
@@ -190,7 +191,9 @@ function DayEditor({
       setError(t("edit.errors.invalidTime"));
       return;
     }
-    if (start === initialStart && end === initialEnd) {
+    // Unchanged hours of a day that has some need no write; a day without hours (a weekend, a
+    // holiday, a free day) starts from 09:00–17:00, and saving that is a real correction.
+    if (worked && start === initialStart && end === initialEnd) {
       onClose();
       return;
     }

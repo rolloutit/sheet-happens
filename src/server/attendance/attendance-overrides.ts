@@ -2,8 +2,10 @@ import { prisma } from "@/src/server/db/client";
 import { formatDateOnly, parseDateOnly } from "@/src/server/time-tracking/dates";
 import { lockMemberRow } from "@/src/server/time-tracking/leave-guard";
 import { schedulePeriodOn } from "@/src/lib/work-schedules";
+import { getPublicHolidaysInRange } from "@/src/server/leave/holidays";
 
 import { ATTENDANCE_MIN_YEAR, type AttendanceRequestMetadata } from "./attendance";
+import { correctionConflict } from "./attendance-month";
 import { getSchedulePeriods } from "./schedules";
 
 /**
@@ -14,7 +16,7 @@ import { getSchedulePeriods } from "./schedules";
  */
 
 export type AttendanceOverrideErrorCode =
-  "INVALID_DATE" | "INVALID_TIME" | "NOT_EMPLOYED" | "ON_LEAVE" | "NOT_FOUND";
+  "INVALID_DATE" | "INVALID_TIME" | "NOT_EMPLOYED" | "ON_LEAVE" | "LEAVE_HALF" | "NOT_FOUND";
 
 export class AttendanceOverrideError extends Error {
   constructor(
@@ -60,9 +62,10 @@ export function assertOverrideTimes(start: number, end: number) {
 }
 
 /**
- * Sets the hours worked on a day. Refused for a day the person is not employed, and for a day a
- * full-day leave (or a morning and an afternoon leave) already covers: there is nothing worked to
- * correct, and the leave is changed on the leave page.
+ * Sets the hours worked on a day. Refused for a day the person is not employed, for a working day
+ * a full-day leave (or a morning and an afternoon leave) already takes — there is nothing worked
+ * to correct, and the leave is changed on the leave page — and, on a half-leave day, for hours that
+ * run into the half on leave. The record applies the same rule (`correctionConflict`).
  */
 export async function setAttendanceDayOverride(
   input: ActorInput & { memberId: string; date: string; start: number; end: number },
@@ -71,6 +74,10 @@ export async function setAttendanceDayOverride(
   assertOverrideTimes(input.start, input.end);
   const date = parseDateOnly(input.date);
   const now = input.now ?? new Date();
+  // Outside the transaction: a year not cached yet is fetched over the network.
+  const holiday = (await getPublicHolidaysInRange(input.date, input.date)).some(
+    (entry) => entry.date === input.date,
+  );
 
   return prisma.$transaction(async (tx) => {
     await lockMemberRow(tx, input.memberId);
@@ -87,11 +94,27 @@ export async function setAttendanceDayOverride(
         startDate: { lte: date },
         endDate: { gte: date },
       },
-      select: { dayPart: true },
+      select: { type: true, startDate: true, endDate: true, dayPart: true },
     });
-    const parts = new Set(leaves.map((leave) => leave.dayPart));
-    if (parts.has("FULL") || (parts.has("MORNING") && parts.has("AFTERNOON"))) {
+    const conflict = correctionConflict({
+      date: input.date,
+      periods,
+      holiday,
+      leaves: leaves.map((leave) => ({
+        memberId: input.memberId,
+        type: leave.type,
+        startDate: formatDateOnly(leave.startDate),
+        endDate: formatDateOnly(leave.endDate),
+        dayPart: leave.dayPart,
+      })),
+      start: input.start,
+      end: input.end,
+    });
+    if (conflict === "LEAVE_DAY") {
       throw new AttendanceOverrideError("A leave covers the whole day.", "ON_LEAVE");
+    }
+    if (conflict === "LEAVE_HALF") {
+      throw new AttendanceOverrideError("The hours overlap the half on leave.", "LEAVE_HALF");
     }
 
     const existing = await tx.attendanceDayOverride.findUnique({

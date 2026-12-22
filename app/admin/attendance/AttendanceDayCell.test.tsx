@@ -95,6 +95,48 @@ describe("AttendanceDayCell", () => {
     );
   });
 
+  it("saves the 09:00–17:00 it starts from on a day without hours", async () => {
+    setAttendanceDayAction.mockResolvedValue({ status: "success" });
+    renderCell({ kind: "weekend" });
+    fireEvent.click(screen.getByRole("button", { name: /Edit/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(setAttendanceDayAction).toHaveBeenCalledWith({
+        memberId: MEMBER,
+        date: "2026-12-07",
+        start: 540,
+        end: 1020,
+      }),
+    );
+  });
+
+  it("does not write a worked day's own hours back unchanged", () => {
+    renderCell(work);
+    fireEvent.click(screen.getByRole("button", { name: /Edit/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(setAttendanceDayAction).not.toHaveBeenCalled();
+  });
+
+  it("says why hours that run into the half on leave are refused", async () => {
+    setAttendanceDayAction.mockResolvedValue({ status: "leaveHalf" });
+    renderCell({
+      kind: "halfLeave",
+      leave: "vacation",
+      part: "MORNING",
+      start: 780,
+      end: 1020,
+      minutes: 240,
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Edit/ }));
+    fireEvent.change(screen.getByLabelText("Start"), { target: { value: "12:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The hours cannot run into the half day on leave.",
+    );
+  });
+
   it("hands the day to the leave form", () => {
     const onRecordLeave = renderCell({ kind: "weekend" });
     fireEvent.click(screen.getByRole("button", { name: /Edit/ }));

@@ -4168,6 +4168,7 @@
         "invalidTime": "The end must be after the start.",
         "notEmployed": "They were not employed on this day.",
         "onLeave": "A leave was recorded for this day in the meantime, so its hours cannot be changed.",
+        "leaveHalf": "The hours cannot run into the half day on leave. Enter the hours of the half that was worked.",
         "notFound": "This day was already returned to the schedule.",
         "failed": "Saving failed. Try again."
       }

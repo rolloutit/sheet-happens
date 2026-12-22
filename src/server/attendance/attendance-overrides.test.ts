@@ -18,6 +18,11 @@ vi.mock("@/src/server/db/client", () => ({
   prisma: { $transaction: async (run: (client: typeof tx) => unknown) => run(tx) },
 }));
 
+const holidays = vi.fn(async (): Promise<{ date: string; name: string }[]> => []);
+vi.mock("@/src/server/leave/holidays", () => ({
+  getPublicHolidaysInRange: () => holidays(),
+}));
+
 const { AttendanceOverrideError, clearAttendanceDayOverride, setAttendanceDayOverride } =
   await import("./attendance-overrides");
 
@@ -101,21 +106,76 @@ describe("setAttendanceDayOverride", () => {
     ).rejects.toMatchObject({ code: "NOT_EMPLOYED" });
   });
 
-  it("refuses a day a full leave or two halves cover, but takes a half-leave day", async () => {
+  const leaveOn = (
+    dayPart: "FULL" | "MORNING" | "AFTERNOON",
+    startDate = "2027-01-05",
+    endDate = startDate,
+  ) => ({ type: "VACATION", startDate: date(startDate), endDate: date(endDate), dayPart });
+
+  it("refuses a working day a full leave or two halves take", async () => {
     const input = { ...actor, memberId: "m1", date: "2027-01-05", start: 780, end: 1020 };
 
-    tx.leave.findMany.mockResolvedValueOnce([{ dayPart: "FULL" }]);
+    tx.leave.findMany.mockResolvedValueOnce([leaveOn("FULL")]);
     await expect(setAttendanceDayOverride(input)).rejects.toBeInstanceOf(AttendanceOverrideError);
 
-    tx.leave.findMany.mockResolvedValueOnce([{ dayPart: "MORNING" }, { dayPart: "AFTERNOON" }]);
+    tx.leave.findMany.mockResolvedValueOnce([leaveOn("MORNING"), leaveOn("AFTERNOON")]);
     await expect(setAttendanceDayOverride(input)).rejects.toMatchObject({ code: "ON_LEAVE" });
+    expect(tx.attendanceDayOverride.upsert).not.toHaveBeenCalled();
+  });
 
-    tx.leave.findMany.mockResolvedValueOnce([{ dayPart: "MORNING" }]);
-    await expect(setAttendanceDayOverride(input)).resolves.toEqual({
+  it("takes the worked half of a half-leave day, but not hours that run into the half on leave", async () => {
+    const input = { ...actor, memberId: "m1", date: "2027-01-05" };
+
+    // A morning off a 9–17 day leaves 13–17; 13–18 stays out of the morning.
+    tx.leave.findMany.mockResolvedValueOnce([leaveOn("MORNING")]);
+    await expect(setAttendanceDayOverride({ ...input, start: 780, end: 1080 })).resolves.toEqual({
       date: "2027-01-05",
       start: 780,
-      end: 1020,
+      end: 1080,
     });
+
+    tx.leave.findMany.mockResolvedValueOnce([leaveOn("MORNING")]);
+    await expect(
+      setAttendanceDayOverride({ ...input, start: 720, end: 1020 }),
+    ).rejects.toMatchObject({ code: "LEAVE_HALF" });
+    expect(tx.attendanceDayOverride.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes work on a weekend or a holiday inside a vacation, which the leave never counted", async () => {
+    // Friday 8 – Monday 11 January: the Saturday is free whatever the leave says.
+    tx.leave.findMany.mockResolvedValueOnce([leaveOn("FULL", "2027-01-08", "2027-01-11")]);
+    await expect(
+      setAttendanceDayOverride({
+        ...actor,
+        memberId: "m1",
+        date: "2027-01-09",
+        start: 600,
+        end: 840,
+      }),
+    ).resolves.toMatchObject({ start: 600, end: 840 });
+
+    holidays.mockResolvedValueOnce([{ date: "2027-01-06", name: "Vízkereszt" }]);
+    tx.leave.findMany.mockResolvedValueOnce([leaveOn("FULL", "2027-01-04", "2027-01-08")]);
+    await expect(
+      setAttendanceDayOverride({
+        ...actor,
+        memberId: "m1",
+        date: "2027-01-06",
+        start: 600,
+        end: 840,
+      }),
+    ).resolves.toMatchObject({ start: 600, end: 840 });
+
+    tx.leave.findMany.mockResolvedValueOnce([leaveOn("FULL", "2027-01-04", "2027-01-08")]);
+    await expect(
+      setAttendanceDayOverride({
+        ...actor,
+        memberId: "m1",
+        date: "2027-01-07",
+        start: 600,
+        end: 840,
+      }),
+    ).rejects.toMatchObject({ code: "ON_LEAVE" });
   });
 });
 

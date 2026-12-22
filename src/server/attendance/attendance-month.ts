@@ -5,6 +5,7 @@ import {
   scheduleSlotOn,
   schedulePeriodOn,
   type SchedulePeriod,
+  type ScheduleSlot,
 } from "@/src/lib/work-schedules";
 
 /**
@@ -168,22 +169,22 @@ function cellFor(
   // 1: not employed that day; a stray correction cannot make them so.
   if (!schedulePeriodOn(periods, day.date)) return { kind: "none" };
 
-  const covering = leaves.filter(
-    (leave) => leave.startDate <= day.date && day.date <= leave.endDate,
-  );
+  // Leave only takes the days the schedule works: a vacation over a weekend leaves the weekend free.
+  const slot = day.weekend || day.holiday ? null : scheduleSlotOn(periods, day.date);
+  const covering = slot ? leavesOn(leaves, day.date) : [];
 
   // 1a: an admin's correction is the hours worked that day — on a weekend, a holiday or a day the
   // schedule leaves free too. A full-day leave or two half leaves still win, so leave recorded
-  // after the correction is never hidden by it; on a half-leave day it is the half that was worked.
+  // after the correction is never hidden by it; on a half-leave day it is the half that was worked,
+  // and one that runs into the half on leave gives way to the schedule's other half.
   if (override) {
-    const corrected = correctedCell(override, covering);
+    const corrected = correctedCell(override, covering, slot);
     if (corrected) return corrected;
   }
 
   // 2–4: the day is not a working day for this person.
   if (day.weekend) return { kind: "weekend" };
   if (day.holiday) return { kind: "holiday" };
-  const slot = scheduleSlotOn(periods, day.date);
   if (!slot) return { kind: "off" };
 
   // 5–6: a full-day leave.
@@ -216,9 +217,53 @@ function cellFor(
   return { kind: "work", start: slot.start, end: slot.end, minutes: slot.end - slot.start };
 }
 
+function leavesOn(leaves: readonly AttendanceLeaveInput[], date: string) {
+  return leaves.filter((leave) => leave.startDate <= date && date <= leave.endDate);
+}
+
+/** The part of the slot a half-day leave takes: the first half for a morning, else the second. */
+function leaveHalfOf(slot: ScheduleSlot, part: "MORNING" | "AFTERNOON") {
+  const worked = remainingHalfSlot(slot, part);
+  return part === "MORNING"
+    ? { start: slot.start, end: worked.start }
+    : { start: worked.end, end: slot.end };
+}
+
+/**
+ * Why a correction cannot stand on a day, or null when it can: a full-day leave (or a morning and
+ * an afternoon) takes the whole day, and on a half-leave day the hours must stay out of the half
+ * on leave. Leave only counts on a day the schedule works, so a weekend inside a vacation is free.
+ * The record and the write path share this, so a correction the record would drop is never stored.
+ */
+export function correctionConflict(input: {
+  date: string;
+  periods: readonly SchedulePeriod[];
+  holiday: boolean;
+  leaves: readonly AttendanceLeaveInput[];
+  start: number;
+  end: number;
+}): "LEAVE_DAY" | "LEAVE_HALF" | null {
+  const weekday = (new Date(`${input.date}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const slot = weekday >= 5 || input.holiday ? null : scheduleSlotOn(input.periods, input.date);
+  if (!slot) return null;
+  const covering = leavesOn(input.leaves, input.date);
+  const verdict = correctedCell(
+    { memberId: "", date: input.date, start: input.start, end: input.end },
+    covering,
+    slot,
+  );
+  if (verdict) return null;
+  return covering.some((leave) => leave.dayPart === "FULL") ||
+    (covering.some((leave) => leave.dayPart === "MORNING") &&
+      covering.some((leave) => leave.dayPart === "AFTERNOON"))
+    ? "LEAVE_DAY"
+    : "LEAVE_HALF";
+}
+
 function correctedCell(
   override: AttendanceOverrideInput,
   covering: readonly AttendanceLeaveInput[],
+  slot: ScheduleSlot | null,
 ): AttendanceCell | null {
   if (covering.some((leave) => leave.dayPart === "FULL")) return null;
   const morning = covering.find((leave) => leave.dayPart === "MORNING");
@@ -233,12 +278,12 @@ function correctedCell(
   };
   const half = morning ?? afternoon;
   if (!half) return { kind: "work", ...hours };
-  return {
-    kind: "halfLeave",
-    leave: kindOf(half),
-    part: half.dayPart === "MORNING" ? "MORNING" : "AFTERNOON",
-    ...hours,
-  };
+
+  // Leave only covers days with a slot (see cellFor), so a half leave here always has one.
+  const part = half.dayPart === "MORNING" ? "MORNING" : "AFTERNOON";
+  const onLeave = leaveHalfOf(slot!, part);
+  if (override.start < onLeave.end && onLeave.start < override.end) return null;
+  return { kind: "halfLeave", leave: kindOf(half), part, ...hours };
 }
 
 function kindOf(leave: AttendanceLeaveInput): AttendanceLeaveKind {
