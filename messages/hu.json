@@ -328,6 +328,7 @@
     "eyebrow": "Alkalmazás összekötése",
     "title": "A {client} hozzáférést kér a Sheet Happens fiókodhoz",
     "description": "{name} néven vagy bejelentkezve. Az engedélyezett alkalmazás a te nevedben, pontosan a te jogaiddal jár el — más munkaóráit soha nem látja és nem módosítja.",
+    "descriptionAdmin": "{name} néven vagy bejelentkezve. Az engedélyezett alkalmazás a te nevedben, pontosan a te jogaiddal jár el. Admin vagy, ezért ebbe mindenki munkaórái, óradíjai és timesheetjei is beletartoznak.",
     "scopes": {
       "timeRead": {
         "title": "Munkaóráid olvasása",
@@ -336,6 +337,14 @@
       "timeWrite": {
         "title": "Munkaóráid rögzítése és javítása",
         "description": "Létrehozhatja, módosíthatja és törölheti a saját időbejegyzéseidet, és indíthatja vagy leállíthatja az időmérőt. A törölt bejegyzések visszaállíthatók. A beküldött timesheettel zárolt hónapok zárolva maradnak."
+      },
+      "adminRead": {
+        "title": "A teljes csapat adatainak olvasása",
+        "description": "Láthatja mindenki munkaóráit, óradíjait és költségeit, a timesheeteket, a számlák állapotát, a távolléteket (a betegszabadságot is) és a munkaidő-nyilvántartást. A bérjegyzékekhez, az orvosi igazolásokhoz és a számlafájlokhoz nem fér hozzá. Minden olvasás naplózva van."
+      },
+      "adminWrite": {
+        "title": "Javítás és jóváhagyás a nevedben",
+        "description": "Javíthatja vagy törölheti bárki időbejegyzéseit, és jóváhagyhatja vagy elutasíthatja a timesheeteket és a számlákat. Az alkalmazásnak mindegyik előtt meg kell kérdeznie téged. Az érintettek értesítést kapnak, és minden módosítás naplózva van."
       },
       "identity": {
         "title": "Azonosításod és a kapcsolat fenntartása",
@@ -398,7 +407,7 @@
     "mcp": {
       "badge": "Claude connector",
       "title": "Engedd a Claude-ot a saját munkaóráidhoz",
-      "description": "A Sheet Happens connectorral a Claude elolvassa a rögzített munkaóráidat, és rögzíti is helyetted — a weben, az asztali appban, a Coworkben, mobilon vagy a Claude Code-ban. Mindenki magának köti össze, és egy kapcsolat mindig csak az adott tag saját óráit látja.",
+      "description": "A Sheet Happens connectorral a Claude elolvassa a rögzített munkaóráidat, és rögzíti is helyetted — a weben, az asztali appban, a Coworkben, mobilon vagy a Claude Code-ban. Mindenki magának köti össze, és egy kapcsolat csak az adott tag saját óráit látja — kivéve az adminét, amely a csapatét is elérheti.",
       "urlLabel": "Connector URL",
       "urlHint": "Ezt a címet illeszd be oda, ahol a Claude egyéni connector URL-t kér. A belépés a szokásos Sheet Happens bejelentkezéssel történik, utána pedig egy jóváhagyó oldal pontosan felsorolja, mit tehet az agent — addig semmit nem kap meg.",
       "copyUrl": "URL másolása",
@@ -421,7 +430,7 @@
       },
       "ownership": {
         "title": "Mit ér el a connector",
-        "body": "A kapcsolatodat használó agent pontosan azt éri el, amit te a Sheet Happensben: a saját időbejegyzéseidet, a saját projektjeidet és a saját összesítéseidet. Más munkaóráit soha nem látja és nem módosítja, a beküldött timesheettel zárolt hónap pedig az agent számára is zárolva marad.",
+        "body": "A kapcsolatodat használó agent pontosan azt éri el, amit te a Sheet Happensben: a saját időbejegyzéseidet, a saját projektjeidet és a saját összesítéseidet. Admin-hozzáférés nélkül más munkaóráit soha nem látja és nem módosítja, a beküldött timesheettel zárolt hónap pedig az agent számára is zárolva marad. Az admin a teljes csapathoz is adhat hozzáférést: mindenki munkaóráihoz, óradíjaihoz, timesheetjeihez, távollétéhez és munkaidő-nyilvántartásához, valamint a javításhoz és a jóváhagyáshoz. Ehhez hitelesítő alkalmazás kell, a korábban összekötött alkalmazást pedig újra össze kell kötni.",
         "disconnect": "Azt te döntöd el, meddig tart. Amíg a Beállításokban le nem választod, az alkalmazás a nevedben járhat el — akkor is, amikor épp nem használod.",
         "openConnectedApps": "Összekötött alkalmazások megnyitása"
       }
@@ -2238,7 +2247,8 @@
         "sick_note_export__sent": "Orvosi igazolások elküldve a könyvelőnek",
         "sick_note_export__send_failed": "Az orvosi igazolások küldése sikertelen",
         "announcement__seen": "Újdonság megnézve",
-        "member__anonymized": "Anonimizálva"
+        "member__anonymized": "Anonimizálva",
+        "mcp__admin_read": "Csapatadatok olvasása AI-agenttel"
       },
       "targets": {
         "transferred_workday": "Áthelyezett munkanap",
@@ -2269,7 +2279,8 @@
         "attendance_export": "Munkaidő-nyilvántartás küldése",
         "sick_note_month": "Havi orvosi igazolások",
         "sick_note_export": "Orvosi igazolások küldése",
-        "announcement": "Újdonság"
+        "announcement": "Újdonság",
+        "mcp_connection": "Összekötött alkalmazás"
       }
     },
     "client": {
@@ -2841,7 +2852,7 @@
       "scopesLabel": "Engedélyezve",
       "disconnect": "Leválasztás",
       "disconnectApp": "Leválasztás: {app}",
-      "keepsActingNote": "Az engedélyezett alkalmazás addig jár el a nevedben — a te jogaiddal, és csak a saját munkaóráidon —, amíg itt le nem választod.",
+      "keepsActingNote": "Az engedélyezett alkalmazás addig jár el a nevedben, a te jogaiddal, amíg itt le nem választod.",
       "empty": {
         "title": "Nincs összekötött alkalmazás",
         "body": "Az összekötéssel a Claude elolvassa és rögzíti helyetted a saját munkaóráidat. Az összekötés a Claude-ban indul, nem itt: add hozzá ott a Sheet Happens connectort, majd hagyd jóvá a kért hozzáférést. A pontos lépések a Súgó oldalon vannak.",
@@ -4097,7 +4108,7 @@
     "transferred": {
       "title": "Áthelyezett munkanapok, {year}",
       "description": "Hétköznapi pihenőnapért ledolgozott szombatok, ahogy az éves rendelet kijelöli őket. Vedd fel a párokat: a szabadság, a keret, a munkaidő-nyilvántartás és a napi célóra is ezekkel számol.",
-      "empty": "{year}-ben nincs áthelyezett munkanap.",
+      "empty": "Erre az évre ({year}) nincs áthelyezett munkanap.",
       "rest": "Pihenőnap: {date}",
       "worked": "Helyette munkanap: {date}",
       "restLabel": "Hétköznapi pihenőnap",

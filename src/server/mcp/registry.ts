@@ -1,13 +1,14 @@
 import { McpServer } from "@modelcontextprotocol/server";
 
 import type { McpActor } from "./actor";
-import type { McpToolScope } from "./scopes";
+import { MCP_TOOL_SCOPES, type McpToolScope } from "./scopes";
+import { adminToolset } from "./toolsets/admin";
 import { timeToolset } from "./toolsets/time";
 
 /**
  * A toolset is the unit of extension.
  *
- * Adding `admin` or `timesheets` later is a folder, a scope, and one line in `TOOLSETS` — the
+ * Adding one is a folder, a scope, and one line in `TOOLSETS` — the
  * transport, auth, actor and error layers do not change. `isAllowed` is where a role gate goes;
  * `requiredScope` is checked first, so a token that never asked for the scope never even sees the
  * tools exist.
@@ -31,22 +32,33 @@ export type Toolset = {
  * invalidates that cache on every call, which the spec asks servers to avoid — so nothing here may
  * depend on iteration order of a map or on a database read.
  */
-export const TOOLSETS: readonly Toolset[] = [timeToolset];
+export const TOOLSETS: readonly Toolset[] = [timeToolset, adminToolset];
 
 export const MCP_SERVER_INFO = {
   name: "sheet-happens",
   title: "Sheet Happens",
   version: "1.0.0",
-  description: "Time tracking for Sheet Happens: log, correct and review your own hours.",
+  description:
+    "Time tracking for Sheet Happens: log, correct and review your own hours, and the team's if you are an admin.",
 } as const;
 
 /**
  * Instructions the client may show the model before it picks a tool. Kept to the two rules that
  * cause the most failed calls.
  */
-const INSTRUCTIONS = [
+const OWN_TIME_ONLY = [
   "Sheet Happens tracks one member's own working time. Every tool acts as the signed-in member and",
   "cannot read or write anyone else's hours.",
+];
+
+const WITH_ADMIN = [
+  "Sheet Happens tracks working time. The time_ and timer_ tools act on the signed-in member's own",
+  "hours. The member is an admin, so the admin_ tools reach everyone: call admin_get_directory first",
+  "for member and project ids. Every admin_ call is recorded in the audit log, and the members",
+  "concerned are notified of corrections and decisions, so change only what the admin asked for.",
+];
+
+const SHARED_INSTRUCTIONS = [
   "",
   "Call time_get_context first. It returns today's date in the member's timezone, the valid project",
   "ids, which months are locked, and whether a timer is running. Dates are YYYY-MM-DD in that",
@@ -54,7 +66,13 @@ const INSTRUCTIONS = [
   "",
   "Two rules cause most refusals: a month with a submitted timesheet is locked and cannot be",
   "changed, and a project that declares its hours monthly cannot take individual entries.",
-].join("\n");
+];
+
+function instructionsFor(actor: McpActor) {
+  const isAdminConnection = actor.isAdmin && actor.scopes.has("admin:read");
+
+  return [...(isAdminConnection ? WITH_ADMIN : OWN_TIME_ONLY), ...SHARED_INSTRUCTIONS].join("\n");
+}
 
 /**
  * The scope a named tool needs, or `null` for a name no toolset owns.
@@ -110,16 +128,22 @@ function readLegacyToolName(body: unknown): string | null {
     const params = record.params as { name?: unknown } | undefined;
     if (typeof params?.name !== "string") continue;
 
-    if (scopeForTool(params.name) === "time:write") return params.name;
-    name ??= params.name;
+    if (!name || strictness(params.name) > strictness(name)) name = params.name;
   }
 
   return name;
 }
 
+/** `admin:write` over `admin:read` over `time:write` over `time:read`, over a tool nobody owns. */
+function strictness(toolName: string) {
+  const scope = scopeForTool(toolName);
+
+  return scope ? MCP_TOOL_SCOPES.indexOf(scope) : -1;
+}
+
 export function buildServer(actor: McpActor): McpServer {
   const server = new McpServer(MCP_SERVER_INFO, {
-    instructions: INSTRUCTIONS,
+    instructions: instructionsFor(actor),
     /*
      * The tool list is built per request from this actor's scopes and role, so it is not shareable
      * between callers — `private` is the only correct scope. `ttlMs: 0` because the list also

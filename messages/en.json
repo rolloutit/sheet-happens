@@ -328,6 +328,7 @@
     "eyebrow": "Connect an app",
     "title": "{client} wants to access your Sheet Happens account",
     "description": "You are signed in as {name}. An app you allow acts as you, with exactly your own rights — it can never see or change anyone else's hours.",
+    "descriptionAdmin": "You are signed in as {name}. An app you allow acts as you, with exactly your own rights. You are an admin, so that includes everyone's hours, rates and timesheets.",
     "scopes": {
       "timeRead": {
         "title": "Read your time",
@@ -336,6 +337,14 @@
       "timeWrite": {
         "title": "Log and correct your time",
         "description": "Add, change and delete your own time entries, and start or stop your timer. Deleted entries can be restored. Months with a submitted timesheet stay locked."
+      },
+      "adminRead": {
+        "title": "Read the whole team's data",
+        "description": "See everyone's hours, rates and costs, timesheets, invoice status, leave (including sick leave) and attendance. Payslips, sick notes and invoice files stay out of reach. Every read is logged."
+      },
+      "adminWrite": {
+        "title": "Correct and approve on your behalf",
+        "description": "Correct or delete anyone's time entries, and approve or reject timesheets and invoices. Your app should ask you before each one. The people concerned are notified, and every change is logged."
       },
       "identity": {
         "title": "Know who you are and stay connected",
@@ -398,7 +407,7 @@
     "mcp": {
       "badge": "Claude connector",
       "title": "Let Claude work with your own hours",
-      "description": "The Sheet Happens connector lets Claude read your tracked time and log it for you — on the web, in the desktop app, in Cowork, on mobile, or in Claude Code. Every member connects it for themselves, and a connection only ever sees that member's own hours.",
+      "description": "The Sheet Happens connector lets Claude read your tracked time and log it for you — on the web, in the desktop app, in Cowork, on mobile, or in Claude Code. Every member connects it for themselves, and a connection only ever sees that member's own hours — except an admin's, which can also reach the team's.",
       "urlLabel": "Connector URL",
       "urlHint": "Paste this address wherever Claude asks for a custom connector URL. Signing in uses your normal Sheet Happens login, and a consent page then lists exactly what the agent may do before anything is granted.",
       "copyUrl": "Copy URL",
@@ -421,7 +430,7 @@
       },
       "ownership": {
         "title": "What the connector can reach",
-        "body": "An agent using your connection reaches exactly what you reach in Sheet Happens: your own time entries, your own projects and your own totals. It can never see or change anyone else's hours, and a month with a submitted timesheet stays locked for an agent too.",
+        "body": "An agent using your connection reaches exactly what you reach in Sheet Happens: your own time entries, your own projects and your own totals. Without admin access it can never see or change anyone else's hours, and a month with a submitted timesheet stays locked for an agent too. An admin can also allow access to the whole team: everyone's hours, rates, timesheets, leave and attendance, plus corrections and approvals. That needs an authenticator app, and an app connected earlier has to be connected again.",
         "disconnect": "You decide how long it lasts. Until you disconnect it in Settings, the app can keep acting as you — including while you are not using it.",
         "openConnectedApps": "Open connected apps"
       }
@@ -2238,7 +2247,8 @@
         "sick_note_export__sent": "Sick notes sent to the accountant",
         "sick_note_export__send_failed": "Sending the sick notes failed",
         "announcement__seen": "Announcement seen",
-        "member__anonymized": "Anonymized"
+        "member__anonymized": "Anonymized",
+        "mcp__admin_read": "Team data read by an AI agent"
       },
       "targets": {
         "transferred_workday": "Transferred workday",
@@ -2269,7 +2279,8 @@
         "attendance_export": "Attendance record send",
         "sick_note_month": "Month's sick notes",
         "sick_note_export": "Sick note send",
-        "announcement": "Announcement"
+        "announcement": "Announcement",
+        "mcp_connection": "Connected app"
       }
     },
     "client": {
@@ -2841,7 +2852,7 @@
       "scopesLabel": "Allowed",
       "disconnect": "Disconnect",
       "disconnectApp": "Disconnect {app}",
-      "keepsActingNote": "An allowed app keeps acting as you — with your rights, and only on your own hours — until you disconnect it here.",
+      "keepsActingNote": "An allowed app keeps acting as you, with your rights, until you disconnect it here.",
       "empty": {
         "title": "No connected apps",
         "body": "Connecting lets Claude read and log your own hours for you. It starts in Claude, not here: add the Sheet Happens connector there and approve the access it asks for. The Help page has the exact steps.",

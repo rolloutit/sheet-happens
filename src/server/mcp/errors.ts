@@ -1,4 +1,13 @@
 import {
+  ReportLinePersistenceError,
+  type ReportLinePersistenceErrorCode,
+} from "@/src/server/reports/report-line-persistence";
+import {
+  DeclarationError,
+  type DeclarationErrorCode,
+} from "@/src/server/time-tracking/declarations";
+import { TimesheetReviewError } from "@/src/server/timesheets/admin-review";
+import {
   TimeTrackingDateError,
   TimeTrackingError,
   type TimeTrackingDateErrorCode,
@@ -43,6 +52,11 @@ export type McpErrorCode =
   | "TIMER_DISCARDED_DAILY_LIMIT"
   | "RANGE_TOO_LARGE"
   | "CURSOR_INVALID"
+  /** Admin tools: no timesheet, invoice or declaration with that id. */
+  | "NOT_FOUND"
+  /** Admin tools: it exists, but its current state does not allow that decision. */
+  | "INVALID_STATE"
+  | "REASON_REQUIRED"
   | "INTERNAL";
 
 export type McpErrorDetails = Record<string, unknown>;
@@ -163,6 +177,53 @@ export function messageForCode(code: McpErrorCode, domainMessage?: string) {
   );
 }
 
+const REPORT_LINE_CODE_TO_MCP = {
+  EMPTY_REASON: "REASON_REQUIRED",
+  ENTRY_NOT_FOUND: "ENTRY_NOT_FOUND",
+  ENTRY_LOCKED: "ENTRY_LOCKED",
+  INVALID_DESCRIPTION: "VALIDATION",
+  INVALID_DURATION: "DURATION_INVALID",
+  DAILY_LIMIT_EXCEEDED: "DAILY_LIMIT_EXCEEDED",
+} satisfies Record<ReportLinePersistenceErrorCode, McpErrorCode>;
+
+const DECLARATION_CODE_TO_MCP = {
+  INVALID_PERIOD: "INVALID_DATE",
+  INVALID_MINUTES: "DURATION_INVALID",
+  NOTE_REQUIRED: "DESCRIPTION_REQUIRED",
+  PERIOD_LOCKED: "PERIOD_LOCKED",
+  ASSIGNMENT_NOT_FOUND: "PROJECT_NOT_AVAILABLE",
+  NOT_DECLARED: "INVALID_STATE",
+  TRACKED_ENTRIES_EXIST: "INVALID_STATE",
+  DECLARATION_NOT_FOUND: "NOT_FOUND",
+  REASON_REQUIRED: "REASON_REQUIRED",
+  PROOF_REQUIRED: "INVALID_STATE",
+  PROOF_TOO_LARGE: "VALIDATION",
+  PROOF_NOT_PDF: "VALIDATION",
+} satisfies Record<DeclarationErrorCode, McpErrorCode>;
+
+/**
+ * The refusals only the admin toolset can meet. Each class throws fixed sentences with no data in
+ * them, so passing the wording on is safe — unlike a stray `Error`, which stays `INTERNAL`.
+ */
+function mapAdminDomainError(error: unknown): McpMappedError | null {
+  if (error instanceof ReportLinePersistenceError) {
+    const code = REPORT_LINE_CODE_TO_MCP[error.code];
+    return { code, message: messageForCode(code, error.message) };
+  }
+
+  if (error instanceof DeclarationError) {
+    return { code: DECLARATION_CODE_TO_MCP[error.code], message: error.message };
+  }
+
+  if (error instanceof TimesheetReviewError) {
+    // Thrown without a code; "… not found." is the one family an agent should treat differently.
+    const code = error.message.endsWith("not found.") ? "NOT_FOUND" : "INVALID_STATE";
+    return { code, message: error.message };
+  }
+
+  return null;
+}
+
 /**
  * Turns anything thrown by the domain layer into the tool-result error contract.
  *
@@ -182,6 +243,12 @@ export function mapDomainError(
       message: messageForCode(code, error.message),
       ...(details ? { details } : {}),
     };
+  }
+
+  const adminError = mapAdminDomainError(error);
+
+  if (adminError) {
+    return { ...adminError, ...(details ? { details } : {}) };
   }
 
   if (error instanceof Error) {

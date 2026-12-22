@@ -190,6 +190,9 @@ export type AdminTimesheetReview = {
 export type TimesheetReviewRequestMetadata = {
   ipAddress?: string | null;
   userAgent?: string | null;
+  /** `AuditLog.channel` / `clientId`: set when an AI agent acts over MCP. */
+  channel?: string | null;
+  clientId?: string | null;
 };
 
 export type TimesheetReviewActionInput = {
