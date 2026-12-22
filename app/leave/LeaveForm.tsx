@@ -166,6 +166,10 @@ export function LeaveForm({
       }}
     >
       {initial?.leaveId ? <input type="hidden" name="leaveId" value={initial.leaveId} /> : null}
+      {/* An admin recording leave for one named person (from the attendance record) has no picker. */}
+      {mode === "create" && memberName && fixedMemberId && !memberOptions ? (
+        <input type="hidden" name="memberId" value={fixedMemberId} />
+      ) : null}
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="dayPart" value={effectiveDayPart} />
 

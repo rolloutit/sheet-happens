@@ -1,6 +1,6 @@
 # Leave Allowance, Work Schedules and the Attendance Record
 
-Status: design agreed 2026-12-21, reviewed, not implemented. Builds on the leave module described
+Status: implemented (design agreed 2026-12-21). Builds on the leave module described
 in `docs/domain-model.md` § Leave; read that first.
 
 ## Why
@@ -265,7 +265,7 @@ Rules shared by edit and delete:
 
 ### One cell, one rule
 
-A pure function `buildAttendanceMonth({ year, month, members, schedules, holidays, leaves })` in
+A pure function `buildAttendanceMonth({ year, month, members, schedules, holidays, leaves, overrides })` in
 `src/server/attendance/attendance-month.ts` returns a **canonical** model: per member and date a cell
 kind (`none`, `weekend`, `holiday`, `off`, `work`, `leave`, `halfLeave`, `twoHalves`) with times in
 minutes, hours, and leave types. Labels and formatting are applied afterwards by the renderers, so the
@@ -273,6 +273,12 @@ snapshot diff of §5 does not light up when a translation or the employer name c
 member column and date, the first matching rule wins:
 
 1. Not employed that day (no schedule period): empty.
+   1a. An admin's correction of that day (see "Corrections" below), unless a full-day leave or a
+   morning and an afternoon leave take it: the corrected start, end and hours, marked `edited`. On
+   a half-leave day it is the worked half (rule 8 with the corrected times), and it is dropped when
+   it runs into the half on leave. It applies on a weekend, a holiday or a free day too — that is
+   how work on such a day gets into the record. Leave only takes the days the schedule works, so
+   a weekend or a holiday inside a vacation can carry a correction.
 2. Saturday or Sunday: empty, grey row.
 3. Public holiday: empty, red fill (`#DE3C2B`, as today), legend "Munkaszüneti nap".
 4. Schedule has no slot (Tomi's Friday): empty.
@@ -340,20 +346,45 @@ current model with the stored one and, when they differ, shows a banner listing 
 "Láttam" click (a POST action) or a successful send, so a refresh or a download does not swallow the
 banner. Separately the screen shows when each month was last sent and whether it changed since.
 
-### Considered: editing a month online
+### Corrections
 
-Asked whether the preview could be edited in place. Possible, and the risk is moderate rather than
-technical:
+The preview is editable, in the shape this section once recommended for "if a real need remains":
+**time-only, audited, leave always wins.** Clicking a cell opens a small editor.
 
-- **What it would be**: per-day overrides (`member, date, start, end, note`) stored on top of the
-  schedule, edited in the preview grid.
-- **Risks**: an override that says "off" is an untracked absence, so the allowance and the leave
-  list stop being the truth; a leave recorded later on an overridden day needs a precedence rule;
-  overrides survive schedule changes and go stale; two admins editing one month need conflict
-  handling; every cell edit needs an audit row.
-- **Recommendation**: not in v1. Fix the data where it lives (the leave, the schedule). If a real
-  need remains after a few months, add time-only overrides (start/end, never an absence label),
-  audited, with leave always winning.
+- **What is stored**: `attendance_day_overrides(member_id, date, start_minute, end_minute, created_by,
+updated_by)`, unique per member and day, `0 ≤ start < end ≤ 1440` checked in the database. It is
+  the hours worked that day; it never says "off" or "absent", so the leave list and the allowance stay
+  the truth about absences.
+- **Precedence**: a full-day leave (or a morning and an afternoon leave) beats a correction, so leave
+  recorded later is never hidden; the correction row stays and reappears if the leave is deleted. On
+  a half-leave day the correction is the worked half and must stay out of the half on leave (the
+  first half of the slot for a morning, the second for an afternoon): one that runs into it, such as
+  a full-day correction followed by a half-day leave, gives way to the schedule's other half until
+  it is corrected again. Leave only takes the days the schedule works, so a weekend or a holiday
+  inside a vacation stays correctable. Not employed beats everything. `correctionConflict` in
+  `attendance-month.ts` is the one rule the record and the write path share.
+- **Write path**: `src/server/attendance/attendance-overrides.ts`, under the member row lock. Refused
+  for a day the person is not employed, a working day a leave takes whole, and hours that run into
+  the half on leave. Every change is audited
+  (`attendance.day_corrected` with before and after, `attendance.day_correction_removed`). "Back to
+  the schedule" deletes the row.
+- **Record and hash**: a corrected cell carries `edited: true`; uncorrected cells serialize as before,
+  so snapshots taken before corrections existed keep their hash. A correction changes the hash like
+  any other change, so it shows in the "changed since you last looked" banner and blocks a stale send.
+- **Leave from the table**: the editor's "Record leave for this day…" opens the admin leave form with
+  the person and day filled in and saves through `createLeaveForAdmin`, so allowance checks, the
+  calendar sync and sick-note collection apply exactly as on `/admin/leave`. A cell a leave already
+  covers whole links to `/admin/leave` filtered to that person and month instead of editing.
+- **Not handled**: a schedule change does not touch existing corrections (they are dated facts, not
+  patterns); two admins editing the same cell is last-write-wins, with both writes in the audit log.
+
+### Logged hours beside the record
+
+Under the "Hours" total the screen shows each person's logged timesheet hours for the month (every
+live `TimeEntry`, declared months included) with utilization against the record's hours, which
+already exclude leave, holidays and free days; hovering or clicking opens the per-project breakdown.
+It is loaded beside the record (`attendance-logged.ts`), never into it, so it does not reach the
+xlsx, the snapshot hash or the banner.
 
 ## 6. Sending to the accountant
 
@@ -564,8 +595,9 @@ enter the 2027 allowances (nothing blocks without them, but every recording warn
 - Carry-over days, automatic pro-rata, statutory allowance calculation.
 - Transferred workdays and rest days (áthelyezett munkanap); 2027 has none. A later admin list would
   feed both the workday count and the record.
-- Logged time in the record; schedule-driven capacity bars.
-- Editing the record online (see §5).
+- Logged time in the record itself (the screen shows it beside the record, see §5); schedule-driven
+  capacity bars.
+- Editing the record online beyond the time-only day corrections of §5.
 - Automatic or scheduled sending.
 
 ## Payslip reconciliation

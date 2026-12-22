@@ -271,6 +271,7 @@ function weeklyReminderContent(
   const week = formatWeek(metadata, locale);
   const closesAt = formatDeadline(metadata.closesAt, locale);
   const hours = hoursBlock(metadata, locale);
+  const exempt = metadata.lockExempt === true;
 
   if (kind === "friday") {
     return hu
@@ -278,7 +279,9 @@ function weeklyReminderContent(
           title: "Rögzítsd a heti óráidat",
           body: [
             `Szia! Kérlek, nézd át és rögzítsd a heti óráidat (${week}).`,
-            `A hét ${closesAt} zárul, utána már csak admin nyithatja vissza.`,
+            exempt
+              ? `A hét ${closesAt} zárul; adminként utána is módosíthatod az óráidat.`
+              : `A hét ${closesAt} zárul, utána már csak admin nyithatja vissza.`,
             hours,
           ].join("\n\n"),
           emailSubject: `Sheet Happens: heti órák rögzítése (${week})`,
@@ -287,7 +290,9 @@ function weeklyReminderContent(
           title: "Log this week's hours",
           body: [
             `Hi! Please review and log your hours for this week (${week}).`,
-            `The week closes ${closesAt}; after that only an admin can reopen it.`,
+            exempt
+              ? `The week closes ${closesAt}; as an admin you can still change your hours after that.`
+              : `The week closes ${closesAt}; after that only an admin can reopen it.`,
             hours,
           ].join("\n\n"),
           emailSubject: `Sheet Happens: log your hours (${week})`,
@@ -299,7 +304,9 @@ function weeklyReminderContent(
         title: "Ma éjfélkor zárul a múlt hét",
         body: [
           `Szia! A múlt hét (${week}) ma éjfélkor (${closesAt}) zárul.`,
-          "Ha még hiányzik valami, most rögzítsd: utána már csak admin nyithatja vissza.",
+          exempt
+            ? "Ha még hiányzik valami, kérlek, most rögzítsd; adminként a zárás után is módosíthatsz."
+            : "Ha még hiányzik valami, most rögzítsd: utána már csak admin nyithatja vissza.",
           hours,
         ].join("\n\n"),
         emailSubject: `Sheet Happens: ma éjfélkor zárul a múlt hét (${week})`,
@@ -308,7 +315,9 @@ function weeklyReminderContent(
         title: "Last week closes tonight",
         body: [
           `Hi! Last week (${week}) closes tonight at midnight (${closesAt}).`,
-          "If anything is missing, log it now: after that only an admin can reopen it.",
+          exempt
+            ? "If anything is missing, please log it now; as an admin you can still make changes later."
+            : "If anything is missing, log it now: after that only an admin can reopen it.",
           hours,
         ].join("\n\n"),
         emailSubject: `Sheet Happens: last week closes tonight (${week})`,
@@ -362,6 +371,7 @@ function weekClosedSummaryContent(locale: AppLocale, metadata: NotificationMetad
   const week = formatWeek(metadata, locale);
   const hours = hoursBlock(metadata, locale);
   const support = textValue(metadata.supportEmail);
+  const exempt = metadata.lockExempt === true;
 
   return hu
     ? {
@@ -369,9 +379,11 @@ function weekClosedSummaryContent(locale: AppLocale, metadata: NotificationMetad
         body: [
           `Szia! A rendszer lezárta a(z) ${week} hetet. Ezeket az órákat rögzítetted:`,
           hours,
-          support
-            ? `Ha valami nem stimmel, írj nekünk: ${support} (vagy egyszerűen válaszolj erre az emailre).`
-            : "Ha valami nem stimmel, szólj egy adminnak.",
+          exempt
+            ? "Ha valami nem stimmel, adminként a lezárt héten is javíthatod."
+            : support
+              ? `Ha valami nem stimmel, írj nekünk: ${support} (vagy egyszerűen válaszolj erre az emailre).`
+              : "Ha valami nem stimmel, szólj egy adminnak.",
         ].join("\n\n"),
         emailSubject: `Sheet Happens: lezárult a heted (${week})`,
       }
@@ -380,9 +392,11 @@ function weekClosedSummaryContent(locale: AppLocale, metadata: NotificationMetad
         body: [
           `Hi! The week of ${week} is now closed. These are the hours you logged:`,
           hours,
-          support
-            ? `If anything looks wrong, write to us at ${support} (or just reply to this email).`
-            : "If anything looks wrong, let an admin know.",
+          exempt
+            ? "If anything looks wrong, you can still fix it: closed weeks stay open to admins."
+            : support
+              ? `If anything looks wrong, write to us at ${support} (or just reply to this email).`
+              : "If anything looks wrong, let an admin know.",
         ].join("\n\n"),
         emailSubject: `Sheet Happens: your week is closed (${week})`,
       };

@@ -1,7 +1,9 @@
 # Time Entry Suggestions — Recalled Descriptions, and the Quality-of-Life Slate Behind Them
 
 **Status:** implemented (Part A) · this document is now both the plan and the record — §20 lists
-the two places the build deviated from it, and why
+the two places the build deviated from it, and why. `/time` was rebuilt on 2026-11-10, so
+`TimeGridClient`, `QuickEntryComposer` and `EntryCard` no longer exist; suggestions now live in
+`TimerComposer`, `TimerStartDialog` and `EntryModal`
 **Surface (Part A):** `/time` — `app/time/TimeGridClient.tsx`, `app/time/EntryModal.tsx`,
 `src/components/sheet/QuickEntryComposer`, `src/components/sheet/TimerStartDialog`,
 `src/server/time-tracking/time-entries.ts`, `src/server/time-tracking/context.ts`

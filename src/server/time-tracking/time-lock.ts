@@ -1,4 +1,5 @@
 import type { Prisma } from "@/src/server/db/generated/client";
+import type { MemberRole } from "@/src/server/db/generated/enums";
 
 import {
   addDays,
@@ -22,9 +23,12 @@ import {
  * the exceptions: a {@link TimeReopeningWindow} lets one member write to some closed dates again for
  * 24 hours.
  *
+ * The lock binds members, not admins: a write by an admin passes on any date ({@link
+ * isExemptFromTimeLock}), whoever the time belongs to.
+ *
  * The monthly `PeriodLock` of a submitted timesheet is a separate lock; a date is writable only if
- * both are open. Declared hours (one monthly figure per project) are outside this lock entirely —
- * their write path never asks it.
+ * both are open — for an admin too. Declared hours (one monthly figure per project) are outside this
+ * lock entirely — their write path never asks it.
  */
 
 /** The deadline's time zone. Fixed, not the company-time-zone setting: the rule is "CET midnight". */
@@ -120,17 +124,24 @@ export function reopeningCovers(window: TimeReopeningWindow, day: string, now: D
   );
 }
 
-type ReopeningReader = Pick<Prisma.TransactionClient, "timeReopening">;
+/** The weekly lock holds members to their deadline; admins write to closed weeks freely. */
+export function isExemptFromTimeLock(role: MemberRole) {
+  return role === "ADMIN";
+}
+
+type LockReader = Pick<Prisma.TransactionClient, "timeReopening" | "member">;
 
 /**
- * Of `dates`, the ones the member cannot write: past the cutoff and not covered by a live
- * reopening. Reads the reopenings only when something is past the cutoff, so a write in an open
- * week costs no query.
+ * Of `dates`, the ones the actor cannot write in the member's time: past the cutoff and not covered
+ * by a live reopening, and none at all when the actor is an admin. The role is read here rather
+ * than taken from the caller, so no write path can forget the rule or claim the exemption. Reads
+ * anything only when a date is past the cutoff, so a write in an open week costs no query.
  */
 export async function findLockedDates(
-  db: ReopeningReader,
+  db: LockReader,
   input: {
     memberId: string;
+    actorMemberId: string;
     dates: readonly (Date | string)[];
     now?: Date;
     startsAt?: Date | null;
@@ -147,6 +158,12 @@ export async function findLockedDates(
   ].sort();
 
   if (closed.length === 0) return new Set<string>();
+
+  const actor = await db.member.findUnique({
+    where: { id: input.actorMemberId },
+    select: { role: true },
+  });
+  if (actor && isExemptFromTimeLock(actor.role)) return new Set<string>();
 
   const reopenings = await db.timeReopening.findMany({
     where: {

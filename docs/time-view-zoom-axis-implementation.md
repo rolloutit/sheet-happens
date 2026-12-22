@@ -1,5 +1,8 @@
 # Time View Zoom Axis — Implementation Steps
 
+**Status:** done; the resulting view was superseded on 2026-11-10 by the Days / Weeks / Months tabs
+(`app/time/view.ts`). Kept as a record, so some files it names no longer exist.
+
 Operational companion to `docs/time-view-zoom-axis.md`. That document is the **reference** — the
 reasoning, the data model, the verified constraints. This one is the **running order**: five steps,
 each a branch and a PR, each shippable on its own.

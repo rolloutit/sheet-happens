@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   getClosedThrough,
   getMemberTrackingContext,
+  isExemptFromTimeLock,
   listLiveTimeReopenings,
 } from "@/src/server/time-tracking";
 
@@ -51,7 +52,7 @@ const DESCRIPTION = `Who you are acting for, and everything needed to make a val
 
 Returns the member's timezone and today's date in it, the current week and month, the project ids you may log against, which months are locked by a submitted timesheet, the last date closed by the weekly lock (\`closedThrough\`) with any live admin reopenings, any running timer, and the argument limits every other tool enforces.
 
-Weeks close at Monday 24:00 Budapest time. Every date up to \`closedThrough\` refuses writes unless a reopening in \`reopenings\` covers it until its \`closesAt\`; only an admin can reopen one.
+Weeks close at Monday 24:00 Budapest time. Every date up to \`closedThrough\` refuses writes unless a reopening in \`reopenings\` covers it until its \`closesAt\`; only an admin can reopen one. The weekly lock does not bind admins: for one, \`closedThrough\` is null and closed weeks take writes.
 
 Dates in this API are never relative: work out YYYY-MM-DD yourself from \`today\`. Projects are addressed by \`id\` — names are not accepted. A project with \`canLogTime: false\` declares its hours a month at a time and will refuse individual entries.
 
@@ -72,11 +73,12 @@ export const getContextTool: McpTool = {
       },
       async () =>
         runTool("time_get_context", async () => {
+          const lockExempt = isExemptFromTimeLock(actor.member.role);
           const [context, reopenings] = await Promise.all([
             getMemberTrackingContext({ memberId: actor.member.id }),
-            listLiveTimeReopenings({ memberId: actor.member.id }),
+            lockExempt ? [] : listLiveTimeReopenings({ memberId: actor.member.id }),
           ]);
-          const closedThrough = getClosedThrough();
+          const closedThrough = lockExempt ? null : getClosedThrough();
 
           const runningTimer = context.runningTimer
             ? {
@@ -154,7 +156,9 @@ export const getContextTool: McpTool = {
                         .join("; ")}.`
                     : ""
                 }`
-              : "No week is closed yet.",
+              : lockExempt
+                ? "The weekly lock does not apply to admins."
+                : "No week is closed yet.",
             runningTimer
               ? `Timer running on ${runningTimer.projectName} for ${durationText(runningTimer.elapsedMinutes, actor)}.`
               : "No timer is running.",

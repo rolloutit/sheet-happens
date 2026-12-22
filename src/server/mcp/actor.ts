@@ -77,12 +77,18 @@ type AccessTokenClaims = {
   azp?: unknown;
   jti?: unknown;
   exp?: unknown;
+  iat?: unknown;
+};
+
+type ActorDb = {
+  member: { findUnique: (args: unknown) => Promise<unknown> };
+  oauthConsent: { findFirst: (args: unknown) => Promise<unknown> };
 };
 
 export async function resolveMcpActor(
   claims: AccessTokenClaims,
   request: Request,
-  deps: { db?: { member: { findUnique: (args: unknown) => Promise<unknown> } } } = {},
+  deps: { db?: ActorDb } = {},
 ): Promise<McpActor> {
   const authUserId = typeof claims.sub === "string" ? claims.sub : null;
 
@@ -90,7 +96,7 @@ export async function resolveMcpActor(
     throw new McpInvalidTokenError("Access token carries no subject.");
   }
 
-  const db = deps.db ?? prisma;
+  const db = deps.db ?? (prisma as unknown as ActorDb);
 
   const member = (await db.member.findUnique({
     where: { authUserId },
@@ -98,9 +104,11 @@ export async function resolveMcpActor(
   })) as (McpActorMember & { status: string; deletedAt: Date | null }) | null;
 
   // Mirrors `getCurrentMember` + the ACTIVE gate, not `requireActiveAppMember`: the security-setup
-  // and second-factor gates belong to the *browser* session, and they were already enforced at
-  // `/consent`, which runs behind `requireActiveAppMember`. Re-checking them here would fail every
-  // call for a member who legitimately consented, since a token carries no 2FA cookie.
+  // and second-factor gates belong to the *browser* session, and they are enforced where the grant
+  // is made — by the before-hook in `auth.ts` on `/oauth2/authorize` and `/oauth2/consent`
+  // (`strong-auth-gate.ts`). The `/consent` page alone was not enough: authorize skips it for a
+  // client the member already approved. Re-checking them here would fail every call for a member
+  // who legitimately consented, since a token carries no 2FA cookie.
   if (!member || member.deletedAt || member.status !== "ACTIVE") {
     throw new McpInvalidTokenError("The member this token was issued for is no longer active.");
   }
@@ -108,7 +116,13 @@ export async function resolveMcpActor(
   const clientId =
     (typeof claims.client_id === "string" && claims.client_id) ||
     (typeof claims.azp === "string" && claims.azp) ||
-    "unknown";
+    null;
+
+  if (!clientId) {
+    throw new McpInvalidTokenError("Access token names no client.");
+  }
+
+  await assertGrantStillLive(db, { authUserId, clientId, issuedAt: claims.iat });
 
   return {
     member: {
@@ -136,6 +150,43 @@ export async function resolveMcpActor(
     token: readBearerToken(request) ?? "",
     ...(typeof claims.exp === "number" ? { expiresAt: claims.exp } : {}),
   };
+}
+
+/**
+ * The member has not taken this app's access away since the token was issued.
+ *
+ * Access tokens bound to `/api/mcp` are JWTs, and the provider never stores a JWT access token: it is
+ * checked against the JWKS alone. So "Disconnect" in Connected apps — which deletes the consent and
+ * the stored tokens — could not reach a token already in the app's hands, and that token kept working
+ * until it expired, up to an hour. The consent row is the one thing Disconnect removes that every
+ * live grant has (no client here may skip consent), so a token is honoured only while a consent for
+ * its client exists and that consent is no younger than the token. The second half matters on
+ * reconnect: a new consent must not bring the tokens minted under the old one back to life.
+ *
+ * `iat` is whole seconds and the consent's timestamp is not, so the consent is truncated the same way
+ * before comparing — a token issued in the same second as its consent is not refused.
+ */
+async function assertGrantStillLive(
+  db: ActorDb,
+  input: { authUserId: string; clientId: string; issuedAt: unknown },
+) {
+  if (typeof input.issuedAt !== "number" || !Number.isFinite(input.issuedAt)) {
+    throw new McpInvalidTokenError("Access token carries no issue time.");
+  }
+
+  const consent = (await db.oauthConsent.findFirst({
+    where: { userId: input.authUserId, clientId: input.clientId },
+    orderBy: { createdAt: "asc" },
+    select: { createdAt: true },
+  })) as { createdAt: Date } | null;
+
+  if (!consent) {
+    throw new McpInvalidTokenError("Access to this app has been disconnected.");
+  }
+
+  if (Math.floor(consent.createdAt.getTime() / 1000) > input.issuedAt) {
+    throw new McpInvalidTokenError("This token was issued before the app was connected again.");
+  }
 }
 
 function readBearerToken(request: Request) {

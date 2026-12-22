@@ -10,9 +10,13 @@ import {
   combinedAttendanceHash,
   listAttendanceExports,
 } from "@/src/server/attendance/attendance-send";
+import { loadAttendanceLogged } from "@/src/server/attendance/attendance-logged";
 import { attendanceFilename } from "@/src/server/attendance/attendance-xlsx";
 import { getPayrollSettings } from "@/src/server/attendance/payroll-settings";
-import { listMembersWithUnreviewedSchedule } from "@/src/server/attendance/schedules";
+import {
+  listMembersWithUnreviewedSchedule,
+  listSchedulePeriods,
+} from "@/src/server/attendance/schedules";
 import { renderAttendanceSubject, renderAttendanceTemplate } from "@/src/lib/attendance-templates";
 import {
   mapMemberToShellProfile,
@@ -20,6 +24,7 @@ import {
   requireAdminAppMember,
 } from "@/src/server/auth/app-access";
 import { getAllowanceSummaries } from "@/src/server/leave";
+import { getPublicHolidaysInRange } from "@/src/server/leave/holidays";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import { AttendanceClient, type AttendanceMonthView } from "./AttendanceClient";
 
@@ -65,15 +70,22 @@ export default async function AttendancePage({ searchParams }: AttendancePagePro
       names.set(column.memberId, `${column.lastName} ${column.firstName}`.trim());
     }
   }
-  const allowances = await getAllowanceSummaries({
-    memberIds: [...names.keys()],
-    year: period.year,
-    today: todayIso,
-  });
+  const [allowances, logged, schedules, holidays] = await Promise.all([
+    getAllowanceSummaries({ memberIds: [...names.keys()], year: period.year, today: todayIso }),
+    loadAttendanceLogged({
+      year: period.year,
+      months: period.months,
+      memberIds: [...names.keys()],
+    }),
+    listSchedulePeriods([...names.keys()]),
+    // The leave form counts workdays live; a leave may run into the next year.
+    getPublicHolidaysInRange(`${period.year}-01-01`, `${period.year + 1}-12-31`),
+  ]);
 
   const months: AttendanceMonthView[] = overview.months.map(({ month, hash, acknowledged }) => ({
     ...month,
     hash,
+    logged: logged.get(month.month) ?? {},
     acknowledged: acknowledged ? { ...acknowledged, at: acknowledged.at.toISOString() } : null,
   }));
 
@@ -92,6 +104,21 @@ export default async function AttendancePage({ searchParams }: AttendancePagePro
         timezone={member.timezone}
         missingHolidayYears={overview.missingHolidayYears}
         unreviewedNames={unreviewed.map(({ name }) => name)}
+        leaveForm={{
+          holidayDates: holidays.map(({ date }) => date),
+          schedules: Object.fromEntries(
+            [...schedules].map(([memberId, periods]) => [
+              memberId,
+              periods.map(({ preset, validFrom, validTo }) => ({ preset, validFrom, validTo })),
+            ]),
+          ),
+          remaining: Object.fromEntries(
+            allowances.map((summary) => [
+              summary.memberId,
+              { [period.year]: summary.remainingHalfDays },
+            ]),
+          ),
+        }}
         withoutAllowanceNames={allowances
           .filter(({ allowanceHalfDays }) => allowanceHalfDays === null)
           .map(({ memberId }) => names.get(memberId) ?? memberId)}

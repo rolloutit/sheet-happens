@@ -2596,6 +2596,24 @@ Expected result:
 - The magic-link sign-in does not satisfy the 2FA challenge by itself.
 - `/dashboard` is not accessible until the TOTP code is verified.
 
+### Sign-In Methods Stay Locked Until The Second Factor
+
+1. Make sure TOTP is enabled for `{CONTRACTOR_EMAIL}`.
+2. Sign out, then sign in with a magic link. Stop on `/two-factor` without entering a code.
+3. In the browser console on the same origin, try to change the account's factors directly:
+   `fetch('/api/auth/passkey/generate-register-options')`,
+   `fetch('/api/auth/two-factor/generate-backup-codes', {method: 'POST', headers: {'content-type': 'application/json'}, body: '{}'})`
+   and the same body against `/api/auth/two-factor/disable`.
+4. Enter the TOTP code, then add a passkey and regenerate backup codes from `/settings`.
+
+Expected result:
+
+- Each request in step 3 answers 403 with `SECOND_FACTOR_REQUIRED`; TOTP stays enabled and no
+  passkey or backup code appears.
+- After the code is entered, adding a passkey and regenerating backup codes work as before.
+- A member with no factor yet can still set up an authenticator app or a passkey from the security
+  setup page.
+
 ### Passkey Login With TOTP Enabled
 
 1. Make sure TOTP is enabled for `{ADMIN_EMAIL}` or `{CONTRACTOR_EMAIL}`.
@@ -4206,6 +4224,19 @@ Ask Claude to do each of these and confirm the result in the Sheet Happens UI af
 - Have an admin deactivate the member while Claude is connected, then ask Claude to log time.
   Confirm it fails and that reconnecting fails at login too.
 
+### Connecting an app asks for the second factor first
+
+1. Make sure TOTP is enabled for `{CONTRACTOR_EMAIL}`, and that Claude was connected once before.
+2. Sign out of Sheet Happens. Start connecting Claude again and sign in with a magic link.
+
+Expected result:
+
+- After the magic link, the browser lands on `/two-factor`, not straight back in Claude, even
+  though the app was approved before.
+- After the code, the connection finishes on its own without asking to start over.
+- A member who has not set up any factor yet is sent to security setup instead.
+- Signing in with a passkey finishes the connection without a TOTP code.
+
 ### Connected apps in settings
 
 - Open `/settings` as the connected member. Confirm a Connected apps section lists the app by the
@@ -4694,6 +4725,12 @@ project and once as an admin, in separate browsers. Dispatcher notifications lan
 - Tuesday 09:00 Budapest: each tracked member gets the week's hours per project and the total, with
   the support address; replying goes to that address. Admins get the missing list when it is not
   empty. Friday and Monday 09:00 reminders list the hours so far and the closing time.
+- `/time` as the admin: no "Closed through" line and no locks. In a closed week, add an entry, edit
+  it, move it to another closed day, delete it and Undo: all succeed. A day in a month whose
+  timesheet is submitted still refuses.
+- `/admin/people` → an admin: there is no "Reopen closed time" form; a member still has it.
+- An admin's Friday and Monday reminders and Tuesday summary say they can still make changes as an
+  admin, in both languages; a member's are unchanged.
 - With `TIME_LOCK_STARTS_AT=off` nothing above appears and the old Friday 16:00 reminder runs.
 
 ## Leave In Google Calendar And Slack
@@ -4894,6 +4931,38 @@ Set-up: as for "Leave Allowance And Work Schedules". Sign in as an admin.
 - A non-admin opening `/admin/attendance` or `/api/admin/attendance` is refused.
 - Both languages and both themes; the xlsx labels follow the language set under Settings → Accountant
   (Hungarian by default), not the interface language.
+- Leave days are tinted in the leave colours: vacation mint, sick leave lavender. A half day fills
+  only the half taken (a morning on the left, an afternoon on the right); a day with both halves on
+  leave shows both colours. Weekends, holidays and worked days keep their own background.
+- Under "Hours" a "Logged hours" (HU "Loggolt óra") row shows what each person logged in their
+  timesheet that month, declared hours included, with utilization in brackets: logged ÷ the
+  record's hours, so a person with 80 h logged against 160.00 h shows "80.00 h (50%)". A month with
+  no scheduled hours shows no percentage. Hovering the cell, or clicking or tabbing to it and
+  pressing Enter, opens the projects behind the figure, largest first, with a total and a line
+  explaining the percentage; moving the mouse from the cell into the panel keeps it open.
+- Logging, editing or deleting a time entry changes "Logged hours" after a refresh but never the
+  xlsx, the change banner or the "Seen" state: it is not part of the accountant's record.
+- Click a worked day: an editor opens with the day's hours. Change 09:00–17:00 to 08:00–16:00 and
+  save: a toast confirms, the cell shows 08:00–16:00 with a pencil mark, its accessible name ends
+  "(corrected)", the month's hours total moves with it, and the audit log shows "Attendance record:
+  working hours corrected" with before and after. An end before the start is refused in the editor.
+- Reopen it: "Back to the schedule" (HU "Vissza a munkarendre") returns it to 09:00–17:00 and audits
+  "correction removed". Opening and saving without changing anything writes nothing.
+- A weekend, a holiday or a 32 h employee's Friday can be given hours the same way; the xlsx then
+  shows them in that row. Saving the editor's 09:00–17:00 as it opens on such a day stores it. On a
+  half-leave day the editor says it edits the worked half, and hours that run into the half on
+  leave (12:00–17:00 after a morning off a 9–17 day) are refused with a message.
+- Saturday inside a Friday–Monday vacation shows "weekend" and takes hours like any weekend.
+- Correct a full day to 08:00–16:00, then record a morning off for it: the cell shows the schedule's
+  13:00–17:00 with ½ vacation, not 08:00–16:00, and the month counts 4 h for that day.
+- A day a full leave covers does not edit: its panel links to the Leave page filtered to that person
+  and month. Record a full-day leave on a corrected day: the cell shows the leave, and deleting the
+  leave brings the correction back.
+- "Record leave for this day…" opens the admin leave form with the person (no picker) and the day
+  filled in, the workday count and allowance left showing; saving creates the leave exactly as on
+  the Leave page (notification, calendar, allowance warning) and the table refreshes with the tint.
+- In an acknowledged month, a correction or its removal shows in the change banner and stops a send
+  with "The record changed…" until the page is reloaded.
 
 ## Accountant Email
 

@@ -121,6 +121,21 @@ describe("a timesheet rejection", () => {
     );
   });
 
+  it("writes nothing for an admin's timesheet, whose closed weeks were never shut to them", async () => {
+    tx.member.findFirst.mockResolvedValueOnce({ role: "ADMIN" });
+    await expect(
+      openRejectedTimesheetMonth(tx as never, {
+        memberId: "admin-2",
+        timesheetId: "timesheet-1",
+        periodStart: day("2027-01-01"),
+        actorMemberId: "admin-1",
+        reason: "Hiányzik",
+        now: NOW,
+      }),
+    ).resolves.toBeNull();
+    expect(tx.timeReopening.create).not.toHaveBeenCalled();
+  });
+
   it("writes nothing while the month is still open on its own", async () => {
     await expect(
       openRejectedTimesheetMonth(tx as never, {

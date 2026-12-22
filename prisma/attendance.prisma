@@ -24,6 +24,32 @@ model EmploymentSchedule {
   @@map("employment_schedules")
 }
 
+/// An admin's correction of one employee's working hours on one day of the attendance record
+/// ("08:00–16:00" instead of the schedule's "09:00–17:00"). It replaces the hours the schedule gives
+/// that day — on a half-leave day, the half that was worked. A full-day leave still wins over it,
+/// so recording leave later never needs this row removed first. Removing the row returns the day
+/// to the schedule.
+model AttendanceDayOverride {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId          String   @map("member_id") @db.Uuid
+  date              DateTime @db.Date
+  /// Minutes from midnight; `start_minute < end_minute` is checked in the migration.
+  startMinute       Int      @map("start_minute")
+  endMinute         Int      @map("end_minute")
+  createdByMemberId String?  @map("created_by_member_id") @db.Uuid
+  updatedByMemberId String?  @map("updated_by_member_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  member    Member  @relation("AttendanceDayOverrideMember", fields: [memberId], references: [id], onDelete: Restrict)
+  createdBy Member? @relation("AttendanceDayOverrideCreatedBy", fields: [createdByMemberId], references: [id], onDelete: SetNull)
+  updatedBy Member? @relation("AttendanceDayOverrideUpdatedBy", fields: [updatedByMemberId], references: [id], onDelete: SetNull)
+
+  @@unique([memberId, date])
+  @@index([date])
+  @@map("attendance_day_overrides")
+}
+
 /// The attendance record of one month as an admin last acknowledged it ("Láttam") or sent it: the
 /// canonical model of `buildAttendanceMonth`, without labels, so a translation or an employer name
 /// change does not register as a change. The screen diffs the live model against it.

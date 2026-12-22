@@ -4,7 +4,11 @@ import { listSchedulePeriods } from "@/src/server/attendance/schedules";
 import { prisma } from "@/src/server/db/client";
 import { getPublicHolidaysInRange } from "@/src/server/leave/holidays";
 import { addDays, formatDateOnly, parseDateOnly } from "@/src/server/time-tracking/dates";
-import { getClosedThrough, getTimeLockStartsAt } from "@/src/server/time-tracking/time-lock";
+import {
+  getClosedThrough,
+  getTimeLockStartsAt,
+  isExemptFromTimeLock,
+} from "@/src/server/time-tracking/time-lock";
 import { resolveTrackingMode } from "@/src/server/time-tracking/tracking-mode";
 
 /**
@@ -32,6 +36,8 @@ export type MemberWeekStatus = {
   email: string;
   locale: string;
   memberName: string;
+  /** An admin, whom the weekly lock does not bind; the notifications word the deadline for that. */
+  lockExempt: boolean;
   leaveCovered: boolean;
   projects: MemberWeekProject[];
 };
@@ -58,6 +64,7 @@ export async function loadTrackedWeekStatus(input: {
           id: true,
           email: true,
           locale: true,
+          role: true,
           displayName: true,
           defaultTrackingMode: true,
         },
@@ -145,6 +152,7 @@ export async function loadTrackedWeekStatus(input: {
         email: assignment.member.email,
         locale: assignment.member.locale,
         memberName: assignment.member.displayName,
+        lockExempt: isExemptFromTimeLock(assignment.member.role),
         leaveCovered: workdaysOf(assignment.memberId).every((day) => leaveDates?.has(day) ?? false),
         projects: [],
       };

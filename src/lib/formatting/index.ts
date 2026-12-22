@@ -31,4 +31,4 @@ export type { DurationDisplayFormat } from "./hours";
 export { formatList } from "./lists";
 export { formatMoney, formatRate } from "./money";
 export type { FormatMoneyOptions, MoneyDisplay } from "./money";
-export { formatCount } from "./numbers";
+export { formatCount, formatPercent } from "./numbers";

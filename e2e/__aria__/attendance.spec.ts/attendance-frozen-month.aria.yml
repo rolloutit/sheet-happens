@@ -19,223 +19,378 @@
         - link "User Admin":
           - /url: /admin/people?q=User%20Admin
   - rowgroup:
-    - row "Mar 1 Sat":
+    - 'row "Mar 1 Sat Example Employee, Mar 1 Sat: weekend. Edit Kovács Dóra, Mar 1 Sat: weekend. Edit Nagy Bence, Mar 1 Sat: weekend. Edit Tóth Emma, Mar 1 Sat: weekend. Edit User Admin, Mar 1 Sat: weekend. Edit"':
       - rowheader "Mar 1 Sat"
-      - cell
-      - cell
-      - cell
-      - cell
-      - cell
-    - row "Mar 2 Sun":
+      - 'cell "Example Employee, Mar 1 Sat: weekend. Edit"':
+        - 'button "Example Employee, Mar 1 Sat: weekend. Edit"'
+      - 'cell "Kovács Dóra, Mar 1 Sat: weekend. Edit"':
+        - 'button "Kovács Dóra, Mar 1 Sat: weekend. Edit"'
+      - 'cell "Nagy Bence, Mar 1 Sat: weekend. Edit"':
+        - 'button "Nagy Bence, Mar 1 Sat: weekend. Edit"'
+      - 'cell "Tóth Emma, Mar 1 Sat: weekend. Edit"':
+        - 'button "Tóth Emma, Mar 1 Sat: weekend. Edit"'
+      - 'cell "User Admin, Mar 1 Sat: weekend. Edit"':
+        - 'button "User Admin, Mar 1 Sat: weekend. Edit"'
+    - 'row "Mar 2 Sun Example Employee, Mar 2 Sun: weekend. Edit Kovács Dóra, Mar 2 Sun: weekend. Edit Nagy Bence, Mar 2 Sun: weekend. Edit Tóth Emma, Mar 2 Sun: weekend. Edit User Admin, Mar 2 Sun: weekend. Edit"':
       - rowheader "Mar 2 Sun"
-      - cell
-      - cell
-      - cell
-      - cell
-      - cell
-    - row /Mar 3 Mon \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell "Example Employee, Mar 2 Sun: weekend. Edit"':
+        - 'button "Example Employee, Mar 2 Sun: weekend. Edit"'
+      - 'cell "Kovács Dóra, Mar 2 Sun: weekend. Edit"':
+        - 'button "Kovács Dóra, Mar 2 Sun: weekend. Edit"'
+      - 'cell "Nagy Bence, Mar 2 Sun: weekend. Edit"':
+        - 'button "Nagy Bence, Mar 2 Sun: weekend. Edit"'
+      - 'cell "Tóth Emma, Mar 2 Sun: weekend. Edit"':
+        - 'button "Tóth Emma, Mar 2 Sun: weekend. Edit"'
+      - 'cell "User Admin, Mar 2 Sun: weekend. Edit"':
+        - 'button "User Admin, Mar 2 Sun: weekend. Edit"'
+    - 'row /Mar 3 Mon Example Employee, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit User Admin, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader "Mar 3 Mon"
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar 4 Tue \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar 3 Mon: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar 4 Tue Example Employee, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit User Admin, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader "Mar 4 Tue"
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar 5 Wed \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar 4 Tue: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar 5 Wed Example Employee, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit User Admin, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader "Mar 5 Wed"
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar 6 Thu \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar 5 Wed: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar 6 Thu Example Employee, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit User Admin, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader "Mar 6 Thu"
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar 7 Fri \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar 6 Thu: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar 7 Fri Example Employee, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit User Admin, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader "Mar 7 Fri"
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row "Mar 8 Sat":
+      - 'cell /Example Employee, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar 7 Fri: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row "Mar 8 Sat Example Employee, Mar 8 Sat: weekend. Edit Kovács Dóra, Mar 8 Sat: weekend. Edit Nagy Bence, Mar 8 Sat: weekend. Edit Tóth Emma, Mar 8 Sat: weekend. Edit User Admin, Mar 8 Sat: weekend. Edit"':
       - rowheader "Mar 8 Sat"
-      - cell
-      - cell
-      - cell
-      - cell
-      - cell
-    - row "Mar 9 Sun":
+      - 'cell "Example Employee, Mar 8 Sat: weekend. Edit"':
+        - 'button "Example Employee, Mar 8 Sat: weekend. Edit"'
+      - 'cell "Kovács Dóra, Mar 8 Sat: weekend. Edit"':
+        - 'button "Kovács Dóra, Mar 8 Sat: weekend. Edit"'
+      - 'cell "Nagy Bence, Mar 8 Sat: weekend. Edit"':
+        - 'button "Nagy Bence, Mar 8 Sat: weekend. Edit"'
+      - 'cell "Tóth Emma, Mar 8 Sat: weekend. Edit"':
+        - 'button "Tóth Emma, Mar 8 Sat: weekend. Edit"'
+      - 'cell "User Admin, Mar 8 Sat: weekend. Edit"':
+        - 'button "User Admin, Mar 8 Sat: weekend. Edit"'
+    - 'row "Mar 9 Sun Example Employee, Mar 9 Sun: weekend. Edit Kovács Dóra, Mar 9 Sun: weekend. Edit Nagy Bence, Mar 9 Sun: weekend. Edit Tóth Emma, Mar 9 Sun: weekend. Edit User Admin, Mar 9 Sun: weekend. Edit"':
       - rowheader "Mar 9 Sun"
-      - cell
-      - cell
-      - cell
-      - cell
-      - cell
-    - row /Mar \d+ Mon \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell "Example Employee, Mar 9 Sun: weekend. Edit"':
+        - 'button "Example Employee, Mar 9 Sun: weekend. Edit"'
+      - 'cell "Kovács Dóra, Mar 9 Sun: weekend. Edit"':
+        - 'button "Kovács Dóra, Mar 9 Sun: weekend. Edit"'
+      - 'cell "Nagy Bence, Mar 9 Sun: weekend. Edit"':
+        - 'button "Nagy Bence, Mar 9 Sun: weekend. Edit"'
+      - 'cell "Tóth Emma, Mar 9 Sun: weekend. Edit"':
+        - 'button "Tóth Emma, Mar 9 Sun: weekend. Edit"'
+      - 'cell "User Admin, Mar 9 Sun: weekend. Edit"':
+        - 'button "User Admin, Mar 9 Sun: weekend. Edit"'
+    - 'row /Mar \d+ Mon Example Employee, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader /Mar \d+ Mon/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar \d+ Tue \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ ½ sick leave \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar \d+ Tue Example Employee, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Tue: \d+:\d+–\d+:\d+ \(½ sick leave\)\. Edit Nagy Bence, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader /Mar \d+ Tue/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+ ½ sick leave/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar \d+ Wed \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ Vacation/:
+      - 'cell /Example Employee, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Tue: \d+:\d+–\d+:\d+ \(½ sick leave\)\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Tue: \d+:\d+–\d+:\d+ \(½ sick leave\)\. Edit/': /\d+:\d+–\d+:\d+ ½ sick leave/
+      - 'cell /Nagy Bence, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar \d+ Wed Example Employee, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Wed: Vacation\. Edit/':
       - rowheader /Mar \d+ Wed/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell "Vacation"
-    - row /Mar \d+ Thu \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ Vacation/:
+      - 'cell /Example Employee, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Wed: Vacation\. Edit/':
+        - 'button /User Admin, Mar \d+ Wed: Vacation\. Edit/'
+    - 'row /Mar \d+ Thu Example Employee, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Thu: Vacation\. Edit/':
       - rowheader /Mar \d+ Thu/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell "Vacation"
-    - row /Mar \d+ Fri \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ Vacation/:
+      - 'cell /Example Employee, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Thu: Vacation\. Edit/':
+        - 'button /User Admin, Mar \d+ Thu: Vacation\. Edit/'
+    - 'row /Mar \d+ Fri Example Employee, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Fri: Vacation\. Edit/':
       - rowheader /Mar \d+ Fri/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell "Vacation"
-    - row /Mar \d+ Sat · public holiday/:
+      - 'cell /Example Employee, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Fri: Vacation\. Edit/':
+        - 'button /User Admin, Mar \d+ Fri: Vacation\. Edit/'
+    - 'row /Mar \d+ Sat · public holiday Example Employee, Mar \d+ Sat: weekend\. Edit Kovács Dóra, Mar \d+ Sat: weekend\. Edit Nagy Bence, Mar \d+ Sat: weekend\. Edit Tóth Emma, Mar \d+ Sat: weekend\. Edit User Admin, Mar \d+ Sat: weekend\. Edit/':
       - rowheader /Mar \d+ Sat · public holiday/
-      - cell
-      - cell
-      - cell
-      - cell
-      - cell
-    - row /Mar \d+ Sun/:
+      - 'cell /Example Employee, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /Example Employee, Mar \d+ Sat: weekend\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Sat: weekend\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Sat: weekend\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Sat: weekend\. Edit/'
+      - 'cell /User Admin, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /User Admin, Mar \d+ Sat: weekend\. Edit/'
+    - 'row /Mar \d+ Sun Example Employee, Mar \d+ Sun: weekend\. Edit Kovács Dóra, Mar \d+ Sun: weekend\. Edit Nagy Bence, Mar \d+ Sun: weekend\. Edit Tóth Emma, Mar \d+ Sun: weekend\. Edit User Admin, Mar \d+ Sun: weekend\. Edit/':
       - rowheader /Mar \d+ Sun/
-      - cell
-      - cell
-      - cell
-      - cell
-      - cell
-    - row /Mar \d+ Mon \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /Example Employee, Mar \d+ Sun: weekend\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Sun: weekend\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Sun: weekend\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Sun: weekend\. Edit/'
+      - 'cell /User Admin, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /User Admin, Mar \d+ Sun: weekend\. Edit/'
+    - 'row /Mar \d+ Mon Example Employee, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader /Mar \d+ Mon/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar \d+ Tue \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar \d+ Tue Example Employee, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader /Mar \d+ Tue/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar \d+ Wed \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar \d+ Wed Example Employee, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader /Mar \d+ Wed/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar \d+ Thu \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar \d+ Thu Example Employee, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader /Mar \d+ Thu/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar \d+ Fri \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar \d+ Fri Example Employee, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader /Mar \d+ Fri/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar \d+ Sat/:
+      - 'cell /Example Employee, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar \d+ Sat Example Employee, Mar \d+ Sat: weekend\. Edit Kovács Dóra, Mar \d+ Sat: weekend\. Edit Nagy Bence, Mar \d+ Sat: weekend\. Edit Tóth Emma, Mar \d+ Sat: weekend\. Edit User Admin, Mar \d+ Sat: weekend\. Edit/':
       - rowheader /Mar \d+ Sat/
-      - cell
-      - cell
-      - cell
-      - cell
-      - cell
-    - row /Mar \d+ Sun/:
+      - 'cell /Example Employee, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /Example Employee, Mar \d+ Sat: weekend\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Sat: weekend\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Sat: weekend\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Sat: weekend\. Edit/'
+      - 'cell /User Admin, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /User Admin, Mar \d+ Sat: weekend\. Edit/'
+    - 'row /Mar \d+ Sun Example Employee, Mar \d+ Sun: weekend\. Edit Kovács Dóra, Mar \d+ Sun: weekend\. Edit Nagy Bence, Mar \d+ Sun: weekend\. Edit Tóth Emma, Mar \d+ Sun: weekend\. Edit User Admin, Mar \d+ Sun: weekend\. Edit/':
       - rowheader /Mar \d+ Sun/
-      - cell
-      - cell
-      - cell
-      - cell
-      - cell
-    - row /Mar \d+ Mon \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /Example Employee, Mar \d+ Sun: weekend\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Sun: weekend\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Sun: weekend\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Sun: weekend\. Edit/'
+      - 'cell /User Admin, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /User Admin, Mar \d+ Sun: weekend\. Edit/'
+    - 'row /Mar \d+ Mon Example Employee, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader /Mar \d+ Mon/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar \d+ Tue \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar \d+ Tue Example Employee, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader /Mar \d+ Tue/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar \d+ Wed \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar \d+ Tue: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar \d+ Wed Example Employee, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader /Mar \d+ Wed/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar \d+ Thu \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar \d+ Wed: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar \d+ Thu Example Employee, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader /Mar \d+ Thu/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar \d+ Fri \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar \d+ Thu: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar \d+ Fri Example Employee, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader /Mar \d+ Fri/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-    - row /Mar \d+ Sat/:
+      - 'cell /Example Employee, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar \d+ Fri: \d+:\d+–\d+:\d+\. Edit/'
+    - 'row /Mar \d+ Sat Example Employee, Mar \d+ Sat: weekend\. Edit Kovács Dóra, Mar \d+ Sat: weekend\. Edit Nagy Bence, Mar \d+ Sat: weekend\. Edit Tóth Emma, Mar \d+ Sat: weekend\. Edit User Admin, Mar \d+ Sat: weekend\. Edit/':
       - rowheader /Mar \d+ Sat/
-      - cell
-      - cell
-      - cell
-      - cell
-      - cell
-    - row /Mar \d+ Sun/:
+      - 'cell /Example Employee, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /Example Employee, Mar \d+ Sat: weekend\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Sat: weekend\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Sat: weekend\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Sat: weekend\. Edit/'
+      - 'cell /User Admin, Mar \d+ Sat: weekend\. Edit/':
+        - 'button /User Admin, Mar \d+ Sat: weekend\. Edit/'
+    - 'row /Mar \d+ Sun Example Employee, Mar \d+ Sun: weekend\. Edit Kovács Dóra, Mar \d+ Sun: weekend\. Edit Nagy Bence, Mar \d+ Sun: weekend\. Edit Tóth Emma, Mar \d+ Sun: weekend\. Edit User Admin, Mar \d+ Sun: weekend\. Edit/':
       - rowheader /Mar \d+ Sun/
-      - cell
-      - cell
-      - cell
-      - cell
-      - cell
-    - row /Mar \d+ Mon \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+ \d+:\d+–\d+:\d+/:
+      - 'cell /Example Employee, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /Example Employee, Mar \d+ Sun: weekend\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Sun: weekend\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Sun: weekend\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Sun: weekend\. Edit/'
+      - 'cell /User Admin, Mar \d+ Sun: weekend\. Edit/':
+        - 'button /User Admin, Mar \d+ Sun: weekend\. Edit/'
+    - 'row /Mar \d+ Mon Example Employee, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit Kovács Dóra, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit Nagy Bence, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit Tóth Emma, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit User Admin, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
       - rowheader /Mar \d+ Mon/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
-      - cell /\d+:\d+–\d+:\d+/
+      - 'cell /Example Employee, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Example Employee, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Kovács Dóra, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Kovács Dóra, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Nagy Bence, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Nagy Bence, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /Tóth Emma, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /Tóth Emma, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
+      - 'cell /User Admin, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/':
+        - 'button /User Admin, Mar \d+ Mon: \d+:\d+–\d+:\d+\. Edit/'
   - rowgroup:
     - row /Hours \d+\.\d+ h \d+\.\d+ h \d+\.\d+ h \d+\.\d+ h \d+\.\d+ h/:
       - rowheader "Hours"
@@ -244,6 +399,18 @@
       - cell /\d+\.\d+ h/
       - cell /\d+\.\d+ h/
       - cell /\d+\.\d+ h/
+    - 'row /Logged hours Example Employee''s logged hours, March \d+: \d+\.\d+ h \(0%\)\. Breakdown by project Kovács Dóra''s logged hours, March \d+: \d+\.\d+ h \(0%\)\. Breakdown by project Nagy Bence''s logged hours, March \d+: \d+\.\d+ h \(0%\)\. Breakdown by project Tóth Emma''s logged hours, March \d+: \d+\.\d+ h \(0%\)\. Breakdown by project User Admin''s logged hours, March \d+: \d+\.\d+ h \(\d+%\)\. Breakdown by project/':
+      - rowheader "Logged hours"
+      - 'cell /Example Employee''s logged hours, March \d+: \d+\.\d+ h \(0%\)\. Breakdown by project/':
+        - 'button /Example Employee''s logged hours, March \d+: \d+\.\d+ h \(0%\)\. Breakdown by project/'
+      - 'cell /Kovács Dóra''s logged hours, March \d+: \d+\.\d+ h \(0%\)\. Breakdown by project/':
+        - 'button /Kovács Dóra''s logged hours, March \d+: \d+\.\d+ h \(0%\)\. Breakdown by project/'
+      - 'cell /Nagy Bence''s logged hours, March \d+: \d+\.\d+ h \(0%\)\. Breakdown by project/':
+        - 'button /Nagy Bence''s logged hours, March \d+: \d+\.\d+ h \(0%\)\. Breakdown by project/'
+      - 'cell /Tóth Emma''s logged hours, March \d+: \d+\.\d+ h \(0%\)\. Breakdown by project/':
+        - 'button /Tóth Emma''s logged hours, March \d+: \d+\.\d+ h \(0%\)\. Breakdown by project/'
+      - 'cell /User Admin''s logged hours, March \d+: \d+\.\d+ h \(\d+%\)\. Breakdown by project/':
+        - 'button /User Admin''s logged hours, March \d+: \d+\.\d+ h \(\d+%\)\. Breakdown by project/'
     - row "Vacation (days) 0 0 0 0 3":
       - rowheader "Vacation (days)"
       - cell "0"
