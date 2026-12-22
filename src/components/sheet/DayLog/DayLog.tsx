@@ -391,7 +391,9 @@ function EmptyLine({ day, labels }: { day: DayLogDay; labels: DayLogLabels }) {
 }
 
 function isDayOff(day: DayLogDay) {
-  return day.weekend || Boolean(day.holiday) || day.targetMinutes === 0;
+  // A Saturday worked in exchange for a weekday has a target, so the target decides when known.
+  const free = day.targetMinutes === undefined ? day.weekend : day.targetMinutes === 0;
+  return free || Boolean(day.holiday);
 }
 
 function ProgressBar({

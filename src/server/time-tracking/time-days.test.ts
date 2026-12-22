@@ -37,6 +37,8 @@ vi.mock("@/src/server/attendance/schedules", () => ({
     new Map([["member-1", [{ preset: "PART_20", validFrom: "2020-01-01", validTo: null }]]]),
 }));
 
+vi.mock("@/src/server/leave/transferred-workdays", () => ({ listTransferredDays: async () => [] }));
+
 vi.mock("./day-holidays", () => ({
   loadHolidaysByDate: (from: string, to: string) => holidaysInRange(from, to),
 }));

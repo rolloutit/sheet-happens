@@ -5,6 +5,7 @@ import {
   scheduleSlotOn,
   weekdayIndex,
   type SchedulePeriod,
+  type TransferredDay,
 } from "./work-schedules";
 
 const WORKDAYS_PER_WEEK = 5;
@@ -20,6 +21,8 @@ export function dailyTargetMinutes(input: {
   /** Empty for someone without a work schedule. */
   schedule: readonly SchedulePeriod[];
   weeklyTargetMinutes: number | null;
+  /** The day off of a pair arrives as `dayOff`; its Saturday counts as a weekday here. */
+  transferredDays?: readonly TransferredDay[];
   dayOff: boolean;
   halfLeave: boolean;
 }) {
@@ -33,7 +36,10 @@ export function dailyTargetMinutes(input: {
     if (input.weeklyTargetMinutes !== null) {
       minutes *= input.weeklyTargetMinutes / presetWeeklyMinutes(period.preset);
     }
-  } else if (weekdayIndex(input.date) < WORKDAYS_PER_WEEK) {
+  } else if (
+    weekdayIndex(input.date) < WORKDAYS_PER_WEEK ||
+    input.transferredDays?.some(({ workedDate }) => workedDate === input.date)
+  ) {
     minutes =
       input.weeklyTargetMinutes === null
         ? DAILY_SOFT_WARNING_MINUTES
