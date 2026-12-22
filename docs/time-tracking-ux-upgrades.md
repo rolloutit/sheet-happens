@@ -1,5 +1,8 @@
 # Time Tracking UX Research & Upgrade Ideas
 
+**Status:** historical research, written before the `/time` redesigns. Most of the backlog has shipped;
+`docs/time-entry-suggestions.md` §17 lists what, and some files named below no longer exist.
+
 Research pass over `/time` (`app/time/TimeGridClient.tsx`, `TimerCreateDialog.tsx`) compared against
 current, widely-used time trackers: **Toggl Track**, **Clockify**, **Harvest**, and **Timely**, plus
 general 2026 time-tracking UX round-ups. Every idea below is checked against what the code and

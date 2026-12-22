@@ -2,6 +2,10 @@
 
 Date: 2026-06-24
 
+This is a point-in-time audit: its counts and lists are not kept current, and some components it names
+(`DayAgenda`, `WeekAgenda`, `DayRibbon`, `EntryCard`, `QuickEntryComposer`, `TimeScopeBar`) have since
+been removed. The folders under `src/components` are the current inventory.
+
 ## Sources
 
 - Design inventory: the original design brief (kept outside this repository).

@@ -4,9 +4,10 @@ Date: 2026-07-01
 
 ## Purpose
 
-This document translates `docs/domain-model.md` into a PostgreSQL schema design. It is intentionally
-not a Prisma migration yet. The next step should be implementing this as `prisma/schema.prisma` plus
-raw SQL migrations for PostgreSQL constraints that Prisma cannot express cleanly.
+This document translates `docs/domain-model.md` into a PostgreSQL schema design. The design is
+implemented in `prisma/*.prisma`, plus raw SQL migrations in `prisma/migrations` for PostgreSQL
+constraints that Prisma cannot express cleanly. Those files are the source of truth: some later tables
+and enum values are not described here.
 
 Recommended database stack:
 

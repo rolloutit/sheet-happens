@@ -1,6 +1,8 @@
 # Time View Zoom Axis — Scope
 
-**Status:** proposal · scope under discussion
+**Status:** implemented 2026-09; the view half (the zoom axis) was superseded on 2026-11-10 by the
+Days / Weeks / Months tabs (`app/time/view.ts`). The data model, tracking modes and monthly
+declarations still apply
 **Surface:** `/time` (`app/time/page.tsx`, `app/time/TimeGridClient.tsx`) plus assignment configuration
 under `app/admin/projects`
 **Relationship to other docs:** read `docs/domain-model.md` before touching entry, lock, rate or

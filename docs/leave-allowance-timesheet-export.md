@@ -1,6 +1,6 @@
 # Leave Allowance, Work Schedules and the Attendance Record
 
-Status: design agreed 2026-12-21, reviewed, not implemented. Builds on the leave module described
+Status: implemented (design agreed 2026-12-21). Builds on the leave module described
 in `docs/domain-model.md` § Leave; read that first.
 
 ## Why
@@ -595,8 +595,9 @@ enter the 2027 allowances (nothing blocks without them, but every recording warn
 - Carry-over days, automatic pro-rata, statutory allowance calculation.
 - Transferred workdays and rest days (áthelyezett munkanap); 2027 has none. A later admin list would
   feed both the workday count and the record.
-- Logged time in the record; schedule-driven capacity bars.
-- Editing the record online (see §5).
+- Logged time in the record itself (the screen shows it beside the record, see §5); schedule-driven
+  capacity bars.
+- Editing the record online beyond the time-only day corrections of §5.
 - Automatic or scheduled sending.
 
 ## Payslip reconciliation

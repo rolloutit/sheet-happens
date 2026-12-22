@@ -434,6 +434,17 @@ A leave page fetches each missing year it shows as soon as it is opened, and the
 fetches this year and next within six hours. The stored holidays stay in place until the new list
 replaces them, so a failed fetch changes nothing.
 
+### Weekly time lock
+
+| Variable              | Required | Default                    | Description                                                                                                                                        |
+| --------------------- | -------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TIME_LOCK_STARTS_AT` | no       | `2027-01-04T23:00:00.000Z` | When the weekly time lock starts, as an ISO instant. `off` disables the lock. A value that is not a valid date is ignored and the default applies. |
+
+The lock is **on by default** from 5 January 2027, 00:00 Budapest time: each Monday–Sunday week closes
+the following Tuesday at 00:00 Budapest time (not configurable), and members can no longer change it
+unless an admin reopens it. Admins are exempt. At go-live every earlier week closes at once. See
+[`weekly-time-lock.md`](weekly-time-lock.md).
+
 ### Leave → Google Calendar and Slack
 
 | Variable                                | Required | Default                       | Description                                                                                                        |
