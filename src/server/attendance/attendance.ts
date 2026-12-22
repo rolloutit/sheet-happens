@@ -83,7 +83,7 @@ export async function loadAttendanceMonths(input: {
   });
   const memberIds = periods.map(({ memberId }) => memberId);
 
-  const [members, schedules, leaves, coverage] = await Promise.all([
+  const [members, schedules, leaves, overrides, coverage] = await Promise.all([
     prisma.member.findMany({
       where: { id: { in: memberIds } },
       select: { id: true, firstName: true, lastName: true },
@@ -97,6 +97,13 @@ export async function loadAttendanceMonths(input: {
         endDate: { gte: parseDateOnly(first) },
       },
       select: { memberId: true, type: true, startDate: true, endDate: true, dayPart: true },
+    }),
+    prisma.attendanceDayOverride.findMany({
+      where: {
+        memberId: { in: memberIds },
+        date: { gte: parseDateOnly(first), lte: parseDateOnly(last) },
+      },
+      select: { memberId: true, date: true, startMinute: true, endMinute: true },
     }),
     getHolidayCoverage(first, last),
   ]);
@@ -120,6 +127,12 @@ export async function loadAttendanceMonths(input: {
         schedules,
         holidays,
         leaves: leaveInputs,
+        overrides: overrides.map((override) => ({
+          memberId: override.memberId,
+          date: formatDateOnly(override.date),
+          start: override.startMinute,
+          end: override.endMinute,
+        })),
       }),
     ),
     missingHolidayYears: coverage.missingYears,

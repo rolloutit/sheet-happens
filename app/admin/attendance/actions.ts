@@ -6,6 +6,12 @@ import { z } from "zod";
 
 import { acknowledgeAttendanceMonth, AttendanceError } from "@/src/server/attendance/attendance";
 import {
+  AttendanceOverrideError,
+  clearAttendanceDayOverride,
+  setAttendanceDayOverride,
+  type AttendanceOverrideErrorCode,
+} from "@/src/server/attendance/attendance-overrides";
+import {
   ATTENDANCE_BODY_MAX,
   ATTENDANCE_SUBJECT_MAX,
   AttendanceSendError,
@@ -126,4 +132,66 @@ function sendResultStatus(result: { status: "PENDING" | "SENT" | "FAILED"; dupli
   if (result.status === "FAILED") return "failed" as const;
   if (result.status === "PENDING") return "pending" as const;
   return result.duplicate ? ("duplicate" as const) : ("sent" as const);
+}
+
+export type AttendanceDayResult =
+  | { status: "success" }
+  | { status: "invalidTime" | "notEmployed" | "onLeave" | "leaveHalf" | "notFound" | "error" };
+
+const dayOverrideErrors: Record<AttendanceOverrideErrorCode, AttendanceDayResult["status"]> = {
+  INVALID_DATE: "error",
+  INVALID_TIME: "invalidTime",
+  NOT_EMPLOYED: "notEmployed",
+  ON_LEAVE: "onLeave",
+  LEAVE_HALF: "leaveHalf",
+  NOT_FOUND: "notFound",
+};
+
+const dayKeySchema = z.object({
+  memberId: z.uuid(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
+const setDaySchema = dayKeySchema.extend({
+  start: z.number().int().min(0).max(1440),
+  end: z.number().int().min(0).max(1440),
+});
+
+async function runDayOverride(
+  run: (metadata: { ipAddress: string | null; userAgent: string | null }) => Promise<unknown>,
+) {
+  const requestHeaders = await headers();
+  try {
+    await run({
+      ipAddress: requestHeaders.get("x-forwarded-for"),
+      userAgent: requestHeaders.get("user-agent"),
+    });
+  } catch (error) {
+    if (error instanceof AttendanceOverrideError) return { status: dayOverrideErrors[error.code] };
+    throw error;
+  }
+  revalidatePath("/admin/attendance");
+  return { status: "success" } as const;
+}
+
+/** Corrects the hours an employee worked on one day of the attendance record. */
+export async function setAttendanceDayAction(input: unknown): Promise<AttendanceDayResult> {
+  const { member } = await requireAdminAppMemberForAction();
+  const parsed = setDaySchema.safeParse(input);
+  if (!parsed.success) return { status: "error" };
+
+  return runDayOverride((requestMetadata) =>
+    setAttendanceDayOverride({ ...parsed.data, actorMemberId: member.id, requestMetadata }),
+  );
+}
+
+/** Returns a corrected day to the hours of the schedule. */
+export async function clearAttendanceDayAction(input: unknown): Promise<AttendanceDayResult> {
+  const { member } = await requireAdminAppMemberForAction();
+  const parsed = dayKeySchema.safeParse(input);
+  if (!parsed.success) return { status: "error" };
+
+  return runDayOverride((requestMetadata) =>
+    clearAttendanceDayOverride({ ...parsed.data, actorMemberId: member.id, requestMetadata }),
+  );
 }

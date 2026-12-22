@@ -183,6 +183,112 @@ describe("buildAttendanceMonth", () => {
   });
 });
 
+describe("buildAttendanceMonth with corrections", () => {
+  const corrected = (date: string, start = 8 * 60, end = 16 * 60) => ({
+    memberId: "m1",
+    date,
+    start,
+    end,
+  });
+
+  it("replaces the schedule's hours, on a weekend, a holiday and before employment not at all", () => {
+    const month = build({
+      schedules: new Map([["m1", full("2027-01-02")]]),
+      overrides: [
+        corrected("2027-01-01"), // before the first period: still not employed
+        corrected("2027-01-04"),
+        corrected("2027-01-09", 10 * 60, 14 * 60), // a Saturday
+      ],
+    });
+
+    expect(cellOn(month, "2027-01-01")).toEqual({ kind: "none" });
+    expect(cellOn(month, "2027-01-04")).toEqual({
+      kind: "work",
+      start: 480,
+      end: 960,
+      minutes: 480,
+      edited: true,
+    });
+    expect(cellOn(month, "2027-01-09")).toMatchObject({ kind: "work", minutes: 240, edited: true });
+    expect(cellOn(month, "2027-01-05")).toEqual({
+      kind: "work",
+      start: 540,
+      end: 1020,
+      minutes: 480,
+    });
+  });
+
+  it("is the worked half on a half-leave day, and gives way to a full day or two halves", () => {
+    const month = build({
+      leaves: [
+        leave({ startDate: "2027-01-05", endDate: "2027-01-05", dayPart: "MORNING" }),
+        leave({ startDate: "2027-01-06", endDate: "2027-01-06", dayPart: "FULL", type: "SICK" }),
+        leave({ startDate: "2027-01-07", endDate: "2027-01-07", dayPart: "MORNING" }),
+        leave({ startDate: "2027-01-07", endDate: "2027-01-07", dayPart: "AFTERNOON" }),
+      ],
+      overrides: [
+        corrected("2027-01-05", 13 * 60, 18 * 60),
+        corrected("2027-01-06"),
+        corrected("2027-01-07"),
+      ],
+    });
+
+    expect(cellOn(month, "2027-01-05")).toEqual({
+      kind: "halfLeave",
+      leave: "vacation",
+      part: "MORNING",
+      start: 780,
+      end: 1080,
+      minutes: 300,
+      edited: true,
+    });
+    expect(cellOn(month, "2027-01-06")).toEqual({ kind: "leave", leave: "sick" });
+    expect(cellOn(month, "2027-01-07")).toMatchObject({ kind: "twoHalves" });
+  });
+
+  it("drops a correction that a half leave recorded later runs into", () => {
+    // Corrected to 8–16, then a morning off: 8–16 runs into 9–13, so the schedule's 13–17 stands.
+    const month = build({
+      leaves: [leave({ startDate: "2027-01-05", endDate: "2027-01-05", dayPart: "MORNING" })],
+      overrides: [corrected("2027-01-05")],
+    });
+
+    expect(cellOn(month, "2027-01-05")).toEqual({
+      kind: "halfLeave",
+      leave: "vacation",
+      part: "MORNING",
+      start: 780,
+      end: 1020,
+      minutes: 240,
+    });
+    expect(month.members[0]!.totals).toMatchObject({
+      minutes: expect.any(Number),
+      vacationHalfDays: 1,
+    });
+  });
+
+  it("keeps work on a weekend or a holiday inside a vacation", () => {
+    const month = build({
+      holidays: new Set(["2027-01-06"]),
+      leaves: [leave({ startDate: "2027-01-04", endDate: "2027-01-11", dayPart: "FULL" })],
+      overrides: [corrected("2027-01-06", 600, 840), corrected("2027-01-09", 600, 840)],
+    });
+
+    expect(cellOn(month, "2027-01-06")).toMatchObject({ kind: "work", minutes: 240, edited: true });
+    expect(cellOn(month, "2027-01-09")).toMatchObject({ kind: "work", minutes: 240, edited: true });
+    expect(cellOn(month, "2027-01-07")).toEqual({ kind: "leave", leave: "vacation" });
+  });
+
+  it("counts corrected minutes in the total and leaves an uncorrected month's hash alone", () => {
+    const plain = build();
+    expect(hashAttendanceMonth(build({ overrides: [] }))).toBe(hashAttendanceMonth(plain));
+
+    const month = build({ overrides: [corrected("2027-01-04", 8 * 60, 18 * 60)] });
+    expect(month.members[0]!.totals.minutes).toBe(plain.members[0]!.totals.minutes + 120);
+    expect(hashAttendanceMonth(month)).not.toBe(hashAttendanceMonth(plain));
+  });
+});
+
 describe("diffAttendanceMonths", () => {
   it("reports changed cells, added and removed members, and ignores renames", () => {
     const before = build({
