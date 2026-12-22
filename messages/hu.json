@@ -1378,13 +1378,26 @@
       "cancel": "Mégse",
       "archiveMember": "Tag archiválása",
       "saveChanges": "Módosítások mentése",
-      "scheduleTransition": "Átállás ütemezése"
+      "scheduleTransition": "Átállás ütemezése",
+      "anonymize": "Személyes adatok anonimizálása"
     },
     "archiveDialog": {
       "title": "Tag archiválása?",
       "titleNamed": "{name} archiválása?",
       "description": "Ez letiltja a későbbi alkalmazáshozzáférést és visszavonja az aktív munkameneteket, de megtartja a történeti adatokat riportokhoz, számlákhoz, bérjegyzékekhez és audit naplóhoz.",
-      "warning": "Ez nem GDPR törlés. A személyes adatok anonimizálása külön, kontrollált folyamat."
+      "warning": "Ez nem GDPR-törlés. A személyes adatok törléséhez archiválás után anonimizáld a tagot."
+    },
+    "anonymizeDialog": {
+      "title": "{name} anonimizálása?",
+      "description": "Az illető az alkalmazásban mindenhol sorszámozott volt munkatárs lesz. Utána senki nem tudja visszakeresni, ki volt.",
+      "deleted": "Törlődik: az e-mail-cím, a kép, a belépési adatok, a távollétek megjegyzései{count, plural, =0 {} other { és # táppénzes papír}}.",
+      "kept": "Név nélkül megmarad: a munkaidő, az elszámolások, a riportok, a díjak és a távollétek dátuma.",
+      "documents": "Számviteli bizonylatként megmarad, a fájlokban továbbra is a névvel: {payslips} bérjegyzék, {invoices} számla.",
+      "warning": "Ez nem vonható vissza. A munkaidő-bejegyzések szabadon írt leírása és a már exportált vagy elküldött fájlok nem változnak.",
+      "unsent": "{count} táppénzes papír még nem ment el a könyvelőnek. Törlés ennek ellenére.",
+      "typeName": "A megerősítéshez írd be: „{name}”",
+      "confirm": "Végleges anonimizálás",
+      "previewFailed": "A részleteket nem sikerült betölteni. Zárd be, és próbáld újra."
     },
     "resetTotpDialog": {
       "title": "Authenticator visszaállítása?",
@@ -1457,7 +1470,8 @@
       "authenticatorReset": "Authenticator app visszaállítva.",
       "noAuthenticator": "Nem volt beállított authenticator app.",
       "authenticatorResetResult": "{resetMessage} Visszavonva: {sessions}.",
-      "roleChanged": "Szerepkör módosítva erre: {role}."
+      "roleChanged": "Szerepkör módosítva erre: {role}.",
+      "memberAnonymized": "A személyes adatok törölve. A tag neve mostantól {name}."
     },
     "errors": {
       "fixFields": "Javítsd a kiemelt mezőket, majd próbáld újra.",
@@ -2223,7 +2237,8 @@
         "sick_note_export__send_started": "Orvosi igazolások küldése elindítva",
         "sick_note_export__sent": "Orvosi igazolások elküldve a könyvelőnek",
         "sick_note_export__send_failed": "Az orvosi igazolások küldése sikertelen",
-        "announcement__seen": "Újdonság megnézve"
+        "announcement__seen": "Újdonság megnézve",
+        "member__anonymized": "Anonimizálva"
       },
       "targets": {
         "transferred_workday": "Áthelyezett munkanap",

@@ -1378,13 +1378,26 @@
       "cancel": "Cancel",
       "archiveMember": "Archive member",
       "saveChanges": "Save changes",
-      "scheduleTransition": "Schedule transition"
+      "scheduleTransition": "Schedule transition",
+      "anonymize": "Anonymize personal data"
     },
     "archiveDialog": {
       "title": "Archive member?",
       "titleNamed": "Archive {name}?",
       "description": "This blocks future app access and revokes active sessions, but keeps historical records for reporting, invoices, payslips, and audit history.",
-      "warning": "This is not GDPR erasure. Personal data anonymization is a separate controlled workflow."
+      "warning": "This is not GDPR erasure. To erase personal data, anonymize the member after archiving."
+    },
+    "anonymizeDialog": {
+      "title": "Anonymize {name}?",
+      "description": "Everywhere in the app the person becomes a numbered former colleague. Nobody can look up afterwards who it was.",
+      "deleted": "Deleted: email, picture, sign-in data, notes on leave{count, plural, =0 {} one { and # sick note} other { and # sick notes}}.",
+      "kept": "Kept without the name: hours, timesheets, reports, rates and the dates of leave.",
+      "documents": "Kept as accounting records, with the name still inside the files: {payslips, plural, one {# payslip} other {# payslips}}, {invoices, plural, one {# invoice} other {# invoices}}.",
+      "warning": "This cannot be undone. Descriptions people wrote on time entries, and files already exported or emailed, are not changed.",
+      "unsent": "{count, plural, one {# sick note has} other {# sick notes have}} not been sent to the accountant. Delete anyway.",
+      "typeName": "Type \"{name}\" to confirm",
+      "confirm": "Anonymize for good",
+      "previewFailed": "The details could not be loaded. Close this and try again."
     },
     "resetTotpDialog": {
       "title": "Reset authenticator?",
@@ -1457,7 +1470,8 @@
       "authenticatorReset": "Authenticator app reset.",
       "noAuthenticator": "No authenticator app was set.",
       "authenticatorResetResult": "{resetMessage} {sessions} revoked.",
-      "roleChanged": "Role changed to {role}."
+      "roleChanged": "Role changed to {role}.",
+      "memberAnonymized": "Personal data erased. The member is now {name}."
     },
     "errors": {
       "fixFields": "Fix the highlighted fields and try again.",
@@ -2223,7 +2237,8 @@
         "sick_note_export__send_started": "Sending the sick notes started",
         "sick_note_export__sent": "Sick notes sent to the accountant",
         "sick_note_export__send_failed": "Sending the sick notes failed",
-        "announcement__seen": "Announcement seen"
+        "announcement__seen": "Announcement seen",
+        "member__anonymized": "Anonymized"
       },
       "targets": {
         "transferred_workday": "Transferred workday",

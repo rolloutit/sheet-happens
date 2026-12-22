@@ -42,6 +42,7 @@ export type PeopleMemberRow = {
   defaultTrackingMode: TrackingMode;
   weeklyTargetMinutes: number | null;
   deletedAt: Date | null;
+  anonymizedAt: Date | null;
   profilePeriods?: Array<{
     profile: PeopleMemberProfile;
     validFrom: Date;
@@ -61,6 +62,8 @@ export type AdminPersonRow = PersonTableRow & {
   locale: string;
   defaultTrackingMode: TrackingMode;
   weeklyTargetMinutes: number | null;
+  /** Personal data erased: a pseudonym that cannot be restored. */
+  anonymized: boolean;
 };
 
 export type PeopleStats = {
@@ -121,6 +124,7 @@ export async function listPeopleForAdmin(
       defaultTrackingMode: true,
       weeklyTargetMinutes: true,
       deletedAt: true,
+      anonymizedAt: true,
       profilePeriods: {
         where: {
           validFrom: {
@@ -218,7 +222,8 @@ export function mapMemberToPersonRow(member: PeopleMemberRow): AdminPersonRow {
   return {
     id: member.id,
     name: getMemberDisplayName(member),
-    email: member.email,
+    // The stand-in address only keeps the column unique.
+    email: member.anonymizedAt ? "" : member.email,
     firstName: member.firstName,
     lastName: member.lastName,
     displayName: member.displayName,
@@ -240,6 +245,7 @@ export function mapMemberToPersonRow(member: PeopleMemberRow): AdminPersonRow {
     locale: member.locale,
     defaultTrackingMode: member.defaultTrackingMode,
     weeklyTargetMinutes: member.weeklyTargetMinutes,
+    anonymized: Boolean(member.anonymizedAt),
     hasAuthUser: Boolean(member.authUserId),
   };
 }

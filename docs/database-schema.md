@@ -31,8 +31,8 @@ Recommended database stack:
 - JSON snapshots: `jsonb` only for render snapshots, filters, provider payload summaries, and audit
   details. Do not store core relational facts only in JSON.
 - Soft deletion preferred for referenced business entities: `deleted_at timestamptz`. Hard delete is
-  reserved for unreferenced setup mistakes. GDPR erasure should be implemented as anonymization and
-  scrubbing of unnecessary personal data while preserving legally required records.
+  reserved for unreferenced setup mistakes. GDPR erasure is anonymization of an archived member, see
+  `docs/domain-model.md`.
 
 Recommended Postgres extensions:
 
@@ -149,9 +149,11 @@ Key columns:
 - `timezone text not null default 'Europe/Budapest'`
 - `locale text not null default 'hu'`
 - `default_tracking_mode tracking_mode not null default 'tracked'`
+- `weekly_target_minutes integer null` (0 to 10080)
 - `activated_at timestamptz null`
 - `inactivated_at timestamptz null`
 - `deleted_at timestamptz null`
+- `anonymized_at timestamptz null`, `anonymous_number integer null unique`
 - `created_at timestamptz not null`
 - `updated_at timestamptz not null`
 - `created_by_member_id uuid null references members(id)`

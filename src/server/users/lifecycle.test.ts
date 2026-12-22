@@ -25,6 +25,7 @@ type TestMember = {
   status: string;
   locale: string;
   deletedAt: Date | null;
+  anonymizedAt: Date | null;
 };
 
 const baseMember: TestMember = {
@@ -39,6 +40,7 @@ const baseMember: TestMember = {
   status: "ACTIVE",
   locale: "hu",
   deletedAt: null,
+  anonymizedAt: null,
 };
 
 function createLifecycleDb(
@@ -772,5 +774,19 @@ describe("member lifecycle services", () => {
         { db },
       ),
     ).rejects.toBeInstanceOf(MemberLifecycleError);
+  });
+});
+
+describe("an anonymized member", () => {
+  it("cannot be restored", async () => {
+    const erasedAt = new Date("2026-12-02T00:00:00.000Z");
+    const { db, tx } = createLifecycleDb({
+      member: { ...baseMember, status: "DELETED", deletedAt: erasedAt, anonymizedAt: erasedAt },
+    });
+
+    await expect(
+      restoreArchivedMember({ memberId: "member-1", actorMemberId: "admin-1" }, { db }),
+    ).rejects.toThrow("cannot be restored");
+    expect(tx.member.update).not.toHaveBeenCalled();
   });
 });

@@ -49,6 +49,7 @@ type MemberLifecycleTransaction = {
         currentProfile: true;
         locale: true;
         deletedAt: true;
+        anonymizedAt: true;
       };
     }): Promise<{
       id: string;
@@ -62,6 +63,7 @@ type MemberLifecycleTransaction = {
       currentProfile: MemberLifecycleProfile;
       locale: string;
       deletedAt: Date | null;
+      anonymizedAt: Date | null;
     } | null>;
     count(args: {
       where: {
@@ -713,6 +715,10 @@ export async function restoreArchivedMember(
       throw new MemberLifecycleError("Only archived members can be restored.");
     }
 
+    if (member.anonymizedAt) {
+      throw new MemberLifecycleError("An anonymized member cannot be restored.");
+    }
+
     const restoredStatus: MemberLifecycleStatus = member.authUserId ? "ACTIVE" : "INVITED";
 
     await tx.member.update({
@@ -863,6 +869,7 @@ async function findMember(tx: MemberLifecycleTransaction, memberId: string) {
       currentProfile: true,
       locale: true,
       deletedAt: true,
+      anonymizedAt: true,
     },
   });
 

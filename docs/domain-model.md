@@ -749,8 +749,20 @@ Server-side rules must enforce:
 - Payslips are included in v1.
 - Referenced business records use soft deletion by default. Hard delete is allowed only for
   unreferenced setup mistakes with extra admin care.
-- GDPR erasure should be handled through a later anonymization/scrubbing workflow that removes
-  unnecessary personal data while preserving legally required accounting and audit records.
+- GDPR erasure is anonymization (`src/server/users/anonymize.ts`): an admin runs it on an archived
+  member from `/admin/people`, once, with no way back.
+  - The member row stays under a numbered pseudonym ("Volt munkatárs #7"), so hours, timesheets,
+    rates, reports and the dates and types of leave keep adding up. No key to the name is kept.
+  - Deleted: email, picture, the auth user with everything under it, tokens, invitations' names,
+    their notifications, drafts, leave and allowance notes, and sick-note files (health data).
+  - Replaced by the pseudonym: the name and addresses inside frozen report snapshots, attendance
+    snapshots, other people's notifications and the audit log; IP addresses of their actions go.
+  - Not reached, on purpose or by nature: payslips, contractor invoices and hours proofs (kept as
+    records, the name is inside the file; only the file name is replaced), report PDFs and
+    attendance workbooks already generated, free text such as time-entry descriptions and
+    rejection reasons, database and storage backups, and anything already in Google Calendar,
+    Slack or an inbox. How long payslips and invoices may be kept is a legal question the app does
+    not answer.
 - Contractor monthly timesheets are single-currency. Currency-changing rates must begin on a month
   boundary.
 - Invoice uploads collect invoice number, declared amount, and currency as untrusted review metadata.

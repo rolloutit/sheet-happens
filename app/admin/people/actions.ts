@@ -20,7 +20,10 @@ import {
   normalizeTimeZone,
 } from "@/src/lib/member-preferences";
 import {
+  anonymizeMember,
   changeMemberRole,
+  getAnonymizationPreview,
+  type AnonymizationPreview,
   deactivateMember,
   InvitationConflictError,
   inviteMember,
@@ -530,6 +533,39 @@ export async function changeMemberRoleAction(
     return t("success.roleChanged", {
       role: role === "ADMIN" ? t("roles.admin") : t("roles.member"),
     });
+  });
+}
+
+export type AnonymizationPreviewResult =
+  { status: "success"; preview: AnonymizationPreview } | { status: "error"; message: string };
+
+/** What the confirmation dialog tells the admin before the irreversible step. */
+export async function getAnonymizationPreviewAction(
+  memberId: string,
+): Promise<AnonymizationPreviewResult> {
+  try {
+    await requireAdminAppMemberForAction();
+    return { status: "success", preview: await getAnonymizationPreview(memberId) };
+  } catch {
+    const t = await getTranslations("AdminPeopleActions");
+    return { status: "error", message: t("errors.memberActionFailed") };
+  }
+}
+
+export async function anonymizeMemberAction(
+  memberId: string,
+  acceptUnsentSickNotes: boolean,
+): Promise<AdminPeopleActionState> {
+  const t = await getTranslations("AdminPeopleActions");
+
+  return runAdminPeopleAction(async (adminId) => {
+    const { displayName } = await anonymizeMember({
+      memberId,
+      actorMemberId: adminId,
+      acceptUnsentSickNotes: acceptUnsentSickNotes === true,
+    });
+
+    return t("success.memberAnonymized", { name: displayName });
   });
 }
 

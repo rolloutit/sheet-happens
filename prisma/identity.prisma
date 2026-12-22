@@ -24,6 +24,10 @@ model Member {
   activatedAt           DateTime?             @map("activated_at") @db.Timestamptz(6)
   inactivatedAt         DateTime?             @map("inactivated_at") @db.Timestamptz(6)
   deletedAt             DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  /// Set once an archived member's personal data has been erased; there is no way back.
+  anonymizedAt          DateTime?             @map("anonymized_at") @db.Timestamptz(6)
+  /// The number in the pseudonym, given out in the order of anonymization.
+  anonymousNumber       Int?                  @unique @map("anonymous_number")
   createdAt             DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
 

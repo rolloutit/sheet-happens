@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
+  UserX,
   X,
   UserMinus,
 } from "lucide-react";
@@ -50,6 +51,7 @@ import { deleteSearchParamValue, setSearchParamList } from "@/src/lib/search-par
 import { cn } from "@/src/lib/utils";
 import type { AdminPersonRow, PeopleListResult } from "@/src/server/users";
 import {
+  anonymizeMemberAction,
   changeMemberRoleAction,
   deactivateMemberAction,
   reactivateMemberAction,
@@ -61,6 +63,7 @@ import {
   softDeleteMemberAction,
 } from "./actions";
 import type { AdminPeopleActionState } from "./actions.types";
+import { AnonymizeMemberDialog } from "./AnonymizeMemberDialog";
 import { InviteMemberButton } from "./InviteMemberButton";
 import { InviteMemberDrawer } from "./InviteMemberDrawer";
 import { MemberEditDrawer } from "./MemberEditDrawer";
@@ -81,7 +84,8 @@ type PendingAction =
   | "reactivate"
   | "restore"
   | "role"
-  | "archive";
+  | "archive"
+  | "anonymize";
 
 /** The query-string names, which are also the chip keys. */
 type PeopleFilterKey = "q" | "state" | "role" | "profile";
@@ -108,6 +112,7 @@ export function AdminPeopleTable({
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [editingMember, setEditingMember] = useState<AdminPersonRow | null>(null);
   const [archivingMember, setArchivingMember] = useState<AdminPersonRow | null>(null);
+  const [anonymizingMember, setAnonymizingMember] = useState<AdminPersonRow | null>(null);
   const [resettingTotpMember, setResettingTotpMember] = useState<AdminPersonRow | null>(null);
   const [, startTransition] = useTransition();
 
@@ -288,6 +293,11 @@ export function AdminPeopleTable({
                 runAction(row, "reactivate", () => reactivateMemberAction(row.id))
               }
               onRestore={() => runAction(row, "restore", () => restoreArchivedMemberAction(row.id))}
+              anonymized={Boolean(getAdminPersonRow(rows, row)?.anonymized)}
+              onAnonymize={() => {
+                setAnonymizingMember(getAdminPersonRow(rows, row));
+                setMessage(null);
+              }}
               onArchive={() => {
                 setArchivingMember(getAdminPersonRow(rows, row));
                 setMessage(null);
@@ -326,6 +336,19 @@ export function AdminPeopleTable({
           });
         }}
       />
+      {anonymizingMember ? (
+        <AnonymizeMemberDialog
+          member={anonymizingMember}
+          pending={isPending(anonymizingMember, "anonymize")}
+          onClose={() => setAnonymizingMember(null)}
+          onConfirm={(acceptUnsent) => {
+            const row = anonymizingMember;
+            runAction(row, "anonymize", () => anonymizeMemberAction(row.id, acceptUnsent), {
+              onSuccess: () => setAnonymizingMember(null),
+            });
+          }}
+        />
+      ) : null}
       <ResetTotpDialog
         member={resettingTotpMember}
         pending={resettingTotpMember ? isPending(resettingTotpMember, "totp") : false}
@@ -579,6 +602,8 @@ function PersonActionsMenu({
   onReactivate,
   onRestore,
   onArchive,
+  anonymized,
+  onAnonymize,
 }: {
   row: PersonTableRow;
   currentMemberId: string;
@@ -592,8 +617,13 @@ function PersonActionsMenu({
   onReactivate: () => void;
   onRestore: () => void;
   onArchive: () => void;
+  anonymized: boolean;
+  onAnonymize: () => void;
 }) {
   const t = useTranslations("AdminPeople");
+
+  // Nothing is left to do with a pseudonym.
+  if (anonymized) return null;
 
   if (row.state === "locked") {
     return (
@@ -611,6 +641,11 @@ function PersonActionsMenu({
           <DropdownItem disabled={isPending("restore")} onSelect={onRestore}>
             <RotateCcw className="size-4" aria-hidden="true" />
             {t("actions.restoreAccount")}
+          </DropdownItem>
+          <DropdownSeparator />
+          <DropdownItem tone="danger" onSelect={onAnonymize}>
+            <UserX className="size-4" aria-hidden="true" />
+            {t("actions.anonymize")}
           </DropdownItem>
         </DropdownContent>
       </Dropdown>
