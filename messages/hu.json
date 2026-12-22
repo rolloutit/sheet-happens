@@ -2542,7 +2542,9 @@
     "undo": {
       "deleted": "Bejegyzés törölve",
       "action": "Visszavonás",
-      "restored": "Bejegyzés visszaállítva"
+      "restored": "Bejegyzés visszaállítva",
+      "moved": "Bejegyzés áthelyezve ide: {date}",
+      "movedBack": "Bejegyzés visszahelyezve"
     },
     "shortcuts": {
       "title": "Billentyűparancsok",

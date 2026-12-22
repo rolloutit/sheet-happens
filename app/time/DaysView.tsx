@@ -362,6 +362,10 @@ export function DaysView({ days, actions }: DaysViewProps) {
         const source = entriesById.get(entry.id);
         if (source) actions.openEntry({ mode: "edit", entry: source }, scope);
       }}
+      onMoveEntry={(entry, day) => {
+        const source = entriesById.get(entry.id);
+        if (source) actions.moveEntry(source, day.isoDate);
+      }}
       onDeleteEntry={(entry) => actions.deleteEntry(entry.id)}
       onContinueEntry={(entry) => {
         const source = entriesById.get(entry.id);

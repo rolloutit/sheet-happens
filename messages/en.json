@@ -2542,7 +2542,9 @@
     "undo": {
       "deleted": "Entry deleted",
       "action": "Undo",
-      "restored": "Entry restored"
+      "restored": "Entry restored",
+      "moved": "Entry moved to {date}",
+      "movedBack": "Entry moved back"
     },
     "shortcuts": {
       "title": "Keyboard shortcuts",

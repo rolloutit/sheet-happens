@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -233,5 +233,54 @@ describe("DayLog", () => {
     expect(handlers.onAddEntry).toHaveBeenCalledWith(
       expect.objectContaining({ isoDate: "2026-11-08" }),
     );
+  });
+});
+
+describe("DayLog moving entries", () => {
+  const dataTransfer = () => ({ setData: vi.fn(), effectAllowed: "", dropEffect: "" });
+  const days = dayLogWeeks.flatMap((week) => week.days);
+  const from = days.find((day) => day.entries.some((entry) => !entry.locked))!;
+  const to = days.find((day) => day !== from && !day.locked && !day.onLeave && !day.future)!;
+  const card = (isoDate: string) => {
+    const day = days.find((item) => item.isoDate === isoDate)!;
+    return screen.getByRole("region", { name: new RegExp(`^${day.fullLabel}`) });
+  };
+
+  it("drops a dragged row on another open day", () => {
+    const onMoveEntry = vi.fn();
+    renderLog({ onMoveEntry });
+    const row = within(card(from.isoDate)).getAllByRole("listitem")[0]!;
+
+    fireEvent.dragStart(row, { dataTransfer: dataTransfer() });
+    fireEvent.dragOver(card(to.isoDate), { dataTransfer: dataTransfer() });
+    fireEvent.drop(card(to.isoDate), { dataTransfer: dataTransfer() });
+
+    expect(onMoveEntry).toHaveBeenCalledTimes(1);
+    expect(onMoveEntry).toHaveBeenCalledWith(
+      expect.objectContaining({ id: from.entries[0]!.id }),
+      expect.objectContaining({ isoDate: to.isoDate }),
+    );
+  });
+
+  it("ignores a drop on the day it came from", () => {
+    const onMoveEntry = vi.fn();
+    renderLog({ onMoveEntry });
+    const row = within(card(from.isoDate)).getAllByRole("listitem")[0]!;
+
+    fireEvent.dragStart(row, { dataTransfer: dataTransfer() });
+    fireEvent.drop(card(from.isoDate), { dataTransfer: dataTransfer() });
+
+    expect(onMoveEntry).not.toHaveBeenCalled();
+  });
+
+  it("never lets a locked row be picked up", () => {
+    renderLog({ weeks: lockedDayLogWeeks, onMoveEntry: vi.fn() });
+    const locked = lockedDayLogWeeks
+      .flatMap((week) => week.days)
+      .flatMap((day) => day.entries)
+      .find((entry) => entry.locked)!;
+    const row = screen.getAllByText(locked.description)[0]!.closest("li")!;
+
+    expect(row).not.toHaveAttribute("draggable");
   });
 });
