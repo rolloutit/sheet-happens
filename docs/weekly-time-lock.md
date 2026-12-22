@@ -1,6 +1,6 @@
 # Weekly Time Lock
 
-Date: 2026-12-09 · Status: design agreed, not implemented
+Date: 2026-12-09 · Status: implemented, goes live 2027-01-05 00:00 Budapest
 
 ## Why
 

@@ -1,6 +1,8 @@
 # Time View Redesign — Scope, Lens and Motion
 
-**Status:** implemented (R0–R4) on the `/time` route · this document is the design record; §15 lists the decisions as taken
+**Status:** implemented (R0–R4), then superseded on 2026-11-10 by the Days / Weeks / Months tabs
+(`app/time/view.ts`). This document is the design record, and some files it names no longer exist;
+§15 lists the decisions as taken
 **Surface:** `/time` (`app/time/TimeZoomShell.tsx`, `app/time/TimeGridClient.tsx`, `WeekAgenda`,
 `DayAgenda`, `MonthOverview`, `SegmentedControl`)
 **Relationship to other docs:** this revises the _presentation_ half of `docs/time-view-zoom-axis.md`

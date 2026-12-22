@@ -145,7 +145,7 @@ From Anthropic's connector documentation (authentication, lazy authentication, c
   bundled `mcp` plugin (`better-auth/plugins`) wraps the old `oidc-provider`: DCR only, no CIMD, no
   revocation endpoint, consent shown only when the client sends `prompt=consent`, client secrets
   stored in plain text by default, and `withMcpAuth` hands the handler a database token row.
-- **Now installed: `better-auth@1.7.3`** (with `@better-auth/passkey` and
+- **Shipped on: `better-auth@1.7.3`** (see `package.json` for the current range; with `@better-auth/passkey` and
   `@better-auth/prisma-adapter` moved in step), plus `@better-auth/mcp@1.7.3`,
   `@better-auth/cimd@1.7.3` and `@modelcontextprotocol/server@2.0.0`. 1.7.3 removed `oidcProvider`
   and split the OAuth server into
