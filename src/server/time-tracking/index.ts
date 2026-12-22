@@ -208,6 +208,7 @@ export {
   getTimeLockStartsAt,
   getWeekCutoff,
   isDatePastCutoff,
+  isExemptFromTimeLock,
   TIME_LOCK_TIMEZONE,
   TIME_REOPENING_DURATION_MS,
 } from "./time-lock";

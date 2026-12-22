@@ -96,20 +96,43 @@ describe("reopening ranges", () => {
 describe("findLockedDates", () => {
   const now = new Date("2027-02-10T10:00:00.000Z"); // Wednesday; closed through Sunday 7 Feb
 
-  function db(reopenings: { fromDate: Date; toDate: Date; openedAt: Date; closesAt: Date }[]) {
-    return { timeReopening: { findMany: vi.fn(async () => reopenings) } };
+  function db(
+    reopenings: { fromDate: Date; toDate: Date; openedAt: Date; closesAt: Date }[],
+    actorRole: "ADMIN" | "MEMBER" = "MEMBER",
+  ) {
+    return {
+      timeReopening: { findMany: vi.fn(async () => reopenings) },
+      member: { findUnique: vi.fn(async () => ({ role: actorRole })) },
+    };
   }
+
+  it("locks nothing for an admin, whoever the time belongs to", async () => {
+    const reader = db([], "ADMIN");
+    const locked = await findLockedDates(reader as never, {
+      memberId: "member-1",
+      actorMemberId: "admin-1",
+      dates: ["2027-01-31", "2027-02-07"],
+      now,
+      startsAt: GO_LIVE,
+    });
+    expect(locked.size).toBe(0);
+    expect(reader.member.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "admin-1" } }),
+    );
+  });
 
   it("asks nothing when every date is still open", async () => {
     const reader = db([]);
     const locked = await findLockedDates(reader as never, {
       memberId: "member-1",
+      actorMemberId: "member-1",
       dates: ["2027-02-08", "2027-02-10"],
       now,
       startsAt: GO_LIVE,
     });
     expect(locked.size).toBe(0);
     expect(reader.timeReopening.findMany).not.toHaveBeenCalled();
+    expect(reader.member.findUnique).not.toHaveBeenCalled();
   });
 
   it("returns the closed dates no live reopening covers", async () => {
@@ -123,6 +146,7 @@ describe("findLockedDates", () => {
     ]);
     const locked = await findLockedDates(reader as never, {
       memberId: "member-1",
+      actorMemberId: "member-1",
       dates: ["2027-01-31", "2027-02-01", "2027-02-07", "2027-02-08"],
       now,
       startsAt: GO_LIVE,
@@ -141,6 +165,7 @@ describe("findLockedDates", () => {
     ]);
     const locked = await findLockedDates(reader as never, {
       memberId: "member-1",
+      actorMemberId: "member-1",
       dates: ["2027-02-03"],
       now,
       startsAt: GO_LIVE,

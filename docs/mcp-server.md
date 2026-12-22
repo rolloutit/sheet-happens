@@ -607,7 +607,8 @@ description says why. `lockedMonths` comes from `PeriodLock` rows, the same sour
 `getMemberWeeklyTimeGrid` uses for `lockedMonthStarts`. `closedThrough` is the last date the
 weekly time lock has closed (`getClosedThrough`, `null` before go-live or with the lock off) and
 `reopenings` the member's live reopenings (`listLiveTimeReopenings`); see
-`docs/weekly-time-lock.md`.
+`docs/weekly-time-lock.md`. The weekly lock does not bind admins, so for one `closedThrough` is
+`null` and `reopenings` empty.
 
 `recentDescriptions` is up to five of the member's **own** past descriptions on that project, most
 useful first, from `buildDescriptionSuggestions` — the same ranking and the same rules the composer

@@ -319,3 +319,28 @@ describe("time_get_context", () => {
     expect((result.structuredContent as { code: string }).code).toBe("MEMBER_NOT_FOUND");
   });
 });
+
+describe("the weekly lock in time_get_context", () => {
+  beforeEach(() => {
+    vi.stubEnv("TIME_LOCK_STARTS_AT", "2026-01-01T00:00:00.000Z");
+    vi.useFakeTimers({ now: new Date("2027-02-10T10:00:00.000Z") });
+    getMemberTrackingContext.mockResolvedValue(context());
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  it("reports nothing closed for an admin, whom the lock does not bind", async () => {
+    const actor = makeActor();
+    const { handler } = register(getContextTool, {
+      ...actor,
+      member: { ...actor.member, role: "ADMIN" },
+    });
+    const result = await handler();
+
+    expect(result.structuredContent).toMatchObject({ closedThrough: null, reopenings: [] });
+    expect(textOf(result)).toContain("The weekly lock does not apply to admins.");
+  });
+});

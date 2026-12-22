@@ -23,7 +23,11 @@ deadline and an admin-only, time-boxed way back in.
   covers it. Nothing is written to close a week: the rule is evaluated on every write, so a missed
   job or a restart cannot leave a week open. `GO_LIVE` is a constant with an env override
   (`TIME_LOCK_STARTS_AT`) so tests and the e2e server can move it.
-- Applies to every member who tracks time, admins included.
+- Applies to every member who tracks time, **except admins** (changed 2026-12-22; the first design
+  included them). The exemption follows the role of the person writing, read in `findLockedDates` on
+  every write, so it holds for the web app and MCP alike. An admin sees no closed days on `/time`,
+  gets no reopen form in `/admin/people`, and their reminders and summary say they can still make
+  changes. The monthly `PeriodLock` binds admins as before.
 
 ### What a closed date refuses
 
@@ -46,6 +50,8 @@ only if **both** locks are open.
 
 ### Running timer at the cutoff
 
+This applies to admins too: it keeps the hours of a run the daily cap would otherwise discard.
+
 A timer whose start date becomes closed is stopped at the cutoff instant: by the dispatcher tick
 (every 15 s), or by the stop path itself if the member stops it first (`endedAt = min(now,
 cutoff)`). Such a timer has always run for more than a day (its day is at the latest the Sunday
@@ -59,14 +65,15 @@ cap. A day the member cannot log on anyway (a submitted month, a full-day leave)
 
 - An admin reopens **one member** for **one week** or **one calendar month**. A month reopens only
   that month's dates: the days of a boundary week that fall in the neighbouring month stay closed.
-  An admin may reopen their own time.
+  An admin's own time never needs reopening.
 - A reason is mandatory, any length, prefilled with "Órakorrekció céljából" / "For time correction".
 - A reopening lasts **24 hours** and then lapses by itself; no job is needed, the window is just
   `opensAt + 24 h`. The member's `/time` and the admin screens show which dates are open and until
   when.
 - **Timesheet rejection** opens the rejected month the same way (same table, `source =
 timesheet_rejection`, the rejection reason as reason, 24 h). The contractor fixes and resubmits
-  within that window; after it, another admin reopening is needed. Resubmitting does not depend on
+  within that window (an admin's own timesheet needs none, so no reopening is
+  written); after it, another admin reopening is needed. Resubmitting does not depend on
   the window: submission writes no entries.
 - A month whose timesheet is submitted stays closed by `PeriodLock` whatever the reopening says;
   the admin UI offers "reject the timesheet" there instead of a reopening.

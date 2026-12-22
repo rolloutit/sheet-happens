@@ -7,6 +7,7 @@ import {
   getReopeningRange,
   getTimeLockStartsAt,
   isDatePastCutoff,
+  isExemptFromTimeLock,
   TIME_REOPENING_DURATION_MS,
 } from "./time-lock";
 
@@ -121,7 +122,8 @@ export async function reopenMemberTime(input: {
 
 /**
  * Opens a rejected timesheet's month for 24 hours, inside the rejection's transaction. Nothing is
- * written when no date of the month is closed yet — the month is then still open on its own.
+ * written when no date of the month is closed yet, or when the timesheet is an admin's — the month
+ * is then open on its own.
  */
 export async function openRejectedTimesheetMonth(
   tx: Prisma.TransactionClient,
@@ -137,6 +139,12 @@ export async function openRejectedTimesheetMonth(
 ) {
   const range = getReopeningRange({ kind: "month", monthStart: input.periodStart });
   if (!isDatePastCutoff(range.fromDate, input.now)) return null;
+
+  const member = await tx.member.findFirst({
+    where: { id: input.memberId },
+    select: { role: true },
+  });
+  if (member && isExemptFromTimeLock(member.role)) return null;
 
   return createTimeReopening(tx, {
     memberId: input.memberId,

@@ -9,7 +9,9 @@ const tx = vi.hoisted(() => ({
   leave: { findMany: vi.fn(async () => []) },
   periodLock: { findFirst: vi.fn(async () => null) },
   timeReopening: { findMany: vi.fn(async (): Promise<unknown[]> => []) },
-  member: { findUnique: vi.fn(async () => ({ timezone: "Europe/Budapest" })) },
+  member: {
+    findUnique: vi.fn(async () => ({ timezone: "Europe/Budapest", role: "MEMBER" })),
+  },
   projectAssignment: {
     findFirst: vi.fn(async () => ({
       id: "assignment-1",
@@ -54,7 +56,9 @@ const {
   deleteTimeEntry,
   duplicatePreviousWeek,
   markInactiveProjectWeek,
+  restoreTimeEntry,
   stopRunningTimer,
+  unmarkInactiveProjectWeek,
   updateTimeEntry,
 } = await import("./time-entries");
 
@@ -186,6 +190,81 @@ describe("the weekly lock on time entries", () => {
       duplicatePreviousWeek({ ...base, weekStartDate: day("2027-02-01") }, { now: NOW }),
     ).resolves.toMatchObject({ createdCount: 0, skippedCount: 1 });
     expect(tx.timeEntry.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("an admin in a closed week", () => {
+  const asAdmin = { timezone: "Europe/Budapest", role: "ADMIN" };
+
+  beforeEach(() => {
+    tx.member.findUnique.mockResolvedValue(asAdmin);
+  });
+
+  afterAll(() => {
+    tx.member.findUnique.mockResolvedValue({ timezone: "Europe/Budapest", role: "MEMBER" });
+  });
+
+  it("logs a new entry", async () => {
+    await expect(
+      createTimeEntry({
+        ...base,
+        projectId: "project-1",
+        localDate: day("2027-02-05"),
+        durationMinutes: 60,
+        description: "Correction",
+        now: NOW,
+      }),
+    ).resolves.toEqual({ id: "created-1" });
+  });
+
+  it("moves, deletes and restores an entry", async () => {
+    tx.timeEntry.findUnique.mockResolvedValue(storedEntry("2027-02-05"));
+    await updateTimeEntry({
+      ...base,
+      timeEntryId: "entry-1",
+      localDate: day("2027-02-04"),
+      now: NOW,
+    });
+    await deleteTimeEntry({ ...base, timeEntryId: "entry-1", now: NOW });
+    expect(tx.timeEntry.update).toHaveBeenCalledTimes(2);
+
+    tx.timeEntry.findUnique.mockResolvedValue({
+      ...storedEntry("2027-02-05"),
+      deletedAt: new Date("2027-02-10T09:59:00.000Z"),
+    });
+    await restoreTimeEntry({ ...base, timeEntryId: "entry-1", now: NOW });
+    expect(tx.timeEntry.update).toHaveBeenCalledTimes(3);
+  });
+
+  it("marks and unmarks an inactive week", async () => {
+    const week = { ...base, projectId: "project-1", weekStartDate: day("2027-02-01"), now: NOW };
+    await markInactiveProjectWeek(week);
+    expect(tx.inactiveProjectWeek.upsert).toHaveBeenCalled();
+    await unmarkInactiveProjectWeek(week);
+    expect(tx.inactiveProjectWeek.deleteMany).toHaveBeenCalled();
+  });
+
+  it("copies onto a closed day", async () => {
+    tx.timeEntry.findMany.mockResolvedValueOnce([
+      { ...storedEntry("2027-01-29"), createdAt: new Date() },
+    ]);
+    await expect(
+      duplicatePreviousWeek({ ...base, weekStartDate: day("2027-02-01") }, { now: NOW }),
+    ).resolves.toMatchObject({ createdCount: 1, skippedCount: 0 });
+  });
+
+  it("is still held by the month of a submitted timesheet", async () => {
+    tx.periodLock.findFirst.mockResolvedValueOnce({ id: "lock-1" } as never);
+    await expect(
+      createTimeEntry({
+        ...base,
+        projectId: "project-1",
+        localDate: day("2027-02-05"),
+        durationMinutes: 60,
+        description: "Correction",
+        now: NOW,
+      }),
+    ).rejects.toMatchObject({ code: "PERIOD_LOCKED" });
   });
 });
 
