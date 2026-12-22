@@ -175,6 +175,22 @@ describe("crowded weeks", () => {
   });
 });
 
+describe("a Saturday worked in exchange for a weekday", () => {
+  it("counts who is away and lists the leave", () => {
+    const weeks = buildLeaveWeeks({
+      monthStart: "2026-10-01",
+      todayIso: "2026-10-08",
+      leaves: [leave({ id: "a", startDate: "2026-10-10", endDate: "2026-10-11", workdays: 1 })],
+      holidays: [],
+      workedDates: ["2026-10-10"],
+    });
+
+    expect(weeks[1]?.days[5]).toMatchObject({ weekend: false, awayCount: 1 });
+    expect(weeks[1]?.days[6]).toMatchObject({ weekend: true, awayCount: 0 });
+    expect(buildLeaveAgenda(weeks).map(({ day }) => day.isoDate)).toEqual(["2026-10-10"]);
+  });
+});
+
 describe("buildLeaveAgenda", () => {
   it("lists the workdays a leave covers and the holidays, nothing else", () => {
     const agenda = buildLeaveAgenda(

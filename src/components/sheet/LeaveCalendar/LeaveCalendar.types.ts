@@ -98,6 +98,8 @@ export type LeaveCalendarProps = {
   todayIso: string;
   leaves: readonly LeaveCalendarLeave[];
   holidays: readonly LeaveCalendarHoliday[];
+  /** Weekend days worked in exchange for a weekday; they are drawn and counted as workdays. */
+  workedDates?: readonly string[];
   locale: string;
   labels: LeaveCalendarLabels;
   onSelectLeave?: (leave: LeaveCalendarLeave) => void;
