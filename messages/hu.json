@@ -328,6 +328,7 @@
     "eyebrow": "Alkalmazás összekötése",
     "title": "A {client} hozzáférést kér a Sheet Happens fiókodhoz",
     "description": "{name} néven vagy bejelentkezve. Az engedélyezett alkalmazás a te nevedben, pontosan a te jogaiddal jár el — más munkaóráit soha nem látja és nem módosítja.",
+    "descriptionAdmin": "{name} néven vagy bejelentkezve. Az engedélyezett alkalmazás a te nevedben, pontosan a te jogaiddal jár el. Admin vagy, ezért ebbe mindenki munkaórái, óradíjai és timesheetjei is beletartoznak.",
     "scopes": {
       "timeRead": {
         "title": "Munkaóráid olvasása",
@@ -336,6 +337,14 @@
       "timeWrite": {
         "title": "Munkaóráid rögzítése és javítása",
         "description": "Létrehozhatja, módosíthatja és törölheti a saját időbejegyzéseidet, és indíthatja vagy leállíthatja az időmérőt. A törölt bejegyzések visszaállíthatók. A beküldött timesheettel zárolt hónapok zárolva maradnak."
+      },
+      "adminRead": {
+        "title": "A teljes csapat adatainak olvasása",
+        "description": "Láthatja mindenki munkaóráit, óradíjait és költségeit, a timesheeteket, a számlák állapotát, a távolléteket (a betegszabadságot is) és a munkaidő-nyilvántartást. A bérjegyzékekhez, az orvosi igazolásokhoz és a számlafájlokhoz nem fér hozzá. Minden olvasás naplózva van."
+      },
+      "adminWrite": {
+        "title": "Javítás és jóváhagyás a nevedben",
+        "description": "Javíthatja vagy törölheti bárki időbejegyzéseit, és jóváhagyhatja vagy elutasíthatja a timesheeteket és a számlákat. Az alkalmazásnak mindegyik előtt meg kell kérdeznie téged. Az érintettek értesítést kapnak, és minden módosítás naplózva van."
       },
       "identity": {
         "title": "Azonosításod és a kapcsolat fenntartása",
@@ -398,7 +407,7 @@
     "mcp": {
       "badge": "Claude connector",
       "title": "Engedd a Claude-ot a saját munkaóráidhoz",
-      "description": "A Sheet Happens connectorral a Claude elolvassa a rögzített munkaóráidat, és rögzíti is helyetted — a weben, az asztali appban, a Coworkben, mobilon vagy a Claude Code-ban. Mindenki magának köti össze, és egy kapcsolat mindig csak az adott tag saját óráit látja.",
+      "description": "A Sheet Happens connectorral a Claude elolvassa a rögzített munkaóráidat, és rögzíti is helyetted — a weben, az asztali appban, a Coworkben, mobilon vagy a Claude Code-ban. Mindenki magának köti össze, és egy kapcsolat csak az adott tag saját óráit látja — kivéve az adminét, amely a csapatét is elérheti.",
       "urlLabel": "Connector URL",
       "urlHint": "Ezt a címet illeszd be oda, ahol a Claude egyéni connector URL-t kér. A belépés a szokásos Sheet Happens bejelentkezéssel történik, utána pedig egy jóváhagyó oldal pontosan felsorolja, mit tehet az agent — addig semmit nem kap meg.",
       "copyUrl": "URL másolása",
@@ -421,7 +430,7 @@
       },
       "ownership": {
         "title": "Mit ér el a connector",
-        "body": "A kapcsolatodat használó agent pontosan azt éri el, amit te a Sheet Happensben: a saját időbejegyzéseidet, a saját projektjeidet és a saját összesítéseidet. Más munkaóráit soha nem látja és nem módosítja, a beküldött timesheettel zárolt hónap pedig az agent számára is zárolva marad.",
+        "body": "A kapcsolatodat használó agent pontosan azt éri el, amit te a Sheet Happensben: a saját időbejegyzéseidet, a saját projektjeidet és a saját összesítéseidet. Admin-hozzáférés nélkül más munkaóráit soha nem látja és nem módosítja, a beküldött timesheettel zárolt hónap pedig az agent számára is zárolva marad. Az admin a teljes csapathoz is adhat hozzáférést: mindenki munkaóráihoz, óradíjaihoz, timesheetjeihez, távollétéhez és munkaidő-nyilvántartásához, valamint a javításhoz és a jóváhagyáshoz. Ehhez hitelesítő alkalmazás kell, a korábban összekötött alkalmazást pedig újra össze kell kötni.",
         "disconnect": "Azt te döntöd el, meddig tart. Amíg a Beállításokban le nem választod, az alkalmazás a nevedben járhat el — akkor is, amikor épp nem használod.",
         "openConnectedApps": "Összekötött alkalmazások megnyitása"
       }
@@ -1325,7 +1334,9 @@
       "displayName": "Megjelenített név",
       "displayNameHint": "Hagyd üresen a vezetéknév és keresztnév használatához.",
       "defaultTrackingMode": "Óranyilvántartás alapértelmezése",
-      "defaultTrackingModeHint": "A tag minden projektjére érvényes. Egy-egy hozzárendelés a Projektek oldalon felülírhatja."
+      "defaultTrackingModeHint": "A tag minden projektjére érvényes. Egy-egy hozzárendelés a Projektek oldalon felülírhatja.",
+      "weeklyTarget": "Heti célóra",
+      "weeklyTargetHint": "A munkanapokra elosztva ez a napi cél az időkövetés oldalon. Üresen hagyva a munkarend dönt, vállalkozónál hétköznaponként 8 óra. A 0 azt jelenti, hogy nincs cél."
     },
     "profiles": {
       "contractor": "Kontraktor",
@@ -1376,13 +1387,26 @@
       "cancel": "Mégse",
       "archiveMember": "Tag archiválása",
       "saveChanges": "Módosítások mentése",
-      "scheduleTransition": "Átállás ütemezése"
+      "scheduleTransition": "Átállás ütemezése",
+      "anonymize": "Személyes adatok anonimizálása"
     },
     "archiveDialog": {
       "title": "Tag archiválása?",
       "titleNamed": "{name} archiválása?",
       "description": "Ez letiltja a későbbi alkalmazáshozzáférést és visszavonja az aktív munkameneteket, de megtartja a történeti adatokat riportokhoz, számlákhoz, bérjegyzékekhez és audit naplóhoz.",
-      "warning": "Ez nem GDPR törlés. A személyes adatok anonimizálása külön, kontrollált folyamat."
+      "warning": "Ez nem GDPR-törlés. A személyes adatok törléséhez archiválás után anonimizáld a tagot."
+    },
+    "anonymizeDialog": {
+      "title": "{name} anonimizálása?",
+      "description": "Az illető az alkalmazásban mindenhol sorszámozott volt munkatárs lesz. Utána senki nem tudja visszakeresni, ki volt.",
+      "deleted": "Törlődik: az e-mail-cím, a kép, a belépési adatok, a távollétek megjegyzései{count, plural, =0 {} other { és # táppénzes papír}}.",
+      "kept": "Név nélkül megmarad: a munkaidő, az elszámolások, a riportok, a díjak és a távollétek dátuma.",
+      "documents": "Számviteli bizonylatként megmarad, a fájlokban továbbra is a névvel: {payslips} bérjegyzék, {invoices} számla.",
+      "warning": "Ez nem vonható vissza. A munkaidő-bejegyzések szabadon írt leírása és a már exportált vagy elküldött fájlok nem változnak.",
+      "unsent": "{count} táppénzes papír még nem ment el a könyvelőnek. Törlés ennek ellenére.",
+      "typeName": "A megerősítéshez írd be: „{name}”",
+      "confirm": "Végleges anonimizálás",
+      "previewFailed": "A részleteket nem sikerült betölteni. Zárd be, és próbáld újra."
     },
     "resetTotpDialog": {
       "title": "Authenticator visszaállítása?",
@@ -1455,7 +1479,8 @@
       "authenticatorReset": "Authenticator app visszaállítva.",
       "noAuthenticator": "Nem volt beállított authenticator app.",
       "authenticatorResetResult": "{resetMessage} Visszavonva: {sessions}.",
-      "roleChanged": "Szerepkör módosítva erre: {role}."
+      "roleChanged": "Szerepkör módosítva erre: {role}.",
+      "memberAnonymized": "A személyes adatok törölve. A tag neve mostantól {name}."
     },
     "errors": {
       "fixFields": "Javítsd a kiemelt mezőket, majd próbáld újra.",
@@ -1484,6 +1509,7 @@
       "displayNameMax": "A megjelenített név legfeljebb 120 karakter lehet.",
       "validEffectiveDate": "Válassz érvényes hatálybalépési dátumot.",
       "reasonMax": "Az indoklás legfeljebb 500 karakter lehet.",
+      "validWeeklyTarget": "0 és 80 közötti óraszámot adj meg negyedórás lépésekben, vagy hagyd üresen.",
       "validTrackingMode": "Válaszd ki, hogyan rögzíti az órákat ez a tag.",
       "validSchedule": "Válassz munkarendet.",
       "validStartDate": "Add meg az első munkanapot.",
@@ -2209,6 +2235,8 @@
         "attendance__acknowledged": "Munkaidő-nyilvántartás látottnak jelölve",
         "attendance__day_corrected": "Munkaidő-nyilvántartás: munkaidő javítva",
         "attendance__day_correction_removed": "Munkaidő-nyilvántartás: javítás visszavonva",
+        "transferred_workday__added": "Áthelyezett munkanap felvéve",
+        "transferred_workday__removed": "Áthelyezett munkanap törölve",
         "payroll_settings__updated": "Könyvelő beállításai módosítva",
         "attendance_export__sent": "Munkaidő-nyilvántartás elküldve a könyvelőnek",
         "attendance_export__send_failed": "A munkaidő-nyilvántartás küldése sikertelen",
@@ -2218,9 +2246,12 @@
         "sick_note_export__send_started": "Orvosi igazolások küldése elindítva",
         "sick_note_export__sent": "Orvosi igazolások elküldve a könyvelőnek",
         "sick_note_export__send_failed": "Az orvosi igazolások küldése sikertelen",
-        "announcement__seen": "Újdonság megnézve"
+        "announcement__seen": "Újdonság megnézve",
+        "member__anonymized": "Anonimizálva",
+        "mcp__admin_read": "Csapatadatok olvasása AI-agenttel"
       },
       "targets": {
+        "transferred_workday": "Áthelyezett munkanap",
         "assignment_rate_period": "Projektóradíj",
         "contractor_invoice": "Számla",
         "hours_declaration": "Bevallott órák",
@@ -2248,7 +2279,8 @@
         "attendance_export": "Munkaidő-nyilvántartás küldése",
         "sick_note_month": "Havi orvosi igazolások",
         "sick_note_export": "Orvosi igazolások küldése",
-        "announcement": "Újdonság"
+        "announcement": "Újdonság",
+        "mcp_connection": "Összekötött alkalmazás"
       }
     },
     "client": {
@@ -2542,7 +2574,9 @@
     "undo": {
       "deleted": "Bejegyzés törölve",
       "action": "Visszavonás",
-      "restored": "Bejegyzés visszaállítva"
+      "restored": "Bejegyzés visszaállítva",
+      "moved": "Bejegyzés áthelyezve ide: {date}",
+      "movedBack": "Bejegyzés visszahelyezve"
     },
     "shortcuts": {
       "title": "Billentyűparancsok",
@@ -2818,7 +2852,7 @@
       "scopesLabel": "Engedélyezve",
       "disconnect": "Leválasztás",
       "disconnectApp": "Leválasztás: {app}",
-      "keepsActingNote": "Az engedélyezett alkalmazás addig jár el a nevedben — a te jogaiddal, és csak a saját munkaóráidon —, amíg itt le nem választod.",
+      "keepsActingNote": "Az engedélyezett alkalmazás addig jár el a nevedben, a te jogaiddal, amíg itt le nem választod.",
       "empty": {
         "title": "Nincs összekötött alkalmazás",
         "body": "Az összekötéssel a Claude elolvassa és rögzíti helyetted a saját munkaóráidat. Az összekötés a Claude-ban indul, nem itt: add hozzá ott a Sheet Happens connectort, majd hagyd jóvá a kért hozzáférést. A pontos lépések a Súgó oldalon vannak.",
@@ -4070,6 +4104,28 @@
       "stale": "A nyilvántartás megváltozott, amíg az oldal nyitva volt. Újratöltöttük, nézd át újra.",
       "failed": "Nem sikerült látottnak jelölni. Próbáld újra.",
       "holidaysUnavailable": "Az ünnepnaptár még nem érhető el, így az ünnepek munkanapnak számítanának. A hónap akkor jelölhető látottnak, ha betöltött."
+    },
+    "transferred": {
+      "title": "Áthelyezett munkanapok, {year}",
+      "description": "Hétköznapi pihenőnapért ledolgozott szombatok, ahogy az éves rendelet kijelöli őket. Vedd fel a párokat: a szabadság, a keret, a munkaidő-nyilvántartás és a napi célóra is ezekkel számol.",
+      "empty": "Erre az évre ({year}) nincs áthelyezett munkanap.",
+      "rest": "Pihenőnap: {date}",
+      "worked": "Helyette munkanap: {date}",
+      "restLabel": "Hétköznapi pihenőnap",
+      "workedLabel": "Helyette ledolgozott szombat",
+      "add": "Pár felvétele",
+      "remove": "Áthelyezett munkanap törlése: {date}",
+      "added": "Az áthelyezett munkanap felvéve.",
+      "removed": "Az áthelyezett munkanap törölve.",
+      "errors": {
+        "INVALID_DATE": "Válassz két érvényes dátumot.",
+        "NOT_A_WEEKEND": "A ledolgozott napnak hétvégére kell esnie.",
+        "NOT_A_WEEKDAY": "A pihenőnapnak hétköznapnak kell lennie.",
+        "HOLIDAY": "Az egyik nap munkaszüneti nap.",
+        "DUPLICATE": "Az egyik nap már szerepel a listában.",
+        "NOT_FOUND": "Ez a pár már nincs a listában.",
+        "UNKNOWN": "Nem sikerült menteni. Próbáld újra."
+      }
     },
     "xlsx": {
       "title": "MUNKAIDŐ NYILVÁNTARTÁS",

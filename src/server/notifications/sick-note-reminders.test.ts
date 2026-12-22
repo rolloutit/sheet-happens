@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
   leave: { findMany: vi.fn() },
+  transferredWorkday: { findMany: vi.fn(async (): Promise<unknown[]> => []) },
   publicHoliday: { findMany: vi.fn(async () => []) },
 }));
 const enqueueNotification = vi.hoisted(() => vi.fn(async () => undefined));

@@ -31,8 +31,8 @@ Recommended database stack:
 - JSON snapshots: `jsonb` only for render snapshots, filters, provider payload summaries, and audit
   details. Do not store core relational facts only in JSON.
 - Soft deletion preferred for referenced business entities: `deleted_at timestamptz`. Hard delete is
-  reserved for unreferenced setup mistakes. GDPR erasure should be implemented as anonymization and
-  scrubbing of unnecessary personal data while preserving legally required records.
+  reserved for unreferenced setup mistakes. GDPR erasure is anonymization of an archived member, see
+  `docs/domain-model.md`.
 
 Recommended Postgres extensions:
 
@@ -149,9 +149,11 @@ Key columns:
 - `timezone text not null default 'Europe/Budapest'`
 - `locale text not null default 'hu'`
 - `default_tracking_mode tracking_mode not null default 'tracked'`
+- `weekly_target_minutes integer null` (0 to 10080)
 - `activated_at timestamptz null`
 - `inactivated_at timestamptz null`
 - `deleted_at timestamptz null`
+- `anonymized_at timestamptz null`, `anonymous_number integer null unique`
 - `created_at timestamptz not null`
 - `updated_at timestamptz not null`
 - `created_by_member_id uuid null references members(id)`
@@ -999,6 +1001,14 @@ Cache of Hungary's public holidays from the Nager.Date API.
 - `year integer not null` (indexed)
 - `local_name text not null`, `name text not null`
 - `fetched_at timestamptz not null`
+
+### transferred_workdays
+
+Saturdays worked in exchange for a weekday off, kept by admins.
+
+- `worked_date date primary key`, `rest_date date not null unique` (a check keeps the first on a
+  weekend and the second on a weekday)
+- `created_by_member_id uuid references members(id)` (set null on delete), `created_at timestamptz not null`
 
 ### public_holiday_years
 

@@ -86,3 +86,21 @@ describe("periodsOverlap", () => {
     ).toBe(false);
   });
 });
+
+describe("transferred workdays", () => {
+  // Friday 2 January 2026 off, Saturday 10 January worked instead.
+  const transferredDays = [{ workedDate: "2026-01-10", restDate: "2026-01-02" }];
+  const period = (preset: "FULL_40" | "PART_32") => [
+    { preset, validFrom: "2020-01-01", validTo: null, transferredDays },
+  ];
+
+  it("frees the weekday and gives its hours to the Saturday", () => {
+    expect(scheduleSlotOn(period("FULL_40"), "2026-01-02")).toBeNull();
+    expect(scheduleSlotOn(period("FULL_40"), "2026-01-10")).toEqual({ start: 540, end: 1020 });
+    expect(scheduleSlotOn(period("FULL_40"), "2026-01-17")).toBeNull();
+  });
+
+  it("leaves someone who is off on that weekday free on the Saturday too", () => {
+    expect(scheduleSlotOn(period("PART_32"), "2026-01-10")).toBeNull();
+  });
+});

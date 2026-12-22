@@ -102,6 +102,7 @@ describe("getSickNoteMonth", () => {
           deletedAt: null,
           startDate: { lte: new Date("2026-12-31T00:00:00.000Z") },
           endDate: { gte: new Date("2026-12-01T00:00:00.000Z") },
+          member: { anonymizedAt: null },
         },
       }),
     );

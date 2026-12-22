@@ -496,7 +496,7 @@ notification enum values), phase 2 (`attendance_month_snapshots` only) and phase
 exports, document type).
 
 Retention: stored exports contain sick-leave days, so they follow the sick-note policy: private,
-admin-only, kept until the GDPR scrubbing workflow named in `docs/domain-model.md` covers them.
+and admin-only. Anonymizing a member does not rewrite them (`docs/domain-model.md`).
 
 ## 8. Audit
 
@@ -593,10 +593,7 @@ enter the 2027 allowances (nothing blocks without them, but every recording warn
 
 - Free-form schedules, uneven (varying) weekly patterns, hour-based allowances.
 - Carry-over days, automatic pro-rata, statutory allowance calculation.
-- Transferred workdays and rest days (áthelyezett munkanap); 2027 has none. A later admin list would
-  feed both the workday count and the record.
-- Logged time in the record itself (the screen shows it beside the record, see §5); schedule-driven
-  capacity bars.
+- Logged time in the record itself (the screen shows it beside the record, see §5).
 - Editing the record online beyond the time-only day corrections of §5.
 - Automatic or scheduled sending.
 

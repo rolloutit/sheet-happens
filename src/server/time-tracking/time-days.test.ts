@@ -15,6 +15,8 @@ vi.mock("@/src/server/db/client", () => ({
         timezone: "Europe/Budapest",
         deletedAt: null,
         defaultTrackingMode: "TRACKED",
+        currentProfile: "EMPLOYEE",
+        weeklyTargetMinutes: null,
       })),
     },
     periodLock: { findMany: vi.fn(async () => []) },
@@ -28,6 +30,11 @@ vi.mock("@/src/server/db/client", () => ({
     timeEntryDraft: { findUnique: vi.fn(async () => null) },
     leave: { findMany: vi.fn(async () => []) },
   },
+}));
+
+vi.mock("@/src/server/attendance/schedules", () => ({
+  listSchedulePeriods: async () =>
+    new Map([["member-1", [{ preset: "PART_20", validFrom: "2020-01-01", validTo: null }]]]),
 }));
 
 vi.mock("./day-holidays", () => ({
@@ -226,6 +233,18 @@ describe("getMemberTimeDays", () => {
     expect(days.rangeStart).toBe("2026-11-02");
     expect(days.rangeEnd).toBe("2026-11-15");
     expect(days.nextAnchor).toBeNull();
+  });
+
+  it("gives each day its own target: the schedule's hours, none on a weekend or a holiday", async () => {
+    holidaysInRange.mockResolvedValue(new Map([["2026-11-06", ALL_SAINTS]]));
+
+    const page = await getMemberTimeDays({ memberId: "member-1", now: NOW });
+    const target = (isoDate: string) =>
+      page.weeks.flatMap((week) => week.days).find((day) => day.isoDate === isoDate)?.targetMinutes;
+
+    expect(target("2026-11-05")).toBe(240);
+    expect(target("2026-11-06")).toBe(0);
+    expect(target("2026-11-07")).toBe(0);
   });
 
   it("does not look ahead from an earlier page", async () => {

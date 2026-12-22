@@ -5273,3 +5273,21 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
   Days, Weeks and Months, and it still takes entries.
 - The account menu's accessible name contains the name and role printed on it, and every date,
   month and period picker's name contains the value it shows (`pnpm e2e:a11y` on axe 4.14).
+- On `/time` in Days, an entry dragged onto another day moves there with its project, length and
+  description unchanged; a locked entry, a running timer and a declared month cannot be dragged, and
+  a locked day does not accept a drop.
+- An admin adds a transferred workday pair at the bottom of `/admin/attendance`: leave counts, the
+  allowance, the attendance record and the daily target treat the worked Saturday as a workday and the
+  paired weekday as a day off. Removing the pair restores the previous counts.
+- `Weekly target hours` on a member changes only that member's daily target in the Days view; cleared,
+  the target follows the work schedule again.
+- An archived member can be anonymized after typing the confirmation. The name becomes
+  `Volt munkatárs #N` everywhere, the member can no longer sign in, reports keep the same hours and
+  amounts, and nothing brings the original name back.
+- `/consent` offers the two team-access groups to an admin with an authenticator app and never to a
+  member, even when the connecting app asks for them.
+- An admin's agent answers "how many hours did the team log last month?", and each such read appears in
+  the audit log as `Team data read by an AI agent`. A member's agent has no such tool.
+- An admin's agent can correct a member's entry or approve a timesheet only after the client asks for
+  confirmation; the member is notified, and the audit log shows the change came through the agent.
+- After an admin is demoted, the same connected app loses the team tools on its next request.

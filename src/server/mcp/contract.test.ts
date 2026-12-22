@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import type { McpActor } from "./actor";
 import type { McpScope } from "./scopes";
 import { buildMcpHandler } from "./server";
+import { ADMIN_TOOL_NAMES } from "./toolsets/admin";
 import { TIME_TOOL_NAMES } from "./toolsets/time";
 
 /**
@@ -31,6 +32,11 @@ import { TIME_TOOL_NAMES } from "./toolsets/time";
  * likely to shift under a zod or SDK bump — untested.
  */
 const BASELINE_PATH = path.join(process.cwd(), "src/server/mcp/__contract__/tools-list.json");
+/** What an admin's connection sees on top of the list above. */
+const ADMIN_BASELINE_PATH = path.join(
+  process.cwd(),
+  "src/server/mcp/__contract__/admin-tools-list.json",
+);
 
 const MISMATCH =
   "tools/list no longer matches src/server/mcp/__contract__/tools-list.json. This is a client-visible " +
@@ -76,6 +82,7 @@ function actorWith(...scopes: McpScope[]): McpActor {
     },
     authUserId: "user-1",
     scopes: new Set(scopes),
+    isAdmin: false,
     clientId: "https://claude.ai/x",
     tokenId: "jti-1",
     requestMetadata: {
@@ -86,6 +93,12 @@ function actorWith(...scopes: McpScope[]): McpActor {
     },
     token: "t",
   };
+}
+
+function adminWith(...scopes: McpScope[]): McpActor {
+  const actor = actorWith(...scopes);
+
+  return { ...actor, isAdmin: true, member: { ...actor.member, role: "ADMIN" } };
 }
 
 /**
@@ -146,7 +159,21 @@ function contractEntry(tool: ListedTool) {
 
 describe("tools/list contract baseline", () => {
   it("matches the checked-in baseline", async () => {
-    const tools = await listTools(actorWith("time:read", "time:write"));
+    await expectBaseline(BASELINE_PATH, await listTools(actorWith("time:read", "time:write")));
+  });
+
+  it("matches the admin baseline", async () => {
+    const tools = await listTools(
+      adminWith("time:read", "time:write", "admin:read", "admin:write"),
+    );
+
+    await expectBaseline(
+      ADMIN_BASELINE_PATH,
+      tools.filter((tool) => !TIME_TOOL_NAMES.includes(tool.name)),
+    );
+  });
+
+  async function expectBaseline(baselinePath: string, tools: ListedTool[]) {
     // Wrapped in an object rather than written as a bare array so a later addition to the result
     // (cache hints, an icon set) can join the file without rewriting its shape.
     const listed = { tools: tools.map(contractEntry) };
@@ -155,17 +182,54 @@ describe("tools/list contract baseline", () => {
       // Formatted through prettier, not `JSON.stringify`, because `pnpm format` checks this file
       // like any other — a regeneration that leaves it unformatted fails the gate it just passed.
       const { format, resolveConfig } = await import("prettier");
-      const options = await resolveConfig(BASELINE_PATH);
+      const options = await resolveConfig(baselinePath);
 
       writeFileSync(
-        BASELINE_PATH,
-        await format(JSON.stringify(listed), { ...options, filepath: BASELINE_PATH }),
+        baselinePath,
+        await format(JSON.stringify(listed), { ...options, filepath: baselinePath }),
       );
     }
 
     expect(listed, MISMATCH).toEqual(
-      JSON.parse(readFileSync(BASELINE_PATH, "utf8")) as typeof listed,
+      JSON.parse(readFileSync(baselinePath, "utf8")) as typeof listed,
     );
+  }
+});
+
+describe("admin tools", () => {
+  const all = ["time:read", "time:write", "admin:read", "admin:write"] as const;
+
+  it("come after the time tools, in registration order", async () => {
+    const tools = await listTools(adminWith(...all));
+
+    expect(tools.map((tool) => tool.name)).toEqual([...TIME_TOOL_NAMES, ...ADMIN_TOOL_NAMES]);
+  });
+
+  /** Even with the scopes in hand: a member who is no longer an admin must not see them. */
+  it("are hidden from a non-admin whatever the scopes say", async () => {
+    const tools = await listTools(actorWith(...all));
+
+    expect(tools.map((tool) => tool.name)).toEqual(TIME_TOOL_NAMES);
+  });
+
+  it("only read without admin:write", async () => {
+    const tools = await listTools(adminWith("time:read", "admin:read"));
+    const admin = tools.filter((tool) => tool.name.startsWith("admin_"));
+
+    expect(admin.length).toBeGreaterThan(0);
+    expect(admin.every((tool) => tool.annotations?.readOnlyHint)).toBe(true);
+  });
+
+  it("require a human click on every write", async () => {
+    const tools = await listTools(adminWith(...all));
+
+    for (const tool of tools.filter(({ name }) => name.startsWith("admin_"))) {
+      expect(Boolean(tool._meta?.["anthropic/requiresUserInteraction"]), tool.name).toBe(
+        !tool.annotations?.readOnlyHint,
+      );
+      expect(tool.title, tool.name).toBeTruthy();
+      expect(tool.annotations?.openWorldHint, tool.name).toBe(false);
+    }
   });
 });
 

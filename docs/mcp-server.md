@@ -48,7 +48,8 @@ Goals for the first release:
 
 Non-goals for the first release (explicitly deferred, see §15):
 
-- Admin tools, cross-member reads or writes, timesheet or invoice workflows, report export.
+- Admin tools, cross-member reads or writes, timesheet or invoice workflows, report export. (Admin
+  tools have since shipped: §19.)
 - Monthly hour declarations (`DECLARED` tracking mode): declared projects are visible in the context
   tool but cannot be written through MCP.
 - MCP resources and prompts (the spec allows them; Claude surfaces expose them unevenly; §15 keeps
@@ -306,6 +307,8 @@ export const MCP_SCOPES = [
   "offline_access",
   "time:read",
   "time:write",
+  "admin:read",
+  "admin:write",
 ] as const;
 ```
 
@@ -313,12 +316,15 @@ export const MCP_SCOPES = [
 | ------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `time:read`                     | read the actor's own context, entries, timer, summaries        | `time_get_context`, `time_list_entries`, `time_summary`, `timer_status` |
 | `time:write`                    | create/update/delete/restore own entries; start/stop own timer | the six mutating tools                                                  |
+| `admin:read`                    | read everyone's data; admins only                              | the nine read tools of §19                                              |
+| `admin:write`                   | correct others' hours, decide timesheets and invoices          | the seven write tools of §19                                            |
 | `openid profile offline_access` | standard: identity claims and a refresh token                  | Better Auth                                                             |
 
-Reserved names for later toolsets, never granted in v1: `reports:read`, `timesheets:read`,
-`admin:read`, `admin:write`. The 401 challenge advertises `scope="time:read time:write"`
-(`challengeScopes`) so Claude asks for exactly the v1 set instead of everything in
-`scopes_supported`. `requireMcpAuth` enforces `time:read` for every request; the per-tool gate (§5)
+Reserved names for later toolsets, never granted: `reports:read`, `timesheets:read`. The 401
+challenge advertises all four tool scopes (`challengeScopes`), admin pair included: it is answered
+before anyone has signed in, so it cannot know the role. The consent step leaves the pair out for a
+non-admin (§19).
+`requireMcpAuth` enforces `time:read` for every request; the per-tool gate (§5)
 enforces `time:write` with a `403 insufficient_scope` challenge that lists **both** scopes, because
 Claude does not reliably carry earlier scopes into a step-up consent.
 
@@ -800,13 +806,14 @@ database is rebuilt by `pnpm db:test`.
 
 - **Audience binding, no passthrough.** Access tokens are JWTs with `aud` = the MCP resource; the
   route accepts nothing else and never forwards the token anywhere. Spec MUSTs satisfied.
-- **Identity, not impersonation.** Every mutation is `memberId === actorMemberId`; admins get no
-  extra power in v1. Token → `Member` resolution re-checks `ACTIVE` on every call.
+- **Identity, not impersonation.** Every `time_` and `timer_` mutation is
+  `memberId === actorMemberId`; only the `admin_` tools name another member (§19). Token → `Member` resolution re-checks `ACTIVE` on every call.
 - **Same gates as the web.** Consent runs behind `requireActiveAppMember`, so invitation state,
   inactivity, deletion, 2FA and security setup apply — and the provider's own `/oauth2/authorize`,
   `/oauth2/consent`, `/oauth2/continue` and `/oauth2/update-consent` re-apply 2FA and security setup
-  in a Better Auth `before` hook, because authorize skips `/consent` for an approved client. Admin toolsets later should additionally
-  require TOTP-enabled admins at consent, matching `requireAdminAppMemberForAction`.
+  in a Better Auth `before` hook, because authorize skips `/consent` for an approved client. The admin
+  scopes additionally need a TOTP-enabled admin, at consent and again on every call (§19), matching
+  `requireAdminAppMemberForAction`.
 - **Origin validation** (DNS rebinding) with 403; HTTPS everywhere except `localhost` development.
 - **Client registration.** CIMD only in production (no unbounded client table growth, no
   attacker-registered clients). The provider's session-authenticated client-management endpoints
@@ -931,8 +938,7 @@ tool text is what the model reads and it answers the user in their language.
   (`time_daily_review`, `time_weekly_review`) if Claude Code's prompt support is judged useful.
 - **Later toolsets**, each a folder + scope + registry line: `reports` (read-only, routing every
   query through `buildReportTimeEntryWhere` as its comment asks), `timesheets` (read status, submit),
-  `admin` (role-gated, TOTP-gated at consent, on-behalf-of writes with mandatory reason mirroring
-  `correctDeclaredHoursAction`), Enterprise Managed Auth (§4.8), MCP resources for read-mostly
+  `admin` (shipped, §19), Enterprise Managed Auth (§4.8), MCP resources for read-mostly
   context once Claude surfaces expose them consistently.
 
 ## 16. Decisions — all settled
@@ -1234,3 +1240,48 @@ POST with no `Origin`.
 - **`mcp()` mounts client management for any session.** `/oauth2/create-client` and its siblings
   need only a session unless `clientPrivileges` says otherwise, and `allowDynamicClientRegistration`
   does not gate them. They are in `disabledPaths`.
+
+## 19. The `admin` toolset
+
+For a member who is an admin **and** has an authenticator app, the server also lists the `admin_`
+tools. Everyone else gets exactly what they got before.
+
+| Tool                           | Domain function                                          |
+| ------------------------------ | -------------------------------------------------------- |
+| `admin_get_directory`          | `listMemberRatesForAdmin`, `listProjectsForAdmin`        |
+| `admin_list_entries`           | `listTimeEntriesAcrossMembers`, `sumTimeEntries`         |
+| `admin_report`                 | `getTimeEntryReportSnapshot` (internal, with amounts)    |
+| `admin_list_rates`             | `listMemberRatesForAdmin`, `listAssignmentRatesForAdmin` |
+| `admin_list_timesheets`        | `listTimesheetsForAdmin`                                 |
+| `admin_get_timesheet`          | `getTimesheetReviewForAdmin`                             |
+| `admin_list_leave`             | `listLeaveForAdmin`                                      |
+| `admin_leave_balances`         | `getAllowanceSummaries`                                  |
+| `admin_get_attendance`         | `getAttendanceOverview`                                  |
+| `admin_correct_entry`          | `saveAdminReportLineEdits`                               |
+| `admin_delete_entry`           | `saveAdminReportLineEdits`                               |
+| `admin_correct_declared_hours` | `saveMonthlyHourDeclaration`                             |
+| `admin_approve_timesheet`      | `approveTimesheetForAdmin`                               |
+| `admin_reject_timesheet`       | `rejectTimesheetForAdmin`                                |
+| `admin_accept_invoice`         | `acceptInvoiceForAdmin`                                  |
+| `admin_reject_invoice`         | `rejectInvoiceForAdmin`                                  |
+
+**Who gets it.** The role and the authenticator are checked in two places. At consent,
+`grantableScopes` hides the admin pair from anyone else and `submitConsentDecision` sends the
+provider the narrower `scope`. On every call, `resolveMcpActor` reads both again and drops the admin
+scopes if either is gone, so a demotion takes effect on the next request rather than when the token
+expires. The route does not answer a non-admin with a scope challenge: consenting again could not
+grant it, and the client would loop.
+
+**What is recorded.** Every admin read writes an `mcp.admin_read` audit row (tool and arguments, never
+the result) before it runs; if that write fails the read does not happen. Writes are audited by their
+domain functions, with `channel: "MCP"` and the client id. A correction needs a reason, and the member
+is notified the same way as for a correction made on the web. Every write carries
+`anthropic/requiresUserInteraction`; that is a request to the client, not something the server can
+enforce.
+
+**What it cannot do**, on purpose: open payslips, sick notes or invoice files; show the note on sick
+leave; create an entry for someone else or move one to another day or project; change rates, roles or
+projects; undo an approval; mark a timesheet as paid.
+
+**An app connected before this shipped** holds a token without the admin scopes and has to be
+connected again.

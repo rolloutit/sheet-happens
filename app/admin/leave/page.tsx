@@ -136,7 +136,12 @@ export default async function AdminLeavePage({ searchParams }: AdminLeavePagePro
         schedules={Object.fromEntries(
           [...schedules].map(([memberId, periods]) => [
             memberId,
-            periods.map(({ preset, validFrom, validTo }) => ({ preset, validFrom, validTo })),
+            periods.map(({ preset, validFrom, validTo, transferredDays }) => ({
+              preset,
+              validFrom,
+              validTo,
+              transferredDays,
+            })),
           ]),
         )}
         remaining={remaining}

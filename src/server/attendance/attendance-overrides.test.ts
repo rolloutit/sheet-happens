@@ -15,7 +15,10 @@ const tx = {
 };
 
 vi.mock("@/src/server/db/client", () => ({
-  prisma: { $transaction: async (run: (client: typeof tx) => unknown) => run(tx) },
+  prisma: {
+    transferredWorkday: { findMany: async () => [] },
+    $transaction: async (run: (client: typeof tx) => unknown) => run(tx),
+  },
 }));
 
 const holidays = vi.fn(async (): Promise<{ date: string; name: string }[]> => []);

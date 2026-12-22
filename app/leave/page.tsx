@@ -87,10 +87,11 @@ export default async function LeavePage({ searchParams }: LeavePageProps) {
         sickMinDate={sickMinDate}
         formHolidayDates={formHolidays.map(({ date }) => date)}
         memberId={member.id}
-        schedule={schedule.map(({ preset, validFrom, validTo }) => ({
+        schedule={schedule.map(({ preset, validFrom, validTo, transferredDays }) => ({
           preset,
           validFrom,
           validTo,
+          transferredDays,
         }))}
         allowances={allowanceYears}
       />

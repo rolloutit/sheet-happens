@@ -12,7 +12,7 @@ import {
   Square,
   Trash2,
 } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState, type DragEvent } from "react";
 
 import { formatHoursWithUnit } from "@/src/lib/formatting";
 import { cn } from "@/src/lib/utils";
@@ -50,10 +50,12 @@ export function DayLog({
   onLoadMore,
   onAddEntry,
   onEditEntry,
+  onMoveEntry,
   onDeleteEntry,
   onContinueEntry,
   onStopTimer,
 }: DayLogProps) {
+  const [dragged, setDragged] = useState<DraggedEntry | null>(null);
   const formatMinutes = (minutes: number) =>
     formatHoursWithUnit(minutes, locale, durationDisplayFormat);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -99,6 +101,9 @@ export function DayLog({
             disabled={disabled}
             onAddEntry={onAddEntry}
             onEditEntry={onEditEntry}
+            onMoveEntry={onMoveEntry}
+            dragged={dragged}
+            onDragEntry={setDragged}
             onDeleteEntry={onDeleteEntry}
             onContinueEntry={onContinueEntry}
             onStopTimer={onStopTimer}
@@ -135,6 +140,8 @@ export function DayLog({
   );
 }
 
+type DraggedEntry = { entry: DayLogEntry; fromIsoDate: string };
+
 type SectionProps = {
   runningTimer: DayLogRunningTimer | null;
   capacityMinutes: number;
@@ -143,6 +150,9 @@ type SectionProps = {
   disabled: boolean;
   onAddEntry: (day: DayLogDay) => void;
   onEditEntry: (entry: DayLogEntry) => void;
+  onMoveEntry?: (entry: DayLogEntry, day: DayLogDay) => void;
+  dragged: DraggedEntry | null;
+  onDragEntry: (dragged: DraggedEntry | null) => void;
   onDeleteEntry: (entry: DayLogEntry) => void;
   onContinueEntry: (entry: DayLogEntry) => void;
   onStopTimer: () => void;
@@ -182,16 +192,46 @@ function DayCard({
   disabled,
   onAddEntry,
   onEditEntry,
+  onMoveEntry,
+  dragged,
+  onDragEntry,
   onDeleteEntry,
   onContinueEntry,
   onStopTimer,
 }: SectionProps & { day: DayLogDay }) {
+  const [dropTarget, setDropTarget] = useState(false);
   const headingId = useId();
   const running = day.today ? runningTimer : null;
   const empty = day.entries.length === 0 && !running;
   const closed = day.locked || Boolean(day.closed) || day.onLeave || Boolean(day.future);
-  // An empty public holiday is a day off like a weekend: folded, not flagged.
-  const collapsed = empty && (day.weekend || Boolean(day.holiday)) && !day.today && !day.onLeave;
+  const target = day.targetMinutes ?? capacityMinutes;
+  // An empty day off is folded, not flagged.
+  const collapsed = empty && isDayOff(day) && !day.today && !day.onLeave;
+  const takesDrop =
+    Boolean(onMoveEntry) && !closed && !disabled && dragged?.fromIsoDate !== day.isoDate;
+  const dropHandlers =
+    dragged && takesDrop
+      ? {
+          onDragOver: (event: DragEvent) => {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            setDropTarget(true);
+          },
+          onDragLeave: (event: DragEvent) => {
+            // Crossing onto a child fires a leave too; only leaving the card counts.
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              setDropTarget(false);
+            }
+          },
+          onDrop: (event: DragEvent) => {
+            event.preventDefault();
+            setDropTarget(false);
+            onDragEntry(null);
+            onMoveEntry?.(dragged.entry, day);
+          },
+        }
+      : {};
+  const dropClass = dragged && takesDrop && dropTarget && "ring-2 ring-ring";
   const accessibleName = [
     day.fullLabel,
     day.holiday ? labels.holiday(day.holiday) : null,
@@ -234,11 +274,13 @@ function DayCard({
       >
         {formatMinutes(day.totalMinutes)}
       </span>
-      <ProgressBar
-        minutes={day.totalMinutes}
-        capacityMinutes={capacityMinutes}
-        label={labels.progress(day)}
-      />
+      {target > 0 ? (
+        <ProgressBar
+          minutes={day.totalMinutes}
+          capacityMinutes={target}
+          label={labels.progress(day)}
+        />
+      ) : null}
       {addButton}
     </div>
   );
@@ -247,7 +289,11 @@ function DayCard({
     return (
       <section
         aria-labelledby={headingId}
-        className="flex min-w-0 items-center gap-2.5 rounded-[var(--radius-md)] border border-border px-3 py-1.5 @2xl:px-3.5"
+        className={cn(
+          "flex min-w-0 items-center gap-2.5 rounded-[var(--radius-md)] border border-border px-3 py-1.5 @2xl:px-3.5",
+          dropClass,
+        )}
+        {...dropHandlers}
       >
         <h3
           id={headingId}
@@ -265,7 +311,8 @@ function DayCard({
   return (
     <section
       aria-labelledby={headingId}
-      className="min-w-0 rounded-[var(--radius-md)] border border-border"
+      className={cn("min-w-0 rounded-[var(--radius-md)] border border-border", dropClass)}
+      {...dropHandlers}
     >
       <div
         className={cn(
@@ -304,6 +351,12 @@ function DayCard({
               disabled={disabled}
               formatMinutes={formatMinutes}
               onEdit={onEditEntry}
+              dragging={dragged?.entry.id === entry.id}
+              onDrag={
+                onMoveEntry
+                  ? (active) => onDragEntry(active ? { entry, fromIsoDate: day.isoDate } : null)
+                  : undefined
+              }
               onDelete={onDeleteEntry}
               onContinue={onContinueEntry}
             />
@@ -315,8 +368,7 @@ function DayCard({
 }
 
 function EmptyLine({ day, labels }: { day: DayLogDay; labels: DayLogLabels }) {
-  const warn =
-    !day.onLeave && !day.today && !day.weekend && !day.holiday && !day.locked && !day.closed;
+  const warn = !day.onLeave && !day.today && !isDayOff(day) && !day.locked && !day.closed;
   const text = day.onLeave
     ? labels.onLeave
     : day.today
@@ -336,6 +388,10 @@ function EmptyLine({ day, labels }: { day: DayLogDay; labels: DayLogLabels }) {
       <span className="min-w-0 [overflow-wrap:anywhere]">{text}</span>
     </p>
   );
+}
+
+function isDayOff(day: DayLogDay) {
+  return day.weekend || Boolean(day.holiday) || day.targetMinutes === 0;
 }
 
 function ProgressBar({
@@ -406,6 +462,8 @@ function EntryRow({
   disabled,
   formatMinutes,
   onEdit,
+  dragging,
+  onDrag,
   onDelete,
   onContinue,
 }: {
@@ -414,11 +472,15 @@ function EntryRow({
   disabled: boolean;
   formatMinutes: (minutes: number) => string;
   onEdit: (entry: DayLogEntry) => void;
+  dragging: boolean;
+  /** Absent when rows cannot be moved. Called with `true` on pick-up, `false` when it ends. */
+  onDrag?: (active: boolean) => void;
   onDelete: (entry: DayLogEntry) => void;
   onContinue: (entry: DayLogEntry) => void;
 }) {
   const range = formatRange(entry.startTime, entry.endTime);
   const readOnly = entry.locked || Boolean(entry.closed);
+  const draggable = Boolean(onDrag) && !readOnly && !disabled;
   const lockLabel = entry.locked ? labels.locked : (labels.closed ?? labels.locked);
   const description = (
     <span className="line-clamp-2 text-sm font-medium text-foreground [overflow-wrap:anywhere]">
@@ -432,7 +494,20 @@ function EntryRow({
         ROW_GRID,
         "relative border-t border-border transition-colors duration-[var(--duration-micro)]",
         !readOnly && "hover:bg-secondary/40",
+        dragging && "opacity-50",
       )}
+      draggable={draggable || undefined}
+      onDragStart={
+        draggable
+          ? (event) => {
+              event.dataTransfer.effectAllowed = "move";
+              // Firefox starts no drag without data.
+              event.dataTransfer.setData("text/plain", entry.description);
+              onDrag?.(true);
+            }
+          : undefined
+      }
+      onDragEnd={draggable ? () => onDrag?.(false) : undefined}
     >
       <ColorBar color={entry.projectColor} />
 

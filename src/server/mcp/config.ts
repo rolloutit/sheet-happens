@@ -46,6 +46,10 @@ export const MCP_LIMITS = {
   summaryRangeDays: 366,
   listPageSize: 100,
   listPageSizeMax: 200,
+  /** `admin_report` range cap, in days. */
+  adminReportRangeDays: 366,
+  /** Mirrors the report line editor's own bound on a correction's reason. */
+  reasonMaxLength: 500,
   /** Mirrors the domain layer's own description bound. */
   descriptionMaxLength: 1000,
   /** The grid's soft "long day" warning, in minutes. */

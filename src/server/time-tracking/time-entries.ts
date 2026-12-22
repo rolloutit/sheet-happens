@@ -817,11 +817,7 @@ export async function updateTimeEntry(input: TimeEntryUpdateInput) {
           startTime: input.startTime,
           endTime: input.endTime,
         })
-      : {
-          durationMinutes: current.durationMinutes,
-          startedAt: current.startedAt,
-          endedAt: current.endedAt,
-        };
+      : moveTiming(current, nextLocalDate);
 
     await assertDateOpen(tx, input.memberId, nextLocalDate);
     // A closed week is closed in both directions: nothing leaves it and nothing moves into it.
@@ -2001,6 +1997,46 @@ function getCopiedEntryTiming(entry: EntryForCopy, targetDate: Date, timezone: s
     durationMinutes: entry.durationMinutes,
     startedAt: null,
     endedAt: null,
+  };
+}
+
+/**
+ * An entry's stored timing carried to another day: the same clock time in the entry's own timezone,
+ * and exactly the same length. The length is what gets billed, so it is moved rather than
+ * re-derived from the two clock times, which could change it across a daylight-saving switch.
+ */
+function moveTiming(
+  entry: {
+    localDate: Date;
+    durationMinutes: number;
+    startedAt: Date | null;
+    endedAt: Date | null;
+    timezone: string;
+  },
+  targetDate: Date,
+) {
+  const { durationMinutes, startedAt, endedAt } = entry;
+
+  if (
+    !startedAt ||
+    !endedAt ||
+    normalizeDateOnly(entry.localDate).getTime() === targetDate.getTime()
+  ) {
+    return { durationMinutes, startedAt, endedAt };
+  }
+
+  const movedStart = localDateTimeToUtc({
+    localDate: targetDate,
+    localTime: formatTimeInTimezone(startedAt, entry.timezone),
+    timezone: entry.timezone,
+  });
+  // A timer starts mid-minute; the clock time above only carries whole ones.
+  const start = new Date(movedStart.getTime() + (startedAt.getTime() % 60_000));
+
+  return {
+    durationMinutes,
+    startedAt: start,
+    endedAt: new Date(start.getTime() + (endedAt.getTime() - startedAt.getTime())),
   };
 }
 

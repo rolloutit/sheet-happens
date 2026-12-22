@@ -41,6 +41,11 @@ export type DayLogDay = {
   holiday?: string | null;
   /** After today. Only a day that already holds entries is listed; it takes no new one. */
   future?: boolean;
+  /**
+   * The day's own target, in place of `capacityMinutes`. `0` is a day off: no progress bar, and an
+   * empty one folds like a weekend.
+   */
+  targetMinutes?: number;
   totalMinutes: number;
   entries: DayLogEntry[];
 };
@@ -107,6 +112,11 @@ export type DayLogProps = {
   onLoadMore?: () => void;
   onAddEntry: (day: DayLogDay) => void;
   onEditEntry: (entry: DayLogEntry) => void;
+  /**
+   * Makes writable rows draggable onto another open day. A pointer shortcut only: the edit dialog's
+   * date field does the same by keyboard and touch.
+   */
+  onMoveEntry?: (entry: DayLogEntry, day: DayLogDay) => void;
   onDeleteEntry: (entry: DayLogEntry) => void;
   onContinueEntry: (entry: DayLogEntry) => void;
   onStopTimer: () => void;

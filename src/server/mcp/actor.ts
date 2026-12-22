@@ -1,9 +1,10 @@
 import type { AuthInfo } from "@modelcontextprotocol/server";
 
+import { isSecuritySetupOptionalInDev } from "@/src/server/auth/security-setup-mode";
 import { prisma } from "@/src/server/db/client";
 import type { TimeTrackingRequestMetadata } from "@/src/server/time-tracking";
 
-import { parseGrantedScopes, type McpScope } from "./scopes";
+import { isMcpAdminScope, parseGrantedScopes, type McpScope } from "./scopes";
 
 /**
  * Who an MCP call acts for.
@@ -17,7 +18,10 @@ export type McpActor = {
   member: McpActorMember;
   /** The access token's `sub`, i.e. the Better Auth user id. */
   authUserId: string;
+  /** What works right now: the admin scopes drop out the moment {@link isAdmin} turns false. */
   scopes: ReadonlySet<McpScope>;
+  /** ADMIN role plus an authenticator app, read on this call — what the web's admin actions need. */
+  isAdmin: boolean;
   /** CIMD URL or registered client id. Recorded on every write. */
   clientId: string;
   /** The token's `jti` — the rate-limit key and the audit correlation handle. */
@@ -54,6 +58,7 @@ const actorMemberSelect = {
   defaultTrackingMode: true,
   status: true,
   deletedAt: true,
+  authUser: { select: { twoFactorEnabled: true } },
 } as const;
 
 /**
@@ -101,7 +106,13 @@ export async function resolveMcpActor(
   const member = (await db.member.findUnique({
     where: { authUserId },
     select: actorMemberSelect,
-  })) as (McpActorMember & { status: string; deletedAt: Date | null }) | null;
+  })) as
+    | (McpActorMember & {
+        status: string;
+        deletedAt: Date | null;
+        authUser?: { twoFactorEnabled: boolean | null } | null;
+      })
+    | null;
 
   // Mirrors `getCurrentMember` + the ACTIVE gate, not `requireActiveAppMember`: the security-setup
   // and second-factor gates belong to the *browser* session, and they are enforced where the grant
@@ -124,6 +135,12 @@ export async function resolveMcpActor(
 
   await assertGrantStillLive(db, { authUserId, clientId, issuedAt: claims.iat });
 
+  const isAdmin = canUseAdminScopes({
+    role: member.role,
+    twoFactorEnabled: member.authUser?.twoFactorEnabled,
+  });
+  const granted = parseGrantedScopes(claims.scope);
+
   return {
     member: {
       id: member.id,
@@ -136,7 +153,8 @@ export async function resolveMcpActor(
       defaultTrackingMode: member.defaultTrackingMode,
     },
     authUserId,
-    scopes: parseGrantedScopes(claims.scope),
+    scopes: isAdmin ? granted : new Set([...granted].filter((scope) => !isMcpAdminScope(scope))),
+    isAdmin,
     clientId,
     tokenId: typeof claims.jti === "string" ? claims.jti : "unknown",
     requestMetadata: {
@@ -150,6 +168,20 @@ export async function resolveMcpActor(
     token: readBearerToken(request) ?? "",
     ...(typeof claims.exp === "number" ? { expiresAt: claims.exp } : {}),
   };
+}
+
+/**
+ * The same bar `requireAdminAppMemberForAction` sets on the web and the REST API sets on its admin
+ * scopes. Read on every call, so a demotion or a switched-off authenticator ends an agent's admin
+ * access on its next request instead of when the token expires.
+ */
+export function canUseAdminScopes(member: {
+  role: "ADMIN" | "MEMBER";
+  twoFactorEnabled: boolean | null | undefined;
+}) {
+  return (
+    member.role === "ADMIN" && (isSecuritySetupOptionalInDev() || Boolean(member.twoFactorEnabled))
+  );
 }
 
 /**

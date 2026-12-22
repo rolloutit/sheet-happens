@@ -12,7 +12,7 @@ import {
   requiredScopeForRequest,
   resolveMcpActor,
 } from "@/src/server/mcp";
-import { MCP_CHALLENGE_SCOPES } from "@/src/server/mcp/scopes";
+import { isMcpAdminScope, MCP_CHALLENGE_SCOPES } from "@/src/server/mcp/scopes";
 
 /*
  * No `export const dynamic` and no `export const runtime`: Next 16 does not cache route handlers by
@@ -66,7 +66,7 @@ async function buildProtectedHandler() {
       jwksUrl: authUrls.jwks,
       /*
        * Enforced on every request: a token that never asked for `time:read` cannot reach a tool. The
-       * challenge advertises both v1 scopes rather than just the missing one, because Claude does not
+       * challenge advertises every tool scope rather than just the missing one, because Claude does not
        * reliably carry earlier scopes into a step-up consent — asked for `time:write` alone, it can
        * come back holding only that and lose its reads.
        */
@@ -100,7 +100,14 @@ async function buildProtectedHandler() {
 
       const needed = requiredScopeForRequest(request, body);
 
-      if (needed && !actor.scopes.has(needed)) {
+      /*
+       * No challenge for an admin scope the member could not be given anyway: consenting again would
+       * not grant it, so the client would loop. The server built below does not have the tool, and
+       * says so.
+       */
+      const grantable = needed !== null && (actor.isAdmin || !isMcpAdminScope(needed));
+
+      if (needed && grantable && !actor.scopes.has(needed)) {
         // Thrown, not returned: the handler wrapper recognises this specific error and renders the
         // RFC 6750 `insufficient_scope` challenge with the right status and headers.
         throw createInsufficientScopeError([needed]);

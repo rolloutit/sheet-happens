@@ -23,7 +23,7 @@ import { TimeViewSkeleton } from "@/src/components/sheet/TimeViewSkeleton";
 import { notify } from "@/src/components/sheet/Toast";
 import { Button } from "@/src/components/ui/Button";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
-import { type DurationDisplayFormat } from "@/src/lib/formatting";
+import { formatDateLabel, type DurationDisplayFormat } from "@/src/lib/formatting";
 import { useOverlayParam } from "@/src/lib/use-overlay-param";
 import { useResourceSaver } from "@/src/lib/use-resource-saver";
 import { cn } from "@/src/lib/utils";
@@ -43,6 +43,7 @@ import {
   restoreTimeEntryAction,
   stopRunningTimerAction,
   switchRunningTimerAction,
+  updateTimeEntryAction,
 } from "./actions";
 import type { TimeTrackingActionState } from "./actions.types";
 import { DaysView } from "./DaysView";
@@ -91,6 +92,8 @@ export type TimeViewActions = {
   pending: boolean;
   openEntry: (state: NonNullable<EntryModalState>, scope?: EntryScope) => void;
   deleteEntry: (entryId: string) => void;
+  /** Moves an entry to another day, keeping its clock time and length. */
+  moveEntry: (entry: Pick<TimeGridEntry, "id" | "localDate">, localDate: string) => void;
   continueEntry: (entry: Pick<TimeGridEntry, "projectId" | "description">) => void;
   stopTimer: () => void;
   run: (action: () => Promise<TimeTrackingActionState>) => void;
@@ -275,6 +278,41 @@ function TimePageContent({ data }: { data: TimePageData }) {
     });
   }
 
+  /** Undoable like a delete: Undo is the same move back, checked and audited the same way. */
+  function moveEntry(entry: Pick<TimeGridEntry, "id" | "localDate">, localDate: string) {
+    startTransition(async () => {
+      const result = await updateTimeEntryAction({ timeEntryId: entry.id, localDate });
+
+      if (result.status !== "success") {
+        setNotice({ tone: "error", message: result.message });
+        return;
+      }
+
+      setNotice(null);
+      router.refresh();
+      notify("info", t("undo.moved", { date: formatDateLabel(localDate, locale) }), {
+        duration: UNDO_TOAST_MS,
+        action: {
+          label: t("undo.action"),
+          onClick: () => {
+            startTransition(async () => {
+              const undone = await updateTimeEntryAction({
+                timeEntryId: entry.id,
+                localDate: entry.localDate,
+              });
+              if (undone.status === "success") {
+                router.refresh();
+                notify("success", t("undo.movedBack"));
+              } else {
+                notify("error", undone.message);
+              }
+            });
+          },
+        },
+      });
+    });
+  }
+
   /** ▷ on a row: a timer with that entry's project and description, replacing a running one. */
   function continueEntry(entry: Pick<TimeGridEntry, "projectId" | "description">) {
     run(() =>
@@ -296,6 +334,7 @@ function TimePageContent({ data }: { data: TimePageData }) {
   const latest = useRef({
     openEntry,
     deleteEntry,
+    moveEntry,
     continueEntry,
     stopTimer,
     run,
@@ -306,6 +345,7 @@ function TimePageContent({ data }: { data: TimePageData }) {
     latest.current = {
       openEntry,
       deleteEntry,
+      moveEntry,
       continueEntry,
       stopTimer,
       run,
@@ -318,6 +358,7 @@ function TimePageContent({ data }: { data: TimePageData }) {
       pending: isPending,
       openEntry: (state, scope) => latest.current.openEntry(state, scope),
       deleteEntry: (entryId) => latest.current.deleteEntry(entryId),
+      moveEntry: (entry, localDate) => latest.current.moveEntry(entry, localDate),
       continueEntry: (entry) => latest.current.continueEntry(entry),
       stopTimer: () => latest.current.stopTimer(),
       run: (action) => latest.current.run(action),

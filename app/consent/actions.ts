@@ -7,6 +7,8 @@ import { requireActiveAppMemberForAction } from "@/src/server/auth/app-access";
 import { auth } from "@/src/server/auth/auth";
 import { authUrls } from "@/src/server/auth/auth-urls";
 import { authErrorStatus } from "@/src/server/auth/route-errors";
+import { canUseAdminScopes } from "@/src/server/mcp/actor";
+import { isMcpAdminScope } from "@/src/server/mcp/scopes";
 
 export type ConsentDecisionState =
   { status: "idle" } | { status: "redirect"; url: string } | { status: "error"; message: string };
@@ -32,7 +34,7 @@ export async function submitConsentDecision(input: {
   try {
     // The same gate the page ran. A page render and a form post are separate requests, and a
     // membership can be revoked between them — this is the one that decides.
-    await requireActiveAppMemberForAction();
+    const { member, authUser } = await requireActiveAppMemberForAction();
 
     if (!input.signedQuery) {
       return { status: "error", message: t("errors.expired") };
@@ -65,6 +67,9 @@ export async function submitConsentDecision(input: {
         body: JSON.stringify({
           accept: input.accept,
           oauth_query: input.signedQuery,
+          ...(input.accept && !canUseAdminScopes({ ...authUser, role: member.role })
+            ? withoutAdminScopes(input.signedQuery)
+            : {}),
         }),
       }),
     );
@@ -98,6 +103,21 @@ export async function submitConsentDecision(input: {
 
     return { status: "error", message: t("errors.generic") };
   }
+}
+
+/**
+ * The narrower grant for a member who may not hand out admin access, as the page showed it.
+ *
+ * Only sent when something is left out: with no `scope` the provider grants the request as signed.
+ * It refuses a scope the signed query did not carry, so this can narrow a grant and never widen it.
+ */
+function withoutAdminScopes(signedQuery: string): { scope?: string } {
+  const requested = (new URLSearchParams(signedQuery).get("scope") ?? "")
+    .split(/\s+/)
+    .filter(Boolean);
+  const kept = requested.filter((scope) => !isMcpAdminScope(scope));
+
+  return kept.length === requested.length ? {} : { scope: kept.join(" ") };
 }
 
 /**

@@ -16,6 +16,7 @@ const actions = {
   pending: false,
   openEntry: vi.fn(),
   deleteEntry: vi.fn(),
+  moveEntry: vi.fn(),
   continueEntry: vi.fn(),
   stopTimer: vi.fn(),
   run: vi.fn(),

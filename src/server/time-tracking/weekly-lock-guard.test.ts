@@ -366,3 +366,61 @@ describe("a timer running past its week's deadline", () => {
     );
   });
 });
+
+describe("moving an entry to another day", () => {
+  it("carries the clock time and keeps the exact length", async () => {
+    tx.timeEntry.findUnique.mockResolvedValue({
+      ...storedEntry("2027-02-08"),
+      // A stopped timer: 09:00:40 to 10:00:20 in Budapest, logged as 60 minutes.
+      startedAt: new Date("2027-02-08T08:00:40.000Z"),
+      endedAt: new Date("2027-02-08T09:00:20.000Z"),
+    });
+
+    await updateTimeEntry({
+      ...base,
+      timeEntryId: "entry-1",
+      localDate: day("2027-02-09"),
+      now: NOW,
+    });
+
+    expect(tx.timeEntry.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          localDate: day("2027-02-09"),
+          durationMinutes: 60,
+          startedAt: new Date("2027-02-09T08:00:40.000Z"),
+          endedAt: new Date("2027-02-09T09:00:20.000Z"),
+        }),
+      }),
+    );
+  });
+
+  it("keeps the clock time across a daylight-saving switch", async () => {
+    // Clocks go forward on 28 March 2027 in Budapest: 09:00 is 08:00Z before and 07:00Z after.
+    const now = new Date("2027-03-30T10:00:00.000Z");
+    tx.timeReopening.findMany.mockResolvedValue([
+      {
+        fromDate: day("2027-03-22"),
+        toDate: day("2027-03-28"),
+        openedAt: new Date("2027-03-30T09:00:00.000Z"),
+        closesAt: new Date("2027-03-31T09:00:00.000Z"),
+      },
+    ]);
+    tx.timeEntry.findUnique.mockResolvedValue({
+      ...storedEntry("2027-03-26"),
+      startedAt: new Date("2027-03-26T08:00:00.000Z"),
+      endedAt: new Date("2027-03-26T09:00:00.000Z"),
+    });
+
+    await updateTimeEntry({ ...base, timeEntryId: "entry-1", localDate: day("2027-03-29"), now });
+
+    expect(tx.timeEntry.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          startedAt: new Date("2027-03-29T07:00:00.000Z"),
+          endedAt: new Date("2027-03-29T08:00:00.000Z"),
+        }),
+      }),
+    );
+  });
+});

@@ -1,4 +1,5 @@
 import { isoWeekNumber } from "@/src/lib/date-values";
+import { DAILY_SOFT_WARNING_MINUTES } from "@/src/lib/time-entry-limits";
 import { prisma } from "@/src/server/db/client";
 
 import {
@@ -11,6 +12,7 @@ import {
   parseDateOnly,
 } from "./dates";
 import type { TimeGridDay } from "./dates";
+import { loadDailyTargets } from "./daily-targets";
 import { loadHolidaysByDate, type DayHoliday } from "./day-holidays";
 import {
   loadRangeEntries,
@@ -32,6 +34,8 @@ export const TIME_DAYS_PAGE_WEEKS = 2;
 export type TimeDaysDay = TimeGridDay & {
   /** A Hungarian public holiday falls on the day. Display only: the day still takes entries. */
   holiday: DayHoliday | null;
+  /** What the member is expected to log; `0` on a day off. */
+  targetMinutes: number;
   totalMinutes: number;
   /** Newest first: timed entries by start time, then duration-only ones. */
   entries: TimeGridEntry[];
@@ -139,6 +143,13 @@ export async function getMemberTimeDays(input: {
     loadHolidaysByDate(formatDateOnly(firstWeekStart), formatDateOnly(loadEnd)),
   ]);
 
+  const targets = await loadDailyTargets({
+    memberId: member.id,
+    from: formatDateOnly(firstWeekStart),
+    to: formatDateOnly(loadEnd),
+    daysOff: new Set([...holidays.keys(), ...context.leaveDates]),
+  });
+
   const weekStarts = Array.from({ length: weekCount + aheadWeekCount }, (_, index) =>
     addDays(lastWeekStart, 7 * (aheadWeekCount - index)),
   );
@@ -149,6 +160,7 @@ export async function getMemberTimeDays(input: {
     leaveDates: context.leaveDates,
     closedDates: context.closedDates,
     holidays,
+    targets,
     entries,
   });
   const nextAnchor = holdsToday ? null : addDays(anchor, 7 * weekCount);
@@ -188,6 +200,8 @@ export function buildTimeDaysWeeks(input: {
   leaveDates: Set<string>;
   closedDates?: Set<string>;
   holidays?: ReadonlyMap<string, DayHoliday>;
+  /** Minutes by date; a date left out has the usual 8 hours. */
+  targets?: ReadonlyMap<string, number>;
   entries: readonly TimeGridEntry[];
 }): TimeDaysWeek[] {
   const entriesByDay = new Map<string, TimeGridEntry[]>();
@@ -214,6 +228,7 @@ export function buildTimeDaysWeeks(input: {
           return {
             ...day,
             holiday: input.holidays?.get(day.isoDate) ?? null,
+            targetMinutes: input.targets?.get(day.isoDate) ?? DAILY_SOFT_WARNING_MINUTES,
             totalMinutes: dayEntries.reduce((sum, entry) => sum + entry.durationMinutes, 0),
             entries: dayEntries,
           };

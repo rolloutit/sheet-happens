@@ -25,6 +25,7 @@ import {
 } from "@/src/server/auth/app-access";
 import { getAllowanceSummaries } from "@/src/server/leave";
 import { getPublicHolidaysInRange } from "@/src/server/leave/holidays";
+import { listTransferredDays } from "@/src/server/leave/transferred-workdays";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import { AttendanceClient, type AttendanceMonthView } from "./AttendanceClient";
 
@@ -70,7 +71,7 @@ export default async function AttendancePage({ searchParams }: AttendancePagePro
       names.set(column.memberId, `${column.lastName} ${column.firstName}`.trim());
     }
   }
-  const [allowances, logged, schedules, holidays] = await Promise.all([
+  const [allowances, logged, schedules, holidays, transferredDays] = await Promise.all([
     getAllowanceSummaries({ memberIds: [...names.keys()], year: period.year, today: todayIso }),
     loadAttendanceLogged({
       year: period.year,
@@ -80,6 +81,7 @@ export default async function AttendancePage({ searchParams }: AttendancePagePro
     listSchedulePeriods([...names.keys()]),
     // The leave form counts workdays live; a leave may run into the next year.
     getPublicHolidaysInRange(`${period.year}-01-01`, `${period.year + 1}-12-31`),
+    listTransferredDays(),
   ]);
 
   const months: AttendanceMonthView[] = overview.months.map(({ month, hash, acknowledged }) => ({
@@ -109,7 +111,12 @@ export default async function AttendancePage({ searchParams }: AttendancePagePro
           schedules: Object.fromEntries(
             [...schedules].map(([memberId, periods]) => [
               memberId,
-              periods.map(({ preset, validFrom, validTo }) => ({ preset, validFrom, validTo })),
+              periods.map(({ preset, validFrom, validTo, transferredDays }) => ({
+                preset,
+                validFrom,
+                validTo,
+                transferredDays,
+              })),
             ]),
           ),
           remaining: Object.fromEntries(
@@ -136,6 +143,10 @@ export default async function AttendancePage({ searchParams }: AttendancePagePro
             missingHolidayYears: overview.missingHolidayYears,
           }),
         }}
+        transferredDays={transferredDays.filter(
+          ({ workedDate, restDate }) =>
+            workedDate.startsWith(`${period.year}-`) || restDate.startsWith(`${period.year}-`),
+        )}
         exports={exports.map((row) => ({
           ...row,
           createdAt: row.createdAt.toISOString(),

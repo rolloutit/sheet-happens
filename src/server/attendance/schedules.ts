@@ -9,6 +9,7 @@ import {
 } from "@/src/lib/work-schedules";
 import { prisma } from "@/src/server/db/client";
 import type { Prisma } from "@/src/server/db/generated/client";
+import { listTransferredDays } from "@/src/server/leave/transferred-workdays";
 import { formatDateOnly, parseDateOnly } from "@/src/server/time-tracking/dates";
 import { lockMemberRow } from "@/src/server/time-tracking/leave-guard";
 
@@ -75,7 +76,10 @@ function toRow(record: PeriodRecord): SchedulePeriodRow & { memberId: string } {
   };
 }
 
-/** Every period of the given members, oldest first, keyed by member id. */
+/**
+ * Every period of the given members, oldest first, keyed by member id. Each carries the company's
+ * transferred workdays, so `scheduleSlotOn` answers with them applied.
+ */
 export async function listSchedulePeriods(
   memberIds: readonly string[],
   client: Client = prisma,
@@ -83,15 +87,18 @@ export async function listSchedulePeriods(
   const result = new Map<string, SchedulePeriodRow[]>(memberIds.map((id) => [id, []]));
   if (memberIds.length === 0) return result;
 
-  const records = await client.employmentSchedule.findMany({
-    where: { memberId: { in: [...memberIds] } },
-    orderBy: [{ memberId: "asc" }, { validFrom: "asc" }],
-    select: periodSelect,
-  });
+  const [records, transferredDays] = await Promise.all([
+    client.employmentSchedule.findMany({
+      where: { memberId: { in: [...memberIds] } },
+      orderBy: [{ memberId: "asc" }, { validFrom: "asc" }],
+      select: periodSelect,
+    }),
+    listTransferredDays(),
+  ]);
 
   for (const record of records) {
     const { memberId, ...row } = toRow(record);
-    result.get(memberId)?.push(row);
+    result.get(memberId)?.push(transferredDays.length ? { ...row, transferredDays } : row);
   }
 
   return result;

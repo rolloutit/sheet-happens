@@ -17,7 +17,9 @@ const baseMember: PeopleMemberRow = {
   timezone: "Europe/Budapest",
   locale: "en",
   defaultTrackingMode: "TRACKED",
+  weeklyTargetMinutes: null,
   deletedAt: null,
+  anonymizedAt: null,
 };
 
 describe("mapMemberToPersonRow", () => {
@@ -39,8 +41,22 @@ describe("mapMemberToPersonRow", () => {
       timezone: "Europe/Budapest",
       locale: "en",
       defaultTrackingMode: "TRACKED",
+      weeklyTargetMinutes: null,
+      anonymized: false,
       hasAuthUser: true,
     });
+  });
+
+  it("marks an anonymized member and hides the stand-in address", () => {
+    expect(
+      mapMemberToPersonRow({
+        ...baseMember,
+        email: "anonymous-7@anonymized.invalid",
+        status: "DELETED",
+        deletedAt: new Date("2026-12-01T00:00:00.000Z"),
+        anonymizedAt: new Date("2026-12-02T00:00:00.000Z"),
+      }),
+    ).toMatchObject({ anonymized: true, email: "", state: "locked" });
   });
 
   it("falls back to composed name and maps invited employees", () => {

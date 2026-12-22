@@ -6,6 +6,7 @@ const db = vi.hoisted(() => ({
   $transaction: vi.fn(async (operations: Promise<unknown>[]) => Promise.all(operations)),
   auditLog: { findMany: vi.fn(), create: vi.fn(async () => ({})) },
   leave: { findMany: vi.fn() },
+  transferredWorkday: { findMany: vi.fn(async (): Promise<unknown[]> => []) },
   employmentSchedule: { findMany: vi.fn() },
   notificationConfiguration: { findUnique: vi.fn() },
   jobRun: { findUnique: vi.fn(), create: vi.fn(async () => ({})), upsert: vi.fn(async () => ({})) },
