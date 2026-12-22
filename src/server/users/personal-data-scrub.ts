@@ -13,6 +13,8 @@ export type ScrubTarget = {
   emails: readonly string[];
   /** Every full name the person is known by, in either order. */
   names: readonly string[];
+  /** Other members who share one of those names, by id, with the names they share. */
+  namesakes?: ReadonlyMap<string, readonly string[]>;
   pseudonym: Pseudonym;
 };
 
@@ -28,44 +30,85 @@ export function buildPseudonym(number: number): Pseudonym {
   };
 }
 
+/** Where a one-word name may stand for the person. Elsewhere it could be a project or a first name. */
+const DISPLAY_NAME_KEY = /^(display|member|contractor|actor|employee)Names?$/;
+
 /**
  * Replaces a person in stored JSON: the name fields of every object that carries their id, and
- * their full names and emails in any other string. Returns the same reference when nothing
- * changed, so the caller can skip the write.
+ * their full names and emails in any other string. An object that carries a namesake's id keeps the
+ * name they share. Returns the same reference when nothing changed, so the caller can skip the
+ * write.
  */
-export function scrubJson(value: unknown, target: ScrubTarget): unknown {
-  if (typeof value === "string") return scrubText(value, target);
+export function scrubJson(
+  value: unknown,
+  target: ScrubTarget,
+  /** The id of the member the value is known to be about, when the value itself does not say. */
+  aboutMemberId?: string,
+): unknown {
+  return scrubValue(value, target, sharedNames(target, aboutMemberId), "");
+}
+
+function scrubValue(
+  value: unknown,
+  target: ScrubTarget,
+  spared: readonly string[],
+  parentKey: string,
+): unknown {
+  if (typeof value === "string") {
+    const oneWord = DISPLAY_NAME_KEY.test(parentKey) && isOneOf(value, target.names);
+    if (oneWord && !isOneOf(value, spared)) return target.pseudonym.displayName;
+    return scrubText(value, target, spared);
+  }
 
   if (Array.isArray(value)) {
-    const next = value.map((item) => scrubJson(item, target));
+    const next = value.map((item) => scrubValue(item, target, spared, parentKey));
     return next.some((item, index) => item !== value[index]) ? next : value;
   }
 
   if (value === null || typeof value !== "object") return value;
 
   const record = value as Record<string, unknown>;
-  const isPerson = record.id === target.memberId || record.memberId === target.memberId;
+  // A report's group names its member in `key`.
+  const ids = [record.id, record.memberId, record.key];
+  const isPerson = ids.includes(target.memberId);
+  const namesake = ids.find((id) => typeof id === "string" && target.namesakes?.has(id));
+  const inner = isPerson
+    ? []
+    : namesake === undefined
+      ? spared
+      : sharedNames(target, namesake as string);
   let changed = false;
   const next: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(record)) {
     const replacement = isPerson && typeof item === "string" ? personField(key, target) : null;
-    next[key] = replacement ?? scrubJson(item, target);
+    next[key] = replacement ?? scrubValue(item, target, inner, key);
     if (next[key] !== item) changed = true;
   }
   return changed ? next : value;
 }
 
-export function scrubText(text: string, target: ScrubTarget) {
+/** Replaces the person's emails and full names in a text, except the names in `spared`. */
+export function scrubText(text: string, target: ScrubTarget, spared: readonly string[] = []) {
   let next = text;
   for (const email of target.emails) {
     next = replaceWhole(next, email, target.pseudonym.email);
   }
   for (const name of target.names) {
-    if (text.trim().toLowerCase() === name.toLowerCase()) return target.pseudonym.displayName;
-    // A single word could be anything inside a longer text; only a full name is looked for there.
-    if (/\s/.test(name)) next = replaceWhole(next, name, target.pseudonym.displayName);
+    // A single word could be anything; only a full name is looked for in a text.
+    if (/\s/.test(name) && !isOneOf(name, spared)) {
+      next = replaceWhole(next, name, target.pseudonym.displayName);
+    }
   }
   return next;
+}
+
+function sharedNames(target: ScrubTarget, memberId: string | undefined) {
+  return (memberId && target.namesakes?.get(memberId)) || [];
+}
+
+function isOneOf(value: string, names: readonly string[]) {
+  const wanted = value.trim().toLowerCase();
+  return names.some((name) => name.toLowerCase() === wanted);
 }
 
 function personField(key: string, { pseudonym }: ScrubTarget) {
@@ -78,6 +121,7 @@ function personField(key: string, { pseudonym }: ScrubTarget) {
       return pseudonym[key];
     case "name":
     case "memberName":
+    case "label":
       return pseudonym.displayName;
     default:
       return null;
