@@ -196,14 +196,8 @@ async function collectIdentities(tx: Client, member: AnonymizableMember) {
       : null,
   ]);
   const former = renames.map(({ before }) => (before ?? {}) as Record<string, unknown>);
-  const text = (value: unknown) => (typeof value === "string" ? value : "");
-  const names = [member, ...invitations, ...former].flatMap((source) => {
-    const first = text(source.firstName) || member.firstName;
-    const lastName = text(source.lastName) || member.lastName;
-    return [`${first} ${lastName}`, `${lastName} ${first}`];
-  });
-  names.push(member.displayName, text(authUser?.name));
-  names.push(...former.map((source) => text(source.displayName)));
+  const names = [member, ...invitations, ...former].flatMap((source) => namesOf(source, member));
+  names.push(text(authUser?.name));
 
   return {
     emails: distinct([member.email, text(authUser?.email), ...invitations.map((i) => i.email)]),
@@ -211,21 +205,44 @@ async function collectIdentities(tx: Client, member: AnonymizableMember) {
   };
 }
 
-/** Colleagues with one of the same names: their own records have to keep it. */
+type NameFields = { firstName?: unknown; lastName?: unknown; displayName?: unknown };
+
+/** The names a record gives a member, in both orders. A rename logs only the part that changed. */
+function namesOf(source: NameFields, member: { firstName: string; lastName: string }) {
+  const first = text(source.firstName) || member.firstName;
+  const last = text(source.lastName) || member.lastName;
+  return [`${first} ${last}`, `${last} ${first}`, text(source.displayName)];
+}
+
+function text(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
+
+/**
+ * Colleagues who have, or once had, one of the same names: their own records have to keep it, and
+ * an old record holds the name of its time.
+ */
 async function findNamesakes(tx: Client, memberId: string, names: readonly string[]) {
-  const others = await tx.member.findMany({
-    where: { id: { not: memberId }, anonymizedAt: null },
-    select: { id: true, firstName: true, lastName: true, displayName: true },
-  });
+  const [others, renames] = await Promise.all([
+    tx.member.findMany({
+      where: { id: { not: memberId }, anonymizedAt: null },
+      select: { id: true, firstName: true, lastName: true, displayName: true },
+    }),
+    tx.auditLog.findMany({
+      where: { targetType: "member", targetId: { not: memberId }, action: "member.updated" },
+      select: { targetId: true, before: true },
+    }),
+  ]);
   const wanted = new Set(names.map((name) => name.toLowerCase()));
   return new Map(
-    others.flatMap(({ id, firstName, lastName, displayName }) => {
-      const shared = distinct([
-        `${firstName} ${lastName}`,
-        `${lastName} ${firstName}`,
-        displayName,
-      ]).filter((name) => wanted.has(name.toLowerCase()));
-      return shared.length > 0 ? [[id, shared] as const] : [];
+    others.flatMap((other) => {
+      const former = renames
+        .filter(({ targetId }) => targetId === other.id)
+        .map(({ before }) => (before ?? {}) as NameFields);
+      const shared = distinct(
+        [other, ...former].flatMap((source) => namesOf(source, other)),
+      ).filter((name) => wanted.has(name.toLowerCase()));
+      return shared.length > 0 ? [[other.id, shared] as const] : [];
     }),
   );
 }

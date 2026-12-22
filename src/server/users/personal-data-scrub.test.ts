@@ -93,6 +93,28 @@ describe("scrubJson", () => {
     });
   });
 
+  it("replaces the person as the one who acted on a namesake's record", () => {
+    const shared = { ...target, namesakes: new Map([["m2", ["Ann Kiss"]]]) };
+    expect(
+      scrubJson({ memberId: "m2", memberName: "Ann Kiss", openedByName: "Ann Kiss" }, shared),
+    ).toEqual({ memberId: "m2", memberName: "Ann Kiss", openedByName: "Volt munkatárs #7" });
+    expect(scrubJson({ memberId: "m3", openedByName: "Annie" }, target)).toEqual({
+      memberId: "m3",
+      openedByName: "Volt munkatárs #7",
+    });
+  });
+
+  it("tells namesakes apart in a report's filter", () => {
+    const shared = { ...target, namesakes: new Map([["m2", ["Ann Kiss"]]]) };
+    const memberNames = ["Ann Kiss", "Ann Kiss"];
+    expect(scrubJson({ memberIds: ["m2", "m1"], memberNames }, shared)).toEqual({
+      memberIds: ["m2", "m1"],
+      memberNames: ["Ann Kiss", "Volt munkatárs #7"],
+    });
+    const theirs = { memberIds: ["m2"], memberNames: ["Ann Kiss"] };
+    expect(scrubJson(theirs, shared)).toBe(theirs);
+  });
+
   it("returns the same value when nothing names the person", () => {
     const value = { rows: [{ memberId: "m2", name: "Bea" }] };
     expect(scrubJson(value, target)).toBe(value);
