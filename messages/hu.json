@@ -2209,6 +2209,8 @@
         "attendance__acknowledged": "Munkaidő-nyilvántartás látottnak jelölve",
         "attendance__day_corrected": "Munkaidő-nyilvántartás: munkaidő javítva",
         "attendance__day_correction_removed": "Munkaidő-nyilvántartás: javítás visszavonva",
+        "transferred_workday__added": "Áthelyezett munkanap felvéve",
+        "transferred_workday__removed": "Áthelyezett munkanap törölve",
         "payroll_settings__updated": "Könyvelő beállításai módosítva",
         "attendance_export__sent": "Munkaidő-nyilvántartás elküldve a könyvelőnek",
         "attendance_export__send_failed": "A munkaidő-nyilvántartás küldése sikertelen",
@@ -2221,6 +2223,7 @@
         "announcement__seen": "Újdonság megnézve"
       },
       "targets": {
+        "transferred_workday": "Áthelyezett munkanap",
         "assignment_rate_period": "Projektóradíj",
         "contractor_invoice": "Számla",
         "hours_declaration": "Bevallott órák",
@@ -4072,6 +4075,28 @@
       "stale": "A nyilvántartás megváltozott, amíg az oldal nyitva volt. Újratöltöttük, nézd át újra.",
       "failed": "Nem sikerült látottnak jelölni. Próbáld újra.",
       "holidaysUnavailable": "Az ünnepnaptár még nem érhető el, így az ünnepek munkanapnak számítanának. A hónap akkor jelölhető látottnak, ha betöltött."
+    },
+    "transferred": {
+      "title": "Áthelyezett munkanapok, {year}",
+      "description": "Hétköznapi pihenőnapért ledolgozott szombatok, ahogy az éves rendelet kijelöli őket. Vedd fel a párokat: a szabadság, a keret, a munkaidő-nyilvántartás és a napi célóra is ezekkel számol.",
+      "empty": "{year}-ben nincs áthelyezett munkanap.",
+      "rest": "Pihenőnap: {date}",
+      "worked": "Helyette munkanap: {date}",
+      "restLabel": "Hétköznapi pihenőnap",
+      "workedLabel": "Helyette ledolgozott szombat",
+      "add": "Pár felvétele",
+      "remove": "Áthelyezett munkanap törlése: {date}",
+      "added": "Az áthelyezett munkanap felvéve.",
+      "removed": "Az áthelyezett munkanap törölve.",
+      "errors": {
+        "INVALID_DATE": "Válassz két érvényes dátumot.",
+        "NOT_A_WEEKEND": "A ledolgozott napnak hétvégére kell esnie.",
+        "NOT_A_WEEKDAY": "A pihenőnapnak hétköznapnak kell lennie.",
+        "HOLIDAY": "Az egyik nap munkaszüneti nap.",
+        "DUPLICATE": "Az egyik nap már szerepel a listában.",
+        "NOT_FOUND": "Ez a pár már nincs a listában.",
+        "UNKNOWN": "Nem sikerült menteni. Próbáld újra."
+      }
     },
     "xlsx": {
       "title": "MUNKAIDŐ NYILVÁNTARTÁS",

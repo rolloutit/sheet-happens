@@ -593,8 +593,6 @@ enter the 2027 allowances (nothing blocks without them, but every recording warn
 
 - Free-form schedules, uneven (varying) weekly patterns, hour-based allowances.
 - Carry-over days, automatic pro-rata, statutory allowance calculation.
-- Transferred workdays and rest days (áthelyezett munkanap); 2027 has none. A later admin list would
-  feed both the workday count and the record.
 - Logged time in the record itself (the screen shows it beside the record, see §5); schedule-driven
   capacity bars.
 - Editing the record online beyond the time-only day corrections of §5.

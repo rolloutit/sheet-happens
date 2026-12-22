@@ -43,11 +43,12 @@ import type {
 } from "@/src/server/attendance/attendance-month";
 import { createLeaveAction } from "@/app/admin/leave/actions";
 import { LeaveFormDrawer } from "@/app/leave/LeaveFormDrawer";
-import type { SchedulePeriod } from "@/src/lib/work-schedules";
+import type { SchedulePeriod, TransferredDay } from "@/src/lib/work-schedules";
 import { acknowledgeAttendanceMonthAction } from "./actions";
 import { AttendanceDayCell, type RecordLeaveRequest } from "./AttendanceDayCell";
 import { AttendanceExportLog, type AttendanceExportView } from "./AttendanceExportLog";
 import { SendToAccountantDialog, type AttendanceSendDraft } from "./SendToAccountantDialog";
+import { TransferredWorkdays } from "./TransferredWorkdays";
 
 export type AttendanceMonthView = AttendanceMonth & {
   hash: string;
@@ -72,6 +73,8 @@ export type AttendanceClientProps = {
   withoutAllowanceNames: string[];
   sendDraft: AttendanceSendDraft;
   exports: AttendanceExportView[];
+  /** The transferred workdays touching the year. */
+  transferredDays: TransferredDay[];
   /** What the leave form needs to count workdays and the allowance left, as on the leave page. */
   leaveForm: {
     holidayDates: string[];
@@ -94,6 +97,7 @@ export function AttendanceClient({
   withoutAllowanceNames,
   sendDraft,
   exports,
+  transferredDays,
   leaveForm,
 }: AttendanceClientProps) {
   const t = useTranslations("Attendance");
@@ -224,6 +228,8 @@ export function AttendanceClient({
         schedules={leaveForm.schedules}
         remaining={leaveForm.remaining}
       />
+
+      <TransferredWorkdays year={year} days={transferredDays} />
 
       <AttendanceExportLog year={year} exports={exports} timezone={timezone} />
     </section>

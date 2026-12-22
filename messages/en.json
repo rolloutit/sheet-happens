@@ -2209,6 +2209,8 @@
         "attendance__acknowledged": "Attendance record marked as seen",
         "attendance__day_corrected": "Attendance record: working hours corrected",
         "attendance__day_correction_removed": "Attendance record: correction removed",
+        "transferred_workday__added": "Transferred workday added",
+        "transferred_workday__removed": "Transferred workday removed",
         "payroll_settings__updated": "Accountant settings updated",
         "attendance_export__sent": "Attendance record sent to the accountant",
         "attendance_export__send_failed": "Sending the attendance record failed",
@@ -2221,6 +2223,7 @@
         "announcement__seen": "Announcement seen"
       },
       "targets": {
+        "transferred_workday": "Transferred workday",
         "assignment_rate_period": "Project rate",
         "contractor_invoice": "Invoice",
         "hours_declaration": "Declared hours",
@@ -4072,6 +4075,28 @@
       "stale": "The record changed while this page was open. It has been reloaded; check it again.",
       "failed": "Could not mark it as seen. Try again.",
       "holidaysUnavailable": "The holiday calendar is not available yet, so holidays would count as workdays. The month can be marked as seen once it loads."
+    },
+    "transferred": {
+      "title": "Transferred workdays, {year}",
+      "description": "Saturdays worked in exchange for a weekday off, as the yearly decree sets them. Add each pair: leave, allowances, the attendance record and the daily targets follow it.",
+      "empty": "No transferred workdays in {year}.",
+      "rest": "Day off: {date}",
+      "worked": "Worked instead: {date}",
+      "restLabel": "Weekday off",
+      "workedLabel": "Saturday worked instead",
+      "add": "Add pair",
+      "remove": "Remove the transferred workday on {date}",
+      "added": "Transferred workday added.",
+      "removed": "Transferred workday removed.",
+      "errors": {
+        "INVALID_DATE": "Choose two valid dates.",
+        "NOT_A_WEEKEND": "The worked day must fall on a weekend.",
+        "NOT_A_WEEKDAY": "The day off must be a weekday.",
+        "HOLIDAY": "One of these days is a public holiday.",
+        "DUPLICATE": "One of these days is already in the list.",
+        "NOT_FOUND": "This pair is no longer in the list.",
+        "UNKNOWN": "Could not save it. Try again."
+      }
     },
     "xlsx": {
       "title": "ATTENDANCE RECORD",

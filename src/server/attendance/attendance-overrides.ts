@@ -76,7 +76,7 @@ export async function setAttendanceDayOverride(
   const now = input.now ?? new Date();
   // Outside the transaction: a year not cached yet is fetched over the network.
   const holiday = (await getPublicHolidaysInRange(input.date, input.date)).some(
-    (entry) => entry.date === input.date,
+    (entry) => entry.date === input.date && !entry.transferred,
   );
 
   return prisma.$transaction(async (tx) => {

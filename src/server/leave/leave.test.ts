@@ -16,6 +16,7 @@ const db = vi.hoisted(() => ({
     update: vi.fn(),
     updateMany: vi.fn(),
   },
+  transferredWorkday: { findMany: vi.fn(async (): Promise<unknown[]> => []) },
   publicHolidayYear: { findMany: vi.fn(async () => [{ year: 2026 }]) },
   // Everyone is full time since 2020, so workdays are Monday to Friday as before schedules.
   employmentSchedule: {

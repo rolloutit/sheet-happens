@@ -96,3 +96,19 @@ model LeaveBalanceStatement {
   @@index([memberId, year, asOfMonth])
   @@map("leave_balance_statements")
 }
+
+/// A Hungarian transferred workday ("áthelyezett munkanap"): the Saturday worked in exchange for a
+/// weekday off, as the yearly decree pairs them. Kept by admins, apart from the fetched holidays,
+/// whose sync replaces a whole year.
+model TransferredWorkday {
+  /// The weekend day that is worked.
+  workedDate        DateTime @id @map("worked_date") @db.Date
+  /// The weekday off it stands in for; the worked day follows that weekday's hours.
+  restDate          DateTime @unique @map("rest_date") @db.Date
+  createdByMemberId String?  @map("created_by_member_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  createdBy Member? @relation("TransferredWorkdayCreatedBy", fields: [createdByMemberId], references: [id], onDelete: SetNull)
+
+  @@map("transferred_workdays")
+}

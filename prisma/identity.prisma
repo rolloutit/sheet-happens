@@ -81,6 +81,7 @@ model Member {
   timesheets                        Timesheet[]                 @relation("TimesheetContractor")
   periodLocks                       PeriodLock[]
   timesheetSnapshotLines            TimesheetSnapshotLine[]
+  transferredWorkdaysCreated        TransferredWorkday[]        @relation("TransferredWorkdayCreatedBy")
   timesheetEvents                   TimesheetEvent[]
 
   @@index([status])

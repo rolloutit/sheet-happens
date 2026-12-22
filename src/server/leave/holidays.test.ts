@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
+  transferredWorkday: { findMany: vi.fn(async (): Promise<unknown[]> => []) },
   publicHolidayYear: { findMany: vi.fn(), upsert: vi.fn() },
   publicHoliday: { findMany: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn() },
   $transaction: vi.fn(async (operations: unknown[]) => operations),
@@ -229,5 +230,31 @@ describe("refreshStalePublicHolidays", () => {
 
     await expect(refreshStalePublicHolidays({ fetch: fetcher, now })).resolves.toBe(1);
     expect(fetcher).toHaveBeenCalledWith(expect.stringContaining("/2027/HU"), expect.anything());
+  });
+});
+
+describe("transferred days off", () => {
+  it("come back among the days off, marked as not a public holiday", async () => {
+    db.publicHolidayYear.findMany.mockResolvedValue([{ year: 2026 }]);
+    db.publicHoliday.findMany.mockResolvedValue([
+      {
+        date: new Date("2026-08-20T00:00:00.000Z"),
+        localName: "Az államalapítás ünnepe",
+        name: "State Foundation Day",
+      },
+    ]);
+    db.transferredWorkday.findMany.mockResolvedValueOnce([
+      {
+        workedDate: new Date("2026-08-08T00:00:00.000Z"),
+        restDate: new Date("2026-08-21T00:00:00.000Z"),
+      },
+    ]);
+
+    const days = await getPublicHolidaysInRange("2026-08-01", "2026-08-31");
+
+    expect(days.map(({ date, transferred }) => [date, transferred ?? false])).toEqual([
+      ["2026-08-20", false],
+      ["2026-08-21", true],
+    ]);
   });
 });

@@ -454,7 +454,12 @@ Model:
   (`public_holiday_years` marks a year as fetched). A missing year is fetched on demand, at most
   five years from today; the notification dispatcher refreshes this year and next every 30 days.
   If the API is down the calendar shows no holidays for that year and nothing else breaks.
-  Hungarian transferred workdays are not modelled.
+- `transferred_workdays` pairs a Saturday that is worked with the weekday off it replaces. Admins
+  keep the list at the bottom of `/admin/attendance`; the holiday API does not publish it. The day
+  off joins the days off (`getPublicHolidaysInRange`), and every schedule period carries the pairs,
+  so `scheduleSlotOn` gives the Saturday the hours of the weekday it stands in for. Leave counts,
+  allowances, the attendance record and the reminders all follow it. Changing the list re-counts
+  leave that is already recorded, like a corrected holiday does.
 - `/time` reads the same cache to mark holidays in Days, Weeks and Months
   (`src/server/time-tracking/day-holidays.ts`). Display only: a past holiday is never flagged as a
   "nothing logged" gap, but it still takes entries, and timesheets, reports and the dashboard ignore

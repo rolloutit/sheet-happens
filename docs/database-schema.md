@@ -1000,6 +1000,14 @@ Cache of Hungary's public holidays from the Nager.Date API.
 - `local_name text not null`, `name text not null`
 - `fetched_at timestamptz not null`
 
+### transferred_workdays
+
+Saturdays worked in exchange for a weekday off, kept by admins.
+
+- `worked_date date primary key`, `rest_date date not null unique` (a check keeps the first on a
+  weekend and the second on a weekday)
+- `created_by_member_id uuid references members(id)` (set null on delete), `created_at timestamptz not null`
+
 ### public_holiday_years
 
 - `year integer primary key`

@@ -19,6 +19,12 @@ import {
   type AttendanceSendBlocker,
 } from "@/src/server/attendance/attendance-send";
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
+import {
+  addTransferredWorkday,
+  removeTransferredWorkday,
+  TransferredWorkdayError,
+  type TransferredWorkdayErrorCode,
+} from "@/src/server/leave/transferred-workdays";
 
 export type AcknowledgeAttendanceResult = {
   status: "success" | "stale" | "holidaysUnavailable" | "error";
@@ -193,5 +199,55 @@ export async function clearAttendanceDayAction(input: unknown): Promise<Attendan
 
   return runDayOverride((requestMetadata) =>
     clearAttendanceDayOverride({ ...parsed.data, actorMemberId: member.id, requestMetadata }),
+  );
+}
+
+export type TransferredWorkdayResult =
+  { status: "success" } | { status: "error"; code: TransferredWorkdayErrorCode | "UNKNOWN" };
+
+const dateValueSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** The leave pages and `/time` count with the same list, so all of them are refreshed. */
+async function runTransferredWorkday(
+  run: (metadata: { ipAddress: string | null; userAgent: string | null }) => Promise<void>,
+): Promise<TransferredWorkdayResult> {
+  const requestHeaders = await headers();
+  try {
+    await run({
+      ipAddress: requestHeaders.get("x-forwarded-for"),
+      userAgent: requestHeaders.get("user-agent"),
+    });
+  } catch (error) {
+    if (error instanceof TransferredWorkdayError) return { status: "error", code: error.code };
+    throw error;
+  }
+  for (const path of ["/admin/attendance", "/admin/leave", "/leave", "/time"]) revalidatePath(path);
+  return { status: "success" };
+}
+
+/** Lists a Saturday as worked in exchange for a weekday off. */
+export async function addTransferredWorkdayAction(
+  input: unknown,
+): Promise<TransferredWorkdayResult> {
+  const { member } = await requireAdminAppMemberForAction();
+  const parsed = z
+    .object({ workedDate: dateValueSchema, restDate: dateValueSchema })
+    .safeParse(input);
+  if (!parsed.success) return { status: "error", code: "INVALID_DATE" };
+
+  return runTransferredWorkday((requestMetadata) =>
+    addTransferredWorkday({ ...parsed.data, actorMemberId: member.id, requestMetadata }),
+  );
+}
+
+export async function removeTransferredWorkdayAction(
+  input: unknown,
+): Promise<TransferredWorkdayResult> {
+  const { member } = await requireAdminAppMemberForAction();
+  const parsed = z.object({ workedDate: dateValueSchema }).safeParse(input);
+  if (!parsed.success) return { status: "error", code: "INVALID_DATE" };
+
+  return runTransferredWorkday((requestMetadata) =>
+    removeTransferredWorkday({ ...parsed.data, actorMemberId: member.id, requestMetadata }),
   );
 }
