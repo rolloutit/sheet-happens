@@ -1,3 +1,4 @@
+import { isEffectivelyBillable, type BillingFilter } from "@/src/lib/billable";
 import { prisma } from "@/src/server/db/client";
 
 import { formatDateOnly, formatTimeInTimezone, normalizeDateOnly, parseDateOnly } from "./dates";
@@ -37,6 +38,8 @@ export type MemberTimeEntryRow = {
   startTime: string | null;
   endTime: string | null;
   description: string;
+  /** Billed to the client: the entry's own flag, and never on an internal project. */
+  billable: boolean;
   source: TimeEntrySource;
   /** Locked by a submitted timesheet, i.e. not editable. */
   locked: boolean;
@@ -64,6 +67,7 @@ type TimeEntryQueryRecord = {
   projectId: string;
   durationMinutes: number;
   description: string;
+  billable: boolean;
   source: TimeEntrySource;
   startedAt: Date | null;
   endedAt: Date | null;
@@ -72,6 +76,7 @@ type TimeEntryQueryRecord = {
   updatedAt: Date;
   project: {
     name: string;
+    isInternal: boolean;
   };
 };
 
@@ -103,6 +108,7 @@ const timeEntryRowSelect = {
   projectId: true,
   durationMinutes: true,
   description: true,
+  billable: true,
   source: true,
   startedAt: true,
   endedAt: true,
@@ -112,6 +118,7 @@ const timeEntryRowSelect = {
   project: {
     select: {
       name: true,
+      isInternal: true,
     },
   },
 } as const;
@@ -142,6 +149,7 @@ export async function listMemberTimeEntries(
     from: Date;
     to: Date;
     projectId?: string;
+    billing?: BillingFilter;
     includeDeclared?: boolean;
     cursor?: string | null;
     limit?: number;
@@ -188,6 +196,7 @@ export async function listTimeEntriesAcrossMembers(
     from: Date;
     to: Date;
     projectId?: string;
+    billing?: BillingFilter;
     includeDeclared?: boolean;
     cursor?: string | null;
     limit?: number;
@@ -248,6 +257,7 @@ export async function sumTimeEntries(
     from: Date;
     to: Date;
     projectId?: string;
+    billing?: BillingFilter;
     includeDeclared?: boolean;
   },
   deps: { db?: TimeEntryTotalsClient } = {},
@@ -267,6 +277,7 @@ type RangeFilter = {
   from: Date;
   to: Date;
   projectId?: string;
+  billing?: BillingFilter;
   includeDeclared?: boolean;
 };
 
@@ -287,6 +298,10 @@ function buildRangeWhere(input: RangeFilter) {
       lte: normalizeDateOnly(input.to),
     },
     ...(input.projectId ? { projectId: input.projectId } : {}),
+    ...(input.billing === "billable" ? { billable: true, project: { isInternal: false } } : {}),
+    ...(input.billing === "nonbillable"
+      ? { OR: [{ billable: false }, { project: { isInternal: true } }] }
+      : {}),
     /* A declaration is one month-sized entry sitting on the 1st (see `tracking-mode.ts`), so a
        caller that lists a month and sums the page would double-count hours it also read from the
        month overview's declared band. Excluded by default for that reason, and available for the
@@ -457,6 +472,7 @@ function mapMemberTimeEntryRow(row: TimeEntryQueryRecord): MemberTimeEntryRow {
     startTime: row.startedAt ? formatTimeInTimezone(row.startedAt, row.timezone) : null,
     endTime: row.endedAt ? formatTimeInTimezone(row.endedAt, row.timezone) : null,
     description: row.description,
+    billable: isEffectivelyBillable(row, row.project),
     source: row.source,
     locked: Boolean(row.lockedByTimesheetRevisionId),
     updatedAt: row.updatedAt.toISOString(),

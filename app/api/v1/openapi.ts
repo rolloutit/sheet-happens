@@ -45,6 +45,12 @@ export function buildOpenApiDocument(baseUrl: string) {
             },
             { name: "projectId", in: "query", schema: { type: "string", format: "uuid" } },
             {
+              name: "billing",
+              in: "query",
+              description: "Only time billed to the client, only the rest, or both.",
+              schema: { type: "string", enum: ["all", "billable", "nonbillable"], default: "all" },
+            },
+            {
               name: "includeDeclared",
               in: "query",
               schema: { type: "string", enum: ["true", "false"], default: "false" },
@@ -254,6 +260,7 @@ export function buildOpenApiDocument(baseUrl: string) {
             startTime: { type: ["string", "null"] },
             endTime: { type: ["string", "null"] },
             description: { type: "string" },
+            billable: { type: "boolean" },
             source: { type: "string", enum: ["GRID", "FORM", "TIMER", "MCP", "DECLARED"] },
             locked: { type: "boolean" },
             updatedAt: { type: "string", format: "date-time" },

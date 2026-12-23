@@ -83,6 +83,7 @@ const ENTRY = {
   startTime: "09:00",
   endTime: "11:00",
   description: "Review",
+  billable: true,
   source: "GRID",
   locked: false,
   updatedAt: "2026-11-04T10:00:00.000Z",
@@ -220,6 +221,27 @@ describe("admin corrections", () => {
     expect(result.structuredContent).toMatchObject({
       before: { durationMinutes: 120 },
       after: { durationMinutes: 90 },
+    });
+  });
+
+  it("correct the billable flag alone", async () => {
+    calls.getMemberTimeEntry
+      .mockResolvedValueOnce({ ...ENTRY, locked: true })
+      .mockResolvedValueOnce({ ...ENTRY, locked: true, billable: false });
+
+    const result = await call(correctEntryTool, {
+      memberId: MEMBER_ID,
+      entryId: ENTRY_ID,
+      billable: false,
+      reason: "Fixing our own bug",
+    });
+
+    expect(calls.saveAdminReportLineEdits).toHaveBeenCalledWith(
+      expect.objectContaining({ edits: [{ id: ENTRY_ID, billable: false }] }),
+    );
+    expect(result.structuredContent).toMatchObject({
+      before: { billable: true },
+      after: { billable: false },
     });
   });
 

@@ -118,6 +118,7 @@ describe("timer_status", () => {
       projectName: "Acme Portal",
       projectColor: "#14b8a6",
       description: "Pairing on the invoice import",
+      billable: true,
       startedAt: "2026-03-02T10:30:00.000Z",
     });
 
@@ -132,6 +133,7 @@ describe("timer_status", () => {
         projectId: "project-1",
         projectName: "Acme Portal",
         description: "Pairing on the invoice import",
+        billable: true,
         startedAt: "2026-03-02T10:30:00.000Z",
         elapsedMinutes: 90,
       },
@@ -153,6 +155,7 @@ describe("timer_status", () => {
       projectName: "Acme Portal",
       projectColor: "#14b8a6",
       description: "Triage",
+      billable: true,
       startedAt: "2026-03-02T11:58:30.000Z",
     });
 

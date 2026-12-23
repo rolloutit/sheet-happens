@@ -48,6 +48,13 @@ export const description = z
   .max(MCP_LIMITS.descriptionMaxLength)
   .describe(`What the time was spent on. 1-${MCP_LIMITS.descriptionMaxLength} characters.`);
 
+/** Omitted means billable on a new entry or timer, and unchanged on an existing one. */
+export const billable = z
+  .boolean()
+  .describe(
+    "Whether the client is billed for this time. Set false only when the member says so. It never affects logged hours or pay. Time on an internal project is never billable, whatever is sent.",
+  );
+
 /** No arguments at all — distinct from an absent `inputSchema`, which changes the handler shape. */
 export const noArguments = z.object({}).strict();
 
@@ -74,6 +81,7 @@ export const entryView = z
     startTime: localTime.nullable(),
     endTime: localTime.nullable(),
     description: z.string(),
+    billable: z.boolean(),
     source: entrySourceSchema,
     locked: z.boolean(),
     updatedAt: z.string(),
@@ -116,6 +124,7 @@ export const runningTimerView = z
     projectId: z.string(),
     projectName: z.string(),
     description: z.string(),
+    billable: z.boolean(),
     startedAt: z.string(),
     elapsedMinutes: z.number().int(),
   })

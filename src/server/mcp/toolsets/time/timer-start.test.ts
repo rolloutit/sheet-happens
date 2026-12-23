@@ -88,6 +88,7 @@ function runningTimer(overrides: Record<string, unknown> = {}) {
     projectName: "Acme Rebuild",
     projectColor: "#123456",
     description: "Tracked with timer",
+    billable: true,
     startedAt: STARTED_AT,
     ...overrides,
   };
@@ -136,6 +137,7 @@ describe("timer_start", () => {
         projectId: "project-1",
         projectName: "Acme Rebuild",
         description: "Tracked with timer",
+        billable: true,
         startedAt: STARTED_AT,
         elapsedMinutes: 30,
       },
@@ -182,6 +184,7 @@ describe("timer_start", () => {
           projectId: "project-1",
           projectName: "Acme Rebuild",
           description: "Standup",
+          billable: true,
           startedAt: STARTED_AT,
           elapsedMinutes: 30,
         },

@@ -109,6 +109,7 @@ const timedEntry: MemberTimeEntryRow = {
   startTime: "09:00",
   endTime: "10:30",
   description: "Standup and planning",
+  billable: true,
   source: "GRID",
   locked: false,
   updatedAt: "2026-03-02T09:31:00.000Z",
@@ -123,6 +124,7 @@ const durationEntry: MemberTimeEntryRow = {
   startTime: null,
   endTime: null,
   description: "Release notes",
+  billable: false,
   source: "FORM",
   locked: false,
   updatedAt: "2026-03-03T16:02:00.000Z",
@@ -164,6 +166,7 @@ describe("time_list_entries", () => {
           startTime: "09:00",
           endTime: "10:30",
           description: "Standup and planning",
+          billable: true,
           source: "GRID",
           locked: false,
           updatedAt: "2026-03-02T09:31:00.000Z",
@@ -178,6 +181,7 @@ describe("time_list_entries", () => {
           startTime: null,
           endTime: null,
           description: "Release notes",
+          billable: false,
           source: "FORM",
           locked: false,
           updatedAt: "2026-03-03T16:02:00.000Z",
@@ -194,7 +198,7 @@ describe("time_list_entries", () => {
     const text = textOf(result);
 
     expect(text).toContain("2026-03-02 09:00-10:30  1.5  Apollo  Standup and planning  (entry-1)");
-    expect(text).toContain("2026-03-03  0.75  Apollo  Release notes  (entry-2)");
+    expect(text).toContain("2026-03-03  0.75  Apollo  Release notes [not billable]  (entry-2)");
     expect(text).toContain("Page total: 2 entries, 2.25.");
     expect(text).toContain("this page only, not the range");
 

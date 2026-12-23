@@ -4,6 +4,7 @@ import { parseDateOnly, updateTimeEntry } from "@/src/server/time-tracking";
 
 import { fail, ok, runTool } from "../../results";
 import {
+  billable,
   description,
   durationMinutes,
   entryId,
@@ -36,6 +37,7 @@ const inputSchema = z
     date: isoDate.optional(),
     projectId: projectId.optional(),
     description: description.optional(),
+    billable: billable.optional(),
     durationMinutes: durationMinutes.optional(),
     startTime: localTime.optional(),
     endTime: localTime.optional(),
@@ -50,6 +52,7 @@ const inputSchema = z
       value.date !== undefined ||
       value.projectId !== undefined ||
       value.description !== undefined ||
+      value.billable !== undefined ||
       hasDuration ||
       hasStart ||
       hasEnd;
@@ -58,7 +61,7 @@ const inputSchema = z
       ctx.addIssue({
         code: "custom",
         message:
-          "Give at least one field to change besides entryId: date, projectId, description, durationMinutes, or startTime+endTime.",
+          "Give at least one field to change besides entryId: date, projectId, description, billable, durationMinutes, or startTime+endTime.",
       });
       return;
     }
@@ -143,6 +146,7 @@ export const updateEntryTool: McpTool = {
             ...(args.date === undefined ? {} : { localDate: parseDateOnly(args.date) }),
             ...(args.projectId === undefined ? {} : { projectId: args.projectId }),
             ...(args.description === undefined ? {} : { description: args.description }),
+            ...(args.billable === undefined ? {} : { billable: args.billable }),
             ...timingPatch(args),
             requestMetadata: actor.requestMetadata,
           });

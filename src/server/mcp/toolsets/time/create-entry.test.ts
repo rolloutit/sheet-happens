@@ -89,6 +89,7 @@ function entryRow(overrides: Record<string, unknown> = {}) {
     startTime: null,
     endTime: null,
     description: "Refactoring the importer",
+    billable: true,
     source: "MCP",
     locked: false,
     updatedAt: "2026-09-07T10:00:00.000Z",
@@ -200,6 +201,21 @@ describe("time_create_entry", () => {
     });
   });
 
+  it("passes on that the time is not billable", async () => {
+    stubEcho();
+
+    const { handler } = register(createEntryTool, actor);
+    await handler({
+      date: "2026-09-07",
+      projectId: "project-1",
+      description: "Onboarding",
+      billable: false,
+      durationMinutes: 60,
+    } as never);
+
+    expect(createTimeEntry.mock.calls[0]?.[0]).toMatchObject({ billable: false });
+  });
+
   it("writes a duration entry as MCP, for its own member only", async () => {
     stubEcho();
 
@@ -220,6 +236,8 @@ describe("time_create_entry", () => {
     expect(call.source).toBe("MCP");
     expect(call.timingMode).toBe("DURATION");
     expect(call.durationMinutes).toBe(120);
+    // Left to the domain, which reads an absent value as billable.
+    expect(call).not.toHaveProperty("billable");
     expect(call.requestMetadata).toMatchObject({ channel: "MCP", clientId: "https://claude.ai/x" });
 
     expect(result.isError).toBeUndefined();

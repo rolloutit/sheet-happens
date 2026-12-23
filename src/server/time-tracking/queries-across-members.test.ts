@@ -14,13 +14,14 @@ function row(id: string, memberId: string, displayName: string) {
     projectId: "project-1",
     durationMinutes: 90,
     description: "Review",
+    billable: true,
     source: "GRID" as const,
     startedAt: null,
     endedAt: null,
     timezone: "Europe/Budapest",
     lockedByTimesheetRevisionId: id === "e2" ? "revision-1" : null,
     updatedAt: new Date("2026-11-03T10:00:00.000Z"),
-    project: { name: "Atlas" },
+    project: { name: "Atlas", isInternal: false },
   };
 }
 
@@ -64,6 +65,33 @@ describe("listTimeEntriesAcrossMembers", () => {
       ],
     );
     expect(result.totals).toEqual({ minutes: 180, entryCount: 2 });
+  });
+
+  it.each([
+    ["billable", { billable: true, project: { isInternal: false } }],
+    ["nonbillable", { OR: [{ billable: false }, { project: { isInternal: true } }] }],
+  ] as const)("reads only %s time when asked", async (billing, expected) => {
+    const db = createDb([]);
+
+    await listTimeEntriesAcrossMembers({ members: "all", from: FROM, to: TO, billing }, { db });
+
+    expect(db.timeEntry.findMany.mock.calls[0]?.[0].where).toMatchObject(expected);
+  });
+
+  it("reports an entry on an internal project as not billable", async () => {
+    const db = createDb([]);
+    db.timeEntry.findMany.mockResolvedValue([
+      { ...row("e1", "m1", "Ada"), project: { name: "Ops", isInternal: true } },
+      { ...row("e2", "m1", "Ada"), billable: false },
+      row("e3", "m1", "Ada"),
+    ]);
+
+    const { entries } = await listTimeEntriesAcrossMembers(
+      { members: "all", from: FROM, to: TO },
+      { db },
+    );
+
+    expect(entries.map((entry) => entry.billable)).toEqual([false, false, true]);
   });
 
   it("has no member filter for everyone, and does not look members up", async () => {

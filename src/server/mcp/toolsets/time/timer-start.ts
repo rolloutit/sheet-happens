@@ -8,7 +8,7 @@ import {
 } from "@/src/server/time-tracking";
 
 import { fail, ok, runTool } from "../../results";
-import { description, projectId, runningTimerView } from "../../schemas/common";
+import { billable, description, projectId, runningTimerView } from "../../schemas/common";
 import { WRITE_ANNOTATIONS, type McpTool } from "../../tool";
 import { elapsedMinutesFor, timerLine } from "./shared";
 
@@ -16,6 +16,7 @@ const inputSchema = z
   .object({
     projectId,
     description: description.optional(),
+    billable: billable.optional(),
   })
   .strict();
 
@@ -36,7 +37,7 @@ const DESCRIPTION = `Start a running timer for the signed-in member on one proje
 
 Nothing reaches the timesheet until \`timer_stop\`, and the entry that stop creates is attributed to the day the timer STARTED, in the member's timezone — a session running past midnight lands on the earlier day, not the day it was stopped.
 
-\`projectId\` comes from \`time_get_context\`; names are not accepted. A project with \`canLogTime: false\` declares its hours a month at a time and cannot be timed (\`PROJECT_DECLARES_MONTHLY\`). \`description\` is optional and becomes "${DEFAULT_DESCRIPTION}" when omitted; after the stop it can be changed with \`time_update_entry\`.
+\`projectId\` comes from \`time_get_context\`; names are not accepted. A project with \`canLogTime: false\` declares its hours a month at a time and cannot be timed (\`PROJECT_DECLARES_MONTHLY\`). \`description\` is optional and becomes "${DEFAULT_DESCRIPTION}" when omitted; after the stop it can be changed with \`time_update_entry\`. The entry the stop creates keeps the timer's \`billable\`, true unless you send false.
 
 A member can have one timer at a time. If one is already running this fails with \`TIMER_ALREADY_RUNNING\` and returns that timer in \`details.timer\`, so you can tell the member what would be stopped before you stop it. It also fails if the day's month has a submitted timesheet (\`PERIOD_LOCKED\`), if the member is on full-day leave today (\`DAY_ON_LEAVE\`), or if the project is not assigned today (\`PROJECT_NOT_AVAILABLE\`).
 
@@ -65,6 +66,7 @@ export const timerStartTool: McpTool = {
               actorMemberId: actor.member.id,
               projectId: args.projectId,
               description: args.description ?? DEFAULT_DESCRIPTION,
+              ...(args.billable === undefined ? {} : { billable: args.billable }),
               requestMetadata: actor.requestMetadata,
             });
           } catch (error) {
@@ -125,6 +127,7 @@ function toTimerView(timer: RunningTimerView) {
     projectId: timer.projectId,
     projectName: timer.projectName,
     description: timer.description,
+    billable: timer.billable,
     startedAt: timer.startedAt,
     elapsedMinutes: elapsedMinutesFor(timer.startedAt),
   };
