@@ -35,7 +35,7 @@ import type { ProjectColorToken } from "@/src/lib/project-colors";
 import { cn } from "@/src/lib/utils";
 import type { OrderDocumentSummary, OrderStatusRow } from "@/src/server/contracts";
 
-type Filter = "all" | "missing" | "unsigned";
+type Filter = "all" | "missing" | "unsigned" | "ended";
 
 const STATE_TONES = {
   missing: "warning",
@@ -64,17 +64,19 @@ export function OrdersSection({ rows }: { rows: OrderStatusRow[] }) {
     key: string;
     as: "create" | "upload" | "manage" | "details";
     /** Only for an upload to an order made here. */
-    documentId?: string;
+    document?: OrderDocumentSummary;
   } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   const search = query.trim().toLocaleLowerCase(locale);
+  const ongoing = rows.filter((row) => !row.ended);
   const visible = rows.filter(
     (row) =>
       (!search ||
         row.memberName.toLocaleLowerCase(locale).includes(search) ||
         row.projectName.toLocaleLowerCase(locale).includes(search)) &&
-      (filter === "all" || (filter === "missing" ? row.state === "missing" : isUnsigned(row))),
+      row.ended === (filter === "ended") &&
+      (filter === "missing" ? row.state === "missing" : filter !== "unsigned" || isUnsigned(row)),
   );
   const count = (label: string, value: number) => (value > 0 ? `${label} (${value})` : label);
   // Read from the rows, so a change shows in the open dialog as soon as the page has refreshed.
@@ -123,7 +125,7 @@ export function OrdersSection({ rows }: { rows: OrderStatusRow[] }) {
           aria-label={nameFor(t("upload"))}
           onClick={() => {
             setMessage(null);
-            setOpen({ key: keyOf(row), as: "upload", documentId: document.id });
+            setOpen({ key: keyOf(row), as: "upload", document });
           }}
         >
           {t("upload")}
@@ -182,13 +184,14 @@ export function OrdersSection({ rows }: { rows: OrderStatusRow[] }) {
                     value: "missing",
                     label: count(
                       t("filters.missing"),
-                      rows.filter((row) => row.state === "missing").length,
+                      ongoing.filter((row) => row.state === "missing").length,
                     ),
                   },
                   {
                     value: "unsigned",
-                    label: count(t("filters.unsigned"), rows.filter(isUnsigned).length),
+                    label: count(t("filters.unsigned"), ongoing.filter(isUnsigned).length),
                   },
+                  { value: "ended", label: t("filters.ended") },
                 ]}
               />
             </div>
@@ -293,8 +296,9 @@ export function OrdersSection({ rows }: { rows: OrderStatusRow[] }) {
       {active && open?.as === "create" ? <OrderStarter subject={active} onClose={close} /> : null}
       {active && open?.as === "upload" ? (
         <SignedOrderUpload
-          subject={active}
-          documentId={open.documentId}
+          // The order's own amount and day: it can be about an earlier pay than the row.
+          subject={{ ...active, ...open.document }}
+          documentId={open.document?.id}
           onClose={close}
           onSaved={setMessage}
         />
@@ -307,7 +311,7 @@ export function OrdersSection({ rows }: { rows: OrderStatusRow[] }) {
           row={active}
           onClose={close}
           onEditDetails={() => setOpen({ key: keyOf(active), as: "details" })}
-          onUpload={() => setOpen({ key: keyOf(active), as: "upload" })}
+          onUpload={(document) => setOpen({ key: keyOf(active), as: "upload", document })}
         />
       ) : null}
     </div>
@@ -323,7 +327,8 @@ function ManageOrdersDialog({
   row: OrderStatusRow;
   onClose: () => void;
   onEditDetails: () => void;
-  onUpload: () => void;
+  /** Without a document: for an order made elsewhere. */
+  onUpload: (document?: OrderDocumentSummary) => void;
 }) {
   const t = useTranslations("Contracts.manage");
   const locale = useLocale();
@@ -423,6 +428,17 @@ function ManageOrdersDialog({
                             </Link>
                           </Button>
                         ) : null}
+                        {document.status === "DOWNLOADED" ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            aria-label={nameFor(t("uploadSigned"))}
+                            onClick={() => onUpload(document)}
+                          >
+                            {t("uploadSigned")}
+                          </Button>
+                        ) : null}
                         {document.hasSignedFile ? (
                           <>
                             <Button asChild size="sm" variant="ghost">
@@ -454,11 +470,13 @@ function ManageOrdersDialog({
               </ul>
             )}
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={onEditDetails}>
-                {t("editDetails")}
-              </Button>
-              {row.state === "signed" ? null : (
-                <Button type="button" variant="soft" onClick={onUpload}>
+              {row.ended ? null : (
+                <Button type="button" variant="ghost" onClick={onEditDetails}>
+                  {t("editDetails")}
+                </Button>
+              )}
+              {row.ended || row.state === "signed" ? null : (
+                <Button type="button" variant="soft" onClick={() => onUpload()}>
                   {t("uploadOther")}
                 </Button>
               )}

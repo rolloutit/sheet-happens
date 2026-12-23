@@ -2386,7 +2386,8 @@
       "filters": {
         "all": "All",
         "missing": "Missing",
-        "unsigned": "Not signed"
+        "unsigned": "Not signed",
+        "ended": "Ended"
       },
       "columns": {
         "person": "Person",
@@ -2418,6 +2419,7 @@
       "empty": "No orders yet.",
       "editDetails": "Edit details",
       "uploadOther": "Upload an order made elsewhere",
+      "uploadSigned": "Upload signed copy",
       "item": "{rate}, from {date}",
       "version": "Version {version}",
       "statuses": {

@@ -55,6 +55,8 @@ export type OrderStatusRow = {
   currencyCode: string;
   /** False for a change that is still ahead. */
   isCurrent: boolean;
+  /** Nobody works on it any more: one row per assignment, kept for the records. */
+  ended: boolean;
   state: "missing" | "draft" | "unsigned" | "signed";
   /** The document behind the state. */
   document: OrderDocumentSummary | null;
@@ -95,8 +97,11 @@ const assignmentSelect = {
   projectId: true,
   validFrom: true,
   validTo: true,
+  active: true,
   overrideRates: periodSelect,
-  project: { select: { name: true, slug: true, colorToken: true } },
+  project: {
+    select: { name: true, slug: true, colorToken: true, status: true, deletedAt: true },
+  },
   member: {
     select: {
       displayName: true,
@@ -104,6 +109,7 @@ const assignmentSelect = {
       lastName: true,
       currentProfile: true,
       anonymizedAt: true,
+      deletedAt: true,
       defaultRatePeriods: periodSelect,
     },
   },
@@ -124,18 +130,21 @@ const summarySelect = {
 
 type SummaryRecord = Prisma.ContractDocumentGetPayload<{ select: typeof summarySelect }>;
 
-/** Which contractor pay has its order, which does not. Current pay and planned changes only. */
+/**
+ * Which contractor pay has its order, which does not: the current pay and the planned changes. Work
+ * that is over is listed only where it has orders, since this list is the only way to them.
+ */
 export async function listOrderStatusForAdmin(
   today: string,
   deps: ContractDeps & { memberId?: string } = {},
 ): Promise<OrderStatusRow[]> {
   const assignments = await (deps.tx ?? prisma).projectAssignment.findMany({
     where: {
-      active: true,
       ...(deps.memberId ? { memberId: deps.memberId } : {}),
-      OR: [{ validTo: null }, { validTo: { gte: fromIsoDay(today) } }],
-      member: { currentProfile: "CONTRACTOR", deletedAt: null },
-      project: { deletedAt: null, status: { not: "ARCHIVED" } },
+      OR: [
+        { active: true, member: { currentProfile: "CONTRACTOR" } },
+        { contracts: { some: { type: "SUBCONTRACTOR_ORDER", status: { not: "VOID" } } } },
+      ],
     },
     orderBy: [{ member: { displayName: "asc" } }, { project: { name: "asc" } }],
     select: {
@@ -150,32 +159,61 @@ export async function listOrderStatusForAdmin(
 
   return assignments.flatMap((assignment) => {
     const history = assignment.contracts.map(toSummary);
+    const shared = {
+      assignmentId: assignment.id,
+      memberId: assignment.memberId,
+      memberName: assignment.member.displayName,
+      projectId: assignment.projectId,
+      projectName: assignment.project.name,
+      projectColorToken: assignment.project.colorToken,
+      history,
+    };
 
-    return stretchesOf(assignment)
+    const rows = (isOngoing(assignment, today) ? stretchesOf(assignment) : [])
       .filter((stretch) => !stretch.to || stretch.to > today)
       .map((stretch): OrderStatusRow => {
         const document = bestDocument(
           history.filter((candidate) => candidate.effectiveFrom === stretch.from),
         );
         return {
-          assignmentId: assignment.id,
-          memberId: assignment.memberId,
-          memberName: assignment.member.displayName,
-          projectId: assignment.projectId,
-          projectName: assignment.project.name,
-          projectColorToken: assignment.project.colorToken,
+          ...shared,
           effectiveFrom: stretch.from,
           hourlyRate: stretch.hourlyRate,
           currencyCode: stretch.currencyCode,
           isCurrent: stretch.from <= today,
+          ended: false,
           state: stateOf(document),
           document,
           amountDiffers:
             document !== null && document.status !== "DRAFT" && !samePay(document, stretch),
-          history,
         };
       });
+    if (rows.length > 0) return rows;
+
+    const latest = history.find((document) => document.status !== "VOID");
+    if (!latest) return [];
+    const document = bestDocument(
+      history.filter((candidate) => candidate.effectiveFrom === latest.effectiveFrom),
+    );
+    const { effectiveFrom, hourlyRate, currencyCode } = document ?? latest;
+    return [
+      {
+        ...{ ...shared, effectiveFrom, hourlyRate, currencyCode, document },
+        ...{ isCurrent: true, ended: true, state: stateOf(document), amountDiffers: false },
+      },
+    ];
   });
+}
+
+function isOngoing({ active, validTo, member, project }: AssignmentRecord, today: string) {
+  return (
+    active &&
+    (!validTo || toIsoDay(validTo) >= today) &&
+    member.currentProfile === "CONTRACTOR" &&
+    !member.deletedAt &&
+    !project.deletedAt &&
+    project.status !== "ARCHIVED"
+  );
 }
 
 /**
@@ -378,8 +416,12 @@ export async function withdrawOrder(
       throw new ContractError("wrong_status");
     }
     const removed = order.status === "DRAFT";
-    if (removed) await tx.contractDocument.delete({ where: { id: order.id } });
-    else await tx.contractDocument.update({ where: { id: order.id }, data: { status: "VOID" } });
+    // Only as it was read: a signed copy may have been filed since.
+    const unchanged = { id: order.id, status: order.status };
+    const { count } = removed
+      ? await tx.contractDocument.deleteMany({ where: unchanged })
+      : await tx.contractDocument.updateMany({ where: unchanged, data: { status: "VOID" } });
+    if (count === 0) throw new ContractError("wrong_status");
 
     await audit(tx, actor, {
       action: removed ? "contract_document.draft_deleted" : "contract_document.voided",

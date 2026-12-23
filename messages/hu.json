@@ -2386,7 +2386,8 @@
       "filters": {
         "all": "Mind",
         "missing": "Hiányzik",
-        "unsigned": "Nincs aláírva"
+        "unsigned": "Nincs aláírva",
+        "ended": "Lezárt"
       },
       "columns": {
         "person": "Személy",
@@ -2418,6 +2419,7 @@
       "empty": "Még nincs megrendelő.",
       "editDetails": "Adatok szerkesztése",
       "uploadOther": "Máshol készült megrendelő feltöltése",
+      "uploadSigned": "Aláírt példány feltöltése",
       "item": "{rate}, {date} naptól",
       "version": "{version}. változat",
       "statuses": {

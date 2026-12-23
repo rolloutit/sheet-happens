@@ -182,6 +182,8 @@ The signed paper behind a contractor's internal rate on one project
 - The rate applies whether or not its order is signed. A missing or unsigned order is listed as open
   work, never a block.
 - The amounts and the effective date come from the rate and cannot be typed over.
+- Orders of ended assignments, archived projects and archived people stay listed, apart from the open
+  work, because they are records.
 - An order never contains, or has a field for, the client rate.
 - Anonymizing a member deletes their business data and drafts. Finished and signed orders stay as
   records, for 5 years after the contract ended; nothing deletes them by itself yet.

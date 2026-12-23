@@ -4,6 +4,7 @@ import {
   CONTRACT_VALUE_KEYS,
   FIXED_ROW_KEYS,
   hasValue,
+  ORDER_FIELD_MAX_LINES,
   ORDER_FIELD_KEYS,
   PROJECT_ROW_KEYS,
   type ContractContent,
@@ -12,7 +13,7 @@ import {
 import { ContractError } from "./errors";
 
 /** Far above any real order; keeps a broken client from filling the table. */
-const LIMITS = { text: 8_000, inlines: 200, lines: 100, rows: 60, blocks: 20 };
+const LIMITS = { text: 8_000, inlines: 200, lines: ORDER_FIELD_MAX_LINES, rows: 60, blocks: 20 };
 
 const id = z.string().min(1).max(80);
 const inlines = z
@@ -82,8 +83,8 @@ export function parseEditedContent(value: unknown, replacesEarlierPay: boolean):
   const stated = (["fee", "effectiveFrom", "issuedOn"] as const).every((key) =>
     hasValue(content, key),
   );
-  if (!stated || hasValue(content, "previousFee") !== replacesEarlierPay) {
-    throw new ContractError("value_missing");
-  }
+  if (!stated) throw new ContractError("value_missing");
+  // Nobody can type this one in or out: the rates have changed since the editor was opened.
+  if (hasValue(content, "previousFee") !== replacesEarlierPay) throw new ContractError("conflict");
   return content;
 }

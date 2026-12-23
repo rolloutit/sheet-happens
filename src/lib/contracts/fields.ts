@@ -87,5 +87,8 @@ export function orderFieldLimit(key: OrderFieldKey) {
   return kind === "paragraph" || kind === "list" ? 4000 : 300;
 }
 
+/** Lines in one row of an order, and so in one detail: a text with more could not be read back. */
+export const ORDER_FIELD_MAX_LINES = 100;
+
 /** The largest signed PDF. Under the 12 MB a Server Action takes, with room for the rest of the form. */
 export const SIGNED_COPY_MAX_BYTES = 10 * 1024 * 1024;

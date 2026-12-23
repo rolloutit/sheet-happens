@@ -362,6 +362,69 @@ runs("subcontractor orders", () => {
       await expect(save()).rejects.toThrow("conflict");
     }));
 
+  it("ask for a reload when the rates give the pay an earlier one, or take it away", () =>
+    withContractor(async (world) => {
+      const { id } = await world.create();
+      const { content, revision } = await getOrderForEditing(id, world.deps);
+      await world.tx.memberDefaultRatePeriod.deleteMany({
+        where: { memberId: world.memberId, validFrom: new Date("2026-01-01") },
+      });
+      const edit = { documentId: id, issuedOn: TODAY, checkLanguage: null };
+      await expect(saveOrderDraft({ ...edit, revision, content }, world.deps)).rejects.toThrow(
+        "conflict",
+      );
+      const fresh = await getOrderForEditing(id, world.deps);
+      await saveOrderDraft({ ...edit, ...fresh, checkLanguage: null }, world.deps);
+    }));
+
+  it("take a long list, but none that could not be opened again", () =>
+    withContractor(async (world) => {
+      const services = (count: number) =>
+        saveOrderDetails(
+          { ...world.scope, fields: { "project.servicesEn": "x\n".repeat(count) } },
+          world.actor,
+          world.deps,
+        );
+      await expect(services(101)).rejects.toThrow("invalid_field");
+      await services(100);
+      const { id } = await world.create();
+      await getOrderForEditing(id, world.deps);
+    }));
+
+  it("stay within reach when the work is over", () =>
+    withContractor(async (world) => {
+      await world.fillDetails();
+      const { id } = await world.create();
+      await world.finish(id);
+      const close = { active: false, validTo: new Date("2026-07-31") };
+      await world.tx.projectAssignment.update({ where: { id: world.assignmentId }, data: close });
+
+      const [row, ...others] = await world.rows();
+      expect(others).toEqual([]);
+      expect(row).toMatchObject({ ended: true, state: "unsigned", hourlyRate: "35" });
+      await uploadSignedOrder(
+        { target: { documentId: id }, file: { bytes: PDF }, amountConfirmed: true, today: TODAY },
+        world.actor,
+        world.deps,
+      );
+      await world.tx.member.update({
+        where: { id: world.memberId },
+        data: { deletedAt: new Date(), currentProfile: "EMPLOYEE" },
+      });
+      expect((await world.rows()).map((each) => [each.ended, each.state])).toEqual([
+        [true, "signed"],
+      ]);
+    }));
+
+  it("are not listed for ended work that has none", () =>
+    withContractor(async (world) => {
+      await world.tx.projectAssignment.update({
+        where: { id: world.assignmentId },
+        data: { active: false },
+      });
+      expect(await world.rows()).toEqual([]);
+    }));
+
   it("can be withdrawn until they are signed", () =>
     withContractor(async (world) => {
       await world.fillDetails();

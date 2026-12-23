@@ -24,6 +24,7 @@ import { SegmentedControl } from "@/src/components/ui/SegmentedControl";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
 import {
   CONTRACT_LANGUAGES,
+  fillGaps,
   listGaps,
   type ContractContent,
   type ContractLanguage,
@@ -89,19 +90,34 @@ export function OrderEditorClient({ initialOrder }: { initialOrder: OrderForEdit
     if (loaded.data.status !== order.status) router.refresh();
   }
 
+  /** The same for a text that cannot be saved now: it stays, and only its gaps are filled. */
+  async function fillGapsHere() {
+    const loaded = await getOrderAction(order.id);
+    if (loaded.status === "error") {
+      fail(loaded.message);
+      return;
+    }
+    const { form } = loaded.data;
+    setOrder((current) => ({ ...current, form }));
+    change({
+      content: {
+        hu: fillGaps(draft.content.hu, form.details, "hu"),
+        en: fillGaps(draft.content.en, form.details, "en"),
+      },
+    });
+  }
+
   function saveDetails(fields: Partial<Record<OrderFieldKey, string>>) {
     setDetailsError(null);
     startTransition(async () => {
-      if (!(await flush())) {
-        setDetails(null);
-        return;
-      }
+      // Before the text: what was typed into the form must not be lost when the draft cannot be saved.
       const saved = await saveOrderDetailsAction(order.assignmentId, fields);
       if (saved.status === "error") {
         setDetailsError(saved.message);
         return;
       }
-      await load();
+      if (await flush()) await load();
+      else await fillGapsHere();
       setDetails(null);
     });
   }

@@ -148,9 +148,12 @@ describe("an edited order", () => {
     );
 
   it("is refused without one of its linked values", () => {
-    for (const key of ["fee", "previousFee", "effectiveFrom", "issuedOn"]) {
+    for (const key of ["fee", "effectiveFrom", "issuedOn"]) {
       expect(() => parseEditedContent(without(build("hu"), key), true)).toThrow("value_missing");
     }
+    // The earlier fee comes and goes with the rates, so there the page is out of date.
+    expect(() => parseEditedContent(without(build("hu"), "previousFee"), true)).toThrow("conflict");
+    expect(() => parseEditedContent(build("hu"), false)).toThrow("conflict");
     expect(parseEditedContent(build("hu"), true)).toEqual(build("hu"));
   });
 

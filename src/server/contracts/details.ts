@@ -2,9 +2,11 @@ import { isDateValue } from "@/src/lib/date-values";
 import {
   missingOrderFields,
   ORDER_FIELD_KEYS,
+  ORDER_FIELD_MAX_LINES,
   orderField,
   orderFieldGroup,
   orderFieldLimit,
+  splitLines,
   type OrderDetails,
   type OrderFieldGroup,
   type OrderFieldKey,
@@ -169,7 +171,9 @@ function normalizeField(key: OrderFieldKey, raw: string): string | null {
     .replace(/[^\P{Cc}\n]+/gu, " ")
     .trim();
   if (!value) return required ? null : "";
-  if (value.length > orderFieldLimit(key)) throw new ContractError("invalid_field");
+  if (value.length > orderFieldLimit(key) || splitLines(value).length > ORDER_FIELD_MAX_LINES) {
+    throw new ContractError("invalid_field");
+  }
   if (kind === "email" && !EMAIL_PATTERN.test(value)) throw new ContractError("invalid_field");
   if (kind === "date" && !isDateValue(value)) throw new ContractError("invalid_field");
   if (kind === "yesNo" && value !== "yes" && value !== "no") {
