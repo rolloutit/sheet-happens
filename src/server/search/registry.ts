@@ -1,0 +1,21 @@
+import { assignments, people, projectGroups, projects, rates } from "./providers/directory";
+import { ownInvoices, ownLeave, ownPayslips, ownTimesheets } from "./providers/own";
+import { invoices, leave, payslips, timesheets } from "./providers/records";
+import type { SearchProvider } from "./types";
+
+/** Everything searchable. A new kind of result is a provider and a line here. */
+export const searchProviders: readonly SearchProvider[] = [
+  ownLeave,
+  ownPayslips,
+  ownTimesheets,
+  ownInvoices,
+  people,
+  projects,
+  projectGroups,
+  assignments,
+  rates,
+  payslips,
+  timesheets,
+  invoices,
+  leave,
+];
