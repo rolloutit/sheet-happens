@@ -5537,5 +5537,7 @@ only: hours, timesheets and pay are the same either way. Design:
   including ő and ű, and with the new rate, its start and the rate it replaces.
 - A pay change updates an open draft and leaves a finished order as it was.
 - A signed PDF can be uploaded to a finished order or without one, only after confirming the amount and
-  the date. The row then says `Signed`, and the PDF opens from there.
+  the date. The row then says `Signed`, and the PDF opens from there. `Manage` takes a signed copy for
+  every finished order, also for a corrected version and for an earlier rate.
+- When an assignment ends, its orders move to the `Ended` filter and can still be opened there.
 - A member gets "not found" for the order page, its files and the signed PDF, also for their own order.
