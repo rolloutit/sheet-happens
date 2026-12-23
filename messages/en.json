@@ -131,6 +131,17 @@
         "timesheets": "Timesheets",
         "leave": "Leave",
         "report": "This month's report"
+      },
+      "quickEntry": {
+        "group": "Log time",
+        "save": "↵ save",
+        "today": "today",
+        "projectMissing": "After the time, type the project, then what you did.",
+        "descriptionMissing": "After the project, type what you did.",
+        "saved": "Time entry saved.",
+        "undo": "Undo",
+        "undone": "Time entry undone.",
+        "failed": "The time entry could not be saved or undone."
       }
     },
     "scope": {
