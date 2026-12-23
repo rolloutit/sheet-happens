@@ -100,6 +100,7 @@ Recommended logical enums:
 - `project_status`: `active`, `inactive`, `archived`
 - `entry_source`: `grid`, `form`, `timer`, `declared`
 - `tracking_mode`: `tracked`, `declared`
+- `project_billing_type`: `hourly`, `fixed_fee`
 - `timesheet_status`: `submitted`, `rejected`, `approved`, `invoiced`, `invoice_rejected`,
   `accepted`, `paid`
 - `timesheet_event_type`: `submitted`, `approved`, `rejected`, `unlocked`, `resubmitted`,
@@ -244,6 +245,7 @@ Key columns:
 - `starts_on date null`
 - `ends_on date null`
 - `is_internal boolean not null default false`
+- `billing_type project_billing_type not null default 'hourly'`
 - `notes text null`
 - `created_at timestamptz not null`
 - `updated_at timestamptz not null`
@@ -383,6 +385,53 @@ Domain rule:
 
 - Only contractor assignments should have rows here. Enforce in service logic because it requires
   checking profile history.
+
+### client_rate_periods
+
+What the client pays per hour for one assignment. Admin only, and separate from
+`assignment_rate_periods`, which is the contractor's own pay.
+
+Key columns:
+
+- `id uuid primary key`
+- `project_assignment_id uuid not null references project_assignments(id)`
+- `valid_from date not null`
+- `valid_to date null` (exclusive)
+- `hourly_rate numeric(14,2) not null`
+- `currency_code char(3) not null`
+- `created_at timestamptz not null`
+- `created_by_member_id uuid not null references members(id)`
+- `note text null`
+
+Constraints:
+
+- `hourly_rate > 0`
+- `valid_to is null or valid_to > valid_from`
+- unique `(project_assignment_id, valid_from)`
+- no overlapping periods per assignment; enforced in service logic
+
+### project_fees
+
+Instalments of a fixed-fee project. Admin only.
+
+Key columns:
+
+- `id uuid primary key`
+- `project_id uuid not null references projects(id)`
+- `fee_date date not null`
+- `amount numeric(14,2) not null`
+- `currency_code char(3) not null`
+- `note text null`
+- `created_at timestamptz not null`
+- `created_by_member_id uuid not null references members(id)`
+
+Constraints:
+
+- `amount > 0`
+
+Indexes:
+
+- `(project_id, fee_date)`
 
 ## Time Tracking Tables
 

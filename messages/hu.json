@@ -888,6 +888,11 @@
             "tooLarge": "Az igazolások együtt túl nagyok egy e-mailhez: töltsd le a zipet, és küldd el több részletben."
           }
         }
+      },
+      "missingClientRates": {
+        "title": "Hiányzó ügyféldíj",
+        "description": "{month}: {hours} számlázható időnek nincs ügyféldíja ({count} személy és projekt páros).",
+        "action": "Díjak pótlása"
       }
     },
     "timesheetStatus": {
@@ -1920,6 +1925,13 @@
       "description": "A kitöltött adatok nem lesznek elmentve.",
       "confirm": "Elvetés",
       "cancel": "Szerkesztés folytatása"
+    },
+    "billing": {
+      "label": "Hogyan fizet az ügyfél",
+      "hourly": "Óradíjjal",
+      "fixedFee": "Projektdíjjal",
+      "hint": "Projektdíjnál nem jelezzük a hiányzó ügyféldíjat. Csak adminok látják.",
+      "badge": "Projektdíjas"
     }
   },
   "AdminProjectsActions": {
@@ -1996,7 +2008,11 @@
       "descriptionMax": "A leírás legfeljebb 1000 karakter lehet.",
       "projectGroupIdMissing": "Hiányzik a projektcsoport azonosítója.",
       "chooseProject": "Válassz projektet.",
-      "trackingModeInvalid": "Válaszd ki, hogyan rögzíti az órákat ez a hozzárendelés."
+      "trackingModeInvalid": "Válaszd ki, hogyan rögzíti az órákat ez a hozzárendelés.",
+      "billingTypeInvalid": "Válaszd ki, hogyan fizet az ügyfél.",
+      "clientRateFormat": "Nullánál nagyobb összeget adj meg, legfeljebb 2 tizedessel.",
+      "clientRateInternal": "Belső projektnek nincs ügyféldíja.",
+      "supportedCurrency": "Válassz támogatott pénznemet."
     }
   },
   "AdminRates": {
@@ -2121,6 +2137,140 @@
       "supportedCurrency": "Válassz támogatott pénznemet.",
       "noteMax": "A megjegyzés legfeljebb 1000 karakter lehet.",
       "rateEndAfterStart": "Az óradíj befejezési dátuma későbbi kell legyen a kezdési dátumnál."
+    }
+  },
+  "ClientBilling": {
+    "dialog": {
+      "open": "Díj módosítása",
+      "openFor": "{name} díjának módosítása",
+      "title": "Díj módosítása: {name}",
+      "description": "Csak azt töltsd ki, ami változik. A két díjat egyszerre mentjük.",
+      "loading": "A mostani díjak betöltése...",
+      "retry": "Újra",
+      "close": "Bezárás",
+      "cancel": "Mégse",
+      "save": "Módosítás mentése",
+      "scope": "Mi változik",
+      "defaultRate": "Központi óradíj, minden projekten, amelynek nincs sajátja",
+      "internalTitle": "Belső óradíj",
+      "internalHint": "Amit mi fizetünk. Az illető látja az Óradíjaim oldalon.",
+      "internalEmployee": "Alkalmazottnak egy belső óradíja van, minden projektre. A módosításához válaszd a központi óradíjat.",
+      "clientTitle": "Ügyféldíj",
+      "clientHint": "Amit az ügyfél fizet. Csak adminok látják.",
+      "clientInternalProject": "Belső projektet senkinek sem számlázunk, ezért nincs ügyféldíja.",
+      "clientNeedsProject": "Az ügyféldíj projekthez tartozik. A módosításához válassz fent egy projektet.",
+      "current": "Jelenlegi díj ezen a napon: {rate}",
+      "currentDefault": "Jelenlegi díj ezen a napon: {rate}, a központi óradíj",
+      "currentNone": "Ezen a napon még nincs díj",
+      "previousOffer": "Legutóbb ezen a projekten: {rate}",
+      "usePrevious": "Legyen ennyi",
+      "planned": "Már van egy későbbi módosítás: {rate}, {date} naptól. Az új díj addig érvényes.",
+      "newRate": "Új óradíj",
+      "from": "Mikortól",
+      "currency": "Pénznem",
+      "affects": "Ezeken a projekteken is változik: {projects}",
+      "affectsNone": "Minden projektnek saját díja van, ezért egyiken sem változik.",
+      "unaffected": "Marad a saját díja: {projects}",
+      "note": "Megjegyzés",
+      "notePlaceholder": "Miért változik?",
+      "nothing": "Adj meg új belső óradíjat vagy új ügyféldíjat.",
+      "amountInvalid": "Nullánál nagyobb összeget adj meg, legfeljebb 2 tizedessel.",
+      "dateRequired": "Válassz dátumot."
+    },
+    "rates": {
+      "title": "Ügyféldíjak",
+      "description": "Mennyit fizet az ügyfél óránként, személyenként és projektenként. Csak adminok látják. A változás előre is beírható.",
+      "caption": "Ügyféldíjak személyenként és projektenként",
+      "search": "Keresés név vagy projekt szerint",
+      "filter": "Mutasd",
+      "filters": {
+        "all": "Mind",
+        "missing": "Hiányzó díj",
+        "stale": "Egy éve változatlan"
+      },
+      "columns": {
+        "person": "Személy",
+        "project": "Projekt",
+        "current": "Ügyféldíj",
+        "next": "Következő változás"
+      },
+      "empty": "Még nincs olyan ügyfélprojekt, amelyen dolgozik valaki.",
+      "emptyFiltered": "Nincs a szűrésnek megfelelő sor.",
+      "missing": "Hiányzik",
+      "coveredByFee": "A projektdíj fedezi",
+      "fixedFee": "Projektdíjas",
+      "ended": "Lezárult",
+      "since": "{date} óta",
+      "stale": "Több mint egy éves",
+      "uncovered": "{hours} díj nélkül",
+      "next": "{rate}, {date} naptól",
+      "noNext": "-",
+      "history": "Előzmények",
+      "historyFor": "Ügyféldíj előzményei: {name}, {project}",
+      "historyEmpty": "Még nincs beírva ügyféldíj.",
+      "periodOpen": "{from} óta",
+      "period": "{from} – {to}",
+      "addedBy": "Beírta: {name}",
+      "remove": "Törlés",
+      "removeFor": "A(z) {date} napon kezdődő díj törlése",
+      "removeTitle": "Törlöd ezt az ügyféldíjat?",
+      "removeBody": "{rate}, {period}. Ha van előtte másik díj, az folytatódik a helyén. A naplóban nyoma marad.",
+      "removeConfirm": "Díj törlése",
+      "cancel": "Mégse"
+    },
+    "fees": {
+      "title": "Projektdíj",
+      "description": "Az egész projektre megállapodott részletek. Csak adminok látják.",
+      "date": "Dátum",
+      "amount": "Összeg",
+      "currency": "Pénznem",
+      "note": "Megjegyzés",
+      "notePlaceholder": "Például: első mérföldkő",
+      "add": "Részlet hozzáadása",
+      "empty": "Még nincs részlet.",
+      "loading": "Részletek betöltése...",
+      "remove": "Törlés",
+      "removeFor": "A(z) {date} napi részlet törlése",
+      "removeTitle": "Törlöd ezt a részletet?",
+      "removeBody": "{amount}, {date}. A naplóban nyoma marad.",
+      "removeConfirm": "Részlet törlése",
+      "cancel": "Mégse",
+      "hourlyLeftover": "Ez a projekt már óradíjas, ezért ezek a részletek nem számítanak bele, és újat sem lehet hozzáadni."
+    },
+    "assign": {
+      "title": "Ügyféldíj (nem kötelező)",
+      "hint": "Mennyit fizet az ügyfél óránként a hozzárendelés első napjától. Csak adminok látják.",
+      "rate": "Ügyféloldali óradíj",
+      "currency": "Pénznem",
+      "previous": "Legutóbb ezen a projekten: {rate}",
+      "usePrevious": "Legyen ennyi"
+    },
+    "success": {
+      "payChanged": "A díj módosítását elmentettük.",
+      "clientRateRemoved": "Az ügyféldíjat töröltük.",
+      "feeAdded": "A részletet hozzáadtuk.",
+      "feeRemoved": "A részletet töröltük."
+    },
+    "errors": {
+      "loadFailed": "Nem sikerült betölteni a díjakat. Próbáld újra.",
+      "failed": "Nem sikerült a mentés. Frissítsd az oldalt, és próbáld újra.",
+      "fixFields": "Néhány érték nem megfelelő. Ellenőrizd őket, és próbáld újra.",
+      "notAllowed": "Ezt csak kétlépcsős belépést használó admin teheti meg.",
+      "not_found": "Ez a személy, projekt vagy díj már nem létezik. Frissítsd az oldalt.",
+      "hourly_project": "Ez óradíjas projekt. Előbb állítsd projektdíjasra, utána adhatsz hozzá részletet.",
+      "internal_project": "Belső projektet senkinek sem számlázunk, ezért nem lehet ügyféldíja vagy projektdíja.",
+      "internal_unchanged": "A belső óradíj azon a napon már ennyi.",
+      "client_unchanged": "Az ügyféldíj azon a napon már ennyi.",
+      "submitted_month": "Attól a naptól már van leadott timesheet a régi belső óradíjjal. Válassz későbbi dátumot.",
+      "nothing_to_change": "Adj meg új belső óradíjat vagy új ügyféldíjat.",
+      "scope_mismatch": "A választott projekt nem ehhez a személyhez tartozik. Frissítsd az oldalt.",
+      "invalid_amount": "Nullánál nagyobb összeget adj meg, legfeljebb 2 tizedessel.",
+      "invalid_currency": "Válassz támogatott pénznemet.",
+      "invalid_date": "Válassz érvényes dátumot.",
+      "contractor_only": "Projektenként eltérő belső óradíja csak kontraktornak lehet.",
+      "currency_future_month": "A belső óradíj új pénzneme csak egy következő hónap első napján kezdődhet.",
+      "currency_month_start": "A belső óradíj új pénznemének a hónap első napján kell kezdődnie.",
+      "overlap": "Abban az időszakban már van belső óradíj."
     }
   },
   "AdminDeclaredHours": {
@@ -2374,7 +2524,12 @@
         "member__anonymized": "Anonimizálva",
         "mcp__admin_read": "Csapatadatok olvasása AI-agenttel",
         "member__inactivity_snoozed": "Inaktivitási kérdés elnémítva",
-        "member__inactivity_snooze_ended": "Inaktivitási kérdés újra bekapcsolva"
+        "member__inactivity_snooze_ended": "Inaktivitási kérdés újra bekapcsolva",
+        "client_rate__created": "Ügyféldíj hozzáadva",
+        "client_rate__updated": "Ügyféldíj javítva",
+        "client_rate__deleted": "Ügyféldíj törölve",
+        "project_fee__created": "Részlet hozzáadva",
+        "project_fee__deleted": "Részlet törölve"
       },
       "targets": {
         "transferred_workday": "Áthelyezett munkanap",
@@ -2406,7 +2561,9 @@
         "sick_note_month": "Havi orvosi igazolások",
         "sick_note_export": "Orvosi igazolások küldése",
         "announcement": "Újdonság",
-        "mcp_connection": "Összekötött alkalmazás"
+        "mcp_connection": "Összekötött alkalmazás",
+        "client_rate_period": "Ügyféldíj",
+        "project_fee": "Projektdíj"
       }
     },
     "client": {

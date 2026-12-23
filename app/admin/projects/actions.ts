@@ -8,7 +8,9 @@ import { z } from "zod";
 import { isDateValue } from "@/src/lib/date-values";
 import { formatList, formatMonthLabel } from "@/src/lib/formatting";
 
+import { isSupportedCurrencyCode, normalizeCurrencyCode } from "@/src/lib/member-preferences";
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
+import { assignMemberWithClientRate, ClientBillingError } from "@/src/server/client-billing";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
 import { Prisma } from "@/src/server/db/generated/client";
 import { PROJECT_COLOR_TOKENS } from "@/src/lib/project-colors";
@@ -72,6 +74,7 @@ function createProjectFormSchema(t: AdminProjectsActionsTranslator) {
       startsOn: projectDateSchema,
       endsOn: projectDateSchema,
       isInternal: z.boolean(),
+      billingType: z.enum(["HOURLY", "FIXED_FEE"], t("validation.billingTypeInvalid")),
       notes: z.string().trim().max(1000, t("validation.notesMax")),
     })
     .superRefine((value, context) => {
@@ -109,7 +112,28 @@ function createAssignmentBaseSchema(t: AdminProjectsActionsTranslator) {
 }
 
 function createAssignmentFormSchema(t: AdminProjectsActionsTranslator) {
-  return createAssignmentBaseSchema(t).superRefine(validateAssignmentDateRange(t));
+  return createAssignmentBaseSchema(t)
+    .extend({
+      clientHourlyRate: z
+        .string()
+        .trim()
+        .refine(
+          (value) => value === "" || (/^\d{1,12}(\.\d{1,2})?$/.test(value) && Number(value) > 0),
+          t("validation.clientRateFormat"),
+        ),
+      clientCurrencyCode: z.string().transform(normalizeCurrencyCode),
+    })
+    .superRefine((value, context) => {
+      validateAssignmentDateRange(t)(value, context);
+
+      if (value.clientHourlyRate && !isSupportedCurrencyCode(value.clientCurrencyCode)) {
+        context.addIssue({
+          code: "custom",
+          message: t("validation.supportedCurrency"),
+          path: ["clientCurrencyCode"],
+        });
+      }
+    });
 }
 
 function createUpdateAssignmentFormSchema(t: AdminProjectsActionsTranslator) {
@@ -201,6 +225,7 @@ export async function createProjectAction(
     startsOn: getFormString(formData, "startsOn"),
     endsOn: getFormString(formData, "endsOn"),
     isInternal: formData.get("isInternal") === "true",
+    billingType: getFormString(formData, "billingType"),
     notes: getFormString(formData, "notes"),
   });
 
@@ -337,15 +362,28 @@ export async function assignProjectMemberAction(
 
   try {
     const { member: admin } = await requireAdminAppMemberForAction();
-    await assignMemberToProject({
-      ...parsed.data,
+    const { clientHourlyRate, clientCurrencyCode, ...assignment } = parsed.data;
+    const assignmentInput = {
+      ...assignment,
       projectId: input.projectId,
-      validFrom: parseRequiredDate(parsed.data.validFrom),
-      validTo: parseOptionalDate(parsed.data.validTo),
-      trackingMode: parseTrackingModeOverride(parsed.data.trackingMode),
+      validFrom: parseRequiredDate(assignment.validFrom),
+      validTo: parseOptionalDate(assignment.validTo),
+      trackingMode: parseTrackingModeOverride(assignment.trackingMode),
       actorMemberId: admin.id,
       requestMetadata: await getProjectRequestMetadata(),
-    });
+    };
+
+    if (clientHourlyRate) {
+      await assignMemberWithClientRate(assignmentInput, {
+        validFrom: assignment.validFrom,
+        hourlyRate: clientHourlyRate,
+        currencyCode: clientCurrencyCode,
+      });
+      revalidatePath("/admin/rates");
+      revalidatePath("/dashboard");
+    } else {
+      await assignMemberToProject(assignmentInput);
+    }
 
     revalidatePath("/admin/projects");
 
@@ -354,6 +392,14 @@ export async function assignProjectMemberAction(
       message: t("success.memberAssigned"),
     };
   } catch (error) {
+    if (error instanceof ClientBillingError && error.code === "internal_project") {
+      return {
+        status: "error",
+        message: t("errors.fixAssignmentFields"),
+        fieldErrors: { clientHourlyRate: t("validation.clientRateInternal") },
+      };
+    }
+
     return mapProjectAssignmentActionError(error, t("errors.assignmentCreateFailed"), t);
   }
 }
@@ -760,6 +806,7 @@ function isProjectFormField(field: unknown): field is ProjectFormField {
     field === "startsOn" ||
     field === "endsOn" ||
     field === "isInternal" ||
+    field === "billingType" ||
     field === "notes"
   );
 }
@@ -771,6 +818,8 @@ function isProjectAssignmentFormField(field: unknown): field is ProjectAssignmen
     field === "validTo" ||
     field === "active" ||
     field === "trackingMode" ||
+    field === "clientHourlyRate" ||
+    field === "clientCurrencyCode" ||
     field === "notes"
   );
 }

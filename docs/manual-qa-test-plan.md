@@ -5438,3 +5438,12 @@ only: hours, timesheets and pay are the same either way. Design:
 - An entry switched off with the `$` stays non-billable through edit, timer stop, copy and undo, its
   hours and the contractor's pay do not change, and the report's billing filter and the PDF export
   agree on which lines it leaves out.
+- `Change pay` opens from `/admin/rates`, a project's member list and the People row menu. A change to
+  the internal and the client rate is saved together, each from its own date; when one is refused, the
+  message appears beside it and neither is saved.
+- `Client rates` on `/admin/rates` lists the current rate and the next planned change per person and
+  project; the filters show the missing and the year-old ones, and a wrong entry can be removed from
+  the history.
+- A member sees no client rate, billing type or project fee on any page, not even about themself.
+- A fixed-fee project lists its instalments on the project, and its people are not reported as
+  missing a client rate. The admin dashboard counts last month's billable hours that have none.

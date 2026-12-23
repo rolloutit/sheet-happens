@@ -359,6 +359,7 @@ const PROJECTS = [
     colorToken: "blue",
     status: "active",
     isInternal: false,
+    billingType: "fixed_fee",
     startsOnMonthsBack: 1,
     notes: "Newest engagement — started this quarter.",
     descriptions: [
@@ -450,13 +451,22 @@ const GROUPS = [
 
 // `endedMonthsBack` closes the assignment at the first of that month, which also
 // stops its time entries there. `startedMonthsBack` does the same for the start.
+// `overrideRate` is the contractor's own pay on the project, `clientRate` what the client pays for
+// them. The two are never the same thing, and the member must not see the second one: the contractor's
+// odd amount below is what `e2e/authenticated/member/client-rate-privacy.spec.ts` looks for. The
+// assignments without a `clientRate` show up as missing rates.
 const ASSIGNMENTS = [
   { memberEmail: "admin@example.com", projectSlug: "internal-ops-tooling" },
-  { memberEmail: "admin@example.com", projectSlug: "atlas-platform" },
-  { memberEmail: "contractor@example.com", projectSlug: "vega-integration", overrideRate: "70.00" },
-  { memberEmail: "contractor@example.com", projectSlug: "nimbus-mobile-app" },
+  { memberEmail: "admin@example.com", projectSlug: "atlas-platform", clientRate: "95.00" },
+  {
+    memberEmail: "contractor@example.com",
+    projectSlug: "vega-integration",
+    clientRate: "7777.77",
+    overrideRate: "70.00",
+  },
+  { memberEmail: "contractor@example.com", projectSlug: "nimbus-mobile-app", clientRate: "88.00" },
   { memberEmail: "employee@example.com", projectSlug: "horizon-redesign", endedMonthsBack: 2 },
-  { memberEmail: "dora.kovacs@example.com", projectSlug: "atlas-platform" },
+  { memberEmail: "dora.kovacs@example.com", projectSlug: "atlas-platform", clientRate: "72.00" },
   { memberEmail: "dora.kovacs@example.com", projectSlug: "nimbus-mobile-app" },
   { memberEmail: "bence.nagy@example.com", projectSlug: "fenix-data-pipeline" },
   { memberEmail: "bence.nagy@example.com", projectSlug: "internal-ops-tooling" },
@@ -467,10 +477,24 @@ const ASSIGNMENTS = [
   },
   { memberEmail: "emma.toth@example.com", projectSlug: "atlas-platform" },
   { memberEmail: "emma.toth@example.com", projectSlug: "internal-ops-tooling" },
-  { memberEmail: "marcus.weber@example.com", projectSlug: "nimbus-mobile-app" },
+  {
+    memberEmail: "marcus.weber@example.com",
+    projectSlug: "nimbus-mobile-app",
+    clientRate: "85.00",
+  },
   { memberEmail: "marcus.weber@example.com", projectSlug: "vega-integration" },
-  { memberEmail: "sara.klein@example.com", projectSlug: "atlas-platform", overrideRate: "65.00" },
-  { memberEmail: "sara.klein@example.com", projectSlug: "horizon-redesign", endedMonthsBack: 1 },
+  {
+    memberEmail: "sara.klein@example.com",
+    projectSlug: "atlas-platform",
+    clientRate: "98.00",
+    overrideRate: "65.00",
+  },
+  {
+    memberEmail: "sara.klein@example.com",
+    projectSlug: "horizon-redesign",
+    clientRate: "90.00",
+    endedMonthsBack: 1,
+  },
   {
     memberEmail: "sara.klein@example.com",
     projectSlug: "aurora-billing",
@@ -522,7 +546,11 @@ export async function seedDevDatabase(client, { objectStorage }) {
   const projectIds = new Map();
 
   for (const project of PROJECTS) {
-    projectIds.set(project.slug, await ensureProject(client, project, adminId));
+    const projectId = await ensureProject(client, project, adminId);
+    projectIds.set(project.slug, projectId);
+    if (project.billingType === "fixed_fee") {
+      await ensureProjectFees(client, { projectId, createdByMemberId: adminId });
+    }
   }
 
   for (const group of GROUPS) {
@@ -535,6 +563,7 @@ export async function seedDevDatabase(client, { objectStorage }) {
 
   const assignmentsByMember = new Map();
   let overrideRateCount = 0;
+  let clientRateCount = 0;
 
   for (const assignment of ASSIGNMENTS) {
     const memberId = memberIds.get(assignment.memberEmail);
@@ -561,6 +590,16 @@ export async function seedDevDatabase(client, { objectStorage }) {
         projectAssignmentId: assignmentId,
         currencyCode: member.currency,
         hourlyRate: assignment.overrideRate,
+        validFrom,
+        createdByMemberId: adminId,
+      });
+    }
+
+    if (assignment.clientRate) {
+      clientRateCount += await ensureClientRate(client, {
+        projectAssignmentId: assignmentId,
+        currencyCode: "EUR",
+        hourlyRate: assignment.clientRate,
         validFrom,
         createdByMemberId: adminId,
       });
@@ -618,6 +657,7 @@ export async function seedDevDatabase(client, { objectStorage }) {
     groups: GROUPS.length,
     assignments: ASSIGNMENTS.length,
     overrideRates: overrideRateCount,
+    clientRates: clientRateCount,
     timeEntries: timeEntryCount,
     frozenWeekEntries: frozenWeekCount,
     frozenWeekStart: FROZEN_WEEK_START,
@@ -802,11 +842,12 @@ async function ensureProject(client, project, adminId) {
   const inserted = await client.query(
     `
       INSERT INTO projects (
-        name, slug, color_token, status, starts_on, ends_on, is_internal, notes,
+        name, slug, color_token, status, starts_on, ends_on, is_internal, billing_type, notes,
         created_by_member_id, updated_by_member_id, updated_at
       )
       VALUES (
-        $1, $2, $3, $4::project_status, $5::date, $6::date, $7, $8, $9::uuid, $9::uuid, now()
+        $1, $2, $3, $4::project_status, $5::date, $6::date, $7,
+        $8::project_billing_type, $9, $10::uuid, $10::uuid, now()
       )
       ON CONFLICT (slug) DO NOTHING
       RETURNING id
@@ -819,6 +860,7 @@ async function ensureProject(client, project, adminId) {
       startsOn,
       endsOn,
       project.isInternal,
+      project.billingType ?? "hourly",
       project.notes,
       adminId,
     ],
@@ -910,6 +952,41 @@ async function ensureAssignmentOverrideRate(
   );
 
   return 1;
+}
+
+async function ensureClientRate(
+  client,
+  { projectAssignmentId, currencyCode, hourlyRate, validFrom, createdByMemberId },
+) {
+  const inserted = await client.query(
+    `
+      INSERT INTO client_rate_periods (
+        project_assignment_id, valid_from, hourly_rate, currency_code, created_by_member_id, note
+      )
+      SELECT $1::uuid, $2::date, $3::decimal, $4, $5::uuid, 'Dev seed client rate'
+      WHERE NOT EXISTS (
+        SELECT 1 FROM client_rate_periods WHERE project_assignment_id = $1::uuid
+      )
+    `,
+    [projectAssignmentId, validFrom, hourlyRate, currencyCode, createdByMemberId],
+  );
+
+  return inserted.rowCount;
+}
+
+/** Two instalments for a project the client pays for as a whole. */
+async function ensureProjectFees(client, { projectId, createdByMemberId }) {
+  await client.query(
+    `
+      INSERT INTO project_fees (
+        project_id, fee_date, amount, currency_code, created_by_member_id, note
+      )
+      SELECT $1::uuid, fee.fee_date, fee.amount, 'EUR', $2::uuid, 'Dev seed instalment'
+      FROM (VALUES ($3::date, 12000::decimal), ($4::date, 8000::decimal)) AS fee (fee_date, amount)
+      WHERE NOT EXISTS (SELECT 1 FROM project_fees WHERE project_id = $1::uuid)
+    `,
+    [projectId, createdByMemberId, toDateOnly(monthStart(1)), toDateOnly(monthStart(0))],
+  );
 }
 
 /**

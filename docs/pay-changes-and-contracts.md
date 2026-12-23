@@ -1,6 +1,6 @@
 # Pay Changes And Contract Documents
 
-Date: 2026-12-23 · Status: planned, nothing implemented · Companion to
+Date: 2026-12-23 · Status: step 1 (the dialog) built, the documents are planned · Companion to
 [client rates and billable hours](client-rates-and-billable-hours.md)
 
 ## Why
