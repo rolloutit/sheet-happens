@@ -422,6 +422,9 @@ instance to dispatch at a time. Persisted cursors and idempotency recover delaye
 restart. This deliberately replaces the specification's external-scheduler recommendation while
 the application is deployed as a small internal service.
 
+A second loop of the same kind reads uploaded files for the search (`src/server/search/files`,
+`docs/universal-search.md` §6). It has a lock of its own, so a slow file never delays a reminder.
+
 Missing-hours flags are derived:
 
 - Active assignment exists for member/project/week.
@@ -812,6 +815,8 @@ Server-side rules must enforce:
     attendance workbooks already generated, free text such as time-entry descriptions and
     rejection reasons, database and storage backups, and anything already in Google Calendar,
     Slack or an inbox. The app never deletes payslips and invoices by itself.
+  - The words the search knows of those kept files are deleted, and the files are never indexed again,
+    so nobody finds them by the name inside.
 - Contractor monthly timesheets are single-currency. Currency-changing rates must begin on a month
   boundary.
 - Invoice uploads collect invoice number, declared amount, and currency as untrusted review metadata.

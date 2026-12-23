@@ -1,7 +1,7 @@
 # Universal Search (`⌘K`)
 
-Date: 2026-12-23 · Status: **steps 1 to 3 implemented** (pages, functions, data and
-everyone's texts), the rest is agreed design
+Date: 2026-12-23 · Status: **steps 1 to 4 implemented** (pages, functions, data,
+everyone's texts and file contents), the rest is agreed design
 
 One field, on every page, that finds a person, an assignment, a project, a payslip, a timesheet or an
 invoice, and also runs a function ("invite member", "start timer").
@@ -220,19 +220,33 @@ whichever is active, and a test checks that every command is found by its name i
 | Report PDF, attendance workbook | PDF, XLSX      | no: generated from data that is already searchable; title is enough |
 
 **Where it goes.** One table, `document_texts`: document id, status (`READY`, `NO_TEXT`, `FAILED`),
-folded text, extractor version, attempts, error. A GIN trigram index on the text.
+words, extractor version, attempts, error. A GIN trigram index on the words. What is stored is not the
+text but its **distinct words, folded and in alphabetical order**. That is all a word-by-word search
+needs, and nobody can read a payslip out of the table or a backup.
 
 **How it is filled.** A background job in the app, beside the notification scheduler but with its own
 loop and advisory lock, so a slow PDF cannot delay reminders:
 
-1. Pick a few live documents that have no `document_texts` row, or one from an older extractor version.
+1. Pick the newest live document that has no `document_texts` row, or one from an older extractor
+   version, or one that failed over an hour ago.
 2. Fetch the file from object storage, extract its text with `unpdf` (already a dependency, already
-   used for payslips) in a worker thread, with limits on time, pages and text length.
-3. Fold, mask, store. After three failed attempts: `FAILED`, counted on `/admin/system`.
+   used for payslips) in a worker thread, with limits on time, memory, pages and text length. The
+   thread gets none of the app's environment variables.
+3. Mask, fold, store. A file that fails three times is left alone and counted on `/admin/system`. One
+   that needs a password is `NO_TEXT`.
+
+`FILE_INDEX_DISABLED=true` turns the job off. The code is in `src/server/search/files`.
 
 One query is therefore the queue, the retry and the **backfill**: files uploaded before the feature are
 simply the first ones without a row. The upload paths do not change and an upload never waits. A new
 file is findable shortly after. Each file is read once; a search never opens a file.
+
+**Who finds what.** `findInFiles` is the only reader of the table. Each provider asks it for one kind
+of file and says whose: a member's providers pass their own id, which binds the query to the files they
+own, and only the admin providers may pass `"everyone"`. The provider's own query is bound as well, so
+a file has to pass both. The database answers with document ids and the typed words each file holds,
+never with anything else from the file. Those words count together with the row's own: "lena parking"
+finds Lena's invoice with a parking fee in it.
 
 **How it stays correct.**
 
@@ -244,8 +258,10 @@ file is findable shortly after. Each file is read once; a search never opens a f
 
 **Payslips reverse an earlier decision** (agreed 2026-12-23). `leave-allowance-timesheet-export.md`
 says tax id, salary and address are never read out of the parser. Indexing puts a second copy of the
-payslip's text in the database and its backups, so the **tax id, TAJ number and bank account are masked
-before storing**, and nobody can search for them. Salary and address become searchable, by admins and
+payslip's words in the database and its backups, so the **tax id, TAJ number and bank account are masked
+before storing**, and nobody can search for them. **Sick notes are masked the same way**, as they carry
+the TAJ number. Written in groups they are recognized by their check digit, and any eight digits in a
+row go, whatever they are. Salary and address become searchable, by admins and
 by the employee. That document is updated in the same PR as the feature. The leave parser itself does
 not change.
 
@@ -264,7 +280,7 @@ Each step is one PR into `develop` and useful alone.
    these in the same step. An archived project opens its drawer read-only.
 3. **Everyone's texts (M).** Done. The migration; time entries, own for members and all for admins, with
    grouping; declared months, allowances and exports; the remaining notes and reasons.
-4. **File contents (L).** `document_texts`, the background job, the backfill, `/admin/system` counts,
+4. **File contents (L).** Done. `document_texts`, the background job, the backfill, `/admin/system` counts,
    the anonymization hook.
 5. **Comfort (M).** Drill-in, recent items, manual topics.
 6. **Later, separate decisions.** OCR; quick add (`2h30 atlas code review`,
@@ -275,7 +291,9 @@ row or file text, an employee gets no timesheets, a contractor no payslips, rows
 "sick" and no quote from a leave note, payslip or sick note. Files: scanned, damaged and
 password-protected PDFs, retry limit, deletion, replacement, anonymization, masking.
 Route: 401, 403, 429, bad input. Storybook `play`: keyboard, loading, empty, error, both themes,
-phone. E2E: `⌘K` → frozen-week project → drawer opens, under both roles. Plus HU/EN strings and a
+phone. Files on a real Postgres (`pnpm test:db`): every member looks for a word of every other member's
+files, and tries to open each of their files by its id. E2E: a member tries the addresses that work
+for an admin; `⌘K` → frozen-week project → drawer opens, under both roles. Plus HU/EN strings and a
 scenario in `manual-qa-test-plan.md`.
 
 ## 8. Decisions
@@ -290,3 +308,5 @@ Decided 2026-12-23:
 4. Contractors also find their timesheets and invoices by the rejection reason an admin wrote to them.
 5. **Admins search every text**, other people's included, and file contents.
 6. **Payslip contents are indexed with the tax id, TAJ number and bank account masked** (§6).
+7. **Files: an admin finds all of them, everyone else strictly their own**, with tests that a member
+   cannot reach another's data or files.

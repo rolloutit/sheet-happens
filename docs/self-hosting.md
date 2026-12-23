@@ -295,6 +295,7 @@ production rules apply to every container.
 | `NEXT_PUBLIC_BETTER_AUTH_URL`     | yes      | `http://localhost:3000` | Origin the browser auth client posts to; baked in at **build** time. Must equal the other two.                                                                                     |
 | `PORT`                            | no       | `3000`                  | Port the standalone server listens on (set by the image; platforms such as Railway override it). `HOSTNAME` is `0.0.0.0` in the image.                                             |
 | `NOTIFICATION_SCHEDULER_DISABLED` | no       | `false`                 | `true` turns off the in-process notification scheduler (15-second polling) in this instance. Several instances are safe regardless: the dispatcher takes a Postgres advisory lock. |
+| `FILE_INDEX_DISABLED`             | no       | `false`                 | `true` turns off the background reader that makes uploaded files searchable by their content in this instance. Several instances are safe regardless.                              |
 
 ### Auth
 
