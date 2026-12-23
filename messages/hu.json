@@ -2449,6 +2449,7 @@
         "original": "Nem kell"
       },
       "amountDiffers": "{kind, select, amendment {A módosításban} other {A megrendelőn}} {pay} szerepel",
+      "previousDiffers": "{kind, select, amendment {A módosításban más korábbi alapbér szerepel, mint itt} other {A megrendelőn más korábbi óradíj szerepel, mint itt}}",
       "create": "{kind, select, amendment {Módosítás készítése} other {Megrendelő készítése}}",
       "continue": "Vázlat folytatása",
       "upload": "Aláírt feltöltése",

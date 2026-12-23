@@ -201,6 +201,10 @@ only, like the orders above, and with the same life: versions, draft → downloa
   first change asks once for the earlier amount.
 - Removing a salary lets the one before it run on. An amendment already made for it is kept, and its
   draft can no longer be finished.
+- A finished document that states another new or earlier pay than the app has now is marked in the list,
+  orders included. One uploaded from elsewhere is only compared on its new pay.
+- Becoming a contractor ends the salary on that day and drops a planned one. After a new hire the next
+  salary is a first one again, with nothing to amend.
 - The employee's identifiers live in `employee_legal_profiles`, read only by `src/server/contracts`.
   They are masked on screen until asked for, appear in no audit row, log, report, MCP or REST answer,
   and are deleted when the member is anonymized.

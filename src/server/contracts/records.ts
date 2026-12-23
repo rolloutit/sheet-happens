@@ -4,7 +4,7 @@ import type { ContractDocumentStatus } from "@/src/server/db/generated/enums";
 
 import { audit, fromIsoDay, toIsoDay, type ActorContext, type ContractTx } from "./db";
 import { ContractError } from "./errors";
-import type { Pay, PayStretch } from "./pay";
+import { samePay, type Pay, type PayStretch } from "./pay";
 
 /** The rows of `contract_documents`, and what is the same for every kind of document. */
 
@@ -21,6 +21,8 @@ export type ContractSummary = {
   /** An hourly rate on an order, a gross monthly salary on an amendment. */
   amount: string;
   currencyCode: string;
+  /** The pay it says it replaces. */
+  previous: Pay | null;
   /** Made here, so it has a text to open; false for a document that was only uploaded. */
   hasText: boolean;
   hasSignedFile: boolean;
@@ -36,6 +38,9 @@ export const summarySelect = {
   hourlyRate: true,
   baseSalary: true,
   currencyCode: true,
+  previousHourlyRate: true,
+  previousBaseSalary: true,
+  previousCurrencyCode: true,
   downloadedAt: true,
   signedDocumentId: true,
 } satisfies Prisma.ContractDocumentSelect;
@@ -165,13 +170,9 @@ export function valuesOf(stretch: PayStretch, issuedOn: string): ContractValues 
 
 /** The amounts and dates as they were when the row was last written. */
 export function storedValues(record: ContractRecord): ContractValues {
-  const previous = record.previousHourlyRate ?? record.previousBaseSalary;
   return {
     fee: { amount: amountOf(record), currencyCode: record.currencyCode },
-    previousFee:
-      previous && record.previousCurrencyCode
-        ? { amount: previous.toString(), currencyCode: record.previousCurrencyCode }
-        : null,
+    previousFee: previousPayOf(record),
     effectiveFrom: toIsoDay(record.effectiveFrom),
     issuedOn: toIsoDay(record.issuedOn),
   };
@@ -201,6 +202,7 @@ export function toSummary(
     effectiveFrom: toIsoDay(record.effectiveFrom),
     amount: amountOf(record),
     currencyCode: record.currencyCode,
+    previous: previousPayOf(record),
     hasText: record.status === "DRAFT" || record.downloadedAt !== null,
     hasSignedFile: record.signedDocumentId !== null,
   };
@@ -209,6 +211,35 @@ export function toSummary(
 /** Exactly one of the two is filled in, which the database checks. */
 function amountOf(record: Pick<ContractRecord, "hourlyRate" | "baseSalary">) {
   return String(record.hourlyRate ?? record.baseSalary);
+}
+
+function previousPayOf(
+  record: Pick<
+    ContractRecord,
+    "previousHourlyRate" | "previousBaseSalary" | "previousCurrencyCode"
+  >,
+): Pay | null {
+  const amount = record.previousHourlyRate ?? record.previousBaseSalary;
+  return amount && record.previousCurrencyCode
+    ? { amount: amount.toString(), currencyCode: record.previousCurrencyCode }
+    : null;
+}
+
+/** What a finished document says that the app no longer does. A draft follows the pay by itself. */
+export function differencesFrom(document: ContractSummary | null, stretch: PayStretch) {
+  if (!document || document.status === "DRAFT") {
+    return { amountDiffers: false, previousDiffers: false };
+  }
+  const { previous } = document;
+  return {
+    amountDiffers: !samePay(document, stretch),
+    // Of one made elsewhere the app was only told the new pay and its first day.
+    previousDiffers:
+      document.hasText &&
+      (previous && stretch.previous
+        ? !samePay(previous, stretch.previous)
+        : previous !== stretch.previous),
+  };
 }
 
 const STATUS_ORDER = ["SIGNED", "DOWNLOADED", "DRAFT"] as const;

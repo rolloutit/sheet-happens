@@ -98,10 +98,11 @@ describe("contract actions", () => {
       { ...row, effectiveFrom: "2026-06-01" },
       { ...row, state: "signed" },
       { ...row, state: "signed", amountDiffers: true },
+      { ...row, state: "signed", previousDiffers: true },
     ] as never);
 
     const result = await actions.getContractsToMakeAction("order", id, "2027-01-01");
-    expect(result.status === "success" && result.data).toHaveLength(2);
+    expect(result.status === "success" && result.data).toHaveLength(3);
   });
 
   it("makes an amendment for somebody without a project", async () => {

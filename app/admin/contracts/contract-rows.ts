@@ -18,7 +18,10 @@ export type ContractSubject = ContractOwner & {
 
 /** A line of either list on the rates page. */
 export type ContractRow = Omit<ContractSubject, "pay"> &
-  Pick<OrderStatusRow, "isCurrent" | "ended" | "document" | "amountDiffers" | "history"> & {
+  Pick<
+    OrderStatusRow,
+    "isCurrent" | "ended" | "document" | "amountDiffers" | "previousDiffers" | "history"
+  > & {
     key: string;
     projectColorToken: string | null;
     /** Null for an employee whose salary nobody has entered. */
@@ -50,8 +53,8 @@ export function amendmentRow(row: AmendmentStatusRow): ContractRow {
 }
 
 function statusOf<Row extends AmendmentStatusRow | OrderStatusRow>(row: Row) {
-  const { isCurrent, ended, state, document, amountDiffers, history } = row;
-  return { isCurrent, ended, state, document, amountDiffers, history };
+  const { isCurrent, ended, state, document, amountDiffers, previousDiffers, history } = row;
+  return { isCurrent, ended, state, document, amountDiffers, previousDiffers, history };
 }
 
 /** A document can be about an earlier pay than the row it is listed under. */

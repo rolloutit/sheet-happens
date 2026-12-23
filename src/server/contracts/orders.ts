@@ -15,11 +15,12 @@ import { getDetailsForm, loadDetails, saveDetails, type ContractDetailsInput } f
 import { ContractError } from "./errors";
 import type { ContractSubject, KindRules } from "./kind";
 import { alignFeeRow, buildOrderContent, carryOverText } from "./order-content";
-import { listPayStretches, samePay, type PayStretch } from "./pay";
+import { listPayStretches, type PayStretch } from "./pay";
 import {
   bestDocument,
   buildReference,
   CONTRACT_TYPES,
+  differencesFrom,
   documentFrom,
   insertDraft,
   lastDocument,
@@ -54,6 +55,8 @@ export type OrderStatusRow = {
   document: ContractSummary | null;
   /** The finished order says another amount than the app does now. */
   amountDiffers: boolean;
+  /** It says another earlier pay than the app does now. */
+  previousDiffers: boolean;
   /** Every order of this person on this project, the latest first. */
   history: ContractSummary[];
 };
@@ -143,8 +146,7 @@ export async function listOrderStatusForAdmin(
           ended: false,
           state: stateOf(document),
           document,
-          amountDiffers:
-            document !== null && document.status !== "DRAFT" && !samePay(document, stretch),
+          ...differencesFrom(document, stretch),
         };
       });
     if (rows.length > 0) return rows;
@@ -155,7 +157,13 @@ export async function listOrderStatusForAdmin(
     return [
       {
         ...{ ...shared, effectiveFrom, amount, currencyCode, document },
-        ...{ isCurrent: true, ended: true, state: stateOf(document), amountDiffers: false },
+        ...{
+          isCurrent: true,
+          ended: true,
+          state: stateOf(document),
+          amountDiffers: false,
+          previousDiffers: false,
+        },
       },
     ];
   });

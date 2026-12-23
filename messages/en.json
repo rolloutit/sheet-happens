@@ -2449,6 +2449,7 @@
         "original": "Not needed"
       },
       "amountDiffers": "The {kind, select, amendment {amendment} other {order}} says {pay}",
+      "previousDiffers": "The {kind, select, amendment {amendment states another earlier salary} other {order states another earlier rate}} than the app",
       "create": "{kind, select, amendment {Create amendment} other {Create order}}",
       "continue": "Continue draft",
       "upload": "Upload signed",

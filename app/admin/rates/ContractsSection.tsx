@@ -294,6 +294,9 @@ export function ContractsSection({
                         })}
                       </span>
                     ) : null}
+                    {row.previousDiffers ? (
+                      <span className="text-xs text-warning">{t("previousDiffers", { kind })}</span>
+                    ) : null}
                     {row.state === "original" ? (
                       <span className="text-xs text-muted-foreground">{t("originalHint")}</span>
                     ) : null}

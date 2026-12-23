@@ -8,6 +8,10 @@ import { prisma } from "@/src/server/db/client";
 import { getSalaryHistory, removeBaseSalary, type SalaryChange } from "@/src/server/salaries";
 import type { ObjectStorage } from "@/src/server/storage";
 import { anonymizeContracts } from "@/src/server/users/anonymize-contracts";
+import {
+  scheduleMemberProfileTransition,
+  syncScheduleWithProfile,
+} from "@/src/server/users/profile-transition";
 
 import {
   createAmendment,
@@ -163,6 +167,41 @@ runs("base salaries", () => {
       });
       await expect(pay("400000", "2026-10-01")).rejects.toThrow("not_an_employee");
     }));
+
+  it("end when an employee becomes a contractor, and start anew if they are hired again", () =>
+    withEmployee(async (world) => {
+      const { tx, pay, history, memberId, actor, deps } = world;
+      await tx.memberProfilePeriod.create({
+        data: { memberId, profile: "EMPLOYEE", validFrom: new Date(FIRST.validFrom) },
+      });
+      const become = (profile: "CONTRACTOR" | "EMPLOYEE", day: string) =>
+        scheduleMemberProfileTransition(
+          { memberId, ...actor, profile, validFrom: new Date(day) },
+          {
+            db: { $transaction: (run: (inner: never) => unknown) => run(tx as never) } as never,
+            now: () => new Date(day),
+            syncSchedule: syncScheduleWithProfile,
+          },
+        );
+      await pay("345000", TODAY, FIRST);
+      await pay("400000", "2026-10-01");
+
+      await become("CONTRACTOR", "2026-08-01");
+      expect(await history()).toEqual([
+        "2024-03-01..2026-07-01 310000",
+        "2026-07-01..2026-08-01 345000",
+      ]);
+
+      await become("EMPLOYEE", "2026-11-01");
+      const states = async () =>
+        (await listAmendmentStatusForAdmin("2026-11-01", { ...deps, memberId })).map((row) => [
+          row.effectiveFrom,
+          row.state,
+        ]);
+      expect(await states()).toEqual([[null, "unknown"]]);
+      await pay("500000", "2026-11-01");
+      expect(await states()).toEqual([["2026-11-01", "original"]]);
+    }));
 });
 
 runs("employment contract amendments", () => {
@@ -282,6 +321,34 @@ runs("employment contract amendments", () => {
         "VOID",
       ]);
       expect(await withdrawContract(next.id, world.actor, world.deps)).toEqual({ removed: false });
+    }));
+
+  it("say when the salary they replace is not the same any more", () =>
+    withEmployee(async (world) => {
+      await world.fillDetails();
+      await world.pay("345000", TODAY, FIRST);
+      const { id } = await world.create();
+      await world.finish(id);
+      const differences = async () => {
+        const [row] = await world.rows();
+        return [row!.effectiveFrom, row!.amountDiffers, row!.previousDiffers];
+      };
+      expect(await differences()).toEqual([TODAY, false, false]);
+
+      // A raise from before it that was entered later.
+      await world.pay("320000", "2026-05-01");
+      expect(await differences()).toEqual([TODAY, false, true]);
+
+      const next = await createNextVersion(
+        { documentId: id, today: TODAY },
+        world.actor,
+        world.deps,
+      );
+      expect((await getContractForEditing(next.id, world.deps)).values.previousFee?.amount).toBe(
+        "320000",
+      );
+      await world.finish(next.id);
+      expect(await differences()).toEqual([TODAY, false, false]);
     }));
 
   it("have one version of each number, which the orders' own index does not see to", () =>

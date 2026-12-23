@@ -14,11 +14,12 @@ import {
 import { getDetailsForm, loadDetails, saveDetails, type ContractDetailsInput } from "./details";
 import { ContractError } from "./errors";
 import type { ContractSubject, KindRules } from "./kind";
-import { listPayStretches, samePay, type Pay, type PayStretch } from "./pay";
+import { listPayStretches, type Pay, type PayStretch } from "./pay";
 import {
   bestDocument,
   buildReference,
   CONTRACT_TYPES,
+  differencesFrom,
   documentFrom,
   insertDraft,
   lastDocument,
@@ -52,6 +53,8 @@ export type AmendmentStatusRow = {
   document: ContractSummary | null;
   /** The finished amendment says another amount than the app does now. */
   amountDiffers: boolean;
+  /** It says another earlier pay than the app does now. */
+  previousDiffers: boolean;
   /** Every amendment of this person, the latest first. */
   history: ContractSummary[];
   /** Every salary on record, the oldest first. */
@@ -117,7 +120,13 @@ export async function listAmendmentStatusForAdmin(
       return [
         {
           ...{ ...shared, effectiveFrom, salary: { amount, currencyCode }, document },
-          ...{ isCurrent: true, ended: true, state: stateOf(document), amountDiffers: false },
+          ...{
+            isCurrent: true,
+            ended: true,
+            state: stateOf(document),
+            amountDiffers: false,
+            previousDiffers: false,
+          },
         },
       ];
     }
@@ -134,15 +143,20 @@ export async function listAmendmentStatusForAdmin(
           ended: false,
           state: !document && !stretch.previous ? "original" : stateOf(document),
           document,
-          amountDiffers:
-            document !== null && document.status !== "DRAFT" && !samePay(document, stretch),
+          ...differencesFrom(document, stretch),
         };
       });
     if (rows.length > 0) return rows;
     return [
       {
         ...{ ...shared, salary: null, effectiveFrom: null, document: null },
-        ...{ isCurrent: true, ended: false, state: "unknown", amountDiffers: false },
+        ...{
+          isCurrent: true,
+          ended: false,
+          state: "unknown",
+          amountDiffers: false,
+          previousDiffers: false,
+        },
       },
     ];
   });

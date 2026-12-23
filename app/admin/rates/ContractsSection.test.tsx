@@ -23,6 +23,7 @@ const signed: ContractSummary = {
   effectiveFrom: "2027-02-01",
   amount: "40",
   currencyCode: "EUR",
+  previous: { amount: "38", currencyCode: "EUR" },
   hasText: true,
   hasSignedFile: true,
 };
@@ -44,7 +45,7 @@ const row: OrderStatusRow = {
   ended: false,
   state: "signed",
   document: signed,
-  amountDiffers: true,
+  ...{ amountDiffers: true, previousDiffers: false },
   history: [corrected, signed],
 };
 
@@ -86,7 +87,8 @@ describe("the list of salaries and amendments", () => {
   const employee: AmendmentStatusRow = {
     ...{ memberId: "m2", memberName: "Nagy Béla", isCurrent: true, ended: false },
     ...{ salary: { amount: "345000", currencyCode: "HUF" }, effectiveFrom: "2027-02-01" },
-    ...{ state: "missing", document: null, amountDiffers: false, history: [] },
+    ...{ state: "missing", document: null, amountDiffers: false, previousDiffers: false },
+    history: [],
     periods: [
       {
         ...{ id: "s1", validFrom: "2025-03-01", validTo: "2027-02-01" },
@@ -111,6 +113,16 @@ describe("the list of salaries and amendments", () => {
     expect(screen.getAllByRole("button", { name: "Change salary: Első Bér" })[0]).toBeVisible();
     fireEvent.click(screen.getAllByRole("button", { name: "Enter salary: Nagy Béla" })[0]!);
     expect(screen.getByRole("dialog", { name: "Change pay: Nagy Béla" })).toBeVisible();
+  });
+
+  it("warns about a signed amendment that states another earlier salary", () => {
+    renderSection([
+      amendmentRow({ ...employee, state: "signed", document: signed, previousDiffers: true }),
+    ]);
+    expect(
+      screen.getAllByText("The amendment states another earlier salary than the app")[0],
+    ).toBeVisible();
+    expect(screen.queryByText(/^The amendment says/)).not.toBeInTheDocument();
   });
 
   it("lists every salary and takes a mistyped one out after a question", async () => {

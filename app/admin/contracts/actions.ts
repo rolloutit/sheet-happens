@@ -90,7 +90,9 @@ export async function getContractsToMakeAction(
         : (await listAmendmentStatusForAdmin(today, only)).map(amendmentRow);
     return rows.filter(
       (row) =>
-        row.pay && row.pay.effectiveFrom >= from && (row.state === "missing" || row.amountDiffers),
+        row.pay &&
+        row.pay.effectiveFrom >= from &&
+        (row.state === "missing" || row.amountDiffers || row.previousDiffers),
     );
   });
 }
