@@ -5298,8 +5298,8 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
   disabled while the member has an open work schedule or an unpaid timesheet.
 - `Don't ask for a year` moves the member to the second list for every admin and keeps them out of the
   next digests; `Ask again` puts them back.
-- An archived member whose last hours, timesheet, payslip and invoice are all from 8 full years ago or
-  more appears under `Can be anonymized` on `/admin/people/inactive` and in the same monthly
+- An archived member whose last hours, timesheet, payslip, invoice and leave, and the end of their work
+  schedule, are all from 8 full years ago or more appears under `Can be anonymized` on `/admin/people/inactive` and in the same monthly
   notification, which is also sent when only such members exist. The button opens the usual dialog
   that asks for the name; an employee the app shows as employed before 2025 is never listed.
 - `Don't ask for a year` on such a member keeps them on the page, with the date and who asked, but out
