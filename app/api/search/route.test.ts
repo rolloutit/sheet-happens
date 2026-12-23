@@ -5,6 +5,8 @@ import { AuthenticationError, AuthorizationError } from "@/src/server/auth/sessi
 const requireActiveAppMemberForAction = vi.fn();
 const hasAdminAccess = vi.fn();
 const searchData = vi.fn();
+const findRecords = vi.fn();
+const lookInside = vi.fn();
 const check = vi.fn();
 
 vi.mock("next-intl/server", () => ({
@@ -15,8 +17,12 @@ vi.mock("@/src/server/auth/app-access", () => ({
   requireActiveAppMemberForAction: () => requireActiveAppMemberForAction(),
   hasAdminAccess: (access: unknown) => hasAdminAccess(access),
 }));
-vi.mock("@/src/server/search", () => ({
+vi.mock("@/src/server/search", async () => ({
+  ...(await vi.importActual<object>("@/src/server/search/types")),
+  MAX_RECORDS: 10,
   searchData: (input: unknown) => searchData(input),
+  findRecords: (input: unknown) => findRecords(input),
+  lookInside: (input: unknown) => lookInside(input),
   searchRateLimit: { check: (key: string) => check(key) },
 }));
 
@@ -59,6 +65,42 @@ describe("POST /api/search", () => {
         viewer: { memberId: "member-1", isAdmin: false, profile: "CONTRACTOR" },
       }),
     );
+  });
+
+  const viewer = { memberId: "member-1", isAdmin: false, profile: "CONTRACTOR" };
+
+  it("looks records up as the session's member", async () => {
+    findRecords.mockResolvedValue([]);
+    const records = [{ type: "person", id: "member-2" }];
+    const response = await post({ records, memberId: "member-2" });
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    await expect(response.json()).resolves.toEqual({ records: [] });
+    expect(findRecords).toHaveBeenCalledWith(expect.objectContaining({ records, viewer }));
+    expect(searchData).not.toHaveBeenCalled();
+  });
+
+  it("looks inside a record as the session's member", async () => {
+    lookInside.mockResolvedValue({ links: [], groups: [] });
+    const inside = { type: "person", id: "0d4f3c57-3c1e-4e0b-9d43-1c6d5c1f0a11" };
+    const response = await post({ inside, viewer: { isAdmin: true } });
+
+    await expect(response.json()).resolves.toEqual({ links: [], groups: [] });
+    expect(lookInside).toHaveBeenCalledWith(expect.objectContaining({ record: inside, viewer }));
+  });
+
+  it.each([
+    { records: [] },
+    { records: Array.from({ length: 11 }, () => ({ type: "person", id: "1" })) },
+    // Its id would be somebody's words.
+    { records: [{ type: "time-entry", id: "1" }] },
+    { records: [{ type: "password", id: "1" }] },
+    { inside: { type: "payslip", id: "0d4f3c57-3c1e-4e0b-9d43-1c6d5c1f0a11" } },
+    { inside: { type: "person", id: "not-an-id" } },
+  ])("refuses to look up %j", async (body) => {
+    expect((await post(body)).status).toBe(400);
+    expect(findRecords).not.toHaveBeenCalled();
+    expect(lookInside).not.toHaveBeenCalled();
   });
 
   it.each(["not json", {}, { query: " " }, { query: 5 }, { query: "x".repeat(121) }])(

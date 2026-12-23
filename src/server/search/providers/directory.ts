@@ -14,7 +14,7 @@ export const liveMember = {
 } satisfies Prisma.MemberWhereInput;
 
 /** Archiving a project also sets its `deletedAt`; one with only that mark is really gone. */
-const findableProject = {
+export const findableProject = {
   OR: [{ deletedAt: null }, { status: "ARCHIVED" }],
 } satisfies Prisma.ProjectWhereInput;
 

@@ -7,6 +7,7 @@ import type {
   RankedDocument,
   SearchContext,
   SearchDb,
+  SearchDocument,
   SearchProvider,
   SearchResultGroup,
   SearchResultItem,
@@ -39,18 +40,14 @@ export async function searchData(
       const matches = ranked.map(({ document }) => document);
 
       return {
+        last: provider.last ?? false,
         best: Math.max(0, ...ranked.map(({ score }) => score)),
         group: {
           type: provider.type,
           total,
-          items: ranked.slice(0, SEARCH_GROUP_SIZE).map(({ document, hint }): SearchResultItem => ({
-            id: document.id,
-            title: document.title,
-            subtitle: document.subtitle,
-            badge: document.badge,
-            href: document.href,
-            hint,
-          })),
+          items: ranked
+            .slice(0, SEARCH_GROUP_SIZE)
+            .map(({ document, hint }) => toResultItem(document, hint)),
           moreHref:
             total > SEARCH_GROUP_SIZE ? (provider.moreHref?.(matches, query) ?? null) : null,
         } satisfies SearchResultGroup,
@@ -60,8 +57,14 @@ export async function searchData(
 
   return groups
     .filter(({ group }) => group.total > 0)
-    .sort((a, b) => b.best - a.best)
+    .sort((a, b) => Number(a.last) - Number(b.last) || b.best - a.best)
     .map(({ group }) => group);
+}
+
+/** Leaves behind what only matching needs: words, notes and other people's ids. */
+export function toResultItem(document: SearchDocument, hint?: string): SearchResultItem {
+  const { id, title, subtitle, badge, href } = document;
+  return { id, title, subtitle, badge, href, hint };
 }
 
 async function findMatches(

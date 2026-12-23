@@ -1,6 +1,7 @@
 import { assignments, people, projectGroups, projects, rates } from "./providers/directory";
 import { declaredHours, ownDeclaredHours, ownTimeEntries, timeEntries } from "./providers/entries";
 import { attendanceExports, reportExports } from "./providers/exports";
+import { manualTopics } from "./providers/manual";
 import { ownInvoices, ownLeave, ownPayslips, ownTimesheets } from "./providers/own";
 import { allowances, invoices, leave, payslips, timesheets } from "./providers/records";
 import type { SearchProvider } from "./types";
@@ -27,4 +28,5 @@ export const searchProviders: readonly SearchProvider[] = [
   reportExports,
   attendanceExports,
   timeEntries,
+  manualTopics,
 ];

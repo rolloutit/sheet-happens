@@ -4,13 +4,35 @@ import { z } from "zod";
 
 import { hasAdminAccess, requireActiveAppMemberForAction } from "@/src/server/auth/app-access";
 import { authErrorStatus } from "@/src/server/auth/route-errors";
-import { searchData, searchRateLimit } from "@/src/server/search";
+import {
+  findRecords,
+  lookInside,
+  MAX_RECORDS,
+  OPENABLE_TYPES,
+  SEARCH_RESULT_TYPES,
+  searchData,
+  searchRateLimit,
+  type SearchRecord,
+} from "@/src/server/search";
 
-const bodySchema = z.object({ query: z.string().trim().min(1).max(120) });
+const recordTypes = SEARCH_RESULT_TYPES.filter(
+  (type): type is SearchRecord["type"] => type !== "my-time-entry" && type !== "time-entry",
+);
+const bodySchema = z.union([
+  z.object({ query: z.string().trim().min(1).max(120) }),
+  z.object({
+    records: z
+      .array(z.object({ type: z.enum(recordTypes), id: z.string().min(1).max(100) }))
+      .min(1)
+      .max(MAX_RECORDS),
+  }),
+  z.object({ inside: z.object({ type: z.enum(OPENABLE_TYPES), id: z.uuid() }) }),
+]);
 const headers = { "Cache-Control": "private, no-store" };
 
 /**
- * Data search for the `⌘K` palette.
+ * Data for the `⌘K` palette: what a text finds, the rows of records opened before, and what is
+ * inside a person or a project. What each may answer with is decided from the session alone.
  *
  * A route handler rather than a Server Action, because typing has to be able to cancel the previous
  * request. The query comes in the body, so names stay out of access logs; it is not stored.
@@ -33,17 +55,25 @@ export async function POST(request: Request) {
     }
 
     const [locale, t] = await Promise.all([getLocale(), getTranslations()]);
-    const groups = await searchData({
-      query: body.data.query,
+    const context = {
       locale,
-      t: (key, values) => t(key, values),
+      t: (key: string, values?: Record<string, string | number>) => t(key, values),
       viewer: {
         memberId: access.member.id,
         isAdmin: hasAdminAccess(access),
         profile: access.member.currentProfile,
       },
-    });
+    };
 
+    if ("records" in body.data) {
+      const records = await findRecords({ ...context, records: body.data.records });
+      return NextResponse.json({ records }, { headers });
+    }
+    if ("inside" in body.data) {
+      const inside = await lookInside({ ...context, record: body.data.inside });
+      return NextResponse.json(inside, { headers });
+    }
+    const groups = await searchData({ ...context, query: body.data.query });
     return NextResponse.json({ groups }, { headers });
   } catch (error) {
     const authStatus = authErrorStatus(error);

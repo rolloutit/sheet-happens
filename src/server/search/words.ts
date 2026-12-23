@@ -33,6 +33,7 @@ export const typeWords = {
   declaredHours: "bevallott órák declared hours",
   group: "projektcsoport csoport project group",
   invoice: "számla invoice",
+  manual: "súgó kézikönyv útmutató help manual guide",
   payslip: "bérjegyzék bérpapír fizetési papír payslip",
   project: "projekt project",
   rate: "óradíj díj rate",

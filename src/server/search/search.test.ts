@@ -2,9 +2,18 @@ import { describe, expect, it, vi } from "vitest";
 
 import { Prisma } from "@/src/server/db/generated/client";
 import en from "@/messages/en.json";
+import { lookInside } from "./inside";
 import { rankDocuments } from "./rank";
+import { findRecords } from "./records";
 import { searchData } from "./search";
-import type { SearchDb, SearchDocument, SearchProvider, SearchViewer } from "./types";
+import type {
+  OpenableRecord,
+  SearchDb,
+  SearchDocument,
+  SearchProvider,
+  SearchRecord,
+  SearchViewer,
+} from "./types";
 import { monthWords } from "./words";
 
 const month = (value: string) => new Date(`${value}-01T00:00:00.000Z`);
@@ -568,6 +577,190 @@ describe("groups", () => {
 
     expect(groups.find(({ type }) => type === "payslip")?.moreHref).toBe(
       "/admin/payslips?employeeMemberId=m-lena",
+    );
+  });
+});
+
+describe("the manual", () => {
+  const topics = async (viewer: SearchViewer, query: string) =>
+    (await search(viewer, query)).groups.find(({ type }) => type === "manual-topic");
+
+  it("finds a chapter by its title or summary, in either language, and links to it", async () => {
+    for (const query of ["time tracking manual", "napi és heti időrögzítés"]) {
+      expect((await topics(employee, query))?.items).toEqual([
+        expect.objectContaining({
+          title: "Time tracking",
+          href: "/help?tab=manual#time-tracking",
+        }),
+      ]);
+    }
+  });
+
+  it("leaves out the chapters written for somebody else", async () => {
+    expect((await topics(contractor, "contractor invoices"))?.total).toBe(1);
+    expect(await topics(employee, "contractor invoices")).toBeUndefined();
+    expect(await topics(contractor, "people and access")).toBeUndefined();
+    expect(await topics(admin, "people and access")).toMatchObject({ total: 1 });
+  });
+
+  it("comes below the data, however well it matches", async () => {
+    const { types } = await search(admin, "rates");
+    expect(types).toContain("rate");
+    expect(types.at(-1)).toBe("manual-topic");
+  });
+});
+
+describe("findRecords", () => {
+  const find = async (viewer: SearchViewer, records: SearchRecord[]) => {
+    const { db, calls } = fakeDb();
+    const found = await findRecords({ viewer, locale: "en", t, records }, db);
+    return { calls, found: found.map(({ type, id }) => `${type}:${id}`), rows: found };
+  };
+
+  it("gives the rows in the order asked, without the ones that are gone", async () => {
+    const { rows, found } = await find(admin, [
+      { type: "payslip", id: "ps-1" },
+      { type: "person", id: "m-deleted" },
+      { type: "person", id: "m-lena" },
+    ]);
+
+    expect(found).toEqual(["payslip:ps-1", "person:m-lena"]);
+    expect(rows[1]).toEqual({
+      type: "person",
+      id: "m-lena",
+      title: "Lena Varga",
+      subtitle: "lena@example.com",
+      badge: undefined,
+      hint: undefined,
+      href: "/admin/people?member=m-lena",
+    });
+  });
+
+  it("gives five at most", async () => {
+    const many = await find(
+      admin,
+      Array.from({ length: 6 }, () => ({ type: "person" as const, id: "m-lena" })),
+    );
+    expect(many.found).toHaveLength(5);
+  });
+
+  it("asks nothing of the database for a type that is not the viewer's", async () => {
+    const everybodys: SearchRecord[] = [
+      { type: "person", id: "m-lena" },
+      { type: "project", id: "p-atlas" },
+      { type: "payslip", id: "ps-1" },
+      { type: "timesheet", id: "ts-1" },
+      { type: "leave", id: "l-1" },
+    ];
+    for (const viewer of [employee, contractor]) {
+      expect(await find(viewer, everybodys)).toEqual({ calls: {}, found: [], rows: [] });
+    }
+    // The other profile's own page is not theirs either.
+    expect((await find(contractor, [{ type: "my-payslip", id: "ps-1" }])).calls).toEqual({});
+  });
+
+  it("looks among the member's own records only, whoever's id is asked for", async () => {
+    const { calls } = await find(employee, [
+      { type: "my-payslip", id: "ps-of-somebody-else" },
+      { type: "my-leave", id: "l-of-somebody-else" },
+    ]);
+    expect(calls.payslip?.[0]?.where).toMatchObject({ employeeMemberId: "m-emp" });
+    expect(calls.leave?.[0]?.where).toMatchObject({ memberId: "m-emp" });
+  });
+});
+
+describe("lookInside", () => {
+  const member = {
+    currentProfile: "EMPLOYEE",
+    payslips: [] as { id: string }[],
+    timesheets: [] as { id: string }[],
+    projectAssignments: [
+      { active: false, projectId: "p-atlas" },
+      { active: true, projectId: "p-atlas-old" },
+    ],
+  };
+
+  async function look(viewer: SearchViewer, record: OpenableRecord, found: object | null) {
+    const { db, calls } = fakeDb();
+    const findFirst = vi.fn(async () => found);
+    Object.assign(db.member, { findFirst });
+    Object.assign(db.project, { findFirst });
+    const { links, groups } = await lookInside({ viewer, locale: "en", t, record }, db);
+    return { calls, findFirst, groups, links, kinds: links.map(({ kind }) => kind) };
+  }
+
+  it("lists a person's pages by profile, and their projects", async () => {
+    const lena = { type: "person", id: "m-lena" } as const;
+    const { links, kinds, groups } = await look(admin, lena, member);
+
+    expect(kinds).toEqual(["details", "rates", "payslips", "leave", "report"]);
+    expect(links.map(({ href }) => href)).toEqual([
+      "/admin/people?member=m-lena",
+      "/admin/rates?member=m-lena",
+      "/admin/payslips?employeeMemberId=m-lena",
+      "/admin/leave?member=m-lena&hr=all",
+      "/admin/reports?period=month&member=m-lena",
+    ]);
+    expect(groups).toEqual([expect.objectContaining({ type: "project", total: 2 })]);
+    expect(groups[0]?.items.map(({ id, badge }) => [id, badge]).sort()).toEqual([
+      // Still running, but no longer theirs.
+      ["p-atlas", "inactive"],
+      ["p-atlas-old", "archived"],
+    ]);
+
+    const asContractor = await look(admin, lena, { ...member, currentProfile: "CONTRACTOR" });
+    expect(asContractor.kinds).toEqual(["details", "rates", "timesheets", "report"]);
+  });
+
+  it("keeps the paperwork of a profile somebody no longer has", async () => {
+    const { kinds } = await look(
+      admin,
+      { type: "person", id: "m-lena" },
+      { ...member, timesheets: [{ id: "ts-1" }] },
+    );
+    expect(kinds).toContain("timesheets");
+    expect(kinds).toContain("payslips");
+  });
+
+  it("lists a project's pages and its people", async () => {
+    const { links, groups } = await look(
+      admin,
+      { type: "project", id: "p-atlas" },
+      {
+        assignments: [
+          { active: false, memberId: "m-lena" },
+          // Assigned twice, once still running.
+          { active: true, memberId: "m-lena" },
+        ],
+      },
+    );
+
+    expect(links.map(({ href }) => href)).toEqual([
+      "/admin/projects?project=p-atlas",
+      "/admin/reports?period=month&project=p-atlas",
+    ]);
+    expect(groups[0]?.items).toEqual([
+      expect.objectContaining({ id: "m-lena", title: "Lena Varga", badge: undefined }),
+    ]);
+  });
+
+  it("holds nothing for a member, and asks the database nothing", async () => {
+    for (const viewer of [employee, contractor]) {
+      for (const type of ["person", "project"] as const) {
+        const result = await look(viewer, { type, id: "m-lena" }, member);
+        expect(result).toMatchObject({ links: [], groups: [], calls: {} });
+        expect(result.findFirst).not.toHaveBeenCalled();
+      }
+    }
+  });
+
+  it("holds nothing for a record that is gone", async () => {
+    const { links, groups, findFirst } = await look(admin, { type: "person", id: "m-x" }, null);
+    expect({ links, groups }).toEqual({ links: [], groups: [] });
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "m-x", deletedAt: null, status: { not: "DELETED" } },
+      }),
     );
   });
 });
