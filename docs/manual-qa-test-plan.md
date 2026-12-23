@@ -5298,3 +5298,7 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
   disabled while the member has an open work schedule or an unpaid timesheet.
 - `Don't ask for a year` moves the member to the second list for every admin and keeps them out of the
   next digests; `Ask again` puts them back.
+- 90 days after archiving, a member's profile picture and sign-in data are gone by the next day, and the
+  audit log shows `Sign-in data and picture deleted` with no actor. Their name, email, hours and documents
+  are unchanged. `Restore account` then sends a new invitation, and accepting it signs them in again. A
+  member archived for less than 90 days is not touched.
