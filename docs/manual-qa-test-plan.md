@@ -4294,6 +4294,19 @@ surfaces, and every table on it goes through `DataTable` in responsive mode — 
   table semantics at all.
 - All of the above reads correctly in Hungarian and English, in both themes.
 
+### Contractor Pages On A Phone
+
+At 360px and 412px wide, signed in as a contractor and then as an admin, in both languages:
+
+- `/dashboard` never scrolls sideways. The contractor's cards end at the same right margin as they
+  start on the left, and only the monthly timesheet stepper scrolls, inside its own card, to all
+  five steps.
+- `/settings` never scrolls sideways. In the profile card the read-only badge drops below the name
+  when they do not fit on one line, and the name, e-mail and profile rows end inside the card; a
+  very long e-mail wraps.
+- `/timesheets` (contractor only) never scrolls sideways. The month buttons scroll inside their own
+  card, and so does the stepper.
+
 ## Dashboard Greeting Uses The First Name
 
 The dashboard heading greets the signed-in member by the first name stored on their member record,
