@@ -5302,3 +5302,5 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
   more appears under `Can be anonymized` on `/admin/people/inactive` and in the same monthly
   notification, which is also sent when only such members exist. The button opens the usual dialog
   that asks for the name; an employee the app shows as employed before 2025 is never listed.
+- `Don't ask for a year` on such a member keeps them on the page, with the date and who asked, but out
+  of the notification; `Ask again` ends it.
