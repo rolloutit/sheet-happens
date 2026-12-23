@@ -14,7 +14,10 @@ import type { SelectOption } from "@/src/lib/member-preferences";
 
 type ClientRate = { hourlyRate: string; currencyCode: string };
 
-/** The optional client rate while assigning. Submits `clientHourlyRate` and `clientCurrencyCode`. */
+/**
+ * The optional client rate while assigning. Submits `clientHourlyRate` and `clientCurrencyCode`.
+ * Mount it with the member's id as its key: a rate typed for one person must not be saved for the next.
+ */
 export function AssignmentClientRateFields({
   projectId,
   memberId,
@@ -31,23 +34,18 @@ export function AssignmentClientRateFields({
   const locale = useLocale();
   const pickerLabels = usePickerLabels();
   const [rate, setRate] = useState<ClientRate>({ hourlyRate: "", currencyCode: "EUR" });
-  const [previous, setPrevious] = useState<{ memberId: string; rate: ClientRate } | null>(null);
+  const [offer, setOffer] = useState<ClientRate | null>(null);
 
   useEffect(() => {
     if (!memberId) return;
     let active = true;
     void getLastClientRateAction(memberId, projectId).then((last) => {
-      if (active && last.status === "success") {
-        setPrevious(last.data ? { memberId, rate: last.data } : null);
-      }
+      if (active && last.status === "success") setOffer(last.data);
     });
     return () => {
       active = false;
     };
   }, [memberId, projectId]);
-
-  // The answer for the last person must not be offered for the next one while theirs loads.
-  const offer = previous?.memberId === memberId ? previous.rate : null;
 
   return (
     <fieldset className="grid gap-3">

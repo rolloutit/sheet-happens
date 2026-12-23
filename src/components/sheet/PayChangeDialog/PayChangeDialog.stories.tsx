@@ -10,6 +10,7 @@ const context: PayChangeContext = {
   memberProfile: "CONTRACTOR",
   defaultCurrencyCode: "EUR",
   today: "2026-07-15",
+  memberArchived: false,
   defaultPeriods: [
     { id: "d1", validFrom: "2026-01-01", validTo: null, hourlyRate: "30", currencyCode: "EUR" },
   ],
@@ -20,6 +21,7 @@ const context: PayChangeContext = {
       projectName: "Aurora Portal",
       isInternal: false,
       billingType: "HOURLY",
+      archived: false,
       assignedFrom: "2026-01-01",
       overridePeriods: [
         { id: "o1", validFrom: "2026-01-01", validTo: null, hourlyRate: "35", currencyCode: "EUR" },
@@ -42,6 +44,7 @@ const context: PayChangeContext = {
       projectName: "Vega Integration",
       isInternal: false,
       billingType: "HOURLY",
+      archived: false,
       assignedFrom: "2026-05-04",
       overridePeriods: [],
       clientPeriods: [],
@@ -53,6 +56,7 @@ const context: PayChangeContext = {
       projectName: "Team Operations",
       isInternal: true,
       billingType: "HOURLY",
+      archived: false,
       assignedFrom: "2026-01-01",
       overridePeriods: [],
       clientPeriods: [],
@@ -140,6 +144,33 @@ export const InternalProject: Story = { args: { initialAssignmentId: "assignment
 
 export const Employee: Story = {
   args: { state: { status: "ready", context: { ...context, memberProfile: "EMPLOYEE" } } },
+};
+
+/** Someone who has left: their last hours still need a client rate, their own pay is closed. */
+export const Archived: Story = {
+  args: {
+    initialAssignmentId: "assignment-2",
+    state: {
+      status: "ready",
+      context: {
+        ...context,
+        memberArchived: true,
+        projects: context.projects.slice(1, 2).map((project) => ({ ...project, archived: true })),
+      },
+    },
+  },
+  play: async ({ args }) => {
+    await expect(section("Internal rate").queryByLabelText("New rate per hour")).toBeNull();
+    await userEvent.type(section("Client rate").getByLabelText("New rate per hour"), "50");
+    await userEvent.click(screen.getByRole("button", { name: "Save change" }));
+    await expect(args.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        projectAssignmentId: "assignment-2",
+        internal: null,
+        client: { hourlyRate: "50", validFrom: "2026-05-04", currencyCode: "EUR" },
+      }),
+    );
+  },
 };
 
 export const Invalid: Story = {

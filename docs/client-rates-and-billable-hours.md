@@ -159,7 +159,8 @@ A "Revenue" view beside the current reports, admin only, on screen first.
 - One total per currency, never converted or added together.
 - **Includes declared monthly hours.** The existing reports leave them out
   (`buildReportTimeEntryWhere`), so this needs its own query. A declared month sits on its first day
-  and uses the rate valid then; a mid-month rate change is flagged.
+  and uses the rate valid then, or on the person's first day on the project if they joined later in
+  the month; a mid-month rate change is flagged.
 - Calculated live from the rate history, so a corrected past rate changes past revenue. The audit log
   keeps what it was.
 

@@ -5487,3 +5487,9 @@ only: hours, timesheets and pay are the same either way. Design:
 - A member sees no client rate, billing type or project fee on any page, not even about themself.
 - A fixed-fee project lists its instalments on the project, and its people are not reported as
   missing a client rate. The admin dashboard counts last month's billable hours that have none.
+- Someone archived last month, or on a project archived since, is still listed in `Client rates` with
+  their recent billable hours. `Change pay` opens there with the client rate only, and saving it
+  clears the dashboard warning.
+- While assigning people from a project's drawer, the client rate empties when another person is
+  picked. Switching the project to a fixed fee from the open drawer shows the instalments at once.
+- In a low browser window the `Edit project` dialog scrolls, and `Save changes` can be reached.

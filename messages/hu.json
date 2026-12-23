@@ -2169,6 +2169,7 @@
       "internalTitle": "Belső óradíj",
       "internalHint": "Amit mi fizetünk. Az illető látja az Óradíjaim oldalon.",
       "internalEmployee": "Alkalmazottnak egy belső óradíja van, minden projektre. A módosításához válaszd a központi óradíjat.",
+      "internalArchived": "A személy vagy a projekt archivált, ezért már csak az ügyféldíj módosítható.",
       "clientTitle": "Ügyféldíj",
       "clientHint": "Amit az ügyfél fizet. Csak adminok látják.",
       "clientInternalProject": "Belső projektet senkinek sem számlázunk, ezért nincs ügyféldíja.",

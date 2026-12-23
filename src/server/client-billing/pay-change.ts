@@ -26,6 +26,8 @@ export type PayChangeProject = {
   projectName: string;
   isInternal: boolean;
   billingType: ProjectBillingType;
+  /** The person or the project is archived: only what the client pays can still change. */
+  archived: boolean;
   /** First day on the project: where a client rate that was never entered has to start. */
   assignedFrom: string;
   /** The contractor's own rate on this project. Empty: the default rate applies. */
@@ -42,6 +44,8 @@ export type PayChangeContext = {
   memberProfile: "CONTRACTOR" | "EMPLOYEE";
   defaultCurrencyCode: string;
   today: string;
+  /** Nothing is paid by default to someone who has left, so the dialog offers their projects only. */
+  memberArchived: boolean;
   defaultPeriods: PayPeriod[];
   projects: PayChangeProject[];
 };
@@ -89,7 +93,6 @@ export async function getPayChangeContext(
       defaultRatePeriods: periodSelect,
       // Ended ones too: they are where the last client rate on a project comes from.
       projectAssignments: {
-        where: { project: { deletedAt: null } },
         orderBy: { project: { name: "asc" } },
         select: {
           id: true,
@@ -97,19 +100,33 @@ export async function getPayChangeContext(
           active: true,
           validFrom: true,
           validTo: true,
-          project: { select: { name: true, isInternal: true, billingType: true, status: true } },
+          project: {
+            select: {
+              name: true,
+              isInternal: true,
+              billingType: true,
+              status: true,
+              deletedAt: true,
+            },
+          },
           overrideRates: periodSelect,
           clientRates: periodSelect,
         },
       },
     },
   });
-  if (!member || member.deletedAt || member.anonymizedAt) throw new ClientBillingError("not_found");
+  if (!member || member.anonymizedAt) throw new ClientBillingError("not_found");
 
   const isCurrent = (assignment: (typeof member.projectAssignments)[number]) =>
     assignment.active &&
+    !assignment.project.deletedAt &&
     assignment.project.status !== "ARCHIVED" &&
     (!assignment.validTo || toIsoDay(assignment.validTo) >= input.today);
+  const memberArchived = Boolean(member.deletedAt);
+  const offered = member.projectAssignments.filter(
+    (assignment) => assignment.id === input.assignmentId || isCurrent(assignment),
+  );
+  if (memberArchived && offered.length === 0) throw new ClientBillingError("not_found");
 
   return {
     memberId: input.memberId,
@@ -117,29 +134,29 @@ export async function getPayChangeContext(
     memberProfile: member.currentProfile,
     defaultCurrencyCode: member.defaultCurrencyCode,
     today: input.today,
+    memberArchived,
     defaultPeriods: member.defaultRatePeriods.map(mapPeriod),
-    projects: member.projectAssignments
-      .filter((assignment) => assignment.id === input.assignmentId || isCurrent(assignment))
-      .map((assignment) => {
-        const previous = member.projectAssignments
-          .filter((other) => other.id !== assignment.id && other.projectId === assignment.projectId)
-          .flatMap((other) => other.clientRates)
-          .sort((left, right) => right.validFrom.getTime() - left.validFrom.getTime())[0];
+    projects: offered.map((assignment) => {
+      const previous = member.projectAssignments
+        .filter((other) => other.id !== assignment.id && other.projectId === assignment.projectId)
+        .flatMap((other) => other.clientRates)
+        .sort((left, right) => right.validFrom.getTime() - left.validFrom.getTime())[0];
 
-        return {
-          assignmentId: assignment.id,
-          projectId: assignment.projectId,
-          projectName: assignment.project.name,
-          isInternal: assignment.project.isInternal,
-          billingType: assignment.project.billingType,
-          assignedFrom: toIsoDay(assignment.validFrom),
-          overridePeriods: assignment.overrideRates.map(mapPeriod),
-          clientPeriods: assignment.clientRates.map(mapPeriod),
-          previousClientRate: previous
-            ? { hourlyRate: previous.hourlyRate.toString(), currencyCode: previous.currencyCode }
-            : null,
-        };
-      }),
+      return {
+        assignmentId: assignment.id,
+        projectId: assignment.projectId,
+        projectName: assignment.project.name,
+        isInternal: assignment.project.isInternal,
+        billingType: assignment.project.billingType,
+        archived: memberArchived || Boolean(assignment.project.deletedAt),
+        assignedFrom: toIsoDay(assignment.validFrom),
+        overridePeriods: assignment.overrideRates.map(mapPeriod),
+        clientPeriods: assignment.clientRates.map(mapPeriod),
+        previousClientRate: previous
+          ? { hourlyRate: previous.hourlyRate.toString(), currencyCode: previous.currencyCode }
+          : null,
+      };
+    }),
   };
 }
 

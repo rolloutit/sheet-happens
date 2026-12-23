@@ -159,6 +159,10 @@ person it is about, and separate from the internal rates above
   assignments may still carry a client rate, billed on top of the fee.
 - An hourly, non-internal project with billable time and no client rate on that day is reported as a
   missing rate. A fixed-fee project is not.
+- A declared month is dated the 1st. For someone who joined later in it, the rate of their first day
+  on the project counts.
+- An archived person or project still takes a client rate, so the last hours can be priced. The
+  internal rate can no longer change there.
 - A new rate closes the one before it. The internal rule that a new currency starts on the first of a
   month does not apply here; it protects contractor timesheets.
 - Client rates do not feed timesheets, contractor pay, the existing reports, MCP or REST.

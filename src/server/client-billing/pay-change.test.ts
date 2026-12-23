@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { removeClientRatePeriod } from "./client-rates";
-import { changePay, type ChangePayInput } from "./pay-change";
+import { changePay, getPayChangeContext, type ChangePayInput } from "./pay-change";
 
 /**
  * A database small enough to read: the tables the pay change touches, and a transaction that puts
@@ -27,7 +27,12 @@ function createDb() {
     default: [] as Period[],
     audit: [] as Array<{ action: string; before?: unknown; after?: unknown }>,
   };
-  const project = { id: "project", name: "Project", isInternal: false, deletedAt: null };
+  const project = {
+    id: "project",
+    name: "Project",
+    isInternal: false,
+    deletedAt: null as Date | null,
+  };
   const member = {
     id: "member",
     email: "member@example.com",
@@ -37,8 +42,8 @@ function createDb() {
     status: "ACTIVE",
     currentProfile: "CONTRACTOR",
     defaultCurrencyCode: "EUR",
-    deletedAt: null,
-    anonymizedAt: null,
+    deletedAt: null as Date | null,
+    anonymizedAt: null as Date | null,
   };
   const submitted = { ratePeriodId: "", assignmentFrom: "" };
   let sequence = 0;
@@ -302,6 +307,78 @@ describe("changePay", () => {
         after: { hourlyRate: "55.00" },
       },
     ]);
+  });
+});
+
+describe("after someone or their project is archived", () => {
+  it("still takes a client rate, and no internal one", async () => {
+    store.project.deletedAt = day("2026-12-20");
+    store.member.deletedAt = day("2026-12-20");
+
+    await change({ client: rate("2026-12-01", "50") });
+    expect(rows("client")).toEqual(["2026-12-01.. 50 EUR"]);
+    await expect(change({ internal: rate("2027-01-01", "35") })).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  it("refuses an anonymized member", async () => {
+    store.member.anonymizedAt = day("2026-12-20");
+    await expect(change({ client: rate("2026-12-01", "50") })).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  const context = (
+    archived: { member?: boolean; project?: boolean },
+    assignmentId: string | undefined,
+  ) =>
+    getPayChangeContext(
+      { memberId: "member", today: "2026-12-23", assignmentId },
+      {
+        db: {
+          member: {
+            findUnique: async () => ({
+              ...store.member,
+              deletedAt: archived.member ? day("2026-12-20") : null,
+              defaultRatePeriods: [],
+              projectAssignments: [
+                {
+                  id: "assignment",
+                  projectId: "project",
+                  active: false,
+                  validFrom: day("2026-01-01"),
+                  validTo: day("2026-12-19"),
+                  project: {
+                    name: "Project",
+                    isInternal: false,
+                    billingType: "HOURLY",
+                    status: archived.project ? "ARCHIVED" : "ACTIVE",
+                    deletedAt: archived.project ? day("2026-12-20") : null,
+                  },
+                  overrideRates: [],
+                  clientRates: [],
+                },
+              ],
+            }),
+          },
+        } as never,
+      },
+    );
+
+  it("opens for the project it was asked for, with the client rate only", async () => {
+    expect(await context({ member: true }, "assignment")).toMatchObject({
+      memberArchived: true,
+      projects: [{ assignmentId: "assignment", archived: true }],
+    });
+    expect(await context({ project: true }, "assignment")).toMatchObject({
+      memberArchived: false,
+      projects: [{ assignmentId: "assignment", archived: true }],
+    });
+  });
+
+  it("has nothing to offer an archived member without a project", async () => {
+    await expect(context({ member: true }, undefined)).rejects.toMatchObject({ code: "not_found" });
   });
 });
 
