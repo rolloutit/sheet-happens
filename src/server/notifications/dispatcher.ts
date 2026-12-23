@@ -1,7 +1,6 @@
-import { Client } from "pg";
-
 import type { NotificationType } from "@/src/server/db/generated/enums";
-import { databaseConnectionString, prisma } from "@/src/server/db/client";
+import { withAdvisoryLock } from "@/src/server/db/advisory-lock";
+import { prisma } from "@/src/server/db/client";
 import { formatDateOnly } from "@/src/server/time-tracking/dates";
 import { getNotificationConfiguration, type NotificationRuleValue } from "./configuration";
 import {
@@ -32,7 +31,7 @@ import {
 const JOB_NAME = "notification_dispatch";
 const JOB_HEARTBEAT_KEY = `${JOB_NAME}:heartbeat`;
 const CURSOR_OVERLAP_MS = 60_000;
-const ADVISORY_LOCK_ID = "6001134311443833413";
+const ADVISORY_LOCK = { id: "6001134311443833413", name: "notifications" };
 /** The holiday cache is checked at most this often; the API is only called when a year is stale. */
 const HOLIDAY_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000;
 let lastHolidayRefreshAt = 0;
@@ -41,7 +40,7 @@ type RuleMap = Map<NotificationType, NotificationRuleValue>;
 
 export async function runNotificationDispatcher(input: { now?: Date } = {}) {
   const now = input.now ?? new Date();
-  return withDispatcherLock(() => runLockedNotificationDispatcher(now));
+  return withAdvisoryLock(ADVISORY_LOCK, () => runLockedNotificationDispatcher(now));
 }
 
 async function runLockedNotificationDispatcher(now: Date) {
@@ -147,33 +146,6 @@ async function runLockedNotificationDispatcher(now: Date) {
       },
     });
     throw error;
-  }
-}
-
-async function withDispatcherLock<T>(work: () => Promise<T>) {
-  const lockClient = new Client({ connectionString: databaseConnectionString });
-  await lockClient.connect();
-  let acquired = false;
-
-  try {
-    const result = await lockClient.query<{ acquired: boolean }>(
-      "SELECT pg_try_advisory_lock($1::bigint) AS acquired",
-      [ADVISORY_LOCK_ID],
-    );
-    acquired = result.rows[0]?.acquired === true;
-    if (!acquired) {
-      return { status: "skipped" as const, reason: "locked_by_other_instance" as const };
-    }
-    return await work();
-  } finally {
-    if (acquired) {
-      await lockClient
-        .query("SELECT pg_advisory_unlock($1::bigint)", [ADVISORY_LOCK_ID])
-        .catch((error) => console.error("[notifications] Failed to release advisory lock.", error));
-    }
-    await lockClient
-      .end()
-      .catch((error) => console.error("[notifications] Failed to close lock connection.", error));
   }
 }
 

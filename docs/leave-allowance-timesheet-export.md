@@ -607,6 +607,9 @@ figures, so the app aligns to it instead of the other way round.
   comma allowed (values are converted to half days; anything else is refused). Plus the header
   ("2026. november") and the employee line `Name (tax id)`. Only the three numbers and the period
   are stored; the tax id, salary and address are never read out of the parser or logged.
+  The search is a separate reader: since 2026-12-23 it stores the distinct words of each payslip, salary
+  and address included, but not the tax id, TAJ number and bank account (`docs/universal-search.md`
+  §6). Only the employee and admins can find a payslip by them.
 - **Parsing is deterministic.** No network, no model. `extractPdfTextItems` (`unpdf`, page 1) gives
   text items with positions; `parsePayslipLeave` is pure and finds the labels by geometry, because
   the content stream is not in reading order. A value is the number on the label's baseline to its

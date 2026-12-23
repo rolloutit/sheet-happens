@@ -97,7 +97,8 @@ type SearchProviderBase = {
 
 /** A short list, read whole and matched by `rankDocuments`. */
 export type ListSearchProvider = SearchProviderBase & {
-  load: (context: SearchContext, db: SearchDb) => Promise<SearchDocument[]>;
+  /** `query` is for what only the database can match: the content of a file (`findInFiles`). */
+  load: (context: SearchContext & { query: string }, db: SearchDb) => Promise<SearchDocument[]>;
 };
 
 /** A table that only grows, matched and ranked in the database. */

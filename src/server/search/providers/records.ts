@@ -2,6 +2,7 @@
 import { formatDateRangeLabel } from "@/src/lib/formatting";
 import { formatDateOnly } from "@/src/server/time-tracking";
 
+import { findInFiles } from "../files/find-in-files";
 import { sharedFilter, withParams } from "../links";
 import type { SearchProvider } from "../types";
 import {
@@ -19,17 +20,21 @@ const memberSelect = { select: { displayName: true, email: true } } as const;
 export const payslips: SearchProvider = {
   type: "payslip",
   isAvailable: adminOnly,
-  async load({ locale }, db) {
-    const records = await db.payslip.findMany({
-      where: { employee: liveMember, document: { status: "AVAILABLE", deletedAt: null } },
-      select: {
-        id: true,
-        employeeMemberId: true,
-        periodStart: true,
-        employee: memberSelect,
-        document: { select: { originalFilename: true } },
-      },
-    });
+  async load({ locale, t, query }, db) {
+    const [records, inFile] = await Promise.all([
+      db.payslip.findMany({
+        where: { employee: liveMember, document: { status: "AVAILABLE", deletedAt: null } },
+        select: {
+          id: true,
+          employeeMemberId: true,
+          documentId: true,
+          periodStart: true,
+          employee: memberSelect,
+          document: { select: { originalFilename: true } },
+        },
+      }),
+      findInFiles(db, { query, t }, { type: "PAYSLIP", whose: "everyone" }),
+    ]);
 
     return records.map((payslip) => {
       const date = formatDateOnly(payslip.periodStart);
@@ -46,6 +51,7 @@ export const payslips: SearchProvider = {
           typeWords.payslip,
           ...monthWords(payslip.periodStart),
         ],
+        notes: [inFile(payslip.documentId)],
         date,
         memberId: payslip.employeeMemberId,
         month,
@@ -129,19 +135,23 @@ export const timesheets: SearchProvider = {
 export const invoices: SearchProvider = {
   type: "invoice",
   isAvailable: adminOnly,
-  async load({ locale, t }, db) {
-    const records = await db.contractorInvoice.findMany({
-      where: { timesheet: { contractor: liveMember }, status: { not: "DELETED" } },
-      select: {
-        id: true,
-        timesheetId: true,
-        invoiceNumber: true,
-        status: true,
-        rejectionReason: true,
-        document: { select: { originalFilename: true } },
-        timesheet: { select: { periodStart: true, contractor: memberSelect } },
-      },
-    });
+  async load({ locale, t, query }, db) {
+    const [records, inFile] = await Promise.all([
+      db.contractorInvoice.findMany({
+        where: { timesheet: { contractor: liveMember }, status: { not: "DELETED" } },
+        select: {
+          id: true,
+          timesheetId: true,
+          documentId: true,
+          invoiceNumber: true,
+          status: true,
+          rejectionReason: true,
+          document: { select: { originalFilename: true } },
+          timesheet: { select: { periodStart: true, contractor: memberSelect } },
+        },
+      }),
+      findInFiles(db, { query, t }, { type: "CONTRACTOR_INVOICE", whose: "everyone" }),
+    ]);
 
     return records.map((invoice) => {
       const { contractor, periodStart } = invoice.timesheet;
@@ -168,6 +178,7 @@ export const invoices: SearchProvider = {
             text: invoice.rejectionReason,
             hint: t("AppShell.command.found.rejectionReason"),
           },
+          inFile(invoice.documentId),
         ],
         date,
       };
@@ -178,20 +189,24 @@ export const invoices: SearchProvider = {
 export const leave: SearchProvider = {
   type: "leave",
   isAvailable: adminOnly,
-  async load({ locale, t }, db) {
-    const records = await db.leave.findMany({
-      // The same people the leave page lists, so every link finds its row there.
-      where: { deletedAt: null, member: { ...liveMember, currentProfile: "EMPLOYEE" } },
-      select: {
-        id: true,
-        memberId: true,
-        type: true,
-        startDate: true,
-        endDate: true,
-        note: true,
-        member: memberSelect,
-      },
-    });
+  async load({ locale, t, query }, db) {
+    const [records, inFile] = await Promise.all([
+      db.leave.findMany({
+        // The same people the leave page lists, so every link finds its row there.
+        where: { deletedAt: null, member: { ...liveMember, currentProfile: "EMPLOYEE" } },
+        select: {
+          id: true,
+          memberId: true,
+          type: true,
+          startDate: true,
+          endDate: true,
+          note: true,
+          attachmentDocumentId: true,
+          member: memberSelect,
+        },
+      }),
+      findInFiles(db, { query, t }, { type: "SICK_NOTE", whose: "everyone" }),
+    ]);
 
     return records.map((record) => {
       const start = formatDateOnly(record.startDate);
@@ -211,7 +226,10 @@ export const leave: SearchProvider = {
           end,
           ...monthWords(record.startDate, record.endDate),
         ],
-        notes: [{ text: record.note, hint: t("AppShell.command.found.note") }],
+        notes: [
+          { text: record.note, hint: t("AppShell.command.found.note") },
+          inFile(record.attachmentDocumentId),
+        ],
         date: start,
         memberId: record.memberId,
         month,
