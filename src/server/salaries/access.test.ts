@@ -76,6 +76,8 @@ describe("who can reach salaries and identifiers", () => {
       "app/admin/rates/client-billing-errors.ts",
       "src/server/client-billing/pay-change.ts",
       "src/server/contracts/amendments.ts",
+      // Only ends a salary, and gives nothing back.
+      "src/server/users/profile-transition.ts",
     ]);
     expect(importing("contracts")).toEqual([
       "app/admin/contracts/[documentId]/file/route.ts",

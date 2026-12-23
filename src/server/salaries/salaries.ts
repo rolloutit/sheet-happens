@@ -196,6 +196,37 @@ export async function removeBaseSalary(
   await (deps.tx ? work(deps.tx) : prisma.$transaction(work));
 }
 
+/**
+ * Somebody who becomes a contractor has no salary from that day, and a planned one falls away. Should
+ * they be hired again, the salary then is a first one: there is no contract left to amend.
+ */
+export async function endBaseSalaryForProfileChange(
+  tx: Tx,
+  input: { memberId: string; from: string },
+  actor: ActorContext,
+) {
+  const { memberId, from } = input;
+  await lockMember(tx, memberId);
+
+  for (const period of await readPeriods(tx, memberId)) {
+    if (period.validTo !== null && period.validTo <= from) continue;
+    const before = describe(memberId, period);
+    if (period.validFrom >= from) {
+      await tx.baseSalaryPeriod.delete({ where: { id: period.id } });
+      await audit(tx, actor, "base_salary.deleted", period.id, { before });
+      continue;
+    }
+    await tx.baseSalaryPeriod.update({
+      where: { id: period.id },
+      data: { validTo: parseDay(from) },
+    });
+    await audit(tx, actor, "base_salary.updated", period.id, {
+      before,
+      after: describe(memberId, { ...period, validTo: from }),
+    });
+  }
+}
+
 async function create(tx: Tx, actor: ActorContext, data: PeriodData) {
   const created = await tx.baseSalaryPeriod.create({
     data: { ...data, createdByMemberId: actor.actorMemberId },
