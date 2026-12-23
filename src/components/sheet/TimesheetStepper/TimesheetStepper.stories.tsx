@@ -56,6 +56,32 @@ export const LockedExplanations: Story = {
   },
 };
 
+/**
+ * The steps scroll inside their own box. The grid around them has to stay as wide as the phone: its
+ * auto track is what used to take the stepper's minimum width and stretch the whole page.
+ */
+export const NarrowContainer: Story = {
+  decorators: [
+    (Story) => (
+      <div data-testid="phone" className="w-[278px]">
+        <div className="grid">
+          <div>
+            <Story />
+          </div>
+        </div>
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const phone = canvas.getByTestId("phone");
+    await expect(phone.scrollWidth).toBe(phone.clientWidth);
+
+    const scroller = canvas.getByRole("list").parentElement!;
+    await expect(scroller.clientWidth).toBe(phone.clientWidth);
+    await expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+  },
+};
+
 export const CustomSteps: Story = {
   args: {
     steps: [

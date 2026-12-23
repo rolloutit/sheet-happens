@@ -93,7 +93,9 @@ export function TimesheetStepper({
 
   return (
     <TooltipProvider delayDuration={250}>
-      <div className={cn("overflow-x-auto", className)}>
+      {/* `contain-inline-size`: a scroll container still reports its content's min-content width to
+          the grid around it, so without it the 32rem below stretches the whole page on a phone. */}
+      <div className={cn("overflow-x-auto contain-inline-size", className)}>
         <ol
           className="grid min-w-[32rem] py-1"
           style={{ gridTemplateColumns: `repeat(${resolvedSteps.length}, minmax(5.5rem, 1fr))` }}
