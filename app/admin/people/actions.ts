@@ -20,7 +20,10 @@ import {
   normalizeTimeZone,
 } from "@/src/lib/member-preferences";
 import {
+  anonymizeMember,
   changeMemberRole,
+  getAnonymizationPreview,
+  type AnonymizationPreview,
   deactivateMember,
   InvitationConflictError,
   inviteMember,
@@ -128,6 +131,14 @@ function createUpdateMemberDetailsSchema(t: AdminPeopleActionsTranslator) {
     defaultTrackingMode: z.enum(["TRACKED", "DECLARED"], {
       error: t("validation.validTrackingMode"),
     }),
+    weeklyTargetHours: z
+      .string()
+      .trim()
+      .transform((value) => value.replace(",", "."))
+      .refine((value) => {
+        const hours = Number(value);
+        return value === "" || (hours >= 0 && hours <= 80 && Number.isInteger(hours * 4));
+      }, t("validation.validWeeklyTarget")),
   });
 }
 
@@ -246,8 +257,10 @@ export async function updateMemberDetailsAction(
 
   try {
     const { member: admin } = await requireAdminAppMemberForAction();
+    const { weeklyTargetHours, ...details } = parsed.data;
     const result = await updateMemberDetails({
-      ...parsed.data,
+      ...details,
+      weeklyTargetMinutes: weeklyTargetHours === "" ? null : Number(weeklyTargetHours) * 60,
       actorMemberId: admin.id,
     });
 
@@ -523,6 +536,39 @@ export async function changeMemberRoleAction(
   });
 }
 
+export type AnonymizationPreviewResult =
+  { status: "success"; preview: AnonymizationPreview } | { status: "error"; message: string };
+
+/** What the confirmation dialog tells the admin before the irreversible step. */
+export async function getAnonymizationPreviewAction(
+  memberId: string,
+): Promise<AnonymizationPreviewResult> {
+  try {
+    await requireAdminAppMemberForAction();
+    return { status: "success", preview: await getAnonymizationPreview(memberId) };
+  } catch {
+    const t = await getTranslations("AdminPeopleActions");
+    return { status: "error", message: t("errors.memberActionFailed") };
+  }
+}
+
+export async function anonymizeMemberAction(
+  memberId: string,
+  acceptUnsentSickNotes: boolean,
+): Promise<AdminPeopleActionState> {
+  const t = await getTranslations("AdminPeopleActions");
+
+  return runAdminPeopleAction(async (adminId) => {
+    const { displayName } = await anonymizeMember({
+      memberId,
+      actorMemberId: adminId,
+      acceptUnsentSickNotes: acceptUnsentSickNotes === true,
+    });
+
+    return t("success.memberAnonymized", { name: displayName });
+  });
+}
+
 function getFormString(formData: FormData, name: InviteMemberField) {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
@@ -649,7 +695,8 @@ function isUpdateMemberDetailsField(field: unknown): field is UpdateMemberDetail
     field === "defaultCurrencyCode" ||
     field === "timezone" ||
     field === "locale" ||
-    field === "defaultTrackingMode"
+    field === "defaultTrackingMode" ||
+    field === "weeklyTargetHours"
   );
 }
 

@@ -334,6 +334,30 @@ describe("scope gating", () => {
     expect(sdkFetch).not.toHaveBeenCalled();
   });
 
+  /** A challenge would send a non-admin through a consent that cannot grant it, again and again. */
+  it("does not challenge a non-admin for an admin tool", async () => {
+    const { POST } = await loadRoute();
+
+    await POST(post(legacyToolCall("admin_report")));
+
+    expect(createInsufficientScopeError).not.toHaveBeenCalled();
+    expect(sdkFetch).toHaveBeenCalled();
+  });
+
+  it("challenges an admin whose connection predates the admin scopes", async () => {
+    findUnique.mockResolvedValue({
+      ...ACTIVE_MEMBER,
+      role: "ADMIN",
+      authUser: { twoFactorEnabled: true },
+    });
+    const { POST } = await loadRoute();
+
+    const response = await POST(post(legacyToolCall("admin_report")));
+
+    expect(response.status).toBe(403);
+    expect(createInsufficientScopeError).toHaveBeenCalledWith(["admin:read"]);
+  });
+
   it("lets a read tool through to the SDK handler", async () => {
     const { POST } = await loadRoute();
 

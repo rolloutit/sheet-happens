@@ -352,3 +352,42 @@ describe("diffAttendanceMonths", () => {
     expect(diffAttendanceMonths(month, month)).toEqual([]);
   });
 });
+
+describe("a transferred workday in the record", () => {
+  // Friday 8 January off, Saturday 16 January worked instead.
+  const schedules = new Map([
+    [
+      "m1",
+      [
+        {
+          preset: "FULL_40" as const,
+          validFrom: "2020-01-01",
+          validTo: null,
+          transferredDays: [{ workedDate: "2027-01-16", restDate: "2027-01-08" }],
+        },
+      ],
+    ],
+  ]);
+
+  it("records the Saturday as worked and the weekday as a day off, not a holiday", () => {
+    const month = build({ schedules });
+
+    expect(cellOn(month, "2027-01-08")).toEqual({ kind: "off" });
+    expect(cellOn(month, "2027-01-16")).toEqual({
+      kind: "work",
+      start: 540,
+      end: 1020,
+      minutes: 480,
+    });
+    expect(cellOn(month, "2027-01-17")).toEqual({ kind: "weekend" });
+    expect(month.members[0]!.totals.minutes).toBe(build().members[0]!.totals.minutes);
+  });
+
+  it("lets a leave take the Saturday", () => {
+    const month = build({
+      schedules,
+      leaves: [leave({ startDate: "2027-01-16", endDate: "2027-01-16" })],
+    });
+    expect(cellOn(month, "2027-01-16")).toEqual({ kind: "leave", leave: "vacation" });
+  });
+});

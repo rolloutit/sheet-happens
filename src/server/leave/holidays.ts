@@ -4,6 +4,8 @@ import { z } from "zod";
 import { prisma } from "@/src/server/db/client";
 import { formatDateOnly, parseDateOnly } from "@/src/server/time-tracking/dates";
 
+import { listTransferredDays } from "./transferred-workdays";
+
 /**
  * Hungarian public holidays, fetched from the Nager.Date API and cached per year.
  *
@@ -17,7 +19,15 @@ export type PublicHolidayValue = {
   date: string;
   localName: string;
   name: string;
+  /** Not a holiday but a weekday off, worked on a Saturday instead (`TransferredWorkday`). */
+  transferred?: true;
 };
+
+const TRANSFERRED_REST_DAY = {
+  localName: "Áthelyezett pihenőnap",
+  name: "Transferred day off",
+  transferred: true,
+} as const;
 
 const DEFAULT_HOLIDAY_API_BASE_URL = "https://date.nager.at/api/v3";
 const FETCH_TIMEOUT_MS = 3_000;
@@ -129,13 +139,34 @@ const readStoredHolidays = cache(async () => {
 });
 
 /**
- * The holidays between two dates, inclusive. Years never fetched before are fetched now; a failed
- * fetch is logged and the year stays empty until the next attempt.
+ * The days off between two dates, inclusive: the public holidays plus the weekdays a transferred
+ * workday frees. Years never fetched before are fetched now; a failed fetch is logged and the year
+ * stays empty until the next attempt.
  */
 export async function getPublicHolidaysInRange(
   start: string,
   end: string,
   deps: HolidayDeps = {},
+): Promise<PublicHolidayValue[]> {
+  const [holidays, transferred] = await Promise.all([
+    readPublicHolidays(start, end, deps),
+    listTransferredDays(),
+  ]);
+  const taken = new Set(holidays.map(({ date }) => date));
+  const restDays = transferred
+    .map(({ restDate }) => restDate)
+    .filter((date) => date >= start && date <= end && !taken.has(date));
+  if (restDays.length === 0) return holidays;
+
+  return [...holidays, ...restDays.map((date) => ({ date, ...TRANSFERRED_REST_DAY }))].sort(
+    (left, right) => left.date.localeCompare(right.date),
+  );
+}
+
+async function readPublicHolidays(
+  start: string,
+  end: string,
+  deps: HolidayDeps,
 ): Promise<PublicHolidayValue[]> {
   const thisYear = (deps.now ?? new Date()).getUTCFullYear();
   const years = yearsBetween(start, end).filter(

@@ -12,6 +12,7 @@ type TestMemberDetails = {
   timezone: string;
   locale: string;
   defaultTrackingMode: TrackingMode;
+  weeklyTargetMinutes: number | null;
   status: string;
   deletedAt: Date | null;
 };
@@ -25,6 +26,7 @@ const baseMember: TestMemberDetails = {
   timezone: "Europe/Budapest",
   locale: "en",
   defaultTrackingMode: "TRACKED",
+  weeklyTargetMinutes: null,
   status: "ACTIVE",
   deletedAt: null,
 };
@@ -83,6 +85,7 @@ describe("updateMemberDetails", () => {
         timezone: "Europe/Budapest",
         locale: "hu",
         defaultTrackingMode: "TRACKED",
+        weeklyTargetMinutes: null,
       },
       { db },
     );
@@ -142,6 +145,7 @@ describe("updateMemberDetails", () => {
           timezone: "Europe/Budapest",
           locale: "en",
           defaultTrackingMode: "TRACKED",
+          weeklyTargetMinutes: null,
         },
         { db },
       ),
@@ -172,6 +176,7 @@ describe("updateMemberDetails", () => {
           timezone: "Europe/Budapest",
           locale: "en",
           defaultTrackingMode: "TRACKED",
+          weeklyTargetMinutes: null,
         },
         { db },
       ),
@@ -202,6 +207,7 @@ describe("updateMemberDetails", () => {
           timezone: "Europe/Budapest",
           locale: "en",
           defaultTrackingMode: "DECLARED",
+          weeklyTargetMinutes: null,
         },
         { db },
       ),
@@ -234,6 +240,7 @@ describe("updateMemberDetails", () => {
           timezone: "Europe/Budapest",
           locale: "en",
           defaultTrackingMode: "DECLARED",
+          weeklyTargetMinutes: null,
         },
         { db },
       ),
@@ -266,6 +273,7 @@ describe("updateMemberDetails", () => {
           timezone: "Europe/Budapest",
           locale: "en",
           defaultTrackingMode: "TRACKED",
+          weeklyTargetMinutes: null,
         },
         { db },
       ),

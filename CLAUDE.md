@@ -69,6 +69,7 @@ and left two copies of react, zod and chromatic in the lockfile; the ranges dedu
   and every business rule stays in `src/server/time-tracking` — which is what makes period locks,
   the 24-hour cap, tracking modes and audit logging apply to an agent automatically. No tool talks to
   Prisma. Adding a toolset is a folder under `toolsets/`, a scope, and one line in `registry.ts`.
+  The `admin` toolset (`docs/mcp-server.md` §19) is the only one that may name another member.
   Read `docs/mcp-server.md` — especially §18, which records where the installed packages differ from
   their own documentation — before changing anything here.
 - **PDF documents are Typst templates, never generated markup.** Layout lives in

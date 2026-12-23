@@ -20,7 +20,12 @@ export type SchedulePeriod = {
   preset: WorkSchedulePresetValue;
   validFrom: string;
   validTo: string | null;
+  /** The company's transferred workdays, the same on every period. Absent when there are none. */
+  transferredDays?: readonly TransferredDay[];
 };
+
+/** A weekend day worked (`workedDate`) in exchange for a weekday off (`restDate`). */
+export type TransferredDay = { workedDate: string; restDate: string };
 
 const NINE = 9 * 60;
 const nineToFive: ScheduleSlot = { start: NINE, end: 17 * 60 };
@@ -66,10 +71,17 @@ export function isEmployedOn(periods: readonly SchedulePeriod[], date: string) {
   return schedulePeriodOn(periods, date) !== null;
 }
 
-/** The working slot on a date, or `null` when not employed or the schedule has the day off. */
+/**
+ * The working slot on a date, or `null` when not employed or the schedule has the day off. A
+ * transferred workday has the hours of the weekday it stands in for, and that weekday has none; so
+ * someone who never works Fridays does not work the Saturday that replaces one either.
+ */
 export function scheduleSlotOn(periods: readonly SchedulePeriod[], date: string) {
   const period = schedulePeriodOn(periods, date);
-  return period ? presetSlot(period.preset, weekdayIndex(date)) : null;
+  if (!period) return null;
+  if (period.transferredDays?.some(({ restDate }) => restDate === date)) return null;
+  const standsInFor = period.transferredDays?.find(({ workedDate }) => workedDate === date);
+  return presetSlot(period.preset, weekdayIndex(standsInFor?.restDate ?? date));
 }
 
 /**

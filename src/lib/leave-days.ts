@@ -5,8 +5,8 @@
  * against, so both import this one module rather than keeping two counters in step.
  *
  * A workday is a day the member's work schedule has a slot on (Monday to Friday for full time,
- * fewer for some part-time presets) minus the public holidays passed in. Hungarian transferred
- * workdays (a Saturday worked to bridge a holiday) are not modelled.
+ * fewer for some part-time presets) minus the public holidays passed in. A Hungarian transferred
+ * workday (a Saturday worked to bridge a holiday) comes with the schedule, see `scheduleSlotOn`.
  */
 
 import { addUtcDays, toDateValue } from "./date-values";

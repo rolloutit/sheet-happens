@@ -57,8 +57,12 @@ const CALLBACK_URL = "http://127.0.0.1:33418/callback";
  */
 const CLIENT_NAME = "Sheet Happens E2E Agent";
 
-/** Everything the v1 connector asks for: the two time scopes plus the standard identity set. */
-const REQUESTED_SCOPE = "openid profile offline_access time:read time:write";
+/**
+ * What a real client asks for: everything the challenge advertises plus the identity set. That
+ * includes the admin pair, because a client asks before it knows who will sign in. A member must end
+ * up without it, which the consent screen, the token and the tool list below each show.
+ */
+const REQUESTED_SCOPE = "openid profile offline_access time:read time:write admin:read admin:write";
 
 /** The stateless revision. Sent as a header *and* claimed in `_meta`; the SDK cross-checks them. */
 const MCP_PROTOCOL_VERSION = "2026-07-28";
@@ -223,6 +227,7 @@ test("connects an agent: registration, consent, PKCE exchange and two MCP calls"
     await expect(page.getByText(scopeLine, { exact: true })).toBeVisible();
   }
 
+  await expect(page.getByText("Read the whole team's data")).toHaveCount(0);
   await expect(page.getByRole("main")).toMatchAriaSnapshot({ name: "mcp-consent.aria.yml" });
 
   const callback = await allowAndCaptureCallback(page);
@@ -280,6 +285,8 @@ test("connects an agent: registration, consent, PKCE exchange and two MCP calls"
   // The audience is what makes the token useless anywhere but `/api/mcp`. An audience-less token
   // would have been opaque rather than a JWT, and nothing in the route could have verified it.
   expect(audienceList(claims.aud)).toContain(mcpResource);
+
+  expect(claims.scope).toBe("openid profile offline_access time:read time:write");
 
   const accessToken = tokens.access_token ?? "";
 
@@ -370,7 +377,7 @@ test("refuses an unauthenticated call with the pointer a client follows", async 
   ).toContain("resource_metadata=");
   // `MCP_CHALLENGE_SCOPES`, so a step-up asks for exactly the v1 pair rather than everything in
   // `scopes_supported`.
-  expect(challenge).toContain('scope="time:read time:write"');
+  expect(challenge).toContain('scope="time:read time:write admin:read admin:write"');
 
   const metadataUrl = /resource_metadata="([^"]+)"/.exec(challenge)?.[1] ?? "";
 
@@ -577,7 +584,7 @@ type TrackingContext = {
 };
 
 type JwtHeader = { typ?: string };
-type AccessTokenClaims = { iss?: string; aud?: unknown };
+type AccessTokenClaims = { iss?: string; aud?: unknown; scope?: string };
 
 function decodeAccessToken(token: string): [JwtHeader, AccessTokenClaims] {
   const segments = token.split(".");

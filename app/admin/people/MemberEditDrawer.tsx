@@ -317,6 +317,25 @@ function MemberEditForm({
           )}
         </Field>
 
+        <Field
+          label={t("form.weeklyTarget")}
+          reserveMessageSpace
+          hint={t("form.weeklyTargetHint")}
+          error={fieldErrors?.weeklyTargetHours}
+        >
+          {({ id, describedBy, invalid }) => (
+            <Input
+              id={id}
+              value={values.weeklyTargetHours}
+              inputMode="decimal"
+              className="sm:max-w-40"
+              aria-describedby={describedBy}
+              invalid={invalid}
+              onChange={(event) => updateField("weeklyTargetHours", event.target.value)}
+            />
+          )}
+        </Field>
+
         {status && status.status === "error" ? (
           <p
             role="alert"
@@ -513,6 +532,10 @@ function getEditableValues(member: AdminPersonRow | null): EditableValues {
     timezone: member?.timezone ?? "Europe/Budapest",
     locale: member?.locale ?? "en",
     defaultTrackingMode: member?.defaultTrackingMode ?? "TRACKED",
+    weeklyTargetHours:
+      typeof member?.weeklyTargetMinutes === "number"
+        ? String(member.weeklyTargetMinutes / 60)
+        : "",
   };
 }
 

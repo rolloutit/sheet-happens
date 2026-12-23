@@ -38,19 +38,20 @@ export function LeaveCalendar({
   todayIso,
   leaves,
   holidays,
+  workedDates,
   locale,
   labels,
   onSelectLeave,
   className,
 }: LeaveCalendarProps) {
   const weeks = useMemo(
-    () => buildLeaveWeeks({ monthStart, todayIso, leaves, holidays }),
-    [monthStart, todayIso, leaves, holidays],
+    () => buildLeaveWeeks({ monthStart, todayIso, leaves, holidays, workedDates }),
+    [monthStart, todayIso, leaves, holidays, workedDates],
   );
   const agenda = useMemo(() => buildLeaveAgenda(weeks), [weeks]);
-  const weekdays = weeks[0]?.days.map((day) => ({
+  const weekdays = weeks[0]?.days.map((day, index) => ({
     short: formatWeekdayLabel(day.isoDate, locale, { style: "short" }),
-    weekend: day.weekend,
+    weekend: index >= 5,
   }));
   const kinds = [...new Set(leaves.map((leave) => leave.kind))].sort(
     (a, b) => kindOrder.indexOf(a) - kindOrder.indexOf(b),

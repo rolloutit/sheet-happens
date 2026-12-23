@@ -17,6 +17,7 @@ import {
   listLeaveCalendar,
   listOwnLeave,
 } from "@/src/server/leave";
+import { listTransferredDays } from "@/src/server/leave/transferred-workdays";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import { LeaveClient } from "./LeaveClient";
 import { readMonthParam, toLeaveHolidays, toLeaveView } from "./leave-page-data";
@@ -43,19 +44,21 @@ export default async function LeavePage({ searchParams }: LeavePageProps) {
   const sickMinDate = getSickLeaveEarliestStartDate(member.timezone);
   const viewer = { memberId: member.id, isAdmin: false };
 
-  const [locale, calendar, own, formHolidays, schedule, allowances] = await Promise.all([
-    getLocale(),
-    listLeaveCalendar({ month, viewer }),
-    listOwnLeave({ memberId: member.id, today: todayIso }),
-    // From the earliest sick leave on, which in January reaches back into last year.
-    getPublicHolidaysInRange(sickMinDate, `${thisYear + 1}-12-31`),
-    getSchedulePeriods(member.id),
-    Promise.all(
-      [thisYear, thisYear + 1].map((year) =>
-        getAllowanceSummaries({ memberIds: [member.id], year, today: todayIso }),
+  const [locale, calendar, own, formHolidays, schedule, transferredDays, allowances] =
+    await Promise.all([
+      getLocale(),
+      listLeaveCalendar({ month, viewer }),
+      listOwnLeave({ memberId: member.id, today: todayIso }),
+      // From the earliest sick leave on, which in January reaches back into last year.
+      getPublicHolidaysInRange(sickMinDate, `${thisYear + 1}-12-31`),
+      getSchedulePeriods(member.id),
+      listTransferredDays(),
+      Promise.all(
+        [thisYear, thisYear + 1].map((year) =>
+          getAllowanceSummaries({ memberIds: [member.id], year, today: todayIso }),
+        ),
       ),
-    ),
-  ]);
+    ]);
   // Next year shows once it has an allowance or a planned vacation; this year always shows.
   const allowanceYears = allowances
     .flat()
@@ -80,6 +83,7 @@ export default async function LeavePage({ searchParams }: LeavePageProps) {
         todayIso={todayIso}
         calendarLeaves={calendar.items.map(toLeaveView)}
         holidays={toLeaveHolidays(calendar.holidays, locale)}
+        workedDates={transferredDays.map(({ workedDate }) => workedDate)}
         ownSummary={calendar.ownSummary}
         upcoming={own.upcoming.map(toLeaveView)}
         past={own.past.map(toLeaveView)}
@@ -87,10 +91,11 @@ export default async function LeavePage({ searchParams }: LeavePageProps) {
         sickMinDate={sickMinDate}
         formHolidayDates={formHolidays.map(({ date }) => date)}
         memberId={member.id}
-        schedule={schedule.map(({ preset, validFrom, validTo }) => ({
+        schedule={schedule.map(({ preset, validFrom, validTo, transferredDays }) => ({
           preset,
           validFrom,
           validTo,
+          transferredDays,
         }))}
         allowances={allowanceYears}
       />

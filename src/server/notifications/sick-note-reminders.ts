@@ -1,5 +1,6 @@
 import { isWeekendDateValue, shiftDateValue } from "@/src/lib/leave-days";
 import { prisma } from "@/src/server/db/client";
+import { listTransferredDays } from "@/src/server/leave/transferred-workdays";
 import {
   formatDateOnly,
   getTodayIsoInTimezone,
@@ -160,17 +161,25 @@ export async function projectSickNoteReminders(input: {
 
   // Last month to next: the first workday back, and the workdays up to the deadline, of a leave
   // ending today lie in next month.
-  const holidays = await prisma.publicHoliday.findMany({
-    where: {
-      date: {
-        gte: parseDateOnly(previousMonthStart),
-        lte: parseDateOnly(monthEndOf(shiftDateValue(monthEndOf(today), 1))),
+  const [holidays, transferredDays] = await Promise.all([
+    prisma.publicHoliday.findMany({
+      where: {
+        date: {
+          gte: parseDateOnly(previousMonthStart),
+          lte: parseDateOnly(monthEndOf(shiftDateValue(monthEndOf(today), 1))),
+        },
       },
-    },
-    select: { date: true },
-  });
-  const holidayDates = new Set(holidays.map(({ date }) => formatDateOnly(date)));
-  const isWorkday = (date: string) => !isWeekendDateValue(date) && !holidayDates.has(date);
+      select: { date: true },
+    }),
+    listTransferredDays(),
+  ]);
+  const daysOff = new Set([
+    ...holidays.map(({ date }) => formatDateOnly(date)),
+    ...transferredDays.map(({ restDate }) => restDate),
+  ]);
+  const workedWeekends = new Set(transferredDays.map(({ workedDate }) => workedDate));
+  const isWorkday = (date: string) =>
+    workedWeekends.has(date) || (!isWeekendDateValue(date) && !daysOff.has(date));
 
   let count = 0;
   for (const leave of leaves) {

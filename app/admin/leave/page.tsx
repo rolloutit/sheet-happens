@@ -17,6 +17,7 @@ import {
   listLeaveForAdmin,
   normalizeAdminLeaveFilters,
 } from "@/src/server/leave";
+import { listTransferredDays } from "@/src/server/leave/transferred-workdays";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import { toLeaveHolidays } from "@/app/leave/leave-page-data";
 import { AdminLeaveClient } from "./AdminLeaveClient";
@@ -56,8 +57,8 @@ export default async function AdminLeavePage({ searchParams }: AdminLeavePagePro
   const allowanceYears = [thisYear - 1, thisYear, thisYear + 1];
   const allowanceYear = allowanceYears.includes(requestedYear) ? requestedYear : thisYear;
 
-  const [locale, result, formHolidays, calendarHolidays, cancelled, unreviewed] = await Promise.all(
-    [
+  const [locale, result, formHolidays, calendarHolidays, transferredDays, cancelled, unreviewed] =
+    await Promise.all([
       getLocale(),
       listLeaveForAdmin(
         filters,
@@ -67,10 +68,10 @@ export default async function AdminLeavePage({ searchParams }: AdminLeavePagePro
       ),
       getPublicHolidaysInRange(`${thisYear - 1}-01-01`, `${thisYear + 1}-12-31`),
       view === "calendar" ? getPublicHolidaysInRange(gridStart, gridEnd) : Promise.resolve([]),
+      listTransferredDays(),
       listCancelledAfterRegistration(),
       listMembersWithUnreviewedSchedule(),
-    ],
-  );
+    ]);
   const employeeIds = result.employeeOptions.map(({ id }) => id);
   const activeIds = result.employeeOptions.filter(({ active }) => active).map(({ id }) => id);
   const [schedules, tableSummaries, ...formSummaries] = await Promise.all([
@@ -129,6 +130,7 @@ export default async function AdminLeavePage({ searchParams }: AdminLeavePagePro
                 currentMonth,
                 todayIso,
                 holidays: toLeaveHolidays(calendarHolidays, locale),
+                workedDates: transferredDays.map(({ workedDate }) => workedDate),
               }
             : null
         }
@@ -136,7 +138,12 @@ export default async function AdminLeavePage({ searchParams }: AdminLeavePagePro
         schedules={Object.fromEntries(
           [...schedules].map(([memberId, periods]) => [
             memberId,
-            periods.map(({ preset, validFrom, validTo }) => ({ preset, validFrom, validTo })),
+            periods.map(({ preset, validFrom, validTo, transferredDays }) => ({
+              preset,
+              validFrom,
+              validTo,
+              transferredDays,
+            })),
           ]),
         )}
         remaining={remaining}

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/src/server/db/client", () => ({ prisma: {} }));
+vi.mock("@/src/server/db/client", () => ({
+  prisma: { transferredWorkday: { findMany: async () => [] } },
+}));
 
 const { endScheduleForProfileChange, startScheduleForProfileChange, ScheduleError } =
   await import("./schedules");

@@ -13,6 +13,9 @@ model Member {
   locale                String
   durationDisplayFormat DurationDisplayFormat @default(DECIMAL_HOURS) @map("duration_display_format")
   defaultTrackingMode   TrackingMode          @default(TRACKED) @map("default_tracking_mode")
+  /// Hours to log in a full week, set by an admin. Null: the work schedule decides, or 8 hours a
+  /// weekday for someone without one. Zero: no target.
+  weeklyTargetMinutes   Int?                  @map("weekly_target_minutes")
   avatarStorageBucket   String?               @map("avatar_storage_bucket")
   avatarStorageKey      String?               @unique @map("avatar_storage_key")
   avatarContentType     String?               @map("avatar_content_type")
@@ -21,6 +24,10 @@ model Member {
   activatedAt           DateTime?             @map("activated_at") @db.Timestamptz(6)
   inactivatedAt         DateTime?             @map("inactivated_at") @db.Timestamptz(6)
   deletedAt             DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  /// Set once an archived member's personal data has been erased; there is no way back.
+  anonymizedAt          DateTime?             @map("anonymized_at") @db.Timestamptz(6)
+  /// The number in the pseudonym, given out in the order of anonymization.
+  anonymousNumber       Int?                  @unique @map("anonymous_number")
   createdAt             DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -81,6 +88,7 @@ model Member {
   timesheets                        Timesheet[]                 @relation("TimesheetContractor")
   periodLocks                       PeriodLock[]
   timesheetSnapshotLines            TimesheetSnapshotLine[]
+  transferredWorkdaysCreated        TransferredWorkday[]        @relation("TransferredWorkdayCreatedBy")
   timesheetEvents                   TimesheetEvent[]
 
   @@index([status])

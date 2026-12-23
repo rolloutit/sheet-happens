@@ -168,3 +168,21 @@ describe("leaveRangesOverlap", () => {
     expect(leaveRangesOverlap(morning, full("2026-10-07", "2026-10-07"))).toBe(true);
   });
 });
+
+describe("countLeaveWorkdays over a transferred workday", () => {
+  it("charges the worked Saturday and not the day off it replaces", () => {
+    const schedule = [
+      {
+        preset: "FULL_40" as const,
+        validFrom: "2020-01-01",
+        validTo: null,
+        transferredDays: [{ workedDate: "2026-01-10", restDate: "2026-01-02" }],
+      },
+    ];
+    const count = (startDate: string, endDate: string) =>
+      countLeaveWorkdays({ startDate, endDate, dayPart: "FULL", schedule }).workdays;
+
+    expect(count("2026-01-02", "2026-01-02")).toBe(0);
+    expect(count("2026-01-05", "2026-01-11")).toBe(6);
+  });
+});

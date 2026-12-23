@@ -108,7 +108,10 @@ export async function loadAttendanceMonths(input: {
     getHolidayCoverage(first, last),
   ]);
 
-  const holidays = new Set(coverage.holidays.map(({ date }) => date));
+  // A transferred day off is the schedule's day off, not a public holiday.
+  const holidays = new Set(
+    coverage.holidays.filter(({ transferred }) => !transferred).map(({ date }) => date),
+  );
   const leaveInputs = leaves.map((leave) => ({
     memberId: leave.memberId,
     type: leave.type,

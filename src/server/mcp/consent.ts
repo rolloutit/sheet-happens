@@ -1,6 +1,6 @@
 import { prisma } from "@/src/server/db/client";
 
-import { MCP_SCOPES, type McpScope } from "./scopes";
+import { isMcpAdminScope, MCP_SCOPES, type McpScope } from "./scopes";
 
 /**
  * What the `/consent` page needs to render, read out of the query the OAuth provider redirected
@@ -51,6 +51,8 @@ export type ConsentClientView = {
 export const CONSENT_SCOPE_GROUPS = [
   { id: "timeRead", scopes: ["time:read"] },
   { id: "timeWrite", scopes: ["time:write"] },
+  { id: "adminRead", scopes: ["admin:read"] },
+  { id: "adminWrite", scopes: ["admin:write"] },
   { id: "identity", scopes: ["openid", "profile", "offline_access"] },
 ] as const satisfies ReadonlyArray<{ id: string; scopes: readonly McpScope[] }>;
 
@@ -80,6 +82,14 @@ export function parseConsentRequest(
     expiresAt,
     isExpired: expiresAt !== null && expiresAt * 1000 <= now.getTime(),
   };
+}
+
+/**
+ * The scopes this member may hand out. Clients ask for the admin pair without knowing who is signing
+ * in, so for anyone but an admin with an authenticator app it is left out of the page and the grant.
+ */
+export function grantableScopes(scopes: readonly McpScope[], isAdmin: boolean): McpScope[] {
+  return scopes.filter((scope) => isAdmin || !isMcpAdminScope(scope));
 }
 
 /** Which groups to render, and which of their scopes were actually asked for. */

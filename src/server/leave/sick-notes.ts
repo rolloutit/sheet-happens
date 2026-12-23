@@ -114,7 +114,14 @@ const noteSelect = {
 async function loadMonthLeaves(year: number, month: number) {
   const { start, end } = monthBounds(year, month);
   const leaves = await prisma.leave.findMany({
-    where: { type: "SICK", deletedAt: null, startDate: { lte: end }, endDate: { gte: start } },
+    where: {
+      type: "SICK",
+      deletedAt: null,
+      startDate: { lte: end },
+      endDate: { gte: start },
+      // Their notes were erased, so there is nothing left to collect or send.
+      member: { anonymizedAt: null },
+    },
     orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
     select: {
       id: true,

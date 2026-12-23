@@ -21,7 +21,8 @@ export type UpdateMemberDetailsField =
   | "defaultCurrencyCode"
   | "timezone"
   | "locale"
-  | "defaultTrackingMode";
+  | "defaultTrackingMode"
+  | "weeklyTargetHours";
 
 export type ScheduleProfileTransitionField = "profile" | "validFrom" | "reason";
 
@@ -34,6 +35,8 @@ export type UpdateMemberDetailsActionInput = {
   timezone: string;
   locale: string;
   defaultTrackingMode: TrackingMode;
+  /** Decimal hours as typed; empty follows the work schedule. */
+  weeklyTargetHours: string;
 };
 
 export type ScheduleProfileTransitionActionInput = {

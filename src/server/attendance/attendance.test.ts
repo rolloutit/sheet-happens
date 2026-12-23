@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = {
+  transferredWorkday: { findMany: vi.fn(async (): Promise<unknown[]> => []) },
   employmentSchedule: { findMany: vi.fn() },
   member: { findMany: vi.fn() },
   leave: { findMany: vi.fn() },

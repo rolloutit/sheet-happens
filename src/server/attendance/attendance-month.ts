@@ -170,7 +170,8 @@ function cellFor(
   if (!schedulePeriodOn(periods, day.date)) return { kind: "none" };
 
   // Leave only takes the days the schedule works: a vacation over a weekend leaves the weekend free.
-  const slot = day.weekend || day.holiday ? null : scheduleSlotOn(periods, day.date);
+  // The schedule only has hours on a weekend when it is a transferred workday.
+  const slot = day.holiday ? null : scheduleSlotOn(periods, day.date);
   const covering = slot ? leavesOn(leaves, day.date) : [];
 
   // 1a: an admin's correction is the hours worked that day — on a weekend, a holiday or a day the
@@ -183,7 +184,7 @@ function cellFor(
   }
 
   // 2–4: the day is not a working day for this person.
-  if (day.weekend) return { kind: "weekend" };
+  if (day.weekend && !slot) return { kind: "weekend" };
   if (day.holiday) return { kind: "holiday" };
   if (!slot) return { kind: "off" };
 
@@ -243,8 +244,7 @@ export function correctionConflict(input: {
   start: number;
   end: number;
 }): "LEAVE_DAY" | "LEAVE_HALF" | null {
-  const weekday = (new Date(`${input.date}T00:00:00Z`).getUTCDay() + 6) % 7;
-  const slot = weekday >= 5 || input.holiday ? null : scheduleSlotOn(input.periods, input.date);
+  const slot = input.holiday ? null : scheduleSlotOn(input.periods, input.date);
   if (!slot) return null;
   const covering = leavesOn(input.leaves, input.date);
   const verdict = correctedCell(

@@ -5,7 +5,9 @@ import { AuthScreenHead } from "@/src/components/layout/AuthForm";
 import { AuthShell } from "@/src/components/layout/AuthShell";
 import { ErrorState } from "@/src/components/ui/ErrorState";
 import { requireActiveAppMember } from "@/src/server/auth/app-access";
+import { canUseAdminScopes } from "@/src/server/mcp/actor";
 import {
+  grantableScopes,
   groupConsentScopes,
   loadConsentClient,
   parseConsentRequest,
@@ -36,7 +38,7 @@ export default async function ConsentPage({ searchParams }: ConsentPageProps) {
   const params = await searchParams;
   const consentRequest = parseConsentRequest(params);
 
-  const { member } = await requireActiveAppMember(buildCallbackURL(params));
+  const { member, authUser } = await requireActiveAppMember(buildCallbackURL(params));
   const t = await getTranslations("Consent");
 
   if (!consentRequest || consentRequest.isExpired) {
@@ -54,7 +56,12 @@ export default async function ConsentPage({ searchParams }: ConsentPageProps) {
   }
 
   const client = await loadConsentClient(consentRequest.clientId);
-  const groups = groupConsentScopes(consentRequest.scopes);
+  const isAdmin = canUseAdminScopes({
+    role: member.role,
+    twoFactorEnabled: authUser.twoFactorEnabled,
+  });
+  const groups = groupConsentScopes(grantableScopes(consentRequest.scopes, isAdmin));
+  const grantsAdmin = groups.some(({ id }) => id === "adminRead" || id === "adminWrite");
 
   return (
     <AuthShell mood="secure">
@@ -62,7 +69,9 @@ export default async function ConsentPage({ searchParams }: ConsentPageProps) {
         <AuthScreenHead
           eyebrow={t("eyebrow")}
           title={t("title", { client: client.displayName })}
-          description={t("description", { name: member.displayName })}
+          description={t(grantsAdmin ? "descriptionAdmin" : "description", {
+            name: member.displayName,
+          })}
         />
         <div className="mt-6">
           <ConsentForm

@@ -1,4 +1,5 @@
 export * from "./activation";
+export * from "./anonymize";
 export * from "./invitation-tokens";
 export * from "./invitations";
 export * from "./lifecycle";

@@ -328,6 +328,7 @@
     "eyebrow": "Connect an app",
     "title": "{client} wants to access your Sheet Happens account",
     "description": "You are signed in as {name}. An app you allow acts as you, with exactly your own rights — it can never see or change anyone else's hours.",
+    "descriptionAdmin": "You are signed in as {name}. An app you allow acts as you, with exactly your own rights. You are an admin, so that includes everyone's hours, rates and timesheets.",
     "scopes": {
       "timeRead": {
         "title": "Read your time",
@@ -336,6 +337,14 @@
       "timeWrite": {
         "title": "Log and correct your time",
         "description": "Add, change and delete your own time entries, and start or stop your timer. Deleted entries can be restored. Months with a submitted timesheet stay locked."
+      },
+      "adminRead": {
+        "title": "Read the whole team's data",
+        "description": "See everyone's hours, rates and costs, timesheets, invoice status, leave (including sick leave) and attendance. Payslips, sick notes and invoice files stay out of reach. Every read is logged."
+      },
+      "adminWrite": {
+        "title": "Correct and approve on your behalf",
+        "description": "Correct or delete anyone's time entries, and approve or reject timesheets and invoices. Your app should ask you before each one. The people concerned are notified, and every change is logged."
       },
       "identity": {
         "title": "Know who you are and stay connected",
@@ -398,7 +407,7 @@
     "mcp": {
       "badge": "Claude connector",
       "title": "Let Claude work with your own hours",
-      "description": "The Sheet Happens connector lets Claude read your tracked time and log it for you — on the web, in the desktop app, in Cowork, on mobile, or in Claude Code. Every member connects it for themselves, and a connection only ever sees that member's own hours.",
+      "description": "The Sheet Happens connector lets Claude read your tracked time and log it for you — on the web, in the desktop app, in Cowork, on mobile, or in Claude Code. Every member connects it for themselves, and a connection only ever sees that member's own hours — except an admin's, which can also reach the team's.",
       "urlLabel": "Connector URL",
       "urlHint": "Paste this address wherever Claude asks for a custom connector URL. Signing in uses your normal Sheet Happens login, and a consent page then lists exactly what the agent may do before anything is granted.",
       "copyUrl": "Copy URL",
@@ -421,7 +430,7 @@
       },
       "ownership": {
         "title": "What the connector can reach",
-        "body": "An agent using your connection reaches exactly what you reach in Sheet Happens: your own time entries, your own projects and your own totals. It can never see or change anyone else's hours, and a month with a submitted timesheet stays locked for an agent too.",
+        "body": "An agent using your connection reaches exactly what you reach in Sheet Happens: your own time entries, your own projects and your own totals. Without admin access it can never see or change anyone else's hours, and a month with a submitted timesheet stays locked for an agent too. An admin can also allow access to the whole team: everyone's hours, rates, timesheets, leave and attendance, plus corrections and approvals. That needs an authenticator app, and an app connected earlier has to be connected again.",
         "disconnect": "You decide how long it lasts. Until you disconnect it in Settings, the app can keep acting as you — including while you are not using it.",
         "openConnectedApps": "Open connected apps"
       }
@@ -1325,7 +1334,9 @@
       "displayName": "Display name",
       "displayNameHint": "Leave empty to use first and last name.",
       "defaultTrackingMode": "Hours tracking default",
-      "defaultTrackingModeHint": "Applies to every project this member is assigned to. A single assignment can override it on the Projects page."
+      "defaultTrackingModeHint": "Applies to every project this member is assigned to. A single assignment can override it on the Projects page.",
+      "weeklyTarget": "Weekly target (hours)",
+      "weeklyTargetHint": "Spread over the working days as the daily target on the time page. Leave it empty to follow the work schedule, or 8 hours a weekday for a contractor. 0 means no target."
     },
     "profiles": {
       "contractor": "Contractor",
@@ -1376,13 +1387,26 @@
       "cancel": "Cancel",
       "archiveMember": "Archive member",
       "saveChanges": "Save changes",
-      "scheduleTransition": "Schedule transition"
+      "scheduleTransition": "Schedule transition",
+      "anonymize": "Anonymize personal data"
     },
     "archiveDialog": {
       "title": "Archive member?",
       "titleNamed": "Archive {name}?",
       "description": "This blocks future app access and revokes active sessions, but keeps historical records for reporting, invoices, payslips, and audit history.",
-      "warning": "This is not GDPR erasure. Personal data anonymization is a separate controlled workflow."
+      "warning": "This is not GDPR erasure. To erase personal data, anonymize the member after archiving."
+    },
+    "anonymizeDialog": {
+      "title": "Anonymize {name}?",
+      "description": "Everywhere in the app the person becomes a numbered former colleague. Nobody can look up afterwards who it was.",
+      "deleted": "Deleted: email, picture, sign-in data, notes on leave{count, plural, =0 {} one { and # sick note} other { and # sick notes}}.",
+      "kept": "Kept without the name: hours, timesheets, reports, rates and the dates of leave.",
+      "documents": "Kept as accounting records, with the name still inside the files: {payslips, plural, one {# payslip} other {# payslips}}, {invoices, plural, one {# invoice} other {# invoices}}.",
+      "warning": "This cannot be undone. Descriptions people wrote on time entries, and files already exported or emailed, are not changed.",
+      "unsent": "{count, plural, one {# sick note has} other {# sick notes have}} not been sent to the accountant. Delete anyway.",
+      "typeName": "Type \"{name}\" to confirm",
+      "confirm": "Anonymize for good",
+      "previewFailed": "The details could not be loaded. Close this and try again."
     },
     "resetTotpDialog": {
       "title": "Reset authenticator?",
@@ -1455,7 +1479,8 @@
       "authenticatorReset": "Authenticator app reset.",
       "noAuthenticator": "No authenticator app was set.",
       "authenticatorResetResult": "{resetMessage} {sessions} revoked.",
-      "roleChanged": "Role changed to {role}."
+      "roleChanged": "Role changed to {role}.",
+      "memberAnonymized": "Personal data erased. The member is now {name}."
     },
     "errors": {
       "fixFields": "Fix the highlighted fields and try again.",
@@ -1484,6 +1509,7 @@
       "displayNameMax": "Display name must be 120 characters or less.",
       "validEffectiveDate": "Choose a valid effective date.",
       "reasonMax": "Reason must be 500 characters or less.",
+      "validWeeklyTarget": "Enter 0 to 80 hours in quarter-hour steps, or leave it empty.",
       "validTrackingMode": "Choose how this member records hours.",
       "validSchedule": "Choose a work schedule.",
       "validStartDate": "Choose the first working day.",
@@ -2209,6 +2235,8 @@
         "attendance__acknowledged": "Attendance record marked as seen",
         "attendance__day_corrected": "Attendance record: working hours corrected",
         "attendance__day_correction_removed": "Attendance record: correction removed",
+        "transferred_workday__added": "Transferred workday added",
+        "transferred_workday__removed": "Transferred workday removed",
         "payroll_settings__updated": "Accountant settings updated",
         "attendance_export__sent": "Attendance record sent to the accountant",
         "attendance_export__send_failed": "Sending the attendance record failed",
@@ -2218,9 +2246,12 @@
         "sick_note_export__send_started": "Sending the sick notes started",
         "sick_note_export__sent": "Sick notes sent to the accountant",
         "sick_note_export__send_failed": "Sending the sick notes failed",
-        "announcement__seen": "Announcement seen"
+        "announcement__seen": "Announcement seen",
+        "member__anonymized": "Anonymized",
+        "mcp__admin_read": "Team data read by an AI agent"
       },
       "targets": {
+        "transferred_workday": "Transferred workday",
         "assignment_rate_period": "Project rate",
         "contractor_invoice": "Invoice",
         "hours_declaration": "Declared hours",
@@ -2248,7 +2279,8 @@
         "attendance_export": "Attendance record send",
         "sick_note_month": "Month's sick notes",
         "sick_note_export": "Sick note send",
-        "announcement": "Announcement"
+        "announcement": "Announcement",
+        "mcp_connection": "Connected app"
       }
     },
     "client": {
@@ -2542,7 +2574,9 @@
     "undo": {
       "deleted": "Entry deleted",
       "action": "Undo",
-      "restored": "Entry restored"
+      "restored": "Entry restored",
+      "moved": "Entry moved to {date}",
+      "movedBack": "Entry moved back"
     },
     "shortcuts": {
       "title": "Keyboard shortcuts",
@@ -2818,7 +2852,7 @@
       "scopesLabel": "Allowed",
       "disconnect": "Disconnect",
       "disconnectApp": "Disconnect {app}",
-      "keepsActingNote": "An allowed app keeps acting as you — with your rights, and only on your own hours — until you disconnect it here.",
+      "keepsActingNote": "An allowed app keeps acting as you, with your rights, until you disconnect it here.",
       "empty": {
         "title": "No connected apps",
         "body": "Connecting lets Claude read and log your own hours for you. It starts in Claude, not here: add the Sheet Happens connector there and approve the access it asks for. The Help page has the exact steps.",
@@ -4070,6 +4104,28 @@
       "stale": "The record changed while this page was open. It has been reloaded; check it again.",
       "failed": "Could not mark it as seen. Try again.",
       "holidaysUnavailable": "The holiday calendar is not available yet, so holidays would count as workdays. The month can be marked as seen once it loads."
+    },
+    "transferred": {
+      "title": "Transferred workdays, {year}",
+      "description": "Saturdays worked in exchange for a weekday off, as the yearly decree sets them. Add each pair: leave, allowances, the attendance record and the daily targets follow it.",
+      "empty": "No transferred workdays in {year}.",
+      "rest": "Day off: {date}",
+      "worked": "Worked instead: {date}",
+      "restLabel": "Weekday off",
+      "workedLabel": "Saturday worked instead",
+      "add": "Add pair",
+      "remove": "Remove the transferred workday on {date}",
+      "added": "Transferred workday added.",
+      "removed": "Transferred workday removed.",
+      "errors": {
+        "INVALID_DATE": "Choose two valid dates.",
+        "NOT_A_WEEKEND": "The worked day must fall on a weekend.",
+        "NOT_A_WEEKDAY": "The day off must be a weekday.",
+        "HOLIDAY": "One of these days is a public holiday.",
+        "DUPLICATE": "One of these days is already in the list.",
+        "NOT_FOUND": "This pair is no longer in the list.",
+        "UNKNOWN": "Could not save it. Try again."
+      }
     },
     "xlsx": {
       "title": "ATTENDANCE RECORD",
