@@ -111,12 +111,14 @@ export async function searchShellData({
     groups: SearchResultGroup[];
     entries?: QuickEntryRow[];
   }>({ query: query.slice(0, MAX_QUERY_LENGTH) }, signal);
+  const toLog = canLog ? entries.map((row, index) => toQuickEntry(row, index, t)) : [];
   const items: (FoundItem | QuickEntryItem)[] = [
-    ...(canLog ? entries.map((row, index) => toQuickEntry(row, index, t)) : []),
+    ...toLog,
     ...groups.flatMap((group) => toItems(group, t)),
   ];
 
-  if (isAdmin) {
+  // Below a line that cannot be saved yet it would be the row that Enter takes.
+  if (isAdmin && toLog.length === 0) {
     items.push({
       id: "data:audit-log",
       label: t("command.auditLog", { query }),

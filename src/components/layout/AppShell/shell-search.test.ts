@@ -79,6 +79,12 @@ describe("searchShellData", () => {
     expect((await run("2h30 atlas code review", false, false))[0]).toMatchObject({ label: "Lena" });
   });
 
+  it("leaves the audit log out under a line to log, so Enter on a blocked one stays put", async () => {
+    respondWithBody({ groups: [], entries: [{ title: "Type what you did.", entry: null }] });
+
+    expect(await run("2h30 atlas", true)).toEqual([expect.objectContaining({ disabled: true })]);
+  });
+
   it("offers the audit log to an admin only", async () => {
     respondWith([]);
 
