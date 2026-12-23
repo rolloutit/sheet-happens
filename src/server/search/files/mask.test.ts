@@ -12,6 +12,10 @@ describe("maskIdentifiers", () => {
     ["a TAJ number in threes", "TAJ 123 456 788 Budapest", "456"],
     ["a TAJ number with dashes", "TAJ 123-456-788", "456"],
     ["a TAJ number over three lines", "123\n456\n788", "456"],
+    ["a TAJ number with spaced dashes", "TAJ: 123 - 456 - 788", "456"],
+    ["a TAJ number with wide gaps", "123   456   788", "456"],
+    ["a TAJ number in boxes", "1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 8", "5"],
+    ["a TAJ number with underscores", "123_456_788", "456"],
     ["a TAJ number digit by digit", "1 2 3 4 5 6 7 8 8", "5"],
     ["a TAJ number beside an amount", "42 123 456 788 900", "456"],
     ["a tax id", "Teszt Elek (8123456786)", "8123456786"],
@@ -25,13 +29,17 @@ describe("maskIdentifiers", () => {
     expect(maskIdentifiers(text)).not.toContain(hidden);
   });
 
-  it.each(["Bruttó 1 250 000 Ft", "450 000 120 000", "2026.11.01", "2026. november", "168 óra"])(
-    "leaves %s findable",
-    (text) => {
-      const digits = (value: string) => value.match(/\d+/g);
-      expect(digits(maskIdentifiers(text))).toEqual(digits(text));
-    },
-  );
+  it.each([
+    "Bruttó 1 250 000 Ft",
+    "450 000 120 000",
+    "1 250 000,50 Ft",
+    "2026.11.01",
+    "2026. november",
+    "168 óra",
+  ])("leaves %s findable", (text) => {
+    const digits = (value: string) => value.match(/\d+/g);
+    expect(digits(maskIdentifiers(text))).toEqual(digits(text));
+  });
 
   it("keeps the text around a number", () => {
     expect(maskIdentifiers("Név: Teszt Elek (8123456786) Bér")).toMatch(

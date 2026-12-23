@@ -18,8 +18,12 @@ try {
   for (let number = 1; number <= Math.min(pdf.numPages, maxPages); number += 1) {
     const page = await pdf.getPage(number);
     const { items } = await page.getTextContent();
+    let previous = null;
     for (const item of items) {
-      if ("str" in item) text += item.hasEOL ? `${item.str}\n` : item.str;
+      if (!("str" in item)) continue;
+      if (previous && !startsWhereEnds(item, previous)) text += " ";
+      text += item.hasEOL ? `${item.str}\n` : item.str;
+      previous = item;
     }
     text += "\n";
     page.cleanup();
@@ -32,4 +36,17 @@ try {
   parentPort.postMessage({
     status: error?.name === "PasswordException" ? "protected" : "damaged",
   });
+}
+
+/**
+ * Whether two pieces are one word, as when only its first half is bold. pdf.js separates pieces that
+ * follow each other with a gap, but not one drawn to the left of the last: a line drawn from right to
+ * left would become a single word, and an identifier in it would no longer look like one.
+ */
+function startsWhereEnds(item, previous) {
+  const [a, b, , , x, y] = previous.transform;
+  const size = Math.hypot(a, b) || 1;
+  const endX = x + (previous.width * a) / size;
+  const endY = y + (previous.width * b) / size;
+  return Math.hypot(item.transform[4] - endX, item.transform[5] - endY) < size / 4;
 }

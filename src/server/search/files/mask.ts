@@ -1,5 +1,8 @@
-/** Digits with single separators between them: `123 456 789`, `11773016-11111018`, `450 000`. */
-const NUMBERS = /\d+(?:[\s\-–./]{1,2}\d+)*/g;
+/**
+ * Digits with a few characters between them: `123 456 788`, `123 - 456 - 788`, `11773016-11111018`.
+ * No letter, and no comma: that one belongs to an amount, never to an identifier.
+ */
+const NUMBERS = /\d+(?:[^\p{L}\p{N},]{1,5}\d+)*/gu;
 
 /**
  * Takes a person's identifiers out of a payslip's or a sick note's text: tax id, TAJ (health
