@@ -51,6 +51,8 @@ export type {
   RunningTimerSnapshot,
   RunningTimerStopResult,
 } from "./RunningTimerProvider";
+export { ShellAttentionProvider, useShellAttention } from "./ShellAttentionProvider";
+export type { ShellAttention, ShellAttentionProviderProps } from "./ShellAttentionProvider";
 export { ThemeProvider, useTheme } from "./ThemeProvider";
 export type { ThemeProviderProps, UseThemeResult } from "./ThemeProvider";
 export { ThemeToggle } from "./ThemeToggle";
