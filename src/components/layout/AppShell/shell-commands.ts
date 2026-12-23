@@ -52,6 +52,8 @@ type ShellCommandsInput = {
   profile: AppShellProfile;
   language: string;
   timerRunning: boolean;
+  /** A stop is on its way to the server; a second one would only report that nothing is running. */
+  timerStopping: boolean;
 };
 
 /**
@@ -130,6 +132,7 @@ export function buildShellCommands({
   profile,
   language,
   timerRunning,
+  timerStopping,
 }: ShellCommandsInput): ShellCommand[] {
   const isAdmin = role === "admin";
   const actionsGroup = t("command.groups.actions");
@@ -151,6 +154,7 @@ export function buildShellCommands({
           icon: Square,
           group: actionsGroup,
           action: "stop-timer",
+          disabled: timerStopping,
         }
       : {
           id: "timer",

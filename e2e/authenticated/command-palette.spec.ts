@@ -42,6 +42,11 @@ test("opens the entry dialog from another page, once", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "New time entry" });
   await expect(dialog).toBeVisible();
 
+  // A second palette over it could navigate away from whatever has been typed.
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.getByRole("dialog", { name: "Jump anywhere" })).toBeHidden();
+  await expect(dialog).toBeVisible();
+
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/\/time$/);
@@ -72,6 +77,22 @@ test("switches the settings section on the settings page itself", async ({ page 
     "aria-current",
     "page",
   );
+});
+
+test("scrolls to a settings section on a phone, every time it is asked for", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await visit(page, "/settings");
+  const section = page.locator("#settings-preferences");
+
+  for (let time = 0; time < 2; time += 1) {
+    const { field } = await openPalette(page);
+    await field.fill("settings preferences");
+    await field.press("Enter");
+    await expect(section).toBeInViewport();
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(section).not.toBeInViewport();
+  }
 });
 
 test("offers admin functions to admins only", async ({ page }, testInfo) => {

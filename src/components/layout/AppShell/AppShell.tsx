@@ -225,6 +225,7 @@ export function AppShell({
       language: selectedLanguage,
       // The provider's timer, not the pill's: `/time` hides the pill while a timer is running.
       timerRunning: Boolean(resolvedTimer ?? shellTimer.timer),
+      timerStopping: isStoppingTimer,
     }).filter((command) => !pageCommandIds.has(command.id)),
   ];
 
@@ -594,7 +595,10 @@ export function AppShell({
  */
 function isModalOpen() {
   return Array.from(
-    document.querySelectorAll('[role="dialog"][data-state="open"], [role="alertdialog"]'),
+    document.querySelectorAll(
+      // `aria-modal` is for the hand-made entry dialog on `/time`; Radix reports `data-state`.
+      '[role="dialog"][data-state="open"], [role="dialog"][aria-modal="true"], [role="alertdialog"]',
+    ),
   ).some((element) => !element.closest("[data-radix-popper-content-wrapper]"));
 }
 

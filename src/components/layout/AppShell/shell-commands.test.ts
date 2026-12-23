@@ -20,6 +20,7 @@ function build(locale: "hu" | "en", input: Partial<Input> = {}) {
     profile: "employee",
     language: "en",
     timerRunning: false,
+    timerStopping: false,
     ...input,
   });
 }
@@ -56,6 +57,13 @@ describe("buildShellCommands", () => {
 
     expect(timer(false)?.href).toBe("/time?new=timer");
     expect(timer(true)?.action).toBe("stop-timer");
+    expect(timer(true)?.disabled).toBe(false);
+  });
+
+  it("does not offer a second stop while the first is on its way", () => {
+    const stopping = build("en", { timerRunning: true, timerStopping: true });
+
+    expect(stopping.find((command) => command.id === "timer")?.disabled).toBe(true);
   });
 
   it.each([

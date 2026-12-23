@@ -297,6 +297,15 @@ describe("AppShell command palette", () => {
     expect(screen.queryByRole("dialog", { name: "Jump anywhere" })).not.toBeInTheDocument();
   });
 
+  it("stays shut over a dialog that is not Radix's", async () => {
+    const user = userEvent.setup();
+    renderShell({ children: <div role="dialog" aria-modal="true" aria-label="New time entry" /> });
+
+    await user.keyboard(chord);
+
+    expect(screen.queryByRole("dialog", { name: "Jump anywhere" })).not.toBeInTheDocument();
+  });
+
   it("goes to a page found by its Hungarian name in the English app", async () => {
     const user = userEvent.setup();
     renderShell();
