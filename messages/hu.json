@@ -1451,6 +1451,51 @@
       "reason": "Indok",
       "submit": "Visszanyitás 24 órára",
       "defaultReason": "Órakorrekció céljából"
+    },
+    "inactive": {
+      "title": "Inaktív tagok",
+      "subtitle": "Akik legalább egy éve nem rögzítettek órát, és azóta be sem léptek, szabadságuk sem volt. A hónap első munkanapján minden admin értesítést kap róluk.",
+      "back": "Vissza az emberekhez",
+      "waiting": "Döntésre vár",
+      "waitingEmpty": "Nincs döntésre váró inaktív tag.",
+      "snoozed": "Egy évig nem kérdezünk róluk",
+      "columns": {
+        "person": "Személy",
+        "lastEntry": "Utolsó óra",
+        "project": "Utolsó projekt",
+        "state": "Állapot",
+        "snoozedUntil": "Eddig",
+        "lastRecord": "Utolsó adat",
+        "retentionEnd": "Megőrzés vége"
+      },
+      "monthsAgo": "{count, plural, other {# hónapja}}",
+      "neverLogged": "Soha nem rögzített órát",
+      "added": "Felvéve: {date}",
+      "openSchedule": "Nyitott munkarend",
+      "openScheduleHint": "Az Emberek oldalon előbb írd be a munkaviszony végét.",
+      "openTimesheets": "{count, plural, other {# lezáratlan timesheet}}",
+      "archive": "Archiválás",
+      "archiveNamed": "{name} archiválása",
+      "snooze": "Egy évig ne kérdezze",
+      "snoozeNamed": "Egy évig ne kérdezze: {name}",
+      "endSnooze": "Kérdezze újra",
+      "endSnoozeNamed": "Kérdezze újra: {name}",
+      "snoozedBy": "Kérte: {name}",
+      "snoozedUntil": "{date}-ig nem kérdezünk róla.",
+      "anonymizable": "Anonimizálható",
+      "anonymizableHint": "Archivált tagok, akiknek az adatait már nem kell megőrizni: az utolsó adatuk éve óta eltelt {years} teljes év. Kimarad, akiről az alkalmazás tudja, hogy 2025 előtt már munkaviszonyban állt, mert az ő adatai a nyugdíjához kellenek. A korábbi munkaviszonyról az alkalmazás nem feltétlenül tud, ezért ezt előbb ellenőrizd.",
+      "noRecord": "Nincs adat",
+      "archivedOn": "Archiválva: {date}",
+      "records": {
+        "hours": "Munkaidő",
+        "timesheet": "Timesheet",
+        "payslip": "Bérjegyzék",
+        "invoice": "Számla",
+        "leave": "Szabadság",
+        "employment": "Munkarend vége"
+      },
+      "anonymize": "Anonimizálás",
+      "anonymizeNamed": "{name} anonimizálása"
     }
   },
   "AdminPeopleActions": {
@@ -1524,6 +1569,13 @@
         "monthSubmitted": "Ennek a hónapnak a timesheetje be van küldve. A hónap megnyitásához utasítsd el a timesheetet.",
         "failed": "Nem sikerült visszanyitni. Próbáld újra."
       }
+    },
+    "inactive": {
+      "snoozed": "{name}: {date}-ig nem kérdezünk róla.",
+      "snoozeEnded": "{name} újra szerepel a havi értesítésben.",
+      "notInactive": "Ez a tag már nem szerepel az inaktívak között. Frissítsd az oldalt.",
+      "openSchedule": "Előbb zárd le a munkarendjét az Emberek oldalon.",
+      "openTimesheets": "Előbb rendezd a lezáratlan timesheetjeit."
     }
   },
   "AdminProjects": {
@@ -2248,7 +2300,9 @@
         "sick_note_export__send_failed": "Az orvosi igazolások küldése sikertelen",
         "announcement__seen": "Újdonság megnézve",
         "member__anonymized": "Anonimizálva",
-        "mcp__admin_read": "Csapatadatok olvasása AI-agenttel"
+        "mcp__admin_read": "Csapatadatok olvasása AI-agenttel",
+        "member__inactivity_snoozed": "Inaktivitási kérdés elnémítva",
+        "member__inactivity_snooze_ended": "Inaktivitási kérdés újra bekapcsolva"
       },
       "targets": {
         "transferred_workday": "Áthelyezett munkanap",
@@ -3034,7 +3088,8 @@
         "TIME_REOPENED": "Idő visszanyitva",
         "WEEK_CLOSED_SUMMARY": "Heti zárási összesítő",
         "CLOSED_WEEK_MISSING_DIGEST": "Hiányzó órák a lezárt héten",
-        "SICK_NOTE_REMINDER": "Orvosi igazolás emlékeztető"
+        "SICK_NOTE_REMINDER": "Orvosi igazolás emlékeztető",
+        "INACTIVE_MEMBERS_DIGEST": "Inaktív tagok"
       },
       "typeDescriptions": {
         "TIMESHEET_SUBMITTED": "Az aktív adminokat értesíti, amikor egy kontraktor beküld vagy újraküld egy timesheetet jóváhagyásra.",
@@ -3053,7 +3108,8 @@
         "TIME_REOPENED": "A tagot és minden admint értesít, amikor lezárt időt nyitnak vissza (admin vagy timesheet-elutasítás): ki, kinek, mely napokat, meddig és miért.",
         "WEEK_CLOSED_SUMMARY": "Minden követett projekttel rendelkező tagnak elküldi a lezárt hét óráit projektenként.",
         "CLOSED_WEEK_MISSING_DIGEST": "Kedd reggel minden adminnak elküldi, ki hagyott üresen követett projektet az épp lezárt héten.",
-        "SICK_NOTE_REMINDER": "Elkéri a munkavállalótól a betegszabadsághoz tartozó orvosi igazolást, amíg fel nem tölti."
+        "SICK_NOTE_REMINDER": "Elkéri a munkavállalótól a betegszabadsághoz tartozó orvosi igazolást, amíg fel nem tölti.",
+        "INACTIVE_MEMBERS_DIGEST": "A hónap első munkanapján 9:00-kor minden adminnak elküldi, ki nem adott életjelet legalább egy éve, és melyik archivált tag anonimizálható, mert lejárt a megőrzési idő. Ha nincs ilyen tag, nem megy ki."
       },
       "leave": {
         "title": "Havi szabadság-emlékeztető",

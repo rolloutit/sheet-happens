@@ -64,6 +64,7 @@ import {
 } from "./actions";
 import type { AdminPeopleActionState } from "./actions.types";
 import { AnonymizeMemberDialog } from "./AnonymizeMemberDialog";
+import { ArchiveMemberDialog } from "./ArchiveMemberDialog";
 import { InviteMemberButton } from "./InviteMemberButton";
 import { InviteMemberDrawer } from "./InviteMemberDrawer";
 import { MemberEditDrawer } from "./MemberEditDrawer";
@@ -720,56 +721,6 @@ function PersonActionsMenu({
         ) : null}
       </DropdownContent>
     </Dropdown>
-  );
-}
-
-function ArchiveMemberDialog({
-  member,
-  pending,
-  onOpenChange,
-  onConfirm,
-}: {
-  member: AdminPersonRow | null;
-  pending: boolean;
-  onOpenChange: (open: boolean) => void;
-  onConfirm: (member: AdminPersonRow) => void;
-}) {
-  const t = useTranslations("AdminPeople");
-
-  return (
-    <Dialog open={Boolean(member)} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {member
-              ? t("archiveDialog.titleNamed", { name: member.name })
-              : t("archiveDialog.title")}
-          </DialogTitle>
-          <DialogDescription>{t("archiveDialog.description")}</DialogDescription>
-        </DialogHeader>
-        <div className="rounded-[var(--radius-md)] border border-destructive/30 bg-destructive-soft px-3 py-2 text-sm text-destructive">
-          {t("archiveDialog.warning")}
-        </div>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="ghost" disabled={pending}>
-              {t("actions.cancel")}
-            </Button>
-          </DialogClose>
-          <Button
-            type="button"
-            variant="danger"
-            icon={Archive}
-            loading={pending}
-            onClick={() => {
-              if (member) onConfirm(member);
-            }}
-          >
-            {t("actions.archiveMember")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 

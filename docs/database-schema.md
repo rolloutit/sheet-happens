@@ -154,6 +154,8 @@ Key columns:
 - `inactivated_at timestamptz null`
 - `deleted_at timestamptz null`
 - `anonymized_at timestamptz null`, `anonymous_number integer null unique`
+- `last_sign_in_at timestamptz null`
+- `inactivity_snoozed_until date null`, `inactivity_snoozed_by_member_id uuid null references members(id)`
 - `created_at timestamptz not null`
 - `updated_at timestamptz not null`
 - `created_by_member_id uuid null references members(id)`

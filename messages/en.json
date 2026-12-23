@@ -1451,6 +1451,51 @@
       "reason": "Reason",
       "submit": "Reopen for 24 hours",
       "defaultReason": "For time correction"
+    },
+    "inactive": {
+      "title": "Inactive members",
+      "subtitle": "People who have logged no hours for at least a year and have not signed in or been on leave since. Every admin is notified about them on the first workday of the month.",
+      "back": "Back to people",
+      "waiting": "Waiting for a decision",
+      "waitingEmpty": "No inactive member is waiting for a decision.",
+      "snoozed": "Not asking about them for a year",
+      "columns": {
+        "person": "Person",
+        "lastEntry": "Last hours",
+        "project": "Last project",
+        "state": "State",
+        "snoozedUntil": "Until",
+        "lastRecord": "Last record",
+        "retentionEnd": "Kept until"
+      },
+      "monthsAgo": "{count, plural, one {# month ago} other {# months ago}}",
+      "neverLogged": "Never logged hours",
+      "added": "Added {date}",
+      "openSchedule": "Open work schedule",
+      "openScheduleHint": "Enter the end of employment on the People page first.",
+      "openTimesheets": "{count, plural, one {# unsettled timesheet} other {# unsettled timesheets}}",
+      "archive": "Archive",
+      "archiveNamed": "Archive {name}",
+      "snooze": "Don't ask for a year",
+      "snoozeNamed": "Don't ask for a year: {name}",
+      "endSnooze": "Ask again",
+      "endSnoozeNamed": "Ask again: {name}",
+      "snoozedBy": "Asked by {name}",
+      "snoozedUntil": "Not asking until {date}.",
+      "anonymizable": "Can be anonymized",
+      "anonymizableHint": "Archived members whose records no longer have to be kept: {years} full years have passed since the year of the last one. Employees the app knows were employed before 2025 are left out, because their records are needed for their pension. The app may not know about earlier employment, so check that first.",
+      "noRecord": "No record",
+      "archivedOn": "Archived {date}",
+      "records": {
+        "hours": "Hours",
+        "timesheet": "Timesheet",
+        "payslip": "Payslip",
+        "invoice": "Invoice",
+        "leave": "Leave",
+        "employment": "End of work schedule"
+      },
+      "anonymize": "Anonymize",
+      "anonymizeNamed": "Anonymize {name}"
     }
   },
   "AdminPeopleActions": {
@@ -1524,6 +1569,13 @@
         "monthSubmitted": "This month's timesheet is submitted. Reject the timesheet to open the month.",
         "failed": "The time could not be reopened. Try again."
       }
+    },
+    "inactive": {
+      "snoozed": "We will not ask about {name} until {date}.",
+      "snoozeEnded": "{name} is back in the monthly notification.",
+      "notInactive": "This member is no longer on the inactive list. Refresh the page.",
+      "openSchedule": "End their work schedule on the People page first.",
+      "openTimesheets": "Settle their open timesheets first."
     }
   },
   "AdminProjects": {
@@ -2248,7 +2300,9 @@
         "sick_note_export__send_failed": "Sending the sick notes failed",
         "announcement__seen": "Announcement seen",
         "member__anonymized": "Anonymized",
-        "mcp__admin_read": "Team data read by an AI agent"
+        "mcp__admin_read": "Team data read by an AI agent",
+        "member__inactivity_snoozed": "Inactivity question snoozed",
+        "member__inactivity_snooze_ended": "Inactivity question resumed"
       },
       "targets": {
         "transferred_workday": "Transferred workday",
@@ -3034,7 +3088,8 @@
         "TIME_REOPENED": "Time reopened",
         "WEEK_CLOSED_SUMMARY": "Week closed summary",
         "CLOSED_WEEK_MISSING_DIGEST": "Missing hours in the closed week",
-        "SICK_NOTE_REMINDER": "Sick note reminder"
+        "SICK_NOTE_REMINDER": "Sick note reminder",
+        "INACTIVE_MEMBERS_DIGEST": "Inactive members"
       },
       "typeDescriptions": {
         "TIMESHEET_SUBMITTED": "Notifies active admins when a contractor submits or resubmits a timesheet for review.",
@@ -3053,7 +3108,8 @@
         "TIME_REOPENED": "Notifies the member and every admin when closed time is reopened, by an admin or by a timesheet rejection: who, whose time, which dates, until when and why.",
         "WEEK_CLOSED_SUMMARY": "Sends every member with a tracked project the closed week's hours per project.",
         "CLOSED_WEEK_MISSING_DIGEST": "Tells every admin on Tuesday morning who left a tracked project empty in the week that just closed.",
-        "SICK_NOTE_REMINDER": "Asks the employee for the sick note of their sick leave until it is uploaded."
+        "SICK_NOTE_REMINDER": "Asks the employee for the sick note of their sick leave until it is uploaded.",
+        "INACTIVE_MEMBERS_DIGEST": "Tells every admin at 9:00 on the first workday of the month who has shown no sign of life for at least a year, and which archived members can be anonymized because their retention period is over. Nothing is sent when there is no one."
       },
       "leave": {
         "title": "Monthly leave reminder",

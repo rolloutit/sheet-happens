@@ -28,7 +28,7 @@ export function AnonymizeMemberDialog({
   onClose,
   onConfirm,
 }: {
-  member: AdminPersonRow;
+  member: Pick<AdminPersonRow, "id" | "name">;
   pending: boolean;
   onClose: () => void;
   onConfirm: (acceptUnsentSickNotes: boolean) => void;

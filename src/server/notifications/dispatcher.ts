@@ -21,6 +21,7 @@ import {
   LEAVE_REMINDER_TIME,
 } from "./schedule";
 import { projectSickNoteReminders } from "./sick-note-reminders";
+import { projectInactiveMemberDigest } from "./inactive-member-digest";
 import {
   buildMissingRows,
   loadTrackedWeekStatus,
@@ -84,19 +85,31 @@ async function runLockedNotificationDispatcher(now: Date) {
     // Timers still running past their week's deadline stop first, so the reminders and the
     // Tuesday summary below already count the hours they wrote.
     const stoppedTimerCount = await stopRunningTimersPastCutoff({ now });
-    const [workflowCount, weeklyCount, weekClosedCount, invoiceCount, leaveCount, sickNoteCount] =
-      await Promise.all([
-        projectWorkflowNotifications({ since, now, rules }),
-        projectWeeklyReminders({ now, configuration, rules }),
-        projectWeekClosedNotifications({ now, configuration, rules }),
-        projectInvoiceReminders({ now, configuration, rules }),
-        projectLeaveReminders({ now, configuration, rules }),
-        projectSickNoteReminders({
-          now,
-          companyTimezone: configuration.companyTimezone,
-          rule: rules.get("SICK_NOTE_REMINDER"),
-        }),
-      ]);
+    const [
+      workflowCount,
+      weeklyCount,
+      weekClosedCount,
+      invoiceCount,
+      leaveCount,
+      sickNoteCount,
+      inactiveCount,
+    ] = await Promise.all([
+      projectWorkflowNotifications({ since, now, rules }),
+      projectWeeklyReminders({ now, configuration, rules }),
+      projectWeekClosedNotifications({ now, configuration, rules }),
+      projectInvoiceReminders({ now, configuration, rules }),
+      projectLeaveReminders({ now, configuration, rules }),
+      projectSickNoteReminders({
+        now,
+        companyTimezone: configuration.companyTimezone,
+        rule: rules.get("SICK_NOTE_REMINDER"),
+      }),
+      projectInactiveMemberDigest({
+        now,
+        companyTimezone: configuration.companyTimezone,
+        rule: rules.get("INACTIVE_MEMBERS_DIGEST"),
+      }),
+    ]);
     const deliveries = await processQueuedNotificationEmails({ now });
     // Calendar events and Slack posts for recorded leave; never throws.
     const leaveSync = await syncLeavesToExternalChannels({ since, now });
@@ -109,6 +122,7 @@ async function runLockedNotificationDispatcher(now: Date) {
       invoiceCount,
       leaveCount,
       sickNoteCount,
+      inactiveCount,
       stoppedTimerCount,
       deliveries,
       leaveSync,

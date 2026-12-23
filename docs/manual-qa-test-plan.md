@@ -5291,3 +5291,16 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
 - An admin's agent can correct a member's entry or approve a timesheet only after the client asks for
   confirmation; the member is notified, and the audit log shows the change came through the agent.
 - After an admin is demoted, the same connected app loses the team tools on its next request.
+- On the first workday of the month at 9:00 company time every admin gets one `Inactive members`
+  notification, listing each member with no sign of life for 12 months, their last project and the
+  date of their last hours. Nothing is sent when the list is empty, or on any other day.
+- `/admin/people/inactive` archives a listed member after the usual confirmation. The button is
+  disabled while the member has an open work schedule or an unpaid timesheet.
+- `Don't ask for a year` moves the member to the second list for every admin and keeps them out of the
+  next digests; `Ask again` puts them back.
+- An archived member whose last hours, timesheet, payslip, invoice and leave, and the end of their work
+  schedule, are all from 8 full years ago or more appears under `Can be anonymized` on `/admin/people/inactive` and in the same monthly
+  notification, which is also sent when only such members exist. The button opens the usual dialog
+  that asks for the name; an employee the app shows as employed before 2025 is never listed.
+- `Don't ask for a year` on such a member keeps them on the page, with the date and who asked, but out
+  of the notification; `Ask again` ends it.

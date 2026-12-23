@@ -47,6 +47,7 @@ const workflowTypes = [
   "LEAVE_HOLIDAYS_UNAVAILABLE",
   "TIME_REOPENED",
   "CLOSED_WEEK_MISSING_DIGEST",
+  "INACTIVE_MEMBERS_DIGEST",
 ] as const satisfies readonly ConfigurableNotificationType[];
 
 export function NotificationSettingsClient({

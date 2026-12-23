@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  getInactiveDigestOccurrence,
   getInvoiceReminderOccurrence,
   getMonthEndLeaveReminderOccurrence,
   getWeekClosedOccurrence,
@@ -88,6 +89,29 @@ describe("notification schedules", () => {
     expect(at("2026-10-30T07:59:00.000Z")).toBeNull();
     expect(at("2026-10-31T09:00:00.000Z")).toBeNull();
     expect(at("2026-10-29T09:00:00.000Z")).toBeNull();
+  });
+
+  it("sends the inactive member digest once, on the first workday of the month", () => {
+    // New Year's Day is a Friday in 2027, so the first workday is Monday 4 January.
+    const at = (now: string) =>
+      getInactiveDigestOccurrence({
+        now: new Date(now),
+        timezone: "Europe/Budapest",
+        time: "09:00",
+        isWorkday: (date) =>
+          date !== "2027-01-01" && ![0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay()),
+      });
+
+    expect(at("2027-01-01T10:00:00.000Z")).toBeNull();
+    expect(at("2027-01-02T10:00:00.000Z")).toBeNull();
+    // 08:59 in Budapest.
+    expect(at("2027-01-04T07:59:00.000Z")).toBeNull();
+    expect(at("2027-01-04T08:00:00.000Z")).toEqual({
+      key: "inactive-members:2027-01",
+      today: "2027-01-04",
+    });
+    expect(at("2027-01-05T08:00:00.000Z")).toBeNull();
+    expect(at("2027-02-01T08:00:00.000Z")).toMatchObject({ key: "inactive-members:2027-02" });
   });
 
   it("reads the day in the company time zone, not in UTC", () => {
