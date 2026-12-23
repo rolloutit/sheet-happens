@@ -32,6 +32,8 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("search in files", () => {
   it("lets a member find the words of their own files, and of nobody else's", async () => {
     await rolledBack(async (tx) => {
       const members = await addFilesForEveryone(tx);
+      // An app that ran on this database, as for `pnpm e2e`, has already read the seeded files.
+      await tx.documentText.deleteMany();
       const documents = await tx.document.findMany({
         where: { type: { in: [...INDEXED_TYPES] } },
         select: { id: true, type: true, storageKey: true, ownerMemberId: true },
