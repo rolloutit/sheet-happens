@@ -4,7 +4,7 @@ import type { ChangePayInput, PayChangeContext } from "@/src/server/client-billi
 export type PayChangeResult = {
   status: "success" | "error";
   message: string;
-  section?: "internal" | "client";
+  section?: "internal" | "client" | "salary";
 };
 
 export type PayChangeState =
@@ -20,6 +20,8 @@ export type PayChangeDialogProps = {
   currencyOptions: readonly SelectOption[];
   /** The project to start on. Without it the dialog starts on the default rate. */
   initialAssignmentId?: string;
+  /** The day of a salary to start on, for what was paid before it. */
+  initialSalaryFrom?: string;
   pending?: boolean;
   /** The last refusal. A success closes the dialog, so it is never shown here. */
   result?: PayChangeResult | null;

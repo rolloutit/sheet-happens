@@ -108,6 +108,7 @@ const meta = {
   component: ContractSheet,
   parameters: { layout: "padded" },
   args: {
+    kind: "order",
     content,
     values: {
       fee: { amount: "40", currencyCode: "EUR" },
@@ -191,6 +192,64 @@ export const RowsMoveAndGrow: Story = {
     await expect(canvas.getAllByRole("term")[0]).toHaveTextContent("Services");
     await userEvent.click(canvas.getByRole("button", { name: "Add row" }));
     await expect(canvas.getByRole("textbox", { name: "Name of row 4" })).toHaveFocus();
+  },
+};
+
+const clauses: ContractContent = {
+  version: 1,
+  blocks: [
+    { type: "title", id: "title", content: [text("Munkaszerződés-módosítás")] },
+    { type: "paragraph", id: "intro", content: [text("A felek megállapodnak:")] },
+    {
+      type: "numberedList",
+      id: "clauses",
+      items: [
+        {
+          id: "salary",
+          content: [
+            text("Az alapbér havi bruttó "),
+            { type: "value", key: "fee" },
+            text(", azaz "),
+            { type: "value", key: "feeInWords" },
+            text(" összegre változik."),
+          ],
+        },
+        { id: "rest", content: [text("A többi rész nem változik.")] },
+      ],
+    },
+    { type: "paragraph", id: "dated", content: [text("Kelt: Mintaváros")] },
+  ],
+};
+
+/** The numbered clauses of an amendment: one with an amount in it cannot be taken out. */
+export const Clauses: Story = {
+  args: {
+    ...{ kind: "amendment", language: "hu", content: clauses },
+    values: {
+      fee: { amount: "345000", currencyCode: "HUF" },
+      previousFee: { amount: "310000", currencyCode: "HUF" },
+      ...{ effectiveFrom: "2027-02-01", issuedOn: "2027-01-15" },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("textbox", { name: "Opening text" })).toBeVisible();
+    await expect(canvas.getByRole("textbox", { name: "Closing text" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Remove clause 1" })).toBeNull();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Add clause" }));
+    const added = canvas.getByRole("textbox", { name: "Clause 3" });
+    await waitFor(() => expect(added).toHaveFocus());
+    typeText("Új pont");
+    await expect(added).toHaveTextContent("Új pont");
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(canvas.getByRole("textbox", { name: "Clause 4" })).toHaveFocus());
+    await userEvent.keyboard("{Backspace}");
+    await waitFor(() => expect(canvas.queryByRole("textbox", { name: "Clause 4" })).toBeNull());
+
+    await userEvent.click(canvas.getByRole("button", { name: "Remove clause 2" }));
+    await expect(canvas.queryByText("A többi rész nem változik.")).toBeNull();
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(2);
   },
 };
 

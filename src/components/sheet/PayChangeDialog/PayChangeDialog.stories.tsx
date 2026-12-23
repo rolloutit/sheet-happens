@@ -14,6 +14,7 @@ const context: PayChangeContext = {
   defaultPeriods: [
     { id: "d1", validFrom: "2026-01-01", validTo: null, hourlyRate: "30", currencyCode: "EUR" },
   ],
+  salary: null,
   projects: [
     {
       assignmentId: "assignment-1",
@@ -63,6 +64,12 @@ const context: PayChangeContext = {
       previousClientRate: null,
     },
   ],
+};
+
+const employee: PayChangeContext = {
+  ...context,
+  memberProfile: "EMPLOYEE",
+  salary: { periods: [], employedSince: "2024-03-01" },
 };
 
 const meta = {
@@ -143,7 +150,90 @@ export const MissingClientRate: Story = {
 export const InternalProject: Story = { args: { initialAssignmentId: "assignment-3" } };
 
 export const Employee: Story = {
-  args: { state: { status: "ready", context: { ...context, memberProfile: "EMPLOYEE" } } },
+  args: { state: { status: "ready", context: employee } },
+};
+
+/** The first change also takes the salary it replaces, because the amendment states both. */
+export const FirstSalary: Story = {
+  args: { initialAssignmentId: undefined, state: { status: "ready", context: employee } },
+  play: async ({ args }) => {
+    const salary = section("Base salary");
+    await userEvent.type(salary.getByLabelText("Earlier gross monthly salary"), "310 000");
+    await userEvent.click(screen.getByRole("button", { name: "Save change" }));
+    await expect(
+      salary.getByText("Enter an amount above zero with up to 2 decimals."),
+    ).toBeVisible();
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+
+    await userEvent.type(salary.getByLabelText("New gross monthly salary"), "345 000");
+    await userEvent.click(screen.getByRole("button", { name: "Save change" }));
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      ...{ memberId: "member-1", projectAssignmentId: null, internal: null, client: null },
+      salary: {
+        ...{ amount: "345000", validFrom: "2026-08-01", currencyCode: "HUF" },
+        previous: { amount: "310000", validFrom: "2024-03-01" },
+      },
+      note: null,
+    });
+  },
+};
+
+/** Opened to give the earlier salary, although the first known schedule starts with the known one. */
+export const EarlierSalary: Story = {
+  args: {
+    ...{ initialAssignmentId: undefined, initialSalaryFrom: "2024-03-01" },
+    state: {
+      status: "ready",
+      context: {
+        ...employee,
+        salary: {
+          employedSince: "2024-03-01",
+          periods: [
+            {
+              ...{ id: "s1", validFrom: "2024-03-01", validTo: null },
+              ...{ amount: "310000", currencyCode: "HUF" },
+            },
+          ],
+        },
+      },
+    },
+  },
+  play: async ({ args }) => {
+    const salary = section("Base salary");
+    await expect(salary.getByLabelText("New gross monthly salary")).toHaveValue("310000");
+    await userEvent.type(salary.getByLabelText("Earlier gross monthly salary"), "290 000");
+    await userEvent.click(screen.getByRole("button", { name: "Save change" }));
+    // A start before the known salary has to be picked: the employment date is no help here.
+    await expect(salary.getByLabelText("Since when")).toHaveAttribute("data-invalid", "true");
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+  },
+};
+
+/** Once it is known, the earlier salary is shown and no longer asked for. */
+export const KnownSalary: Story = {
+  args: {
+    initialAssignmentId: undefined,
+    state: {
+      status: "ready",
+      context: {
+        ...employee,
+        salary: {
+          employedSince: "2024-03-01",
+          periods: [
+            {
+              ...{ id: "s1", validFrom: "2024-03-01", validTo: null },
+              ...{ amount: "310000", currencyCode: "HUF" },
+            },
+          ],
+        },
+      },
+    },
+  },
+  play: async () => {
+    const salary = section("Base salary");
+    await expect(salary.getByText(/Current salary on this day: 310,000.HUF\/month/)).toBeVisible();
+    await expect(salary.queryByLabelText("Earlier gross monthly salary")).toBeNull();
+  },
 };
 
 /** Someone who has left: their last hours still need a client rate, their own pay is closed. */
@@ -176,7 +266,7 @@ export const Archived: Story = {
 export const Invalid: Story = {
   play: async ({ args }) => {
     await userEvent.click(screen.getByRole("button", { name: "Save change" }));
-    await expect(screen.getByText("Enter a new internal rate or a new client rate.")).toBeVisible();
+    await expect(screen.getByText("Enter at least one new amount.")).toBeVisible();
     await userEvent.type(section("Client rate").getByLabelText("New rate per hour"), "0");
     await userEvent.click(screen.getByRole("button", { name: "Save change" }));
     await waitFor(() =>

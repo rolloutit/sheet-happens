@@ -1,21 +1,21 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, within } from "storybook/test";
 
-import { SignedOrderDialog } from ".";
+import { SignedCopyDialog } from ".";
 
 const meta = {
-  title: "Sheet/SignedOrderDialog",
-  component: SignedOrderDialog,
+  title: "Sheet/SignedCopyDialog",
+  component: SignedCopyDialog,
   args: {
     open: true,
-    memberName: "Example Contractor",
-    projectName: "Aurora Portal",
-    rate: "40 EUR/h",
+    kind: "order",
+    subject: "Example Contractor, Aurora Portal",
+    pay: "40 EUR/h",
     date: "Feb 1, 2027",
     onOpenChange: fn(),
     onSubmit: fn(),
   },
-} satisfies Meta<typeof SignedOrderDialog>;
+} satisfies Meta<typeof SignedCopyDialog>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -43,6 +43,9 @@ export const Default: Story = {
   },
 };
 
+export const Amendment: Story = {
+  args: { kind: "amendment", subject: "Example Employee", pay: "345,000 HUF/month" },
+};
 export const Uploading: Story = { args: { pending: true } };
 export const Failed: Story = { args: { error: "Only a PDF can be uploaded." } };
 export const Mobile: Story = { parameters: { viewport: { defaultViewport: "mobile1" } } };

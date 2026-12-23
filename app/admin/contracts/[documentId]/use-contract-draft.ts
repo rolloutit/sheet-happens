@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { ContractContent, ContractLanguage } from "@/src/lib/contracts";
-import type { OrderForEditing } from "@/src/server/contracts";
-import { saveOrderAction } from "../actions";
+import type { ContractLanguage } from "@/src/lib/contracts";
+import type { ContractForEditing, ContractTexts } from "@/src/server/contracts";
+import { saveContractAction } from "../actions";
 
 export type Draft = {
-  content: Record<ContractLanguage, ContractContent>;
+  content: ContractTexts;
   issuedOn: string;
   checkLanguage: ContractLanguage | null;
 };
@@ -23,23 +23,23 @@ const draftOf = ({ content, issuedOn, checkLanguage }: Draft): Draft => ({
   issuedOn,
   checkLanguage,
 });
-const fromOrder = (order: OrderForEditing) =>
+const fromContract = (contract: ContractForEditing) =>
   draftOf({
-    content: order.content,
-    issuedOn: order.values.issuedOn,
-    checkLanguage: order.checkLanguage,
+    content: contract.content,
+    issuedOn: contract.values.issuedOn,
+    checkLanguage: contract.checkLanguage,
   });
 
 /**
  * The text being edited, saved by itself a second after the last change. Saves go one after the
  * other, each from the revision the one before it made, so a slow one can never win over a later one.
  */
-export function useOrderDraft(order: OrderForEditing) {
-  const documentId = order.id;
-  const [draft, setDraft] = useState<Draft>(() => fromOrder(order));
+export function useContractDraft(contract: ContractForEditing) {
+  const documentId = contract.id;
+  const [draft, setDraft] = useState<Draft>(() => fromContract(contract));
   const [save, setSave] = useState<SaveState>({ status: "saved" });
   const latest = useRef(draft);
-  const revision = useRef(order.revision);
+  const revision = useRef(contract.revision);
   const dirty = useRef(false);
   const blocked = useRef(false);
   const running = useRef<Promise<boolean> | null>(null);
@@ -54,7 +54,7 @@ export function useOrderDraft(order: OrderForEditing) {
 
     dirty.current = false;
     setSave({ status: "saving" });
-    const attempt = saveOrderAction({
+    const attempt = saveContractAction({
       documentId,
       revision: revision.current,
       ...latest.current,
@@ -94,9 +94,9 @@ export function useOrderDraft(order: OrderForEditing) {
   );
 
   /** Takes over what the server has now, dropping what is on the screen. */
-  const reset = useCallback((next: OrderForEditing) => {
+  const reset = useCallback((next: ContractForEditing) => {
     if (timer.current) clearTimeout(timer.current);
-    latest.current = fromOrder(next);
+    latest.current = fromContract(next);
     revision.current = next.revision;
     dirty.current = false;
     blocked.current = false;

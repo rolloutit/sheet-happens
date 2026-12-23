@@ -5,91 +5,110 @@ import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 
-import { ORDER_FIELD_KEYS, type OrderFieldKey } from "@/src/lib/contracts";
+import { CONTRACT_FIELD_KEYS, type ContractKind } from "@/src/lib/contracts";
 import { isDateValue } from "@/src/lib/date-values";
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
 import {
   ContractError,
+  createAmendment,
   createNextVersion,
   createOrder,
-  finishOrder,
+  finishContract,
+  getContractForEditing,
   getDetailsForAssignment,
-  getOrderForEditing,
+  getDetailsForEmployee,
   keepProjectTerms,
+  listAmendmentStatusForAdmin,
   listOrderStatusForAdmin,
   removeSignedCopy,
+  saveContractDraft,
   saveDetailsForAssignment,
-  saveOrderDraft,
-  uploadSignedOrder,
-  withdrawOrder,
+  saveDetailsForEmployee,
+  uploadSignedCopy,
+  withdrawContract,
   type ActorContext,
-  type OrderDetailsForm,
-  type OrderEdit,
-  type OrderForEditing,
-  type OrderStatusRow,
-  type OrderTarget,
+  type ContractDetailsForm,
+  type ContractDetailsInput,
+  type ContractEdit,
+  type ContractForEditing,
 } from "@/src/server/contracts";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 
 import type { ContractActionError, ContractActionResult } from "./actions.types";
+import { amendmentRow, orderRow, type ContractOwner, type ContractRow } from "./contract-rows";
 
 const idSchema = z.uuid();
-const targetSchema = z.object({
-  assignmentId: idSchema,
-  effectiveFrom: z.string().refine(isDateValue),
-});
-const fieldsSchema = z.partialRecord(z.enum(ORDER_FIELD_KEYS), z.string().max(10_000));
+const ownerSchema = z.object({ memberId: idSchema, assignmentId: idSchema.nullable() });
+const daySchema = z.string().refine(isDateValue);
+const fieldsSchema = z.partialRecord(z.enum(CONTRACT_FIELD_KEYS), z.string().max(10_000));
 const editSchema = z.object({
   documentId: idSchema,
   revision: z.number().int().nonnegative(),
   // The text is checked against the document model in the domain, where its rules are.
-  content: z.object({ hu: z.unknown(), en: z.unknown() }),
+  content: z.object({ hu: z.unknown().optional(), en: z.unknown().optional() }),
   issuedOn: z.string(),
   checkLanguage: z.enum(["hu", "en"]).nullable(),
 });
 
-export async function getOrderDetailsAction(
-  assignmentId: string,
-): Promise<ContractActionResult<OrderDetailsForm>> {
-  return run(() => getDetailsForAssignment(idSchema.parse(assignmentId)));
+export async function getContractDetailsAction(
+  owner: ContractOwner,
+): Promise<ContractActionResult<ContractDetailsForm>> {
+  return run(() => {
+    const { memberId, assignmentId } = ownerSchema.parse(owner);
+    return assignmentId ? getDetailsForAssignment(assignmentId) : getDetailsForEmployee(memberId);
+  });
 }
 
-export async function saveOrderDetailsAction(
-  assignmentId: string,
-  fields: Partial<Record<OrderFieldKey, string>>,
+export async function saveContractDetailsAction(
+  owner: ContractOwner,
+  input: ContractDetailsInput,
 ): Promise<ContractActionResult> {
   return run(
     async ({ actor }) => {
-      await saveDetailsForAssignment(
-        { assignmentId: idSchema.parse(assignmentId), fields: fieldsSchema.parse(fields) },
-        actor,
-      );
+      const { memberId, assignmentId } = ownerSchema.parse(owner);
+      const fields = fieldsSchema.parse(input);
+      if (assignmentId) await saveDetailsForAssignment({ assignmentId, fields }, actor);
+      else await saveDetailsForEmployee({ memberId, fields }, actor);
       return null;
     },
     { success: "detailsSaved" },
   );
 }
 
-/** The orders a pay change has left without a document, for the question right after it. */
-export async function getOrdersToMakeAction(
+/** The documents a pay change has left missing, for the question right after it. */
+export async function getContractsToMakeAction(
+  kind: ContractKind,
   memberId: string,
   from: string,
-): Promise<ContractActionResult<OrderStatusRow[]>> {
+): Promise<ContractActionResult<ContractRow[]>> {
   return run(async ({ today }) => {
-    const rows = await listOrderStatusForAdmin(today, { memberId: idSchema.parse(memberId) });
+    const only = { memberId: idSchema.parse(memberId) };
+    const rows =
+      kind === "order"
+        ? (await listOrderStatusForAdmin(today, only)).map(orderRow)
+        : (await listAmendmentStatusForAdmin(today, only)).map(amendmentRow);
     return rows.filter(
-      (row) => row.effectiveFrom >= from && (row.state === "missing" || row.amountDiffers),
+      (row) =>
+        row.pay && row.pay.effectiveFrom >= from && (row.state === "missing" || row.amountDiffers),
     );
   });
 }
 
-export async function createOrderAction(
-  target: OrderTarget,
+export async function createContractAction(
+  owner: ContractOwner,
+  day: string,
 ): Promise<ContractActionResult<{ id: string }>> {
-  return run(({ actor, today }) => createOrder({ ...targetSchema.parse(target), today }, actor), {
-    refresh: true,
-  });
+  return run(
+    ({ actor, today }) => {
+      const { memberId, assignmentId } = ownerSchema.parse(owner);
+      const effectiveFrom = daySchema.parse(day);
+      return assignmentId
+        ? createOrder({ assignmentId, effectiveFrom, today }, actor)
+        : createAmendment({ memberId, effectiveFrom, today }, actor);
+    },
+    { refresh: true },
+  );
 }
 
 export async function createNextVersionAction(
@@ -102,25 +121,25 @@ export async function createNextVersionAction(
   );
 }
 
-export async function getOrderAction(
+export async function getContractAction(
   documentId: string,
-): Promise<ContractActionResult<OrderForEditing>> {
-  return run(() => getOrderForEditing(idSchema.parse(documentId)));
+): Promise<ContractActionResult<ContractForEditing>> {
+  return run(() => getContractForEditing(idSchema.parse(documentId)));
 }
 
-export async function saveOrderAction(
-  edit: OrderEdit,
+export async function saveContractAction(
+  edit: ContractEdit,
 ): Promise<ContractActionResult<{ revision: number }>> {
-  return run(() => saveOrderDraft(editSchema.parse(edit)));
+  return run(() => saveContractDraft(editSchema.parse(edit)));
 }
 
-export async function finishOrderAction(
+export async function finishContractAction(
   documentId: string,
   revision: number,
 ): Promise<ContractActionResult> {
   return run(
     async ({ actor }) => {
-      await finishOrder(
+      await finishContract(
         { documentId: idSchema.parse(documentId), revision: z.number().int().parse(revision) },
         actor,
       );
@@ -130,10 +149,10 @@ export async function finishOrderAction(
   );
 }
 
-export async function withdrawOrderAction(
+export async function withdrawContractAction(
   documentId: string,
 ): Promise<ContractActionResult<{ removed: boolean }>> {
-  return run(({ actor }) => withdrawOrder(idSchema.parse(documentId), actor), {
+  return run(({ actor }) => withdrawContract(idSchema.parse(documentId), actor), {
     success: "withdrawn",
     refresh: true,
   });
@@ -149,8 +168,8 @@ export async function keepProjectTermsAction(documentId: string): Promise<Contra
   );
 }
 
-/** `documentId` for an order made here, `assignmentId` and `effectiveFrom` for one made elsewhere. */
-export async function uploadSignedOrderAction(
+/** `documentId` for a document made here; for one made elsewhere, whose it is and from when. */
+export async function uploadSignedCopyAction(
   formData: FormData,
 ): Promise<ContractActionResult<{ id: string }>> {
   return run(
@@ -159,14 +178,11 @@ export async function uploadSignedOrderAction(
       const file = formData.get("file");
       if (!(file instanceof File) || file.size === 0) throw new ContractError("file_type");
 
-      return uploadSignedOrder(
+      return uploadSignedCopy(
         {
           target: documentId
             ? { documentId: idSchema.parse(documentId) }
-            : targetSchema.parse({
-                assignmentId: formData.get("assignmentId"),
-                effectiveFrom: formData.get("effectiveFrom"),
-              }),
+            : { ...uploadOwner(formData), effectiveFrom: daySchema.parse(formData.get("day")) },
           file: { bytes: Buffer.from(await file.arrayBuffer()) },
           amountConfirmed: formData.get("amountConfirmed") === "on",
           today,
@@ -188,12 +204,19 @@ export async function removeSignedCopyAction(documentId: string): Promise<Contra
   );
 }
 
+function uploadOwner(formData: FormData) {
+  const assignmentId = formData.get("assignmentId");
+  return assignmentId
+    ? { assignmentId: idSchema.parse(assignmentId) }
+    : { memberId: idSchema.parse(formData.get("memberId")) };
+}
+
 async function run<T>(
   work: (context: { actor: ActorContext; today: string }) => Promise<T>,
   options: {
     success?:
       "detailsSaved" | "finished" | "withdrawn" | "termsKept" | "signedUploaded" | "signedRemoved";
-    /** Set by what changes the list of orders. */
+    /** Set by what changes the lists of documents. */
     refresh?: boolean;
   } = {},
 ): Promise<ContractActionResult<T>> {
@@ -239,7 +262,7 @@ function toErrorState(
   }
   if (error instanceof z.ZodError) return { status: "error", message: t("errors.invalid_field") };
 
-  // The name only: a database error can quote the row, and the row has tax numbers and amounts.
+  // The name only: a database error can quote the row, and the row has identifiers and amounts.
   console.error("[contracts] action failed", error instanceof Error ? error.name : "unknown");
   return { status: "error", message: t("errors.failed") };
 }

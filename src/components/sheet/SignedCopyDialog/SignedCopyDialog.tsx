@@ -16,23 +16,23 @@ import {
 } from "../../ui/Dialog";
 import { Dropzone } from "../../ui/Dropzone";
 import { ResultBanner } from "../../ui/ResultBanner";
-import type { SignedOrderDialogProps } from "./SignedOrderDialog.types";
+import type { SignedCopyDialogProps } from "./SignedCopyDialog.types";
 
 /**
- * Takes the signed PDF of an order. The app does not read the file, so the admin has to say that its
+ * Takes the signed PDF of a document. The app does not read the file, so the admin has to say that its
  * amount and first day are the ones shown here.
  */
-export function SignedOrderDialog({
+export function SignedCopyDialog({
   open,
-  memberName,
-  projectName,
-  rate,
+  kind,
+  subject,
+  pay,
   date,
   pending = false,
   error,
   onOpenChange,
   onSubmit,
-}: SignedOrderDialogProps) {
+}: SignedCopyDialogProps) {
   const t = useTranslations("Contracts");
   const checkboxId = useId();
   const [file, setFile] = useState<File | null>(null);
@@ -54,10 +54,8 @@ export function SignedOrderDialog({
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
       >
         <DialogHeader className="pr-8">
-          <DialogTitle>{t("upload.title")}</DialogTitle>
-          <DialogDescription>
-            {t("upload.description", { name: memberName, project: projectName, rate, date })}
-          </DialogDescription>
+          <DialogTitle>{t("upload.title", { kind })}</DialogTitle>
+          <DialogDescription>{t("upload.description", { subject, pay, date })}</DialogDescription>
         </DialogHeader>
         <Dropzone
           label={file?.name ?? t("upload.file")}
@@ -76,7 +74,7 @@ export function SignedOrderDialog({
             onCheckedChange={(next) => setConfirmed(next === true)}
           />
           <label htmlFor={checkboxId} className="text-sm leading-6 text-foreground">
-            {t("upload.confirm", { rate, date })}
+            {t("upload.confirm", { pay, date })}
           </label>
         </div>
         {error ? <ResultBanner tone="error">{error}</ResultBanner> : null}

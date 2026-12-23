@@ -2185,7 +2185,7 @@
       "open": "Díj módosítása",
       "openFor": "{name} díjának módosítása",
       "title": "Díj módosítása: {name}",
-      "description": "Csak azt töltsd ki, ami változik. A két díjat egyszerre mentjük.",
+      "description": "Csak azt töltsd ki, ami változik. Mindent egyszerre mentünk.",
       "loading": "A mostani díjak betöltése...",
       "retry": "Újra",
       "close": "Bezárás",
@@ -2215,9 +2215,19 @@
       "unaffected": "Marad a saját díja: {projects}",
       "note": "Megjegyzés",
       "notePlaceholder": "Miért változik?",
-      "nothing": "Adj meg új belső óradíjat vagy új ügyféldíjat.",
+      "nothing": "Adj meg legalább egy új összeget.",
       "amountInvalid": "Nullánál nagyobb összeget adj meg, legfeljebb 2 tizedessel.",
-      "dateRequired": "Válassz dátumot."
+      "dateRequired": "Válassz dátumot.",
+      "salaryTitle": "Alapbér",
+      "salaryHint": "Bruttó havi összeg, a munkaszerződés szerint. Csak adminok látják.",
+      "newSalary": "Új bruttó havi alapbér",
+      "currentSalary": "Jelenlegi alapbér ezen a napon: {pay}",
+      "currentSalaryNone": "Ezen a napon még nincs alapbér",
+      "plannedSalary": "Már van egy későbbi módosítás: {pay}, {date} naptól. Az új alapbér addig érvényes.",
+      "previousTitle": "Mennyi volt addig?",
+      "previousHint": "A szerződésmódosításba a korábbi alapbér is bekerül, és ezt még nem ismerjük. Csak egyszer kérjük. Ha az új összeg az első alapbér, hagyd üresen.",
+      "previousSalary": "Korábbi bruttó havi alapbér",
+      "previousFrom": "Mikor kezdődött"
     },
     "rates": {
       "title": "Ügyféldíjak",
@@ -2291,7 +2301,8 @@
       "payChanged": "A díj módosítását elmentettük.",
       "clientRateRemoved": "Az ügyféldíjat töröltük.",
       "feeAdded": "A részletet hozzáadtuk.",
-      "feeRemoved": "A részletet töröltük."
+      "feeRemoved": "A részletet töröltük.",
+      "salaryRemoved": "Az alapbért töröltük."
     },
     "errors": {
       "loadFailed": "Nem sikerült betölteni a díjakat. Próbáld újra.",
@@ -2304,7 +2315,7 @@
       "internal_unchanged": "A belső óradíj azon a napon már ennyi.",
       "client_unchanged": "Az ügyféldíj azon a napon már ennyi.",
       "submitted_month": "Attól a naptól már van leadott timesheet a régi belső óradíjjal. Válassz későbbi dátumot.",
-      "nothing_to_change": "Adj meg új belső óradíjat vagy új ügyféldíjat.",
+      "nothing_to_change": "Adj meg legalább egy új összeget.",
       "scope_mismatch": "A választott projekt nem ehhez a személyhez tartozik. Frissítsd az oldalt.",
       "invalid_amount": "Nullánál nagyobb összeget adj meg, legfeljebb 2 tizedessel.",
       "invalid_currency": "Válassz támogatott pénznemet.",
@@ -2312,15 +2323,21 @@
       "contractor_only": "Projektenként eltérő belső óradíja csak kontraktornak lehet.",
       "currency_future_month": "A belső óradíj új pénzneme csak egy következő hónap első napján kezdődhet.",
       "currency_month_start": "A belső óradíj új pénznemének a hónap első napján kell kezdődnie.",
-      "overlap": "Abban az időszakban már van belső óradíj."
-    }
+      "overlap": "Abban az időszakban már van belső óradíj.",
+      "salary_not_an_employee": "Alapbére csak alkalmazottnak lehet.",
+      "salary_unchanged": "Az alapbér azon a napon már ennyi.",
+      "salary_previous_known": "A korábbi alapbért már ismerjük. Töltsd be újra az ablakot.",
+      "salary_previous_invalid": "A korábbi alapbérnek az új előtt kell kezdődnie, és más összegnek kell lennie."
+    },
+    "perMonth": "{amount}/hó"
   },
   "Contracts": {
     "fields": {
       "groups": {
         "company": "A cégünk",
         "contractor": "Az alvállalkozó",
-        "project": "A projekt"
+        "project": "A projekt",
+        "employee": "Az alkalmazott"
       },
       "company": {
         "legalName": "Cégnév",
@@ -2374,25 +2391,38 @@
         "list": "Soronként egy tétel.",
         "clientName": "Hagyd üresen, ha az ügyfél ne szerepeljen.",
         "optional": "Nem kötelező."
+      },
+      "employee": {
+        "legalName": "Teljes név",
+        "birthPlace": "Születési hely",
+        "birthDate": "Születési dátum",
+        "motherName": "Anyja neve",
+        "socialSecurityNumber": "TAJ-szám",
+        "taxIdentifier": "Adóazonosító jel",
+        "contractDate": "Munkaszerződés kelte"
       }
     },
     "details": {
-      "titleMissing": "Hiányzó adatok a megrendelőhöz",
-      "titleAll": "A megrendelők adatai",
-      "descriptionMissing": "Ezeket egyszer kell megadni, a következő megrendelőhöz már nem kérjük. Amit most nem tudsz, hagyd üresen.",
-      "descriptionAll": "{name}, {project}. A módosítás az új megrendelőkre érvényes, a már megnyitott vázlatok szövege nem változik.",
+      "titleMissing": "Hiányzó adatok a {kind, select, amendment {szerződésmódosításhoz} other {megrendelőhöz}}",
+      "titleAll": "{kind, select, amendment {A szerződésmódosítások adatai} other {A megrendelők adatai}}",
+      "descriptionMissing": "Ezeket egyszer kell megadni, a következő {kind, select, amendment {szerződésmódosításhoz} other {megrendelőhöz}} már nem kérjük. Amit most nem tudsz, hagyd üresen.",
+      "descriptionAll": "{subject}. A változás az új {kind, select, amendment {szerződésmódosításokra} other {megrendelőkre}} érvényes, a már megnyitott vázlatok szövege nem változik.",
       "choose": "Válassz",
       "emailInvalid": "Ez nem érvényes e-mail-cím.",
       "save": "Adatok mentése",
       "saveAndContinue": "Mentés és tovább",
       "cancel": "Mégse",
-      "close": "Bezárás"
+      "close": "Bezárás",
+      "socialSecurityNumberInvalid": "Ez nem érvényes TAJ-szám. Nézd meg újra a 9 számjegyet.",
+      "taxIdentifierInvalid": "Ez nem érvényes adóazonosító jel. Nézd meg újra a 10 számjegyet.",
+      "show": "Megmutatás",
+      "showFor": "Megmutatás: {field}"
     },
-    "orders": {
-      "title": "Megrendelők",
-      "description": "Melyik alvállalkozói óradíjhoz van aláírt megrendelő, és melyikhez hiányzik. Csak adminok látják.",
-      "caption": "Megrendelők személyenként és projektenként",
-      "search": "Keresés név vagy projekt szerint",
+    "list": {
+      "title": "{kind, select, amendment {Alapbérek és szerződésmódosítások} other {Megrendelők}}",
+      "description": "{kind, select, amendment {Az alkalmazottak bruttó havi alapbére, és hogy a változásához van-e aláírt szerződésmódosítás. Csak adminok látják.} other {Melyik alvállalkozói óradíjhoz van aláírt megrendelő, és melyikhez hiányzik. Csak adminok látják.}}",
+      "caption": "{kind, select, amendment {Alapbérek és szerződésmódosítások személyenként} other {Megrendelők személyenként és projektenként}}",
+      "search": "{kind, select, amendment {Keresés név szerint} other {Keresés név vagy projekt szerint}}",
       "filter": "Mutasd",
       "filters": {
         "all": "Mind",
@@ -2403,10 +2433,10 @@
       "columns": {
         "person": "Személy",
         "project": "Projekt",
-        "pay": "Belső óradíj",
-        "status": "Megrendelő"
+        "pay": "{kind, select, amendment {Alapbér} other {Belső óradíj}}",
+        "status": "{kind, select, amendment {Módosítás} other {Megrendelő}}"
       },
-      "empty": "Még nincs olyan alvállalkozó, akinek óradíja lenne egy projekten.",
+      "empty": "{kind, select, amendment {Még nincs alkalmazott.} other {Még nincs olyan alvállalkozó, akinek óradíja lenne egy projekten.}}",
       "emptyFiltered": "Nincs a szűrésnek megfelelő sor.",
       "since": "{date} naptól",
       "upcoming": "Jövőbeli",
@@ -2414,24 +2444,30 @@
         "missing": "Hiányzik",
         "draft": "Vázlat",
         "unsigned": "Aláírásra vár",
-        "signed": "Aláírva"
+        "signed": "Aláírva",
+        "unknown": "Nincs alapbér",
+        "original": "Nem kell"
       },
-      "amountDiffers": "A megrendelőn {rate} szerepel",
-      "create": "Megrendelő készítése",
+      "amountDiffers": "{kind, select, amendment {A módosításban} other {A megrendelőn}} {pay} szerepel",
+      "create": "{kind, select, amendment {Módosítás készítése} other {Megrendelő készítése}}",
       "continue": "Vázlat folytatása",
       "upload": "Aláírt feltöltése",
       "openSigned": "Aláírt PDF",
       "manage": "Kezelés",
-      "actionFor": "{action}: {name}, {project}"
+      "actionFor": "{action}: {subject}",
+      "originalHint": "Ez az első ismert alapbér",
+      "payUnknown": "Még nincs megadva",
+      "enterSalary": "Alapbér megadása",
+      "changeSalary": "Alapbér módosítása"
     },
     "manage": {
-      "title": "Megrendelők: {name}, {project}",
-      "description": "Az összes megrendelő ehhez a személyhez és projekthez.",
-      "empty": "Még nincs megrendelő.",
+      "title": "{kind, select, amendment {Alapbér és módosítások} other {Megrendelők}}: {subject}",
+      "description": "{kind, select, amendment {Az összes ismert alapbér és szerződésmódosítás.} other {Az összes megrendelő ehhez a személyhez és projekthez.}}",
+      "empty": "{kind, select, amendment {Még nincs szerződésmódosítás.} other {Még nincs megrendelő.}}",
       "editDetails": "Adatok szerkesztése",
-      "uploadOther": "Máshol készült megrendelő feltöltése",
+      "uploadOther": "{kind, select, amendment {Máshol készült módosítás feltöltése} other {Máshol készült megrendelő feltöltése}}",
       "uploadSigned": "Aláírt példány feltöltése",
-      "item": "{rate}, {date} naptól",
+      "item": "{pay}, {date} naptól",
       "version": "{version}. változat",
       "statuses": {
         "DRAFT": "Vázlat",
@@ -2446,22 +2482,31 @@
       "removeBody": "A feltöltött PDF végleg törlődik. A naplóban nyoma marad.",
       "removeConfirm": "Példány törlése",
       "cancel": "Mégse",
-      "close": "Bezárás"
+      "close": "Bezárás",
+      "documents": "Szerződésmódosítások",
+      "salaries": "Alapbérek",
+      "noSalaries": "Még nincs alapbér megadva.",
+      "salaryRange": "{pay}, {from} – {to}",
+      "addEarlier": "Korábbi alapbér megadása",
+      "removeSalary": "Törlés",
+      "removeSalaryTitle": "Törlöd ezt az alapbért?",
+      "removeSalaryBody": "A helyén az előtte lévő alapbér él tovább. Ha már készült hozzá szerződésmódosítás, az nem törlődik.",
+      "removeSalaryConfirm": "Alapbér törlése"
     },
     "upload": {
-      "title": "Aláírt megrendelő feltöltése",
-      "description": "{name}, {project}: {rate}, {date} naptól.",
+      "title": "{kind, select, amendment {Aláírt szerződésmódosítás feltöltése} other {Aláírt megrendelő feltöltése}}",
+      "description": "{subject}: {pay}, {date} naptól.",
       "file": "Aláírt PDF",
       "fileHint": "PDF, legfeljebb 10 MB.",
-      "confirm": "Megnéztem: a PDF-en is {rate} és {date} szerepel.",
+      "confirm": "Megnéztem: a PDF-en is {pay} és {date} szerepel.",
       "submit": "Feltöltés",
       "cancel": "Mégse",
       "close": "Bezárás"
     },
     "offer": {
-      "title": "Készüljön megrendelő az új óradíjhoz?",
-      "description": "{name} óradíja megváltozott. Ezeken a projekteken még nincs hozzá megrendelő.",
-      "row": "{rate}, {date} naptól",
+      "title": "{kind, select, amendment {Készüljön szerződésmódosítás az új alapbérhez?} other {Készüljön megrendelő az új óradíjhoz?}}",
+      "description": "{kind, select, amendment {{name} alapbére megváltozott, és még nincs hozzá szerződésmódosítás.} other {{name} óradíja megváltozott. Ezeken a projekteken még nincs hozzá megrendelő.}}",
+      "row": "{pay}, {date} naptól",
       "create": "Készítés",
       "upload": "Feltöltés",
       "newVersion": "Megnyitás",
@@ -2469,12 +2514,12 @@
       "close": "Bezárás"
     },
     "editor": {
-      "eyebrow": "Megrendelő",
-      "title": "{name}, {project}",
+      "eyebrow": "{kind, select, amendment {Munkaszerződés-módosítás} other {Megrendelő}}",
+      "title": "{subject}",
       "back": "Vissza az óradíjakhoz",
-      "intro": "Kattints a szövegbe, és írd át. A zárolt összegek és dátumok az óradíjból jönnek, azokat itt nem lehet átírni.",
-      "introFinished": "Ez a megrendelő kész, a szövege már nem változik. Ha módosítani kell, készíts belőle új változatot.",
-      "introVoid": "Ez a megrendelő érvénytelen, csak a szövege olvasható.",
+      "intro": "Kattints a szövegbe, és írd át. A zárolt összegek és dátumok {kind, select, amendment {az alapbérből} other {az óradíjból}} jönnek, azokat itt nem lehet átírni.",
+      "introFinished": "{kind, select, amendment {Ez a szerződésmódosítás} other {Ez a megrendelő}} kész, a szövege már nem változik. Ha módosítani kell, készíts belőle új változatot.",
+      "introVoid": "{kind, select, amendment {Ez a szerződésmódosítás} other {Ez a megrendelő}} érvénytelen, csak a szövege olvasható.",
       "languages": "A megrendelő nyelve",
       "hu": "Magyar",
       "en": "Angol",
@@ -2493,11 +2538,11 @@
         "en": "A magyar szöveg változott. Nézd át, hogy az angol is ugyanazt mondja-e."
       },
       "checked": "Átnéztem",
-      "stale": "Ezen a napon már nem kezdődik új óradíj. Töröld ezt a vázlatot, és készíts újat az óradíjak oldalon.",
+      "stale": "{kind, select, amendment {Ezen a napon már nem változik az alapbér.} other {Ezen a napon már nem kezdődik új óradíj.}} Töröld ezt a vázlatot, és készíts újat az óradíjak oldalon.",
       "keepTerms": "A projekt szövegének megjegyzése",
       "keepTermsHint": "A projekt következő megrendelői ezzel a szöveggel indulnak.",
       "finish": "Véglegesítés és letöltés",
-      "finishTitle": "Kész a megrendelő?",
+      "finishTitle": "{kind, select, amendment {Kész a szerződésmódosítás?} other {Kész a megrendelő?}}",
       "finishBody": "A véglegesítés után a szöveg és az összeg már nem változik, és letöltheted Wordben vagy PDF-ben. Módosításhoz új változat készül.",
       "finishConfirm": "Véglegesítés",
       "downloads": "Letöltés",
@@ -2509,6 +2554,10 @@
         "en": {
           "docx": "Angol Word",
           "pdf": "Angol PDF"
+        },
+        "only": {
+          "docx": "Word",
+          "pdf": "PDF"
         }
       },
       "newVersion": "Új változat készítése",
@@ -2517,14 +2566,14 @@
       "withdrawFinished": "Érvénytelenítés",
       "withdrawDraftTitle": "Törlöd a vázlatot?",
       "withdrawDraftBody": "A vázlat szövege végleg elvész.",
-      "withdrawFinishedTitle": "Érvényteleníted a megrendelőt?",
-      "withdrawFinishedBody": "Aláírt példány ezután nem tölthető fel hozzá. Az óradíjhoz új megrendelő kell majd.",
+      "withdrawFinishedTitle": "{kind, select, amendment {Érvényteleníted a szerződésmódosítást?} other {Érvényteleníted a megrendelőt?}}",
+      "withdrawFinishedBody": "Aláírt példány ezután nem tölthető fel hozzá. {kind, select, amendment {Az alapbérhez új szerződésmódosítás} other {Az óradíjhoz új megrendelő}} kell majd.",
       "cancel": "Mégse",
       "close": "Bezárás"
     },
     "sheet": {
       "label": {
-        "hu": "A megrendelő magyar szövege",
+        "hu": "{kind, select, amendment {A szerződésmódosítás szövege} other {A megrendelő magyar szövege}}",
         "en": "A megrendelő angol szövege"
       },
       "textOf": "{place}, {number}. szövegrész",
@@ -2535,33 +2584,37 @@
       "partyRole": "{number}. fél szerepe",
       "rowLabel": "{number}. sor neve",
       "unnamedRow": "{number}. sor",
-      "locked": "Az óradíjból jön, itt nem írható át",
+      "locked": "{kind, select, amendment {Az alapbérből jön, itt nem írható át} other {Az óradíjból jön, itt nem írható át}}",
       "gap": "Hiányzik: {field}",
       "moveUp": "{row} feljebb",
       "moveDown": "{row} lejjebb",
       "removeRow": "{row} törlése",
       "addLine": "Új bekezdés ide: {row}",
       "addRow": "Új sor",
-      "newRow": "Új sor"
+      "newRow": "Új sor",
+      "introduction": "Bevezető szöveg",
+      "clause": "{number}. pont",
+      "removeClause": "{number}. pont törlése",
+      "addClause": "Új pont"
     },
     "success": {
       "detailsSaved": "Az adatokat elmentettük.",
-      "finished": "A megrendelő kész, letöltheted.",
-      "withdrawn": "A megrendelőt visszavontuk.",
+      "finished": "A dokumentum kész, letöltheted.",
+      "withdrawn": "A dokumentumot visszavontuk.",
       "termsKept": "A projekt következő megrendelői ezzel a szöveggel indulnak.",
-      "signedUploaded": "Az aláírt megrendelőt feltöltöttük.",
+      "signedUploaded": "Az aláírt példányt feltöltöttük.",
       "signedRemoved": "Az aláírt példányt töröltük."
     },
     "errors": {
       "not_allowed": "Ehhez admin jogosultság kell.",
-      "not_found": "Ez a megrendelő már nincs meg. Frissítsd az oldalt.",
+      "not_found": "Ez a dokumentum már nincs meg. Frissítsd az oldalt.",
       "not_a_contractor": "Megrendelő csak alvállalkozónak készülhet.",
       "no_pay": "Ezen a napon nem kezdődik új óradíj ezen a projekten. Frissítsd az oldalt.",
-      "conflict": "Valaki közben módosította ezt a megrendelőt. Töltsd be a friss változatot.",
-      "not_a_draft": "Ez a megrendelő már kész. A módosításhoz készíts új változatot.",
-      "wrong_status": "Ez a megrendelő közben megváltozott. Frissítsd az oldalt.",
+      "conflict": "Valaki közben módosította ezt a dokumentumot. Töltsd be a friss változatot.",
+      "not_a_draft": "Ez a dokumentum már kész. A módosításhoz készíts új változatot.",
+      "wrong_status": "Ez a dokumentum közben megváltozott. Frissítsd az oldalt.",
       "gaps_left": "Még hiányzik adat a szövegből, addig nem véglegesíthető.",
-      "value_missing": "Az óradíj és a dátumok nem maradhatnak ki a szövegből.",
+      "value_missing": "Az összeg és a dátumok nem maradhatnak ki a szövegből.",
       "invalid_content": "A szöveget nem sikerült menteni. Töltsd újra az oldalt.",
       "invalid_field": "Az egyik adat hibás vagy túl hosszú. Nézd át az űrlapot.",
       "invalid_date": "Válassz érvényes dátumot.",
@@ -2569,7 +2622,10 @@
       "file_size": "A fájl túl nagy, legfeljebb 10 MB lehet.",
       "not_confirmed": "Jelöld be, hogy az összeg és a dátum egyezik.",
       "render_failed": "A PDF nem készült el. Próbáld újra.",
-      "failed": "Nem sikerült. Próbáld újra."
+      "failed": "Nem sikerült. Próbáld újra.",
+      "not_an_employee": "Szerződésmódosítás csak alkalmazottnak készülhet.",
+      "no_salary_change": "Ezen a napon nem változik az alapbér. Frissítsd az oldalt.",
+      "invalid_identifier": "A TAJ-szám vagy az adóazonosító jel hibás. Nézd meg újra a számjegyeket."
     }
   },
   "AdminDeclaredHours": {
@@ -2828,7 +2884,10 @@
         "client_rate__updated": "Ügyféldíj javítva",
         "client_rate__deleted": "Ügyféldíj törölve",
         "project_fee__created": "Részlet hozzáadva",
-        "project_fee__deleted": "Részlet törölve"
+        "project_fee__deleted": "Részlet törölve",
+        "base_salary__created": "Alapbér rögzítve",
+        "base_salary__updated": "Alapbér javítva",
+        "base_salary__deleted": "Alapbér törölve"
       },
       "targets": {
         "transferred_workday": "Áthelyezett munkanap",
@@ -2862,7 +2921,8 @@
         "announcement": "Újdonság",
         "mcp_connection": "Összekötött alkalmazás",
         "client_rate_period": "Ügyféldíj",
-        "project_fee": "Projektdíj"
+        "project_fee": "Projektdíj",
+        "base_salary_period": "Alapbér"
       }
     },
     "client": {

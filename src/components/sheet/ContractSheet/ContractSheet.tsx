@@ -17,10 +17,11 @@ import type { ContractSheetProps } from "./ContractSheet.types";
 import { InlineEditor, type SheetContext } from "./InlineEditor";
 
 /**
- * A contract document as a page, editable in place. The amounts and dates that come from the rates
+ * A contract document as a page, editable in place. The amounts and dates that come from the pay
  * are locked, and everything else can be rewritten.
  */
 export function ContractSheet({
+  kind,
   content,
   values,
   language,
@@ -31,6 +32,7 @@ export function ContractSheet({
   const t = useTranslations("Contracts");
   const activeBold = useRef<(() => void) | null>(null);
   const sheet: SheetContext = {
+    kind,
     values,
     language,
     readOnly,
@@ -39,6 +41,7 @@ export function ContractSheet({
       activeBold.current = toggle;
     },
   };
+  const paragraphs = content.blocks.filter((block) => block.type === "paragraph");
   const change = (block: ContractBlock) =>
     onChange?.({
       ...content,
@@ -63,7 +66,7 @@ export function ContractSheet({
         </div>
       )}
       <article
-        aria-label={t(`sheet.label.${language}`)}
+        aria-label={t(`sheet.label.${language}`, { kind })}
         lang={language}
         className="mx-auto grid w-full max-w-[52rem] gap-6 rounded-[var(--radius-md)] border border-border bg-card px-4 py-8 text-sm leading-6 text-card-foreground shadow-panel sm:px-10 sm:py-12"
       >
@@ -86,7 +89,10 @@ export function ContractSheet({
                   <InlineEditor
                     sheet={sheet}
                     inlines={block.content}
-                    place={t("sheet.paragraph")}
+                    place={t(
+                      // The last one closes the document; any other introduces it.
+                      block === paragraphs.at(-1) ? "sheet.paragraph" : "sheet.introduction",
+                    )}
                     onChange={(inlines) => change({ ...block, content: inlines })}
                   />
                 </p>
@@ -117,6 +123,15 @@ export function ContractSheet({
                   sheet={sheet}
                   rows={block.rows}
                   onChange={(rows) => change({ ...block, rows })}
+                />
+              );
+            case "numberedList":
+              return (
+                <ClauseList
+                  key={block.id}
+                  sheet={sheet}
+                  items={block.items}
+                  onChange={(items) => change({ ...block, items })}
                 />
               );
             case "signatures":
@@ -281,7 +296,7 @@ function FieldTable({
                         ])
                       }
                     />
-                    {holdsValue(row) ? null : (
+                    {holdsValue(row.lines) ? null : (
                       <RowButton
                         icon={Trash2}
                         label={t("removeRow", { row: name })}
@@ -355,6 +370,79 @@ function FieldTable({
   );
 }
 
+/** The numbered clauses. The number is only shown, so one can be added or taken out anywhere. */
+function ClauseList({
+  sheet,
+  items,
+  onChange,
+}: {
+  sheet: SheetContext;
+  items: Line[];
+  onChange: (items: Line[]) => void;
+}) {
+  const t = useTranslations("Contracts.sheet");
+  const [created, setCreated] = useState<string | null>(null);
+
+  function newId() {
+    const id = crypto.randomUUID();
+    setCreated(id);
+    return id;
+  }
+
+  return (
+    <div className="grid gap-3">
+      <ol className="grid gap-3">
+        {items.map((item, index) => {
+          const number = index + 1;
+          const remove = () => {
+            setCreated(null);
+            onChange(items.filter((other) => other.id !== item.id));
+          };
+          return (
+            <li key={item.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] gap-x-1">
+              <span aria-hidden="true">{number}.</span>
+              <p>
+                <InlineEditor
+                  sheet={sheet}
+                  inlines={item.content}
+                  place={t("clause", { number })}
+                  autoFocus={item.id === created}
+                  onChange={(content) => onChange(replaceAt(items, index, { ...item, content }))}
+                  onSplit={(before, after) =>
+                    onChange([
+                      ...items.slice(0, index),
+                      { ...item, content: before },
+                      { ...item, id: newId(), content: after },
+                      ...items.slice(index + 1),
+                    ])
+                  }
+                  onRemove={remove}
+                />
+              </p>
+              {sheet.readOnly || holdsValue([item]) ? null : (
+                <RowButton icon={Trash2} label={t("removeClause", { number })} onClick={remove} />
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {sheet.readOnly ? null : (
+        <div>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            icon={Plus}
+            onClick={() => onChange([...items, { id: newId(), content: [] }])}
+          >
+            {t("addClause")}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function RowButton({
   icon: Icon,
   label,
@@ -380,9 +468,9 @@ function RowButton({
   );
 }
 
-/** A row with an amount or a date in it cannot be taken out of an order. */
-function holdsValue(row: FieldRow) {
-  return row.lines.some((line) => line.content.some((item) => item.type === "value"));
+/** Text with an amount or a date in it cannot be taken out of a document. */
+function holdsValue(lines: Line[]) {
+  return lines.some((line) => line.content.some((item) => item.type === "value"));
 }
 
 function plainText(inlines: readonly Inline[]) {

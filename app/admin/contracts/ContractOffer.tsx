@@ -14,30 +14,33 @@ import {
   DialogTitle,
 } from "@/src/components/ui/Dialog";
 import { ResultBanner } from "@/src/components/ui/ResultBanner";
-import { formatDateLabel, formatRate } from "@/src/lib/formatting";
-import type { OrderStatusRow } from "@/src/server/contracts";
-import { orderRoute, OrderStarter, SignedOrderUpload } from "./OrderLaunchers";
+import { usePayLabel } from "@/src/i18n/pay-label";
+import { formatDateLabel } from "@/src/lib/formatting";
+import { contractRoute, ContractStarter, SignedCopyUpload } from "./ContractLaunchers";
+import { subjectName, type ContractRow, type ContractSubject } from "./contract-rows";
+
+/** A row with a pay: only those are offered. */
+type OfferedRow = ContractRow & ContractSubject;
 
 /**
- * The question after a pay change: an order now, a signed one that is already there, or neither.
+ * The question after a pay change: a document now, a signed one that is already there, or neither.
  * A default rate can change several projects at once, and each has an order of its own.
  */
-export function OrderOffer({ rows, onClose }: { rows: OrderStatusRow[]; onClose: () => void }) {
+export function ContractOffer({ rows, onClose }: { rows: ContractRow[]; onClose: () => void }) {
   const t = useTranslations("Contracts.offer");
-  const tOrders = useTranslations("Contracts.orders");
+  const tList = useTranslations("Contracts.list");
+  const payLabel = usePayLabel();
   const locale = useLocale();
-  const [left, setLeft] = useState(rows);
-  const [active, setActive] = useState<{ row: OrderStatusRow; as: "create" | "upload" } | null>(
-    null,
-  );
+  const [left, setLeft] = useState(() => rows.filter((row): row is OfferedRow => row.pay !== null));
+  const [active, setActive] = useState<{ row: OfferedRow; as: "create" | "upload" } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   if (active?.as === "create") {
-    return <OrderStarter subject={active.row} onClose={() => setActive(null)} />;
+    return <ContractStarter subject={active.row} onClose={() => setActive(null)} />;
   }
   if (active) {
     return (
-      <SignedOrderUpload
+      <SignedCopyUpload
         subject={active.row}
         onClose={() => setActive(null)}
         onSaved={(saved) => {
@@ -50,6 +53,9 @@ export function OrderOffer({ rows, onClose }: { rows: OrderStatusRow[]; onClose:
     );
   }
 
+  const [first] = left;
+  if (!first) return null;
+
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent
@@ -57,33 +63,35 @@ export function OrderOffer({ rows, onClose }: { rows: OrderStatusRow[]; onClose:
         className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto"
       >
         <DialogHeader className="pr-8">
-          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogTitle>{t("title", { kind: first.kind })}</DialogTitle>
           <DialogDescription>
-            {t("description", { name: left[0]?.memberName ?? "" })}
+            {t("description", { kind: first.kind, name: first.memberName })}
           </DialogDescription>
         </DialogHeader>
         {message ? <ResultBanner tone="success">{message}</ResultBanner> : null}
         <ul className="divide-y divide-border">
           {left.map((row) => {
             const nameFor = (action: string) =>
-              tOrders("actionFor", { action, name: row.memberName, project: row.projectName });
+              tList("actionFor", { action, subject: subjectName(row) });
             return (
-              <li
-                key={`${row.assignmentId}:${row.effectiveFrom}`}
-                className="flex flex-wrap items-center justify-between gap-3 py-3"
-              >
+              <li key={row.key} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="grid min-w-0 gap-1 text-sm">
-                  <span className="font-ui font-semibold text-foreground">{row.projectName}</span>
+                  <span className="font-ui font-semibold text-foreground">
+                    {row.projectName ?? row.memberName}
+                  </span>
                   <span className="text-muted-foreground">
                     {t("row", {
-                      rate: formatRate(row.hourlyRate, row.currencyCode, locale),
-                      date: formatDateLabel(row.effectiveFrom, locale),
+                      pay: payLabel(row.kind, row.pay),
+                      date: formatDateLabel(row.pay.effectiveFrom, locale),
                     })}
                   </span>
                 </div>
                 {row.document?.hasText ? (
                   <Button asChild size="sm" variant="soft">
-                    <Link href={orderRoute(row.document.id)} aria-label={nameFor(t("newVersion"))}>
+                    <Link
+                      href={contractRoute(row.document.id)}
+                      aria-label={nameFor(t("newVersion"))}
+                    >
                       {t("newVersion")}
                     </Link>
                   </Button>

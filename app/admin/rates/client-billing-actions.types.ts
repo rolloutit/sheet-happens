@@ -1,8 +1,8 @@
 export type ClientBillingActionState = {
   status: "success" | "error";
   message: string;
-  /** Where in the form the message belongs, when it is about one of the two rates. */
-  section?: "internal" | "client";
+  /** Where in the form the message belongs, when it is about one of the amounts. */
+  section?: "internal" | "client" | "salary";
 };
 
 /** An action that reads. The page has no error boundary around a dialog, so a refusal is a value. */

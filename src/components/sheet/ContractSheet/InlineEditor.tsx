@@ -9,19 +9,21 @@ import {
   formatContractValue,
   splitInlines,
   toggleBold,
+  type ContractFieldKey,
+  type ContractKind,
   type ContractLanguage,
   type ContractValues,
   type Inline,
-  type OrderFieldKey,
 } from "@/src/lib/contracts";
 import { cn } from "@/src/lib/utils";
 
 /** What every run of text on the sheet shares. */
 export type SheetContext = {
+  kind: ContractKind;
   values: ContractValues;
   language: ContractLanguage;
   readOnly: boolean;
-  onGapClick?: (field: OrderFieldKey) => void;
+  onGapClick?: (field: ContractFieldKey) => void;
   /** Tells the toolbar whose selection its Bold button is about. */
   onActive: (toggle: () => void) => void;
 };
@@ -63,7 +65,7 @@ export function InlineEditor({
           return (
             <span
               key={index}
-              title={readOnly ? undefined : t("sheet.locked")}
+              title={readOnly ? undefined : t("sheet.locked", { kind: sheet.kind })}
               className={cn(
                 "font-semibold",
                 !readOnly &&
@@ -74,7 +76,9 @@ export function InlineEditor({
                 <LockKeyhole className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
               )}
               {formatContractValue(item.key, values, language)}
-              {readOnly ? null : <span className="sr-only">({t("sheet.locked")})</span>}
+              {readOnly ? null : (
+                <span className="sr-only">({t("sheet.locked", { kind: sheet.kind })})</span>
+              )}
             </span>
           );
         }

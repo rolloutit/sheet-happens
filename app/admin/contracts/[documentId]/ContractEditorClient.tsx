@@ -1,13 +1,12 @@
 "use client";
 
-import type { Route } from "next";
 import { Download, FileSignature } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { ContractSheet } from "@/src/components/sheet/ContractSheet";
-import { OrderDetailsDialog } from "@/src/components/sheet/OrderDetailsDialog";
+import { ContractDetailsDialog } from "@/src/components/sheet/ContractDetailsDialog";
 import { Button } from "@/src/components/ui/Button";
 import { DatePicker } from "@/src/components/ui/DatePicker";
 import {
@@ -23,95 +22,105 @@ import { ResultBanner } from "@/src/components/ui/ResultBanner";
 import { SegmentedControl } from "@/src/components/ui/SegmentedControl";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
 import {
-  CONTRACT_LANGUAGES,
   fillGaps,
   listGaps,
   type ContractContent,
+  type ContractFieldKey,
   type ContractLanguage,
-  type OrderFieldKey,
 } from "@/src/lib/contracts";
-import type { OrderForEditing } from "@/src/server/contracts";
+import type { ContractDetailsInput, ContractForEditing } from "@/src/server/contracts";
 import {
   createNextVersionAction,
-  finishOrderAction,
-  getOrderAction,
+  finishContractAction,
+  getContractAction,
   keepProjectTermsAction,
-  saveOrderDetailsAction,
-  withdrawOrderAction,
+  saveContractDetailsAction,
+  withdrawContractAction,
 } from "../actions";
-import { orderRoute, signedCopyHref } from "../OrderLaunchers";
-import { useOrderDraft } from "./use-order-draft";
+import { contractRoute, signedCopyHref } from "../ContractLaunchers";
+import { listRoute, subjectName } from "../contract-rows";
+import { useContractDraft } from "./use-contract-draft";
 
 const FORMATS = ["docx", "pdf"] as const;
-const RATES_ROUTE = "/admin/rates#orders" as Route;
 const other = (language: ContractLanguage): ContractLanguage => (language === "hu" ? "en" : "hu");
 
 type Notice = { tone: "success" | "error"; text: string };
 
-export function OrderEditorClient({ initialOrder }: { initialOrder: OrderForEditing }) {
+export function ContractEditorClient({ initialContract }: { initialContract: ContractForEditing }) {
   const t = useTranslations("Contracts");
   const locale = useLocale();
   const router = useRouter();
   const pickerLabels = usePickerLabels();
-  const [order, setOrder] = useState(initialOrder);
-  const { draft, save, change, flush, reset, stop, getRevision } = useOrderDraft(initialOrder);
+  const [contract, setContract] = useState(initialContract);
+  const { kind, languages } = contract;
+  const translated = languages.length > 1;
+  const { draft, save, change, flush, reset, stop, getRevision } =
+    useContractDraft(initialContract);
   const [language, setLanguage] = useState<ContractLanguage>(
-    order.form.details["contractor.preferredLanguage"] === "en" ? "en" : "hu",
+    translated && contract.form.details["contractor.preferredLanguage"] === "en" ? "en" : "hu",
   );
-  const [details, setDetails] = useState<{ focus?: OrderFieldKey } | null>(null);
+  const [details, setDetails] = useState<{ focus?: ContractFieldKey } | null>(null);
   const [detailsError, setDetailsError] = useState<string | null>(null);
   const [asking, setAsking] = useState<"finish" | "withdraw" | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const isDraft = order.status === "DRAFT";
-  const isFinished = order.status === "DOWNLOADED" || order.status === "SIGNED";
-  const gaps = [...new Set(CONTRACT_LANGUAGES.flatMap((each) => listGaps(draft.content[each])))];
+  const isDraft = contract.status === "DRAFT";
+  const isFinished = contract.status === "DOWNLOADED" || contract.status === "SIGNED";
+  const text = draft.content[language];
+  const texts = languages.flatMap((each) => draft.content[each] ?? []);
+  const gaps = [...new Set(texts.flatMap(listGaps))];
   const fail = (text: string) => setNotice({ tone: "error", text });
 
   function edit(content: ContractContent) {
     change({
       content: { ...draft.content, [language]: content },
       // Working on the flagged text is the checking itself; anything else leaves the other behind.
-      checkLanguage: draft.checkLanguage === language ? language : other(language),
+      checkLanguage:
+        !translated || draft.checkLanguage === language ? draft.checkLanguage : other(language),
     });
   }
 
   /** Puts the server's copy on the screen, with the details given since in its gaps. */
   async function load() {
-    const loaded = await getOrderAction(order.id);
+    const loaded = await getContractAction(contract.id);
     if (loaded.status === "error") {
       fail(loaded.message);
       return;
     }
-    setOrder(loaded.data);
+    setContract(loaded.data);
     reset(loaded.data);
     // Finished or withdrawn by somebody else: the page around the text is another one, too.
-    if (loaded.data.status !== order.status) router.refresh();
+    if (loaded.data.status !== contract.status) router.refresh();
   }
 
   /** The same for a text that cannot be saved now: it stays, and only its gaps are filled. */
   async function fillGapsHere() {
-    const loaded = await getOrderAction(order.id);
+    const loaded = await getContractAction(contract.id);
     if (loaded.status === "error") {
       fail(loaded.message);
       return;
     }
     const { form } = loaded.data;
-    setOrder((current) => ({ ...current, form }));
+    setContract((current) => ({ ...current, form }));
     change({
-      content: {
-        hu: fillGaps(draft.content.hu, form.details, "hu"),
-        en: fillGaps(draft.content.en, form.details, "en"),
-      },
+      content: Object.fromEntries(
+        languages.flatMap((each) => {
+          const content = draft.content[each];
+          return content ? [[each, fillGaps(content, form.details, each)]] : [];
+        }),
+      ),
     });
   }
 
-  function saveDetails(fields: Partial<Record<OrderFieldKey, string>>) {
+  function saveDetails(fields: ContractDetailsInput) {
     setDetailsError(null);
     startTransition(async () => {
       // Before the text: what was typed into the form must not be lost when the draft cannot be saved.
-      const saved = await saveOrderDetailsAction(order.assignmentId, fields);
+      const saved = await saveContractDetailsAction(
+        { memberId: contract.memberId, assignmentId: contract.assignmentId },
+        fields,
+      );
       if (saved.status === "error") {
         setDetailsError(saved.message);
         return;
@@ -128,7 +137,7 @@ export function OrderEditorClient({ initialOrder }: { initialOrder: OrderForEdit
         setAsking(null);
         return;
       }
-      const finished = await finishOrderAction(order.id, getRevision());
+      const finished = await finishContractAction(contract.id, getRevision());
       setAsking(null);
       if (finished.status === "error") fail(finished.message);
       else router.refresh();
@@ -137,30 +146,30 @@ export function OrderEditorClient({ initialOrder }: { initialOrder: OrderForEdit
 
   function withdraw() {
     startTransition(async () => {
-      const withdrawn = await withdrawOrderAction(order.id);
+      const withdrawn = await withdrawContractAction(contract.id);
       setAsking(null);
       if (withdrawn.status === "error") {
         fail(withdrawn.message);
         return;
       }
       stop();
-      if (withdrawn.data.removed) router.push(RATES_ROUTE);
+      if (withdrawn.data.removed) router.push(listRoute(kind));
       else router.refresh();
     });
   }
 
   function createNext() {
     startTransition(async () => {
-      const next = await createNextVersionAction(order.id);
+      const next = await createNextVersionAction(contract.id);
       if (next.status === "error") fail(next.message);
-      else router.push(orderRoute(next.data.id));
+      else router.push(contractRoute(next.data.id));
     });
   }
 
   function keepTerms() {
     startTransition(async () => {
       if (!(await flush())) return;
-      const kept = await keepProjectTermsAction(order.id);
+      const kept = await keepProjectTermsAction(contract.id);
       setNotice({ tone: kept.status, text: kept.message ?? "" });
     });
   }
@@ -168,7 +177,9 @@ export function OrderEditorClient({ initialOrder }: { initialOrder: OrderForEdit
   return (
     <div className="grid gap-4">
       <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-        {t(isDraft ? "editor.intro" : isFinished ? "editor.introFinished" : "editor.introVoid")}
+        {t(isDraft ? "editor.intro" : isFinished ? "editor.introFinished" : "editor.introVoid", {
+          kind,
+        })}
       </p>
 
       {notice ? (
@@ -180,7 +191,9 @@ export function OrderEditorClient({ initialOrder }: { initialOrder: OrderForEdit
           {notice.text}
         </ResultBanner>
       ) : null}
-      {order.stale ? <ResultBanner tone="warning">{t("editor.stale")}</ResultBanner> : null}
+      {contract.stale ? (
+        <ResultBanner tone="warning">{t("editor.stale", { kind })}</ResultBanner>
+      ) : null}
       {isDraft && gaps.length > 0 ? (
         <ResultBanner tone="warning">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -204,18 +217,20 @@ export function OrderEditorClient({ initialOrder }: { initialOrder: OrderForEdit
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-wrap items-end gap-4">
-          <SegmentedControl
-            label={t("editor.languages")}
-            value={language}
-            onValueChange={(value) => setLanguage(value as ContractLanguage)}
-            items={CONTRACT_LANGUAGES.map((each) => ({ value: each, label: t(`editor.${each}`) }))}
-          />
+          {translated ? (
+            <SegmentedControl
+              label={t("editor.languages")}
+              value={language}
+              onValueChange={(value) => setLanguage(value as ContractLanguage)}
+              items={languages.map((each) => ({ value: each, label: t(`editor.${each}`) }))}
+            />
+          ) : null}
           {isDraft ? (
-            <Field label={t("editor.issuedOn")} className="w-48">
+            <Field label={t("editor.issuedOn", { kind })} className="w-48">
               {({ id }) => (
                 <DatePicker
                   id={id}
-                  label={t("editor.issuedOn")}
+                  label={t("editor.issuedOn", { kind })}
                   locale={locale}
                   value={draft.issuedOn}
                   clearable={false}
@@ -253,22 +268,22 @@ export function OrderEditorClient({ initialOrder }: { initialOrder: OrderForEdit
           aria-label={t("editor.downloads")}
           className="flex flex-wrap gap-2 rounded-[var(--radius-lg)] border border-border bg-card p-4"
         >
-          {CONTRACT_LANGUAGES.flatMap((each) =>
+          {languages.flatMap((each) =>
             FORMATS.map((format) => (
               <Button key={`${each}-${format}`} asChild variant="soft">
                 <a
-                  href={`/admin/contracts/${order.id}/file?lang=${each}&format=${format}`}
+                  href={`/admin/contracts/${contract.id}/file?lang=${each}&format=${format}`}
                   download
                 >
                   <Download aria-hidden="true" />
-                  {t(`editor.download.${each}.${format}`)}
+                  {t(`editor.download.${translated ? each : "only"}.${format}`)}
                 </a>
               </Button>
             )),
           )}
-          {order.status === "SIGNED" ? (
+          {contract.status === "SIGNED" ? (
             <Button asChild variant="soft">
-              <a href={signedCopyHref(order.id)}>
+              <a href={signedCopyHref(contract.id)}>
                 <FileSignature aria-hidden="true" />
                 {t("editor.openSigned")}
               </a>
@@ -277,19 +292,22 @@ export function OrderEditorClient({ initialOrder }: { initialOrder: OrderForEdit
         </section>
       ) : null}
 
-      <ContractSheet
-        // Each language is a text of its own, so the caret and the undo steps do not carry over.
-        key={language}
-        content={draft.content[language]}
-        values={{ ...order.values, issuedOn: draft.issuedOn }}
-        language={language}
-        readOnly={!isDraft}
-        onChange={edit}
-        onGapClick={isDraft ? (focus) => setDetails({ focus }) : undefined}
-      />
+      {text ? (
+        <ContractSheet
+          // Each language is a text of its own, so the caret and the undo steps do not carry over.
+          key={language}
+          kind={kind}
+          content={text}
+          values={{ ...contract.values, issuedOn: draft.issuedOn }}
+          language={language}
+          readOnly={!isDraft}
+          onChange={edit}
+          onGapClick={isDraft ? (focus) => setDetails({ focus }) : undefined}
+        />
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {isDraft || order.status === "DOWNLOADED" ? (
+        {isDraft || contract.status === "DOWNLOADED" ? (
           <Button
             type="button"
             variant="ghost"
@@ -301,18 +319,20 @@ export function OrderEditorClient({ initialOrder }: { initialOrder: OrderForEdit
         ) : null}
         {isDraft ? (
           <>
+            {kind === "order" ? (
+              <Button
+                type="button"
+                variant="soft"
+                disabled={pending}
+                title={t("editor.keepTermsHint")}
+                onClick={keepTerms}
+              >
+                {t("editor.keepTerms")}
+              </Button>
+            ) : null}
             <Button
               type="button"
-              variant="soft"
-              disabled={pending}
-              title={t("editor.keepTermsHint")}
-              onClick={keepTerms}
-            >
-              {t("editor.keepTerms")}
-            </Button>
-            <Button
-              type="button"
-              disabled={pending || gaps.length > 0 || order.stale}
+              disabled={pending || gaps.length > 0 || contract.stale}
               onClick={() => setAsking("finish")}
             >
               {t("editor.finish")}
@@ -326,12 +346,12 @@ export function OrderEditorClient({ initialOrder }: { initialOrder: OrderForEdit
       </div>
 
       {details ? (
-        <OrderDetailsDialog
+        <ContractDetailsDialog
           open
           mode="missing"
-          memberName={order.memberName}
-          projectName={order.projectName}
-          state={{ status: "ready", form: order.form }}
+          kind={kind}
+          subject={subjectName(contract)}
+          state={{ status: "ready", form: contract.form }}
           focusField={details.focus}
           pending={pending}
           error={detailsError}
@@ -349,6 +369,7 @@ export function OrderEditorClient({ initialOrder }: { initialOrder: OrderForEdit
             : isDraft
               ? "editor.withdrawDraftTitle"
               : "editor.withdrawFinishedTitle",
+          { kind },
         )}
         body={t(
           asking === "finish"
@@ -356,6 +377,7 @@ export function OrderEditorClient({ initialOrder }: { initialOrder: OrderForEdit
             : isDraft
               ? "editor.withdrawDraftBody"
               : "editor.withdrawFinishedBody",
+          { kind },
         )}
         confirm={t(
           asking === "finish"

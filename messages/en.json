@@ -2185,7 +2185,7 @@
       "open": "Change pay",
       "openFor": "Change pay for {name}",
       "title": "Change pay: {name}",
-      "description": "Fill in only what changes. Both rates are saved together.",
+      "description": "Fill in only what changes. Everything is saved together.",
       "loading": "Loading the current rates...",
       "retry": "Try again",
       "close": "Close",
@@ -2215,9 +2215,19 @@
       "unaffected": "Keeps its own rate: {projects}",
       "note": "Note",
       "notePlaceholder": "Why is it changing?",
-      "nothing": "Enter a new internal rate or a new client rate.",
+      "nothing": "Enter at least one new amount.",
       "amountInvalid": "Enter an amount above zero with up to 2 decimals.",
-      "dateRequired": "Choose a date."
+      "dateRequired": "Choose a date.",
+      "salaryTitle": "Base salary",
+      "salaryHint": "Gross monthly amount, as in the employment contract. Only admins see it.",
+      "newSalary": "New gross monthly salary",
+      "currentSalary": "Current salary on this day: {pay}",
+      "currentSalaryNone": "No salary on this day yet",
+      "plannedSalary": "Another change is already planned: {pay} from {date}. The new salary lasts until then.",
+      "previousTitle": "How much was it until then?",
+      "previousHint": "The contract amendment also states the earlier salary, which is not known yet. You only give it once. Leave it blank if the new amount is the first salary.",
+      "previousSalary": "Earlier gross monthly salary",
+      "previousFrom": "Since when"
     },
     "rates": {
       "title": "Client rates",
@@ -2291,7 +2301,8 @@
       "payChanged": "The pay change is saved.",
       "clientRateRemoved": "The client rate is removed.",
       "feeAdded": "The instalment is added.",
-      "feeRemoved": "The instalment is removed."
+      "feeRemoved": "The instalment is removed.",
+      "salaryRemoved": "The salary is removed."
     },
     "errors": {
       "loadFailed": "The rates could not be loaded. Try again.",
@@ -2304,7 +2315,7 @@
       "internal_unchanged": "The internal rate is already this much on that day.",
       "client_unchanged": "The client rate is already this much on that day.",
       "submitted_month": "A submitted timesheet already uses the old internal rate from that day. Choose a later date.",
-      "nothing_to_change": "Enter a new internal rate or a new client rate.",
+      "nothing_to_change": "Enter at least one new amount.",
       "scope_mismatch": "The chosen project does not belong to this person. Refresh the page.",
       "invalid_amount": "Enter an amount above zero with up to 2 decimals.",
       "invalid_currency": "Choose a supported currency.",
@@ -2312,15 +2323,21 @@
       "contractor_only": "Only contractors can have an internal rate of their own on a project.",
       "currency_future_month": "A new currency for the internal rate can only start on the first day of a coming month.",
       "currency_month_start": "A new currency for the internal rate has to start on the first day of a month.",
-      "overlap": "There is already an internal rate in that period."
-    }
+      "overlap": "There is already an internal rate in that period.",
+      "salary_not_an_employee": "Only employees can have a base salary.",
+      "salary_unchanged": "The salary is already this much on that day.",
+      "salary_previous_known": "The earlier salary is already known. Open this window again.",
+      "salary_previous_invalid": "The earlier salary has to start before the new one and be a different amount."
+    },
+    "perMonth": "{amount}/month"
   },
   "Contracts": {
     "fields": {
       "groups": {
         "company": "Our company",
         "contractor": "The subcontractor",
-        "project": "The project"
+        "project": "The project",
+        "employee": "The employee"
       },
       "company": {
         "legalName": "Company name",
@@ -2374,25 +2391,38 @@
         "list": "One item per line.",
         "clientName": "Leave it blank to keep the client off the order.",
         "optional": "Optional."
+      },
+      "employee": {
+        "legalName": "Full name",
+        "birthPlace": "Place of birth",
+        "birthDate": "Date of birth",
+        "motherName": "Mother's name",
+        "socialSecurityNumber": "Social security number (TAJ)",
+        "taxIdentifier": "Tax identifier",
+        "contractDate": "Date of the employment contract"
       }
     },
     "details": {
-      "titleMissing": "Missing details for the order",
-      "titleAll": "Details for the orders",
-      "descriptionMissing": "You only give these once; the next order will not ask for them. Leave blank what you don't know yet.",
-      "descriptionAll": "{name}, {project}. A change applies to new orders; the text of drafts already started stays as it is.",
+      "titleMissing": "Missing details for the {kind, select, amendment {amendment} other {order}}",
+      "titleAll": "Details for the {kind, select, amendment {amendments} other {orders}}",
+      "descriptionMissing": "You only give these once; the next {kind, select, amendment {amendment} other {order}} will not ask for them. Leave blank what you don't know yet.",
+      "descriptionAll": "{subject}. A change applies to new {kind, select, amendment {amendments} other {orders}}; the text of drafts already started stays as it is.",
       "choose": "Choose",
       "emailInvalid": "This is not a valid email address.",
       "save": "Save details",
       "saveAndContinue": "Save and continue",
       "cancel": "Cancel",
-      "close": "Close"
+      "close": "Close",
+      "socialSecurityNumberInvalid": "This is not a valid TAJ number. Check its 9 digits.",
+      "taxIdentifierInvalid": "This is not a valid tax identifier. Check its 10 digits.",
+      "show": "Show",
+      "showFor": "Show: {field}"
     },
-    "orders": {
-      "title": "Orders",
-      "description": "Which subcontractor pay has a signed order, and which one is missing it. Only admins can see this.",
-      "caption": "Orders by person and project",
-      "search": "Search by name or project",
+    "list": {
+      "title": "{kind, select, amendment {Base salaries and amendments} other {Orders}}",
+      "description": "{kind, select, amendment {The gross monthly base salary of the employees, and whether its change has a signed contract amendment. Only admins can see this.} other {Which subcontractor pay has a signed order, and which one is missing it. Only admins can see this.}}",
+      "caption": "{kind, select, amendment {Base salaries and amendments by person} other {Orders by person and project}}",
+      "search": "{kind, select, amendment {Search by name} other {Search by name or project}}",
       "filter": "Show",
       "filters": {
         "all": "All",
@@ -2403,10 +2433,10 @@
       "columns": {
         "person": "Person",
         "project": "Project",
-        "pay": "Internal rate",
-        "status": "Order"
+        "pay": "{kind, select, amendment {Base salary} other {Internal rate}}",
+        "status": "{kind, select, amendment {Amendment} other {Order}}"
       },
-      "empty": "No subcontractor has a rate on a project yet.",
+      "empty": "{kind, select, amendment {There are no employees yet.} other {No subcontractor has a rate on a project yet.}}",
       "emptyFiltered": "No row matches the filter.",
       "since": "from {date}",
       "upcoming": "Upcoming",
@@ -2414,24 +2444,30 @@
         "missing": "Missing",
         "draft": "Draft",
         "unsigned": "Waiting for signature",
-        "signed": "Signed"
+        "signed": "Signed",
+        "unknown": "No salary",
+        "original": "Not needed"
       },
-      "amountDiffers": "The order says {rate}",
-      "create": "Create order",
+      "amountDiffers": "The {kind, select, amendment {amendment} other {order}} says {pay}",
+      "create": "{kind, select, amendment {Create amendment} other {Create order}}",
       "continue": "Continue draft",
       "upload": "Upload signed",
       "openSigned": "Signed PDF",
       "manage": "Manage",
-      "actionFor": "{action}: {name}, {project}"
+      "actionFor": "{action}: {subject}",
+      "originalHint": "This is the first salary on record",
+      "payUnknown": "Not entered yet",
+      "enterSalary": "Enter salary",
+      "changeSalary": "Change salary"
     },
     "manage": {
-      "title": "Orders: {name}, {project}",
-      "description": "Every order for this person on this project.",
-      "empty": "No orders yet.",
+      "title": "{kind, select, amendment {Salary and amendments} other {Orders}}: {subject}",
+      "description": "{kind, select, amendment {Every base salary and contract amendment on record.} other {Every order for this person on this project.}}",
+      "empty": "{kind, select, amendment {No amendments yet.} other {No orders yet.}}",
       "editDetails": "Edit details",
-      "uploadOther": "Upload an order made elsewhere",
+      "uploadOther": "Upload an {kind, select, amendment {amendment} other {order}} made elsewhere",
       "uploadSigned": "Upload signed copy",
-      "item": "{rate}, from {date}",
+      "item": "{pay}, from {date}",
       "version": "Version {version}",
       "statuses": {
         "DRAFT": "Draft",
@@ -2446,22 +2482,31 @@
       "removeBody": "The uploaded PDF is deleted for good. The audit log keeps a trace.",
       "removeConfirm": "Remove copy",
       "cancel": "Cancel",
-      "close": "Close"
+      "close": "Close",
+      "documents": "Contract amendments",
+      "salaries": "Base salaries",
+      "noSalaries": "No base salary has been entered yet.",
+      "salaryRange": "{pay}, {from} – {to}",
+      "addEarlier": "Add the earlier salary",
+      "removeSalary": "Remove",
+      "removeSalaryTitle": "Remove this salary?",
+      "removeSalaryBody": "The salary before it runs on in its place. An amendment already made for it is not deleted.",
+      "removeSalaryConfirm": "Remove salary"
     },
     "upload": {
-      "title": "Upload signed order",
-      "description": "{name}, {project}: {rate}, from {date}.",
+      "title": "Upload signed {kind, select, amendment {amendment} other {order}}",
+      "description": "{subject}: {pay}, from {date}.",
       "file": "Signed PDF",
       "fileHint": "PDF, up to 10 MB.",
-      "confirm": "I checked: the PDF also says {rate} and {date}.",
+      "confirm": "I checked: the PDF also says {pay} and {date}.",
       "submit": "Upload",
       "cancel": "Cancel",
       "close": "Close"
     },
     "offer": {
-      "title": "Create an order for the new rate?",
-      "description": "The rate of {name} has changed. These projects have no order for it yet.",
-      "row": "{rate}, from {date}",
+      "title": "{kind, select, amendment {Create an amendment for the new salary?} other {Create an order for the new rate?}}",
+      "description": "{kind, select, amendment {The base salary of {name} has changed, and it has no contract amendment yet.} other {The rate of {name} has changed. These projects have no order for it yet.}}",
+      "row": "{pay}, from {date}",
       "create": "Create",
       "upload": "Upload",
       "newVersion": "Open",
@@ -2469,16 +2514,16 @@
       "close": "Close"
     },
     "editor": {
-      "eyebrow": "Order",
-      "title": "{name}, {project}",
+      "eyebrow": "{kind, select, amendment {Employment contract amendment} other {Order}}",
+      "title": "{subject}",
       "back": "Back to rates",
-      "intro": "Click into the text and change it. Locked amounts and dates come from the rate and cannot be changed here.",
-      "introFinished": "This order is finished and its text no longer changes. To change something, create a new version of it.",
-      "introVoid": "This order is void. You can only read its text.",
+      "intro": "Click into the text and change it. Locked amounts and dates come from the {kind, select, amendment {salary} other {rate}} and cannot be changed here.",
+      "introFinished": "This {kind, select, amendment {amendment} other {order}} is finished and its text no longer changes. To change something, create a new version of it.",
+      "introVoid": "This {kind, select, amendment {amendment} other {order}} is void. You can only read its text.",
       "languages": "Language of the order",
       "hu": "Hungarian",
       "en": "English",
-      "issuedOn": "Order date",
+      "issuedOn": "{kind, select, amendment {Date of signing} other {Order date}}",
       "bold": "Bold",
       "saving": "Saving...",
       "saved": "Saved",
@@ -2486,18 +2531,18 @@
       "saveFailed": "Could not save",
       "retry": "Try again",
       "reload": "Load the latest version",
-      "gapsLeft": "{count, plural, one {# detail is} other {# details are}} missing. The order can be downloaded once filled in.",
+      "gapsLeft": "{count, plural, one {# detail is} other {# details are}} missing. The document can be downloaded once filled in.",
       "fillGaps": "Fill in missing details",
       "check": {
         "hu": "The English text has changed. Check that the Hungarian one still says the same.",
         "en": "The Hungarian text has changed. Check that the English one still says the same."
       },
       "checked": "I checked it",
-      "stale": "No new rate starts on this day any more. Delete this draft and create a new one on the rates page.",
+      "stale": "{kind, select, amendment {The salary no longer changes on this day.} other {No new rate starts on this day any more.}} Delete this draft and create a new one on the rates page.",
       "keepTerms": "Remember the project's text",
       "keepTermsHint": "The next orders of this project will start with this text.",
       "finish": "Finish and download",
-      "finishTitle": "Is the order ready?",
+      "finishTitle": "Is the {kind, select, amendment {amendment} other {order}} ready?",
       "finishBody": "Once finished, the text and the amount no longer change, and you can download it as Word or PDF. A later change makes a new version.",
       "finishConfirm": "Finish",
       "downloads": "Download",
@@ -2509,6 +2554,10 @@
         "en": {
           "docx": "English Word",
           "pdf": "English PDF"
+        },
+        "only": {
+          "docx": "Word",
+          "pdf": "PDF"
         }
       },
       "newVersion": "Create new version",
@@ -2517,14 +2566,14 @@
       "withdrawFinished": "Make void",
       "withdrawDraftTitle": "Delete the draft?",
       "withdrawDraftBody": "The text of the draft is lost for good.",
-      "withdrawFinishedTitle": "Make the order void?",
-      "withdrawFinishedBody": "A signed copy can no longer be uploaded to it. The rate will need a new order.",
+      "withdrawFinishedTitle": "Make the {kind, select, amendment {amendment} other {order}} void?",
+      "withdrawFinishedBody": "A signed copy can no longer be uploaded to it. {kind, select, amendment {The salary will need a new amendment.} other {The rate will need a new order.}}",
       "cancel": "Cancel",
       "close": "Close"
     },
     "sheet": {
       "label": {
-        "hu": "Hungarian text of the order",
+        "hu": "{kind, select, amendment {Text of the amendment} other {Hungarian text of the order}}",
         "en": "English text of the order"
       },
       "textOf": "{place}, text {number}",
@@ -2535,33 +2584,37 @@
       "partyRole": "Role of party {number}",
       "rowLabel": "Name of row {number}",
       "unnamedRow": "Row {number}",
-      "locked": "Comes from the rate and cannot be changed here",
+      "locked": "{kind, select, amendment {Comes from the salary and cannot be changed here} other {Comes from the rate and cannot be changed here}}",
       "gap": "Missing: {field}",
       "moveUp": "Move {row} up",
       "moveDown": "Move {row} down",
       "removeRow": "Remove {row}",
       "addLine": "Add a paragraph to {row}",
       "addRow": "Add row",
-      "newRow": "New row"
+      "newRow": "New row",
+      "introduction": "Opening text",
+      "clause": "Clause {number}",
+      "removeClause": "Remove clause {number}",
+      "addClause": "Add clause"
     },
     "success": {
       "detailsSaved": "The details are saved.",
-      "finished": "The order is finished. You can download it.",
-      "withdrawn": "The order is withdrawn.",
+      "finished": "The document is finished. You can download it.",
+      "withdrawn": "The document is withdrawn.",
       "termsKept": "The next orders of this project will start with this text.",
-      "signedUploaded": "The signed order is uploaded.",
+      "signedUploaded": "The signed copy is uploaded.",
       "signedRemoved": "The signed copy is removed."
     },
     "errors": {
       "not_allowed": "This needs admin access.",
-      "not_found": "This order no longer exists. Refresh the page.",
+      "not_found": "This document no longer exists. Refresh the page.",
       "not_a_contractor": "Orders can only be made for subcontractors.",
       "no_pay": "No new rate starts on this day on this project. Refresh the page.",
-      "conflict": "Someone else has changed this order. Load the latest version.",
-      "not_a_draft": "This order is finished. Create a new version to change it.",
-      "wrong_status": "This order has changed in the meantime. Refresh the page.",
+      "conflict": "Someone else has changed this document. Load the latest version.",
+      "not_a_draft": "This document is finished. Create a new version to change it.",
+      "wrong_status": "This document has changed in the meantime. Refresh the page.",
       "gaps_left": "Some details are still missing from the text. Fill them in first.",
-      "value_missing": "The rate and the dates cannot be left out of the text.",
+      "value_missing": "The amount and the dates cannot be left out of the text.",
       "invalid_content": "The text could not be saved. Reload the page.",
       "invalid_field": "One of the details is wrong or too long. Check the form.",
       "invalid_date": "Choose a valid date.",
@@ -2569,7 +2622,10 @@
       "file_size": "The file is too large. The limit is 10 MB.",
       "not_confirmed": "Confirm that the amount and the date match.",
       "render_failed": "The PDF could not be made. Try again.",
-      "failed": "That did not work. Try again."
+      "failed": "That did not work. Try again.",
+      "not_an_employee": "Contract amendments can only be made for employees.",
+      "no_salary_change": "The salary does not change on this day. Refresh the page.",
+      "invalid_identifier": "The TAJ number or the tax identifier is wrong. Check the digits."
     }
   },
   "AdminDeclaredHours": {
@@ -2828,7 +2884,10 @@
         "client_rate__updated": "Client rate corrected",
         "client_rate__deleted": "Client rate removed",
         "project_fee__created": "Instalment added",
-        "project_fee__deleted": "Instalment removed"
+        "project_fee__deleted": "Instalment removed",
+        "base_salary__created": "Base salary added",
+        "base_salary__updated": "Base salary corrected",
+        "base_salary__deleted": "Base salary removed"
       },
       "targets": {
         "transferred_workday": "Transferred workday",
@@ -2862,7 +2921,8 @@
         "announcement": "Announcement",
         "mcp_connection": "Connected app",
         "client_rate_period": "Client rate",
-        "project_fee": "Project fee"
+        "project_fee": "Project fee",
+        "base_salary_period": "Base salary"
       }
     },
     "client": {

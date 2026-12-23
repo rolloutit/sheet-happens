@@ -5,13 +5,16 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 
 import { usePickerLabels } from "@/src/i18n/picker-labels";
 import {
-  ORDER_FIELD_KEYS,
-  orderField,
-  orderFieldGroup,
-  orderFieldLimit,
-  type OrderFieldKey,
+  CONTRACT_FIELD_GROUPS,
+  contractField,
+  contractFieldGroup,
+  contractFieldLimit,
+  isIdentifierKind,
+  isValidIdentifier,
+  maskIdentifier,
+  type ContractFieldKey,
 } from "@/src/lib/contracts";
-import type { OrderDetailsForm } from "@/src/server/contracts";
+import type { ContractDetailsForm, ContractDetailsInput } from "@/src/server/contracts";
 import { Button } from "../../ui/Button";
 import { DatePicker } from "../../ui/DatePicker";
 import {
@@ -28,17 +31,14 @@ import { ResultBanner } from "../../ui/ResultBanner";
 import { Select } from "../../ui/Select";
 import { Skeleton } from "../../ui/Skeleton";
 import { Textarea } from "../../ui/Textarea";
-import type { OrderDetailsDialogProps } from "./OrderDetailsDialog.types";
+import type { ContractDetailsDialogProps } from "./ContractDetailsDialog.types";
 
-const GROUPS = ["company", "contractor", "project"] as const;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-type Values = Partial<Record<OrderFieldKey, string>>;
-
-/** Asks for what an order needs to know about the company, the contractor and the project. */
-export function OrderDetailsDialog(props: OrderDetailsDialogProps) {
+/** Asks for what a document needs to know about its parties and, for an order, the project. */
+export function ContractDetailsDialog(props: ContractDetailsDialogProps) {
   const t = useTranslations("Contracts.details");
-  const { open, mode, memberName, projectName, state, pending = false, onOpenChange } = props;
+  const { open, kind, mode, subject, state, pending = false, onOpenChange } = props;
 
   return (
     <Dialog open={open} onOpenChange={(next) => (pending ? undefined : onOpenChange(next))}>
@@ -47,11 +47,11 @@ export function OrderDetailsDialog(props: OrderDetailsDialogProps) {
         className="max-h-[calc(100dvh-2rem)] max-w-3xl overflow-y-auto"
       >
         <DialogHeader className="pr-8">
-          <DialogTitle>{t(mode === "missing" ? "titleMissing" : "titleAll")}</DialogTitle>
+          <DialogTitle>{t(mode === "missing" ? "titleMissing" : "titleAll", { kind })}</DialogTitle>
           <DialogDescription>
             {mode === "missing"
-              ? t("descriptionMissing")
-              : t("descriptionAll", { name: memberName, project: projectName })}
+              ? t("descriptionMissing", { kind })
+              : t("descriptionAll", { kind, subject })}
           </DialogDescription>
         </DialogHeader>
         {state.status === "loading" ? (
@@ -79,29 +79,38 @@ function DetailsForm({
   error,
   onOpenChange,
   onSubmit,
-}: OrderDetailsDialogProps & { form: OrderDetailsForm; pending: boolean }) {
+}: ContractDetailsDialogProps & { form: ContractDetailsForm; pending: boolean }) {
   const t = useTranslations("Contracts");
   const formId = useId();
-  const keys = mode === "missing" ? form.missing : ORDER_FIELD_KEYS;
-  const [values, setValues] = useState<Values>(() =>
+  const keys = mode === "missing" ? form.missing : form.fields;
+  const [values, setValues] = useState<ContractDetailsInput>(() =>
     Object.fromEntries(keys.map((key) => [key, form.details[key] ?? form.suggestions[key] ?? ""])),
   );
   const [showErrors, setShowErrors] = useState(false);
-  const idOf = (key: OrderFieldKey) => `${formId}-${key.replace(".", "-")}`;
+  const idOf = (key: ContractFieldKey) => `${formId}-${key.replace(".", "-")}`;
   const focusId = focusField && keys.includes(focusField) ? idOf(focusField) : null;
 
   useEffect(() => {
     if (focusId) document.getElementById(focusId)?.focus();
   }, [focusId]);
 
-  const invalid = (key: OrderFieldKey) =>
-    orderField(key).kind === "email" &&
-    Boolean(values[key]?.trim()) &&
-    !EMAIL_PATTERN.test(values[key]!.trim());
+  /** What is wrong with a field. A blank one is fine: it is asked for again. */
+  function problemOf(key: ContractFieldKey) {
+    const { kind } = contractField(key);
+    const value = values[key]?.trim();
+    if (!value) return undefined;
+    if (kind === "email") {
+      return EMAIL_PATTERN.test(value) ? undefined : t("details.emailInvalid");
+    }
+    if (kind === "socialSecurityNumber" || kind === "taxIdentifier") {
+      return isValidIdentifier(kind, value) ? undefined : t(`details.${kind}Invalid`);
+    }
+    return undefined;
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const wrong = keys.find(invalid);
+    const wrong = keys.find(problemOf);
     if (wrong) {
       setShowErrors(true);
       document.getElementById(idOf(wrong))?.focus();
@@ -112,8 +121,8 @@ function DetailsForm({
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-6">
-      {GROUPS.map((group) => {
-        const own = keys.filter((key) => orderFieldGroup(key) === group);
+      {CONTRACT_FIELD_GROUPS.map((group) => {
+        const own = keys.filter((key) => contractFieldGroup(key) === group);
         if (own.length === 0) return null;
         const headingId = `${formId}-${group}`;
 
@@ -130,7 +139,7 @@ function DetailsForm({
                   field={key}
                   value={values[key] ?? ""}
                   disabled={pending}
-                  error={showErrors && invalid(key) ? t("details.emailInvalid") : undefined}
+                  error={showErrors ? problemOf(key) : undefined}
                   onChange={(value) => setValues((before) => ({ ...before, [key]: value }))}
                 />
               ))}
@@ -165,7 +174,7 @@ function DetailField({
   onChange,
 }: {
   id: string;
-  field: OrderFieldKey;
+  field: ContractFieldKey;
   value: string;
   disabled: boolean;
   error?: string;
@@ -174,9 +183,11 @@ function DetailField({
   const t = useTranslations("Contracts");
   const locale = useLocale();
   const pickerLabels = usePickerLabels();
-  const { kind, required } = orderField(field);
+  const { kind, required } = contractField(field);
   const label = t(`fields.${field}`);
-  const maxLength = orderFieldLimit(field);
+  const maxLength = contractFieldLimit(field);
+  // Known already: not for everybody who can see the screen. One being typed has to be readable.
+  const [masked, setMasked] = useState(value !== "");
   const hint =
     field === "project.clientName"
       ? t("fields.hints.clientName")
@@ -197,6 +208,21 @@ function DetailField({
     >
       {({ describedBy, invalid }) => {
         const shared = { id, disabled, invalid, "aria-describedby": describedBy };
+        if (isIdentifierKind(kind) && masked) {
+          return (
+            <div className="flex items-center gap-2">
+              <Input {...shared} readOnly value={maskIdentifier(value)} className="flex-1" />
+              <Button
+                type="button"
+                variant="soft"
+                aria-label={t("details.showFor", { field: label })}
+                onClick={() => setMasked(false)}
+              >
+                {t("details.show")}
+              </Button>
+            </div>
+          );
+        }
         switch (kind) {
           case "date":
             return (

@@ -1,11 +1,13 @@
 import type {
   ContractContent,
+  ContractFieldKey,
+  ContractKind,
   ContractLanguage,
   ContractValues,
-  OrderFieldKey,
 } from "@/src/lib/contracts";
 
 export type ContractSheetProps = {
+  kind: ContractKind;
   content: ContractContent;
   values: ContractValues;
   /** The language of the document, which is not the language of the app. */
@@ -13,5 +15,5 @@ export type ContractSheetProps = {
   readOnly?: boolean;
   onChange?: (content: ContractContent) => void;
   /** Somebody clicked a missing detail. */
-  onGapClick?: (field: OrderFieldKey) => void;
+  onGapClick?: (field: ContractFieldKey) => void;
 };
