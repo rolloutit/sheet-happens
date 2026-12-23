@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -80,6 +81,8 @@ function PaletteBody<T extends CommandPaletteItem>({
   const [selected, setSelected] = useState("");
   const field = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  /** The row just stepped out of, until the next key, pointer move or change of the text. */
+  const returnedTo = useRef<string | null>(null);
   const { level, depth, stepIn, stepOut } = useLevels(openInside, setSelected);
   const typed = query.trim();
   const listed = level ? (level.items ?? []) : items;
@@ -98,6 +101,17 @@ function PaletteBody<T extends CommandPaletteItem>({
   const pending = level ? !level.items && !level.failed : found.pending;
   const failure = level?.failed ? labels.insideFailed : found.failed ? labels.failed : "";
   const canStepIn = Boolean(openInside) && shown.some((item) => item.hasInside);
+
+  const keepReturnedRow = useEffectEvent(() => {
+    const id = returnedTo.current;
+    if (id && id !== selected && shown.some((item) => item.id === id)) setSelected(id);
+  });
+  // The text that comes back makes cmdk select its first row, after `goBack` has chosen this one.
+  useLayoutEffect(() => keepReturnedRow(), [selected]);
+
+  function letGoOfReturn() {
+    returnedTo.current = null;
+  }
 
   function isDisabled(item: T) {
     // Rows of the previous text stay until the next ones arrive, but Enter must not open them.
@@ -121,6 +135,7 @@ function PaletteBody<T extends CommandPaletteItem>({
   function goBack() {
     if (!level) return;
     stepOut();
+    returnedTo.current = level.item.id;
     setSelected(level.item.id);
     // The search it was found with, so the next result is one key away.
     setQuery(level.outerQuery);
@@ -134,6 +149,7 @@ function PaletteBody<T extends CommandPaletteItem>({
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const modified = event.metaKey || event.ctrlKey;
+    letGoOfReturn();
 
     // cmdk reports a selection without the event behind it, so the modifier has to be caught first.
     if (event.key === "Enter" && modified) {
@@ -173,6 +189,7 @@ function PaletteBody<T extends CommandPaletteItem>({
       label={labels.search}
       className="p-3"
       onKeyDown={handleKeyDown}
+      onPointerMoveCapture={letGoOfReturn}
     >
       {/* Clear of the dialog's close button. */}
       <div className="flex items-center gap-2 pr-9">
@@ -196,7 +213,10 @@ function PaletteBody<T extends CommandPaletteItem>({
             ref={field}
             placeholder={level ? labels.searchInside : labels.search}
             value={query}
-            onValueChange={setQuery}
+            onValueChange={(text) => {
+              letGoOfReturn();
+              setQuery(text);
+            }}
           />
         </div>
       </div>

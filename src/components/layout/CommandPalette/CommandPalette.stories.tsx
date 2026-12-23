@@ -409,6 +409,43 @@ export const StepInside: Story = {
   },
 };
 
+const neighbours: CommandPaletteItem[] = ["Lena Kiss", "Lena Nagy", "Lena Varga"].map((label) => ({
+  ...lena,
+  id: `data:${label}`,
+  label,
+}));
+
+/** Back on the row it was opened from, in a list of results as well as among the recent items. */
+export const StepBackToTheSameRow: Story = {
+  args: {
+    recent: { count: 3, load: async () => neighbours },
+    search: async () => neighbours,
+    openInside: async () => inside["data:lena"]!,
+  },
+  play: async ({ userEvent }) => {
+    const field = await screen.findByRole("combobox");
+    const isSelected = (name: RegExp) =>
+      waitFor(() =>
+        expect(screen.getByRole("option", { name })).toHaveAttribute("aria-selected", "true"),
+      );
+
+    for (const text of ["", "lena"]) {
+      if (text) await userEvent.type(field, text);
+      await isSelected(/Lena Kiss/);
+      await userEvent.keyboard("{ArrowDown}{ArrowDown}{Tab}");
+      await isSelected(/Rates/);
+      await userEvent.keyboard("{Backspace}");
+      await expect(field).toHaveValue(text);
+      await isSelected(/Lena Varga/);
+      // Still there once the search has run again, and the arrows go on from it.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await isSelected(/Lena Varga/);
+      await userEvent.keyboard("{ArrowUp}");
+      await isSelected(/Lena Nagy/);
+    }
+  },
+};
+
 const showInside: Story["play"] = async ({ userEvent }) => {
   await userEvent.type(await screen.findByRole("combobox"), "lena");
   const row = await screen.findByRole("option", { name: /Repa Lena/ });
