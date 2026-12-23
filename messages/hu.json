@@ -82,6 +82,8 @@
         "my-payslip": "Saját bérjegyzékek",
         "my-timesheet": "Saját timesheetek",
         "my-invoice": "Saját számlák",
+        "my-declared-hours": "Saját bevallott órák",
+        "my-time-entry": "Saját időbejegyzések",
         "person": "Emberek",
         "project": "Projektek",
         "project-group": "Projektcsoportok",
@@ -90,7 +92,12 @@
         "payslip": "Bérjegyzékek",
         "timesheet": "Timesheetek",
         "invoice": "Számlák",
-        "leave": "Szabadságok"
+        "leave": "Szabadságok",
+        "allowance": "Szabadságkeretek",
+        "declared-hours": "Bevallott órák",
+        "report-export": "Exportált riportok",
+        "attendance-export": "Könyvelőnek küldött nyilvántartások",
+        "time-entry": "Időbejegyzések"
       },
       "badges": {
         "inactive": "inaktív",
@@ -100,8 +107,14 @@
       "found": {
         "note": "találat a megjegyzésben",
         "description": "találat a leírásban",
-        "rejectionReason": "találat az elutasítás okában"
-      }
+        "rejectionReason": "találat az elutasítás okában",
+        "correctionReason": "találat a javítás okában",
+        "reopeningReason": "találat a megnyitás okában",
+        "profileChangeReason": "találat a profilváltás okában",
+        "history": "találat az előzmények egyik indoklásában"
+      },
+      "lastOn": "utoljára: {date}",
+      "noDescription": "Leírás nélkül"
     },
     "scope": {
       "all": "Mindenki",

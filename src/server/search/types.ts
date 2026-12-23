@@ -6,6 +6,8 @@ export const SEARCH_RESULT_TYPES = [
   "my-payslip",
   "my-timesheet",
   "my-invoice",
+  "my-declared-hours",
+  "my-time-entry",
   "person",
   "project",
   "project-group",
@@ -15,6 +17,11 @@ export const SEARCH_RESULT_TYPES = [
   "timesheet",
   "invoice",
   "leave",
+  "allowance",
+  "declared-hours",
+  "report-export",
+  "attendance-export",
+  "time-entry",
 ] as const;
 
 export type SearchResultType = (typeof SEARCH_RESULT_TYPES)[number];
@@ -27,7 +34,7 @@ export type SearchViewer = {
   profile: "EMPLOYEE" | "CONTRACTOR";
 };
 
-export type SearchTranslate = (key: string) => string;
+export type SearchTranslate = (key: string, values?: Record<string, string | number>) => string;
 
 export type SearchContext = {
   viewer: SearchViewer;
@@ -47,6 +54,12 @@ export type SearchDb = Pick<
   | "timesheet"
   | "contractorInvoice"
   | "leave"
+  | "leaveAllowance"
+  | "monthlyHourDeclaration"
+  | "reportExport"
+  | "attendanceExport"
+  | "timeEntry"
+  | "$queryRaw"
 >;
 
 export type SearchDocument = {
@@ -72,13 +85,30 @@ export type SearchDocument = {
   month?: string;
 };
 
-export type SearchProvider = {
+/** `hint` is set when the match is in one of the document's notes. */
+export type RankedDocument = { document: SearchDocument; score: number; hint?: string };
+
+type SearchProviderBase = {
   type: SearchResultType;
   isAvailable: (viewer: SearchViewer) => boolean;
-  load: (context: SearchContext, db: SearchDb) => Promise<SearchDocument[]>;
   /** A list page, filtered as far as it can be, that holds all of these; `null` when none does. */
   moreHref?: (matches: readonly SearchDocument[], query: string) => string | null;
 };
+
+/** A short list, read whole and matched by `rankDocuments`. */
+export type ListSearchProvider = SearchProviderBase & {
+  load: (context: SearchContext, db: SearchDb) => Promise<SearchDocument[]>;
+};
+
+/** A table that only grows, matched and ranked in the database. */
+export type QuerySearchProvider = SearchProviderBase & {
+  find: (
+    context: SearchContext & { query: string; limit: number },
+    db: SearchDb,
+  ) => Promise<{ total: number; ranked: RankedDocument[] }>;
+};
+
+export type SearchProvider = ListSearchProvider | QuerySearchProvider;
 
 /** What travels to the browser: nothing that is not on the row. */
 export type SearchResultItem = Pick<

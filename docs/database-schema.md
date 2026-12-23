@@ -475,6 +475,9 @@ Indexes:
 - `(project_assignment_id, local_date)`
 - `(locked_by_timesheet_revision_id)`
 - partial index on non-deleted rows
+- GIN trigram on `fold_text(description)` and on `fold_text(admin_modification_reason)`, both on
+  non-deleted rows, for `⌘K` (`universal-search.md` §5). Raw SQL in the migration: Prisma cannot
+  declare an index on an expression
 
 Not hard constraints:
 

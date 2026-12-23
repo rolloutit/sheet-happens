@@ -5094,7 +5094,7 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
 
 ## Jump Anywhere (`⌘K`)
 
-Plan: `docs/universal-search.md`, steps 1 and 2. Pages, functions and data; time entries and file
+Plan: `docs/universal-search.md`, steps 1 to 3. Pages, functions, data, time entries and notes; file
 contents come later. Run as an admin, an employee and a contractor, in Hungarian and English.
 
 ### Opening
@@ -5157,6 +5157,28 @@ contents come later. Run as an admin, an employee and a contractor, in Hungarian
     nothing is found.
 25. Turn the network off and type: pages and functions still work, and one line says that the data
     search failed.
+
+### Time entries and notes
+
+26. As anyone, type a word from the description of your own entry, without accents and with a Hungarian
+    ending (`egyeztetést`): it is under `My time entries`. A project's name and a month find your
+    entries too. `Enter` opens that day on `/time`.
+27. Log the same description on the same project on three days: one row, with `3×` and the last date,
+    and it opens the last day. Delete an entry: it is no longer counted.
+28. As an admin, type a colleague's name and a word from their entry: the row names the person and the
+    project, and opens that person's day in the reports. As that colleague's teammate, nothing of
+    theirs is found.
+29. Correct someone's entry as an admin with a reason, then search for a word of the reason: the admin
+    finds it with `found in the correction reason`; the member does not find it by that word.
+30. Declare a month with a note: the member finds it by the note, the project and the month, and an
+    admin by the person as well. The time entry behind it is not listed a second time.
+31. As an admin, search for a word from each of these: the reason of a reopened week, of a profile
+    change, of a rejected or unlocked timesheet, the note on a rate and on a leave allowance. Each row
+    says where the word was found and does not quote it. A member finds none of them, except the
+    rejection reason written to them.
+32. Export a report to PDF and send the attendance record to the accountant: the report is found by its
+    title and opens with the same filters, the send by its subject, month and recipient. A sick-note
+    send is not found.
 
 ## Billable Time
 

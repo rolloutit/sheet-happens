@@ -5,7 +5,8 @@ import { foldForSearch } from "./text-search";
  *
  * Every typed word has to match something the item is known by, in any order, ignoring case and
  * accents. Pure and free of browser APIs, so data search on the server ranks by the same rules as
- * the commands in the browser.
+ * the commands in the browser. Time entries are matched in SQL by the same rules and numbers
+ * (`src/server/search/time-entries.ts`): a change here belongs there too.
  */
 export type SearchableItem = {
   /** What the row shows. A hit here outranks one in the keywords. */
@@ -16,7 +17,7 @@ export type SearchableItem = {
   keywords?: readonly string[];
 };
 
-const SCORE = {
+export const SCORE = {
   labelStart: 1,
   labelWord: 0.8,
   keyword: 0.6,
@@ -25,10 +26,10 @@ const SCORE = {
   labelInside: 0.4,
 } as const;
 /** On top of the average, so an exact name always beats a longer one that starts the same. */
-const EXACT_LABEL_BONUS = 1;
+export const EXACT_LABEL_BONUS = 1;
 
 /** Below this a hit in the middle of a word is a coincidence rather than a compound's second half. */
-const MIN_INSIDE_LENGTH = 3;
+export const MIN_INSIDE_LENGTH = 3;
 /** A known word this long may be followed by up to `MAX_ENDING_LENGTH` letters of Hungarian ending. */
 const MIN_STEM_LENGTH = 4;
 const MAX_ENDING_LENGTH = 3;
@@ -71,13 +72,27 @@ export function rankMatches<T extends SearchableItem>(items: readonly T[], query
 function scoreWord(word: string, label: readonly string[], keywords: readonly string[]): number {
   if (label[0]?.startsWith(word)) return SCORE.labelStart;
   if (label.some((known) => known.startsWith(word))) return SCORE.labelWord;
-  if (keywords.some((known) => known.startsWith(word))) return SCORE.keyword;
+  const keyword = matchKeyword(word, keywords);
+  if (keyword === "start") return SCORE.keyword;
   if (label.some((known) => hasEnding(word, known))) return SCORE.labelEnding;
-  if (keywords.some((known) => hasEnding(word, known))) return SCORE.keywordEnding;
+  if (keyword === "ending") return SCORE.keywordEnding;
   if (word.length >= MIN_INSIDE_LENGTH && label.some((known) => known.includes(word))) {
     return SCORE.labelInside;
   }
   return 0;
+}
+
+/** How a folded word matches among other folded words, if it does. */
+export function matchKeyword(word: string, known: readonly string[]): "start" | "ending" | null {
+  if (known.some((candidate) => candidate.startsWith(word))) return "start";
+  return known.some((candidate) => hasEnding(word, candidate)) ? "ending" : null;
+}
+
+/** The words that `word` would be with a short ending: `projektet` gives `projekte`, `projekt`… */
+export function withoutEnding(word: string): string[] {
+  return Array.from({ length: MAX_ENDING_LENGTH }, (_, index) => word.slice(0, -1 - index)).filter(
+    (stem) => stem.length >= MIN_STEM_LENGTH,
+  );
 }
 
 /** `projektet` against `projekt`: the known word plus a short ending. */

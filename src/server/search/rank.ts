@@ -1,11 +1,9 @@
 import { scoreMatch } from "@/src/lib/search-match";
 
-import type { SearchDocument } from "./types";
+import type { RankedDocument, SearchDocument } from "./types";
 
 /** A hit in a note is worth less than any hit on the row itself. */
-const NOTE_WEIGHT = 0.3;
-
-export type RankedDocument = { document: SearchDocument; score: number; hint?: string };
+export const NOTE_WEIGHT = 0.3;
 
 /** The documents that match, best first: live before dormant, then by score, then the newest. */
 export function rankDocuments(

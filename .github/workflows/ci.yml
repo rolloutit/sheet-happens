@@ -171,6 +171,8 @@ jobs:
       # same code path a developer runs locally, and `migrate deploy` keeps the release path
       # exercised here: its init migration is what creates the citext and pgcrypto extensions.
       - run: pnpm db:test:reset
+      # The search query repeats the app's matching rules in SQL; this holds the two together.
+      - run: pnpm test:db
       - run: pnpm e2e
       - if: failure()
         uses: actions/upload-artifact@v7

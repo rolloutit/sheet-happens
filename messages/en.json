@@ -82,6 +82,8 @@
         "my-payslip": "My payslips",
         "my-timesheet": "My timesheets",
         "my-invoice": "My invoices",
+        "my-declared-hours": "My declared hours",
+        "my-time-entry": "My time entries",
         "person": "People",
         "project": "Projects",
         "project-group": "Project groups",
@@ -90,7 +92,12 @@
         "payslip": "Payslips",
         "timesheet": "Timesheets",
         "invoice": "Invoices",
-        "leave": "Leave"
+        "leave": "Leave",
+        "allowance": "Leave allowances",
+        "declared-hours": "Declared hours",
+        "report-export": "Exported reports",
+        "attendance-export": "Attendance sent to the accountant",
+        "time-entry": "Time entries"
       },
       "badges": {
         "inactive": "inactive",
@@ -100,8 +107,14 @@
       "found": {
         "note": "found in the note",
         "description": "found in the description",
-        "rejectionReason": "found in the rejection reason"
-      }
+        "rejectionReason": "found in the rejection reason",
+        "correctionReason": "found in the correction reason",
+        "reopeningReason": "found in the reopening reason",
+        "profileChangeReason": "found in the profile change reason",
+        "history": "found in a reason in its history"
+      },
+      "lastOn": "last on {date}",
+      "noDescription": "No description"
     },
     "scope": {
       "all": "Everyone",

@@ -27,12 +27,16 @@ export function monthWords(start: Date, end: Date = start): string[] {
  * languages match whichever is active. What a row shows comes from `messages/`.
  */
 export const typeWords = {
+  accountantExport: "könyvelő jelenlét munkaidő-nyilvántartás accountant attendance export",
+  allowance: "szabadságkeret keret szabadság allowance vacation leave",
   assignment: "hozzárendelés assignment",
+  declaredHours: "bevallott órák declared hours",
   group: "projektcsoport csoport project group",
   invoice: "számla invoice",
   payslip: "bérjegyzék bérpapír fizetési papír payslip",
   project: "projekt project",
   rate: "óradíj díj rate",
+  reportExport: "riport report pdf export",
   timesheet: "timesheet havi elszámolás",
   vacation: "szabadság szabi leave vacation holiday",
   sick: "betegszabadság táppénz szabadság szabi leave sick",
