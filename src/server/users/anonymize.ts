@@ -88,10 +88,12 @@ export async function anonymizeMember(
       const last = await tx.member.aggregate({ _max: { anonymousNumber: true } });
       const anonymousNumber = (last._max.anonymousNumber ?? 0) + 1;
       const pseudonym = buildPseudonym(anonymousNumber);
+      const identities = await collectIdentities(tx, current);
       const target: ScrubTarget = {
         memberId: current.id,
         pseudonym,
-        ...(await collectIdentities(tx, current)),
+        ...identities,
+        namesakes: await findNamesakes(tx, current.id, identities.names),
       };
 
       await tx.member.update({
@@ -194,19 +196,55 @@ async function collectIdentities(tx: Client, member: AnonymizableMember) {
       : null,
   ]);
   const former = renames.map(({ before }) => (before ?? {}) as Record<string, unknown>);
-  const text = (value: unknown) => (typeof value === "string" ? value : "");
-  const names = [member, ...invitations, ...former].flatMap((source) => {
-    const first = text(source.firstName) || member.firstName;
-    const lastName = text(source.lastName) || member.lastName;
-    return [`${first} ${lastName}`, `${lastName} ${first}`];
-  });
-  names.push(member.displayName, text(authUser?.name));
-  names.push(...former.map((source) => text(source.displayName)));
+  const names = [member, ...invitations, ...former].flatMap((source) => namesOf(source, member));
+  names.push(text(authUser?.name));
 
   return {
     emails: distinct([member.email, text(authUser?.email), ...invitations.map((i) => i.email)]),
     names: distinct(names),
   };
+}
+
+type NameFields = { firstName?: unknown; lastName?: unknown; displayName?: unknown };
+
+/** The names a record gives a member, in both orders. A rename logs only the part that changed. */
+function namesOf(source: NameFields, member: { firstName: string; lastName: string }) {
+  const first = text(source.firstName) || member.firstName;
+  const last = text(source.lastName) || member.lastName;
+  return [`${first} ${last}`, `${last} ${first}`, text(source.displayName)];
+}
+
+function text(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
+
+/**
+ * Colleagues who have, or once had, one of the same names: their own records have to keep it, and
+ * an old record holds the name of its time.
+ */
+async function findNamesakes(tx: Client, memberId: string, names: readonly string[]) {
+  const [others, renames] = await Promise.all([
+    tx.member.findMany({
+      where: { id: { not: memberId }, anonymizedAt: null },
+      select: { id: true, firstName: true, lastName: true, displayName: true },
+    }),
+    tx.auditLog.findMany({
+      where: { targetType: "member", targetId: { not: memberId }, action: "member.updated" },
+      select: { targetId: true, before: true },
+    }),
+  ]);
+  const wanted = new Set(names.map((name) => name.toLowerCase()));
+  return new Map(
+    others.flatMap((other) => {
+      const former = renames
+        .filter(({ targetId }) => targetId === other.id)
+        .map(({ before }) => (before ?? {}) as NameFields);
+      const shared = distinct(
+        [other, ...former].flatMap((source) => namesOf(source, other)),
+      ).filter((name) => wanted.has(name.toLowerCase()));
+      return shared.length > 0 ? [[other.id, shared] as const] : [];
+    }),
+  );
 }
 
 /** Longest first, so a longer name is replaced before a shorter one inside it. */
@@ -258,6 +296,11 @@ async function deletePersonalRecords(tx: Client, memberId: string, target: Scrub
   await tx.leave.updateMany({
     where: { memberId },
     data: { note: null, attachmentDocumentId: null },
+  });
+  await tx.leaveExternalSync.updateMany({
+    where: { leaveId: { in: leaves.map(({ id }) => id) } },
+    // A refused sync names the address it was for.
+    data: { lastError: null },
   });
   await tx.leaveExternalSync.updateMany({
     // The calendar's owner is the person's own address; a Slack target is a channel.
@@ -333,6 +376,7 @@ async function scrubAuditLog(tx: Client, target: ScrubTarget) {
   type Row = {
     id: string;
     action: string;
+    targetId: string;
     owned: boolean;
     before: Prisma.JsonValue;
     after: Prisma.JsonValue;
@@ -348,7 +392,7 @@ async function scrubAuditLog(tx: Client, target: ScrubTarget) {
         WHERE timesheets.contractor_member_id = ${memberId}::uuid
       UNION SELECT id::text FROM documents WHERE owner_member_id = ${memberId}::uuid
     )
-    SELECT id, action, before, after, target_id IN (SELECT id FROM owned) AS owned
+    SELECT id, action, target_id AS "targetId", before, after, target_id IN (SELECT id FROM owned) AS owned
     FROM audit_logs
     WHERE target_id IN (SELECT id FROM owned)
       OR ${mentions(Prisma.sql`coalesce(before::text, '') || ' ' || coalesce(after::text, '')`, target)}`;
@@ -356,7 +400,11 @@ async function scrubAuditLog(tx: Client, target: ScrubTarget) {
   let changed = 0;
   for (const row of rows) {
     const clean = (value: Prisma.JsonValue) =>
-      scrubJson(row.owned ? dropPersonalFields(value, row.action, target) : value, target);
+      scrubJson(
+        row.owned ? dropPersonalFields(value, row.action, target) : value,
+        target,
+        row.targetId,
+      );
     const before = clean(row.before);
     const after = clean(row.after);
     if (before === row.before && after === row.after) continue;

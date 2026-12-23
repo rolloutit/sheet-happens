@@ -2,6 +2,7 @@ import { dailyTargetMinutes } from "@/src/lib/daily-target";
 import { eachDateValue } from "@/src/lib/leave-days";
 import { listSchedulePeriods } from "@/src/server/attendance/schedules";
 import { prisma } from "@/src/server/db/client";
+import { listTransferredDays } from "@/src/server/leave/transferred-workdays";
 
 import { formatDateOnly, parseDateOnly } from "./dates";
 
@@ -15,12 +16,13 @@ export async function loadDailyTargets(input: {
   to: string;
   daysOff: ReadonlySet<string>;
 }): Promise<Map<string, number>> {
-  const [member, schedules, halfLeaves] = await Promise.all([
+  const [member, schedules, transferredDays, halfLeaves] = await Promise.all([
     prisma.member.findUnique({
       where: { id: input.memberId },
       select: { currentProfile: true, weeklyTargetMinutes: true },
     }),
     listSchedulePeriods([input.memberId]),
+    listTransferredDays(),
     prisma.leave.findMany({
       where: {
         memberId: input.memberId,
@@ -46,6 +48,7 @@ export async function loadDailyTargets(input: {
           date,
           schedule,
           weeklyTargetMinutes: member?.weeklyTargetMinutes ?? null,
+          transferredDays,
           // A morning and an afternoon leave take the whole day.
           dayOff: input.daysOff.has(date) || halfLeaveCount > 1,
           halfLeave: halfLeaveCount === 1,

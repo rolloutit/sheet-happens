@@ -31,6 +31,8 @@ export type LeaveClientProps = {
   todayIso: string;
   calendarLeaves: LeaveView[];
   holidays: LeaveHoliday[];
+  /** Weekend days worked in exchange for a weekday. */
+  workedDates: string[];
   ownSummary: { vacation: number; sick: number };
   upcoming: LeaveView[];
   past: LeaveView[];
@@ -54,6 +56,7 @@ export function LeaveClient({
   todayIso,
   calendarLeaves,
   holidays,
+  workedDates,
   ownSummary,
   upcoming,
   past,
@@ -155,6 +158,7 @@ export function LeaveClient({
             todayIso={todayIso}
             leaves={calendarLeaves}
             holidays={holidays}
+            workedDates={workedDates}
             locale={text.locale}
             labels={calendarLabels}
             onSelectLeave={(leave) => setSelectedId(leave.id)}

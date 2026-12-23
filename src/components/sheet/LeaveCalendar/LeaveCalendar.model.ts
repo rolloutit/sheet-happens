@@ -65,6 +65,8 @@ export function buildLeaveWeeks(input: {
   todayIso: string;
   leaves: readonly LeaveCalendarLeave[];
   holidays: readonly LeaveCalendarHoliday[];
+  /** Weekend days worked in exchange for a weekday. */
+  workedDates?: readonly string[];
   maxLanes?: number;
 }): LeaveCalendarWeek[] {
   const maxLanes = input.maxLanes ?? MAX_VISIBLE_LANES;
@@ -74,6 +76,7 @@ export function buildLeaveWeeks(input: {
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const monthEnd = `${monthPrefix}-${String(lastDay).padStart(2, "0")}`;
   const holidays = new Map(input.holidays.map((holiday) => [holiday.date, holiday.name]));
+  const worked = new Set(input.workedDates);
   const weeks: LeaveCalendarWeek[] = [];
 
   for (
@@ -117,14 +120,15 @@ export function buildLeaveWeeks(input: {
       hidden: segment.lane >= visibleLaneCount,
     }));
 
-    const isWorkday = (index: number) => index < 5 && !holidays.has(dates[index]!);
+    const isWeekend = (index: number) => index >= 5 && !worked.has(dates[index]!);
+    const isWorkday = (index: number) => !isWeekend(index) && !holidays.has(dates[index]!);
     const coversWorkday = (segment: LeaveSegment) =>
       Array.from({ length: segment.span }, (_, offset) => segment.startColumn + offset).some(
         isWorkday,
       );
 
     const days = dates.map((isoDate, index) => {
-      const weekend = index >= 5;
+      const weekend = isWeekend(index);
       const holiday = holidays.get(isoDate) ?? null;
       const covering = segments
         .filter(

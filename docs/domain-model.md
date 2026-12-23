@@ -757,6 +757,8 @@ Server-side rules must enforce:
     their notifications, drafts, leave and allowance notes, and sick-note files (health data).
   - Replaced by the pseudonym: the name and addresses inside frozen report snapshots, attendance
     snapshots, other people's notifications and the audit log; IP addresses of their actions go.
+    A colleague with the same name keeps it wherever the record carries that colleague's id; text
+    that names nobody by id is replaced.
   - Not reached, on purpose or by nature: payslips, contractor invoices and hours proofs (kept as
     records, the name is inside the file; only the file name is replaced), report PDFs and
     attendance workbooks already generated, free text such as time-entry descriptions and

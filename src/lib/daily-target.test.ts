@@ -32,6 +32,13 @@ describe("dailyTargetMinutes", () => {
     expect(target(SATURDAY)).toBe(0);
   });
 
+  it("gives the Saturday of a transferred pair a weekday's target without a schedule", () => {
+    const transferredDays = [{ workedDate: SATURDAY, restDate: MONDAY }];
+    expect(target(SATURDAY, { transferredDays })).toBe(480);
+    expect(target(SATURDAY, { transferredDays, weeklyTargetMinutes: 25 * 60 })).toBe(300);
+    expect(target("2027-01-16", { transferredDays })).toBe(0);
+  });
+
   it("spreads a weekly target over the days worked", () => {
     expect(target(MONDAY, { weeklyTargetMinutes: 25 * 60 })).toBe(300);
     // 16 hours on a four-day week: 4 hours a day, still none on Friday.

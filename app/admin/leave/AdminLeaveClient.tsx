@@ -61,6 +61,7 @@ export type AdminLeaveClientProps = {
     currentMonth: string;
     todayIso: string;
     holidays: LeaveHoliday[];
+    workedDates: string[];
   } | null;
   /** Holidays of last year to next year, for the forms' live workday count. */
   formHolidayDates: string[];
@@ -352,6 +353,7 @@ export function AdminLeaveClient({
           todayIso={calendar.todayIso}
           leaves={rows}
           holidays={calendar.holidays}
+          workedDates={calendar.workedDates}
           locale={locale}
           labels={calendarLabels}
           onSelectLeave={(leave) => setSelectedId(leave.id)}
