@@ -130,4 +130,52 @@ describe("applyReportLineEdits", () => {
       target.rate!.hourlyRate,
     );
   });
+
+  it("accepts a billable correction on its own, as a boolean only", () => {
+    expect(
+      parseReportLineEdits(
+        JSON.stringify([
+          { id: "a", billable: false },
+          { id: "b", billable: "no" },
+        ]),
+      ),
+    ).toEqual([{ id: "a", billable: false }]);
+  });
+
+  it("recounts non-billable hours and drops the line from a billable-only report", () => {
+    const source = createCostFreeReportSnapshot();
+    const [line] = source.lines;
+    const edits = [{ id: line!.id, billable: false }];
+    const all = applyReportLineEdits(source, edits);
+
+    expect(all.lines).toHaveLength(source.lines.length);
+    expect(all.summary.nonBillableMinutes).toBe(line!.durationMinutes);
+    expect(all.summary.totalMinutes).toBe(source.summary.totalMinutes);
+
+    const billable = applyReportLineEdits(
+      {
+        ...source,
+        filters: { ...source.filters, billing: "billable" },
+      },
+      edits,
+    );
+
+    expect(billable.lines.map((kept) => kept.id)).not.toContain(line!.id);
+    expect(billable.summary.nonBillableMinutes).toBe(0);
+  });
+
+  it("never makes a line on an internal project billable", () => {
+    const source = createCostFreeReportSnapshot();
+    const [line] = source.lines;
+    const internal = {
+      ...line!,
+      billable: false,
+      project: { ...line!.project, isInternal: true },
+    };
+    const edited = applyReportLineEdits({ ...source, lines: [internal] }, [
+      { id: line!.id, billable: true },
+    ]);
+
+    expect(edited.lines[0]?.billable).toBe(false);
+  });
 });

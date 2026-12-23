@@ -9,7 +9,9 @@ import { Button } from "@/src/components/ui/Button";
 import { Combobox } from "@/src/components/ui/Combobox";
 import { DatePicker } from "@/src/components/ui/DatePicker";
 import { Input } from "@/src/components/ui/Input";
+import { Select } from "@/src/components/ui/Select";
 import { MonthPicker } from "@/src/components/ui/MonthPicker";
+import { billingFilters, type BillingFilter } from "@/src/lib/billable";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
 import type { ReportFilterOption } from "@/src/server/reports";
 
@@ -27,6 +29,7 @@ export type ReportFiltersBarProps = {
   projectIds: readonly string[];
   groupIds: readonly string[];
   memberIds: readonly string[];
+  billing: BillingFilter;
   projects: readonly ReportFilterOption[];
   projectGroups: readonly ReportFilterOption[];
   members: readonly ReportFilterOption[];
@@ -71,6 +74,7 @@ export function ReportFiltersBar({
   projectIds,
   groupIds,
   memberIds,
+  billing,
   projects,
   projectGroups,
   members,
@@ -112,7 +116,7 @@ export function ReportFiltersBar({
       pickers still showed the cleared projects, and the next submit would bring them back.
     */
     <form
-      key={[projectIds, groupIds, memberIds].join("|")}
+      key={[projectIds, groupIds, memberIds, billing].join("|")}
       className="rounded-[var(--radius-lg)] border border-border bg-card px-4 py-4 shadow-soft"
       action="/admin/reports"
     >
@@ -164,6 +168,15 @@ export function ReportFiltersBar({
             options={toOptions(filter.options)}
           />
         ))}
+
+        <Select
+          name="billing"
+          aria-label={t("filters.billing")}
+          defaultValue={billing}
+          searchable={false}
+          className="w-full sm:w-[12rem]"
+          options={billingFilters.map((value) => ({ value, label: t(`filters.billing_${value}`) }))}
+        />
 
         <div className="ml-auto inline-flex rounded-[var(--radius-pill)] border border-border bg-secondary p-1">
           <ViewLink

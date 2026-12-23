@@ -1,3 +1,4 @@
+import { isEffectivelyBillable, type BillingFilter } from "@/src/lib/billable";
 import { isProjectColorToken, projectColorValues } from "@/src/lib/project-colors";
 import { prisma } from "@/src/server/db/client";
 import { formatDateOnly, normalizeDateOnly } from "@/src/server/time-tracking";
@@ -17,6 +18,8 @@ export type ReportFiltersInput = {
   projectIds?: readonly string[];
   projectGroupIds?: readonly string[];
   memberIds?: readonly string[];
+  /** Omitted means `all`. */
+  billing?: BillingFilter;
 };
 
 export type NormalizedReportFilters = {
@@ -28,6 +31,7 @@ export type NormalizedReportFilters = {
   projectIds: string[];
   projectGroupIds: string[];
   memberIds: string[];
+  billing: BillingFilter;
 };
 
 export type ReportFilterLabels = {
@@ -48,6 +52,7 @@ export type ReportSnapshotFilters = {
   projectGroupNames: readonly string[];
   memberIds: readonly string[];
   memberNames: readonly string[];
+  billing: BillingFilter;
 };
 
 export type ReportSnapshotPeriod = {
@@ -79,6 +84,8 @@ export type ReportLineBase = {
   durationMinutes: number;
   description: string;
   source: ReportTimeEntrySource;
+  /** Billed to the client: the entry's own flag, and never on an internal project. */
+  billable: boolean;
   member: ReportLineMember;
   project: ReportLineProject;
 };
@@ -130,6 +137,8 @@ export type ReportSummaryBase = {
   peopleCount: number;
   projectCount: number;
   averageMinutesPerPerson: number;
+  /** The part of `totalMinutes` the client is not billed for. */
+  nonBillableMinutes: number;
 };
 
 export type ReportInternalSummary = ReportSummaryBase & {
@@ -221,6 +230,7 @@ export type ReportTimeEntryRecord = {
   durationMinutes: number;
   description: string;
   source: ReportTimeEntrySource;
+  billable: boolean;
   timezone: string;
   createdAt: Date;
   member: {
@@ -365,6 +375,14 @@ export async function getTimeEntryReportSnapshot(
   });
 }
 
+/** The disclosure alone, for a caller whose lines were read under a wider filter than it reports. */
+export async function getReportExclusions(
+  input: ReportFiltersInput,
+  deps: Pick<ReportSnapshotDeps, "db"> = {},
+): Promise<ReportExclusions> {
+  return countDeclaredExclusions((deps.db ?? prisma) as ReportDb, normalizeReportFilters(input));
+}
+
 /**
  * How many members and projects the report left out, for the disclosure line.
  *
@@ -397,15 +415,19 @@ async function countDeclaredExclusions(
 
   if (filters.memberIds.length > 0) where.memberId = { in: filters.memberIds };
   if (filters.projectIds.length > 0) where.projectId = { in: filters.projectIds };
+
+  const projectFilter: Record<string, unknown> = {};
+
   if (filters.projectGroupIds.length > 0) {
-    where.project = {
-      groupProjects: {
-        some: {
-          projectGroupId: { in: filters.projectGroupIds },
-        },
+    projectFilter.groupProjects = {
+      some: {
+        projectGroupId: { in: filters.projectGroupIds },
       },
     };
   }
+  // Declared hours have no switch of their own: only an internal project makes them non-billable.
+  if (filters.billing !== "all") projectFilter.isInternal = filters.billing === "nonbillable";
+  if (Object.keys(projectFilter).length > 0) where.project = projectFilter;
 
   const declarations = await db.monthlyHourDeclaration.findMany({
     where,
@@ -484,6 +506,7 @@ export function normalizeReportFilters(input: ReportFiltersInput): NormalizedRep
     projectIds: [...(input.projectIds ?? [])],
     projectGroupIds: [...(input.projectGroupIds ?? [])],
     memberIds: [...(input.memberIds ?? [])],
+    billing: input.billing ?? "all",
   };
 }
 
@@ -528,6 +551,13 @@ export function buildReportTimeEntryWhere(filters: NormalizedReportFilters) {
         projectGroupId: { in: filters.projectGroupIds },
       },
     };
+  }
+
+  if (filters.billing === "billable") {
+    where.billable = true;
+    projectFilter.isInternal = false;
+  } else if (filters.billing === "nonbillable") {
+    where.OR = [{ billable: false }, { project: { isInternal: true } }];
   }
 
   if (Object.keys(projectFilter).length > 0) {
@@ -625,6 +655,7 @@ function buildSnapshotBase(input: BuildReportSnapshotInput): ReportSnapshotBase 
       projectGroupNames: input.filterLabels?.projectGroupNames ?? [],
       memberIds: input.filters.memberIds,
       memberNames: input.filterLabels?.memberNames ?? [],
+      billing: input.filters.billing,
     },
     exclusions: input.exclusions ?? emptyReportExclusions,
   };
@@ -670,6 +701,7 @@ function mapBaseLine(entry: ReportTimeEntryRecord): ReportLineBase {
     durationMinutes: entry.durationMinutes,
     description: entry.description,
     source: entry.source,
+    billable: isEffectivelyBillable(entry, entry.project),
     member: {
       id: entry.member.id,
       name: memberName,
@@ -697,6 +729,10 @@ function buildBaseSummary(lines: ReportLineBase[]): ReportSummaryBase {
     peopleCount,
     projectCount: new Set(lines.map((line) => line.project.id)).size,
     averageMinutesPerPerson: peopleCount === 0 ? 0 : Math.round(totalMinutes / peopleCount),
+    nonBillableMinutes: lines.reduce(
+      (total, line) => total + (line.billable ? 0 : line.durationMinutes),
+      0,
+    ),
   };
 }
 
@@ -903,6 +939,7 @@ function buildReportTimeEntrySelect(where: ReturnType<typeof buildRatePeriodOver
     durationMinutes: true,
     description: true,
     source: true,
+    billable: true,
     timezone: true,
     createdAt: true,
     member: {

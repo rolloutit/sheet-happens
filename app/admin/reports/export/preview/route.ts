@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { applyReportLineEdits, parseReportLineEdits } from "@/src/lib/report-line-edits";
+import { parseReportLineEdits } from "@/src/lib/report-line-edits";
 import { isDurationDisplayFormat } from "@/src/lib/formatting";
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
 import { renderTypstDocumentPages } from "@/src/server/pdf";
 import {
   buildReportPdfPayload,
-  getTimeEntryReportSnapshot,
+  getEditedTimeEntryReportSnapshot,
   parseReportExportLocale,
   parseReportMode,
   parseReportSearchParams,
@@ -56,17 +56,17 @@ export async function POST(request: Request) {
     ? requestedDurationDisplayFormat
     : admin.durationDisplayFormat;
   const filters = parseReportSearchParams(reportSearchParamsFromFormData(formData), admin.timezone);
-  const sourceSnapshot = await getTimeEntryReportSnapshot({
-    periodStart: filters.periodStart,
-    periodEnd: filters.periodEnd,
-    view: filters.view,
-    mode,
-    projectIds: filters.projectIds,
-    projectGroupIds: filters.projectGroupIds,
-    memberIds: filters.memberIds,
-  });
-  const snapshot = applyReportLineEdits(
-    sourceSnapshot,
+  const snapshot = await getEditedTimeEntryReportSnapshot(
+    {
+      periodStart: filters.periodStart,
+      periodEnd: filters.periodEnd,
+      view: filters.view,
+      mode,
+      projectIds: filters.projectIds,
+      projectGroupIds: filters.projectGroupIds,
+      memberIds: filters.memberIds,
+      billing: filters.billing,
+    },
     parseReportLineEdits(formData.get("lineEdits")),
   );
 

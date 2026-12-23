@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { applyReportLineEdits, parseReportLineEdits } from "@/src/lib/report-line-edits";
+import { parseReportLineEdits } from "@/src/lib/report-line-edits";
 import { isDurationDisplayFormat } from "@/src/lib/formatting";
 import { requireAdminAppMember } from "@/src/server/auth/app-access";
 import {
   generateReportPdfExport,
-  getTimeEntryReportSnapshot,
+  getEditedTimeEntryReportSnapshot,
   parseReportExportLocale,
   parseReportMode,
   parseReportSearchParams,
@@ -32,17 +32,17 @@ export async function POST(request: Request) {
   // The export locale is chosen in the dialog, not taken from the request cookie, so it is passed
   // explicitly and the interface language never decides what the document says.
   const t = await getTranslations({ locale, namespace: "AdminReports" });
-  const sourceSnapshot = await getTimeEntryReportSnapshot({
-    periodStart: filters.periodStart,
-    periodEnd: filters.periodEnd,
-    view: filters.view,
-    mode,
-    projectIds: filters.projectIds,
-    projectGroupIds: filters.projectGroupIds,
-    memberIds: filters.memberIds,
-  });
-  const snapshot = applyReportLineEdits(
-    sourceSnapshot,
+  const snapshot = await getEditedTimeEntryReportSnapshot(
+    {
+      periodStart: filters.periodStart,
+      periodEnd: filters.periodEnd,
+      view: filters.view,
+      mode,
+      projectIds: filters.projectIds,
+      projectGroupIds: filters.projectGroupIds,
+      memberIds: filters.memberIds,
+      billing: filters.billing,
+    },
     parseReportLineEdits(formData.get("lineEdits")),
   );
   const title = resolveReportExportTitle(formData.get("title"), snapshot.period);
@@ -105,6 +105,7 @@ function buildExportFilters(
     projectIds: filters.projectIds,
     projectGroupIds: filters.projectGroupIds,
     memberIds: filters.memberIds,
+    billing: filters.billing,
     durationDisplayFormat,
   };
 }
