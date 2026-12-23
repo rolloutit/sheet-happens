@@ -1,7 +1,7 @@
 # Universal Search (`⌘K`)
 
-Date: 2026-12-23 · Status: **steps 1 to 4 implemented** (pages, functions, data,
-everyone's texts and file contents), the rest is agreed design
+Date: 2026-12-23 · Status: **steps 1 to 5 implemented** (pages, functions, data,
+everyone's texts, file contents, drill-in, recent items and the manual); step 6 is not decided yet
 
 One field, on every page, that finds a person, an assignment, a project, a payslip, a timesheet or an
 invoice, and also runs a function ("invite member", "start timer").
@@ -56,9 +56,23 @@ Hungarian endings are tolerated by one small rule: a typed word also matches a k
 4 letters that it starts with, if at most 3 letters are left over (`novemberi`, `bérjegyzéke`,
 `Lenának`).
 
-**Drill-in.** `Tab` on a person lists what belongs to them: details, assignments, rates, payslips or
-timesheets (by profile), leave, report. Most of these are existing pages with an existing filter, so
-this is cheap and answers "show me everything about Lena" without a new screen.
+**Drill-in.** `Tab` on a person lists what belongs to them: details, rates, payslips or timesheets
+(by profile, and both for somebody who changed it), leave, this month's report, and the projects they
+are assigned to. On a project: details, this month's report and its people. The pages are existing ones
+with an existing filter, so this answers "show me everything about Lena" without a new screen.
+
+- A person or project in such a list can be stepped into as well, to any depth. `Backspace` in the empty
+  field goes back one level and restores what was typed there.
+- Typing inside only filters that list; it does not search.
+- An assignment that has ended is last, marked `inactive`.
+- `Tab` keeps its usual meaning on every other row. With a mouse or a finger, the arrow at the end of
+  the row steps in and the name beside the field leads back.
+- Admins only, since only they find people and projects.
+
+**Recent items.** The records opened from the palette, the newest first and selected, so `⌘K` `Enter`
+reopens the last one. Each says what it is, because they are of every kind. Opening Lena's rates from
+inside Lena remembers Lena. Pages, functions and time entries are not remembered: the first two are in
+the list anyway, and a row of time entries has no id, only its text.
 
 ## 3. What is searchable, and where it leads
 
@@ -73,7 +87,7 @@ this is cheap and answers "show me everything about Lena" without a new screen.
 | Invoice          | contractor  | invoice number, month, status, rejection reason                    | `/timesheets?month=…`                           | yes        |
 | Page, function   | by role     | name and synonyms                                                  | the page, or its form                           | yes        |
 | Settings section | by role     | name and synonyms                                                  | `/settings?section=…`                           | yes        |
-| Manual topic     | by audience | title and summary                                                  | `/help?tab=manual#<topic>`                      | **new**    |
+| Manual topic     | by audience | title and summary, always below the data                           | `/help?tab=manual#<topic>`                      | **new**    |
 
 A member's own uploaded files and payslips match on their content too (§6).
 
@@ -139,7 +153,9 @@ directly: those stay on their page, with their confirmation.
    (`payslip.previewed`), and arrowing through search results must not write that.
 6. The query travels in a POST body, not a URL, so names stay out of access logs. It is not stored.
 7. Recent items live in `localStorage` as type + id, keyed by member. Titles are resolved again on
-   the server, so lost access or a rename takes effect at once. Cleared on sign-out.
+   the server, so lost access or a rename takes effect at once. Cleared on sign-out. An id proves
+   nothing: it is looked up among what the same provider gives this viewer, so somebody else's gives no
+   row.
 
 ## 5. Architecture
 
@@ -191,6 +207,10 @@ type SearchProvider = {
 Server Actions one after another, and typing needs to cancel the previous request (`AbortController`).
 Guard: `requireActiveAppMemberForAction`; Zod-validated; `Cache-Control: private, no-store`; limited
 per member with the existing sliding-window limiter.
+
+The same route answers three questions, all from the session's viewer: `{ query }` (`searchData`),
+`{ records }`, the rows of up to 10 remembered ids (`findRecords`, which asks the providers of those
+types only), and `{ inside }`, what belongs to a person or a project (`lookInside`).
 
 **Client.**
 
@@ -283,7 +303,7 @@ Each step is one PR into `develop` and useful alone.
    grouping; declared months, allowances and exports; the remaining notes and reasons.
 4. **File contents (L).** Done. `document_texts`, the background job, the backfill, `/admin/system` counts,
    the anonymization hook.
-5. **Comfort (M).** Drill-in, recent items, manual topics.
+5. **Comfort (M).** Done. Drill-in, recent items, manual topics.
 6. **Later, separate decisions.** OCR; quick add (`2h30 atlas code review`,
    `time-entry-suggestions.md` Q1); a real person page.
 
