@@ -39,6 +39,19 @@ const payslips = (first: string, last: string) =>
   db.payslip.groupBy.mockResolvedValue([
     { employeeMemberId: "m1", _min: { periodStart: day(first) }, _max: { periodEnd: day(last) } },
   ]);
+const schedule = (validFrom: string, validTo: string | null) =>
+  db.employmentSchedule.groupBy.mockResolvedValue([
+    {
+      memberId: "m1",
+      _min: { validFrom: day(validFrom) },
+      _max: { validTo: validTo ? day(validTo) : null },
+      _count: { _all: 1, validTo: validTo ? 1 : 0 },
+    },
+  ]);
+const leave = (startDate: string, endDate: string) =>
+  db.leave.groupBy.mockResolvedValue([
+    { memberId: "m1", _min: { startDate: day(startDate) }, _max: { endDate: day(endDate) } },
+  ]);
 const invoices = (...uploads: string[]) =>
   db.contractorInvoice.findMany.mockResolvedValue(
     uploads.map((upload) => ({
@@ -113,6 +126,30 @@ describe("retention period", () => {
     expect(await last()).toEqual({ date: "2026-06-01", kind: "hours" });
   });
 
+  it("counts leave after the last hours, up to its last day", async () => {
+    db.member.findMany.mockResolvedValue([employee]);
+    hours("2026-01-20");
+    leave("2026-02-01", "2028-02-10");
+    await expect(due("2036-12-31")).resolves.toEqual([]);
+    expect((await due("2037-01-01"))[0]?.lastRecord).toEqual({ date: "2028-02-10", kind: "leave" });
+  });
+
+  it("counts the work schedule to its end, or to the archiving if it is still open", async () => {
+    db.member.findMany.mockResolvedValue([employee]);
+    hours("2026-01-20");
+    schedule("2026-01-05", "2026-06-30");
+    expect((await due("2050-01-01"))[0]?.lastRecord).toEqual({
+      date: "2026-06-30",
+      kind: "employment",
+    });
+    schedule("2026-01-05", null);
+    await expect(due("2035-12-31")).resolves.toEqual([]);
+    expect((await due("2036-01-01"))[0]?.lastRecord).toEqual({
+      date: "2027-05-10",
+      kind: "employment",
+    });
+  });
+
   it("takes the year of an upload in Hungarian time", async () => {
     hours("2026-12-01");
     invoices("2026-12-31T23:30:00.000Z");
@@ -147,9 +184,7 @@ describe("employment before 2025", () => {
     ]);
     hours("2025-01-01", "2026-03-14");
     payslips("2025-01-01", "2026-03-31");
-    db.employmentSchedule.groupBy.mockResolvedValue([
-      { memberId: "m1", _min: { validFrom: day("2025-01-01") } },
-    ]);
+    schedule("2025-01-01", "2026-03-31");
     expect(await offered()).toBe(true);
   });
 
@@ -165,9 +200,7 @@ describe("employment before 2025", () => {
   it("never offers someone with an earlier work schedule or payslip", async () => {
     db.member.findMany.mockResolvedValue([employee]);
     expect(await offered()).toBe(true);
-    db.employmentSchedule.groupBy.mockResolvedValue([
-      { memberId: "m1", _min: { validFrom: day("2019-03-01") } },
-    ]);
+    schedule("2019-03-01", "2026-03-31");
     expect(await offered()).toBe(false);
     db.employmentSchedule.groupBy.mockResolvedValue([]);
     payslips("2024-12-01", "2026-03-31");
@@ -179,9 +212,7 @@ describe("employment before 2025", () => {
     hours("2024-12-31", "2026-03-14");
     expect(await offered()).toBe(false);
     hours("2026-03-14");
-    db.leave.groupBy.mockResolvedValue([
-      { memberId: "m1", _min: { startDate: day("2024-08-01") } },
-    ]);
+    leave("2024-08-01", "2024-08-05");
     expect(await offered()).toBe(false);
   });
 

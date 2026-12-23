@@ -1490,7 +1490,9 @@
         "hours": "Hours",
         "timesheet": "Timesheet",
         "payslip": "Payslip",
-        "invoice": "Invoice"
+        "invoice": "Invoice",
+        "leave": "Leave",
+        "employment": "End of work schedule"
       },
       "anonymize": "Anonymize",
       "anonymizeNamed": "Anonymize {name}"

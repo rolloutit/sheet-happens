@@ -29,6 +29,8 @@ const recordLabels = {
   timesheet: "inactive.records.timesheet",
   payslip: "inactive.records.payslip",
   invoice: "inactive.records.invoice",
+  leave: "inactive.records.leave",
+  employment: "inactive.records.employment",
 } as const;
 
 export function InactiveMembersClient({

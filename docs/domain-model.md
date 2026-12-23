@@ -761,9 +761,9 @@ Server-side rules must enforce:
   (`src/server/users/anonymization-due.ts`), on `/admin/people/inactive` and in the same monthly
   digest. An admin decides, or snoozes the question for a year; nothing is anonymized automatically.
   - The period is 8 years (`RETENTION_YEARS`), for employees and contractors alike, from the end of
-    the calendar year of the last hours, timesheet period, payslip period or contractor invoice,
-    whichever is latest: last hours in March 2026 means offered from 1 January 2035. With none of
-    these, the year of archiving counts. An invoice counts by its upload, because its own date is not
+    the calendar year of the last hours, timesheet period, payslip period, contractor invoice, leave
+    or work schedule, whichever is latest: last hours in March 2026 means offered from 1 January 2035. A work schedule counts by its end, or by the archiving when it was never closed. With none
+    of these, the year of archiving counts. An invoice counts by its upload, because its own date is not
     stored. The accountant has yet to confirm the period.
   - Never offered: a member the app shows as employed before 1 January 2025, because pension rules
     require keeping those records. That is an employee profile period, a work schedule or a payslip

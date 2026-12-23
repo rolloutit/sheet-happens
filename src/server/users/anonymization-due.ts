@@ -27,13 +27,14 @@ export const PENSION_RECORDS_BEFORE = "2025-01-01";
 /** The retention rules are Hungarian, so the year of an upload or an archiving is too. */
 const RETENTION_TIMEZONE = "Europe/Budapest";
 
-export type RetentionRecordKind = "hours" | "timesheet" | "payslip" | "invoice";
+export type RetentionRecordKind =
+  "hours" | "timesheet" | "payslip" | "invoice" | "leave" | "employment";
 
 export type AnonymizationDueMember = {
   id: string;
   name: string;
   email: string;
-  /** Null for a member with no hours, timesheet, payslip or invoice at all. */
+  /** Null for a member with no record of any kind. */
   lastRecord: { date: string; kind: RetentionRecordKind } | null;
   archivedOn: string;
   /** The last day of the retention period; the member is listed from the next one. */
@@ -98,11 +99,15 @@ export async function listMembersDueForAnonymization(input: {
       by: ["memberId"],
       where: { memberId: { in: ids } },
       _min: { validFrom: true },
+      _max: { validTo: true },
+      // Fewer ends than rows: one schedule was never closed.
+      _count: { _all: true, validTo: true },
     }),
     prisma.leave.groupBy({
       by: ["memberId"],
       where: { memberId: { in: ids }, deletedAt: null },
       _min: { startDate: true },
+      _max: { endDate: true },
     }),
   ]);
 
@@ -131,13 +136,22 @@ export async function listMembersDueForAnonymization(input: {
       });
       if (keptForPension) return [];
 
+      const archivedOn = getTodayIsoInTimezone(RETENTION_TIMEZONE, member.deletedAt);
+      // Attendance is built from the work schedule, so someone who logs no hours has records up to
+      // its end. One left open says nothing about the end; archiving is the last day it can be.
+      const schedule = scheduleOf.get(id);
+      const employedUntil =
+        schedule && schedule._count.validTo < schedule._count._all
+          ? archivedOn
+          : isoDay(schedule?._max.validTo);
       const lastRecord = latestRecord([
         { kind: "hours", date: isoDay(hoursOf.get(id)?._max.localDate) },
         { kind: "timesheet", date: isoDay(timesheetOf.get(id)?._max.periodEnd) },
         { kind: "payslip", date: isoDay(payslipOf.get(id)?._max.periodEnd) },
         { kind: "invoice", date: invoiceOf.get(id) ?? null },
+        { kind: "leave", date: isoDay(leaveOf.get(id)?._max.endDate) },
+        { kind: "employment", date: employedUntil },
       ]);
-      const archivedOn = getTodayIsoInTimezone(RETENTION_TIMEZONE, member.deletedAt);
       const retentionEndsOn = retentionEnd(lastRecord?.date ?? archivedOn);
       if (input.today <= retentionEndsOn) return [];
 

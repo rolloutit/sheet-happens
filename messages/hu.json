@@ -1490,7 +1490,9 @@
         "hours": "Munkaidő",
         "timesheet": "Timesheet",
         "payslip": "Bérjegyzék",
-        "invoice": "Számla"
+        "invoice": "Számla",
+        "leave": "Szabadság",
+        "employment": "Munkarend vége"
       },
       "anonymize": "Anonimizálás",
       "anonymizeNamed": "{name} anonimizálása"
