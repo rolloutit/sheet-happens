@@ -156,6 +156,11 @@ function EditableText({
     const range = selectionIn(ref.current);
     if (range) onBold(range.start, range.end);
   }
+  // The toolbar keeps what it gets on focus, and typing makes a new handler with every letter.
+  const latestBold = useRef(boldSelection);
+  useLayoutEffect(() => {
+    latestBold.current = boldSelection;
+  });
 
   function handleKeyDown(event: KeyboardEvent) {
     if (event.nativeEvent.isComposing) return;
@@ -184,7 +189,7 @@ function EditableText({
         // An empty inline box has no width to click into.
         !value && "inline-block min-h-[1lh] min-w-[1ch] align-top",
       )}
-      onFocus={() => onActive(boldSelection)}
+      onFocus={() => onActive(() => latestBold.current())}
       onInput={(event) => onChange(event.currentTarget.textContent ?? "")}
       onKeyDown={handleKeyDown}
       onPaste={(event) => {

@@ -165,6 +165,11 @@ export const BoldSelection: Story = {
     const canvas = within(canvasElement);
     const task = canvas.getByRole("textbox", { name: "Task" });
     task.focus();
+    // Typed after the toolbar got to know the text: it has to work with what is there now.
+    window.getSelection()?.selectAllChildren(task);
+    window.getSelection()?.collapseToEnd();
+    typeText(", rewritten");
+    await waitFor(() => expect(task).toHaveTextContent(/, rewritten$/));
     window.getSelection()?.setBaseAndExtent(task.firstChild!, 0, task.firstChild!, 11);
     await userEvent.click(canvas.getByRole("button", { name: "Bold" }));
     await expect(canvas.getByRole("textbox", { name: "Task, text 1" })).toHaveTextContent(
@@ -173,9 +178,9 @@ export const BoldSelection: Story = {
     await expect(canvas.getByRole("textbox", { name: "Task, text 1" })).toHaveClass(
       "font-semibold",
     );
-    await expect(canvas.getByRole("textbox", { name: "Task, text 2" })).not.toHaveClass(
-      "font-semibold",
-    );
+    const rest = canvas.getByRole("textbox", { name: "Task, text 2" });
+    await expect(rest).not.toHaveClass("font-semibold");
+    await expect(rest).toHaveTextContent(/, rewritten$/);
   },
 };
 
