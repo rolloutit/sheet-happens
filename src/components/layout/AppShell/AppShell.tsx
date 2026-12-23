@@ -57,6 +57,7 @@ import {
   type AppShellProfile,
   type AppShellRole,
 } from "./shell-nav";
+import { searchShellData } from "./shell-search";
 
 type AppShellTranslator = ReturnType<typeof useTranslations>;
 const defaultUser = {
@@ -562,6 +563,7 @@ export function AppShell({
       <CommandPalette
         open={paletteOpen}
         items={paletteItems}
+        search={(query, signal) => searchShellData({ query, signal, isAdmin: role === "admin", t })}
         newTabKeys={shortcutModifier.hint("↵")}
         labels={{
           title: t("command.title"),
@@ -570,6 +572,8 @@ export function AppShell({
           results: t("command.results"),
           resultCount: (count) => t("command.resultCount", { count }),
           empty: t("command.empty"),
+          searching: t("command.searching"),
+          failed: t("command.failed"),
           close: t("command.close"),
           hints: {
             move: t("command.hints.move"),

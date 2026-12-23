@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 
@@ -255,7 +255,16 @@ describe("AppShell command palette", () => {
     // cmdk scrolls the selected row into view; jsdom has no layout to scroll.
     Element.prototype.scrollIntoView = vi.fn();
   });
-  beforeEach(() => push.mockClear());
+  const respondWith = (groups: unknown[]) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => ({ groups }) })),
+    );
+  beforeEach(() => {
+    push.mockClear();
+    respondWith([]);
+  });
+  afterEach(() => vi.unstubAllGlobals());
 
   const chord = "{Control>}k{/Control}";
 
@@ -314,6 +323,25 @@ describe("AppShell command palette", () => {
     await user.type(await screen.findByRole("combobox"), "oradij{Enter}");
 
     expect(push).toHaveBeenCalledWith("/admin/rates");
+  });
+
+  it("opens a record the data search found", async () => {
+    const user = userEvent.setup();
+    respondWith([
+      {
+        type: "person",
+        total: 1,
+        moreHref: null,
+        items: [{ id: "1", title: "Lena Varga", href: "/admin/people?member=1" }],
+      },
+    ]);
+    renderShell();
+
+    await user.keyboard(chord);
+    await user.type(await screen.findByRole("combobox"), "varga");
+    await user.click(await screen.findByRole("option", { name: "Lena Varga" }));
+
+    expect(push).toHaveBeenCalledWith("/admin/people?member=1");
   });
 
   it("asks before signing out", async () => {

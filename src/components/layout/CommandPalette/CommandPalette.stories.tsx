@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { BarChart3, Clock3, Languages, ReceiptText, Settings } from "lucide-react";
+import { BarChart3, Clock3, Languages, List, ReceiptText, Settings, User } from "lucide-react";
 import { useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
@@ -58,7 +58,9 @@ const labels: CommandPaletteProps["labels"] = {
   search: "Search pages and functions",
   results: "Results",
   resultCount: (count) => `${count} results`,
-  empty: "No page or function matches.",
+  empty: "Nothing matches.",
+  searching: "Searching...",
+  failed: "Data search failed just now.",
   close: "Close",
   hints: { move: "move", open: "open", newTab: "open in new tab" },
 };
@@ -150,7 +152,7 @@ export const SearchInOtherLanguage: Story = {
 export const EmptySearch: Story = {
   play: async ({ userEvent }) => {
     await userEvent.type(await screen.findByRole("combobox"), "zzz");
-    await expect(screen.getByRole("status")).toHaveTextContent(/no page or function matches/i);
+    await expect(screen.getByRole("status")).toHaveTextContent(/nothing matches/i);
   },
 };
 
@@ -167,5 +169,117 @@ export const ReopensEmpty: Story = {
 
     await userEvent.click(trigger);
     await expect(await screen.findByRole("combobox")).toHaveValue("");
+  },
+};
+
+const people: CommandPaletteItem[] = [
+  { id: "data:1", label: "Repa Lena", description: "lena@example.com", group: "People" },
+  {
+    id: "data:2",
+    label: "Report Bela, an unusually long name that has to be cut on a phone",
+    description: "bela@example.com",
+    badge: "inactive",
+    group: "People",
+  },
+].map((item) => ({ ...item, icon: User, href: `/admin/people?member=${item.id}` }));
+
+const findPeople: CommandPaletteProps["search"] = async (query) => [
+  ...people.filter(({ label }) => label.toLowerCase().includes(query)),
+  {
+    id: "data:more",
+    label: "Open all 23 in the list",
+    group: "People",
+    icon: List,
+    href: "/admin/people",
+    onward: true,
+  },
+];
+
+/** What is found elsewhere comes below the pages and functions, which do not move. */
+export const FoundData: Story = {
+  args: { search: findPeople },
+  play: async ({ args, userEvent }) => {
+    await userEvent.type(await screen.findByRole("combobox"), "rep");
+    await expect(screen.getByRole("option", { name: "Reports" })).toBeVisible();
+
+    await expect(await screen.findByRole("option", { name: /Repa Lena/ })).toBeVisible();
+    const options = screen.getAllByRole("option");
+    await expect(options[0]).toHaveAccessibleName("Reports");
+    await expect(options[0]).toHaveAttribute("aria-selected", "true");
+    await expect(options.at(-1)).toHaveAccessibleName("Open all 23 in the list");
+    // The way onward is not a result.
+    await expect(screen.getByRole("status")).toHaveTextContent("3 results");
+
+    await userEvent.keyboard("{ArrowDown}{Control>}{Enter}{/Control}");
+    await expect(args.onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "data:1" }), {
+      newTab: true,
+    });
+  },
+};
+
+const showFoundData: Story["play"] = async ({ userEvent }) => {
+  await userEvent.type(await screen.findByRole("combobox"), "rep");
+  await expect(await screen.findByRole("option", { name: /Repa Lena/ })).toBeVisible();
+};
+
+export const FoundDataLight: Story = {
+  args: { search: findPeople },
+  globals: { theme: "light" },
+  play: showFoundData,
+};
+
+export const FoundDataMobile: Story = {
+  args: { search: findPeople },
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+  play: showFoundData,
+};
+
+/** The first data row is selected by itself when nothing else matched, also for the next text. */
+export const FoundDataOnly: Story = {
+  args: { search: findPeople },
+  play: async ({ args, userEvent }) => {
+    const field = await screen.findByRole("combobox");
+    await userEvent.type(field, "repa");
+    const row = await screen.findByRole("option", { name: /Repa Lena/ });
+    await waitFor(() => expect(row).toHaveAttribute("aria-selected", "true"));
+
+    await userEvent.type(field, " l");
+    // The old row is still there, but it answers the previous text.
+    await expect(screen.getByRole("option", { name: /Repa Lena/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: /Repa Lena/ })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      ),
+    );
+
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "data:1" }), {
+      newTab: false,
+    });
+  },
+};
+
+export const Searching: Story = {
+  args: { search: () => new Promise<never>(() => {}) },
+  play: async ({ userEvent }) => {
+    const field = await screen.findByRole("combobox");
+    await userEvent.type(field, "zzz");
+    await expect(screen.getByRole("status")).toHaveTextContent("Searching...");
+  },
+};
+
+/** Pages and functions go on working when the data search does not. */
+export const SearchFailed: Story = {
+  args: { search: () => Promise.reject(new Error("offline")) },
+  play: async ({ userEvent }) => {
+    await userEvent.type(await screen.findByRole("combobox"), "rep");
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(/1 results.*failed just now/),
+    );
+    await expect(screen.getByRole("option", { name: "Reports" })).toBeVisible();
   },
 };
