@@ -576,7 +576,8 @@ Ranked by value-per-effort for _this_ app — a monthly-timesheet app whose entr
 lines — not by how impressive the feature sounds. **Q1–Q4 share Part A's index and cost far less
 after it.**
 
-**Q1. Natural-language quick add** · Effort M · Impact High
+**Q1. Natural-language quick add** · Effort M · Impact High · **built** in the `⌘K` palette, which saves
+directly instead of filling the composer (`docs/universal-search.md` §2, "Quick add")
 One field: `2h30 atlas code review` → project `Atlas Platform`, 2h30, description `code review`.
 Parse in this order: duration via the existing `parseDurationToMinutes` (it already takes `2h30`,
 `3.5`, `3:30`), then a project by accent-folded prefix match over the chips, then **the remainder

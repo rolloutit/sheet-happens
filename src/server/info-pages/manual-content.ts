@@ -162,6 +162,14 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - End time must be after start time.
         - Changing the project or date can fail if the assignment is no longer valid.
 
+        ### One line, from any page
+
+        - Press \`⌘K\` (\`Ctrl+K\`) and type the time, the project and what you did: \`2h30 atlas code review\`.
+        - The row shows what will be saved. Enter saves it, and the message that follows can undo it.
+        - The beginning of the project's name is enough. If more than one fits, each has its own row.
+        - It is logged for today, unless you write a day beside the time or at the end: \`yesterday\`, \`monday\` or \`12.21\` (month, then day). A weekday means the last one.
+        - Write the time with a unit or a colon, or as a decimal: \`2h\`, \`45m\`, \`2:30\`, \`1.5\`.
+
         ### Timer
 
         - Start the timer for an assigned project and description.
@@ -875,6 +883,14 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Intervallum módban a rendszer a kezdő és záró időből számol.
         - A záró időnek későbbinek kell lennie a kezdő időnél.
         - Projekt vagy dátum módosításakor a mentés elbukhat, ha a hozzárendelés már nem érvényes.
+
+        ### Egy sorban, bármelyik oldalról
+
+        - Nyomd meg a \`⌘K\` (\`Ctrl+K\`) billentyűt, és írd be az időt, a projektet és hogy mit csináltál: \`2h30 atlas code review\`.
+        - A sor mutatja, mi kerül mentésre. Az Enter menti, az utána megjelenő üzenetben pedig visszavonhatod.
+        - A projekt nevének az eleje is elég. Ha több projektre illik, mindegyik külön sort kap.
+        - A mai napra kerül, hacsak nem írsz napot az idő mellé vagy a sor végére: \`tegnap\`, \`hétfő\` vagy \`12.21\`. A hét napja mindig a legutóbbit jelenti.
+        - Az időt mértékegységgel, kettősponttal vagy tizedes számként írd: \`2h\`, \`45 perc\`, \`2:30\`, \`1,5\`.
 
         ### Időmérő
 
