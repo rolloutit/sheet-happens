@@ -1,7 +1,7 @@
 # Universal Search (`⌘K`)
 
-Date: 2026-12-23 · Status: **steps 1 and 2 implemented** (pages, functions and data), the
-rest is agreed design
+Date: 2026-12-23 · Status: **steps 1 to 3 implemented** (pages, functions, data and
+everyone's texts), the rest is agreed design
 
 One field, on every page, that finds a person, an assignment, a project, a payslip, a timesheet or an
 invoice, and also runs a function ("invite member", "start timer").
@@ -91,15 +91,22 @@ A member's own uploaded files and payslips match on their content too (§6).
 | Payslip          | file name and content                                                                      | `/admin/payslips?employeeMemberId=…&month=…`  | yes        |
 | Timesheet        | rejection, unlock and correction reasons                                                   | `/admin/timesheets/<id>`                      | yes        |
 | Invoice          | invoice number, rejection reason, file name and content                                    | its timesheet                                 | yes        |
-| Leave            | note, allowance note, file name and content of the sick note                               | `/admin/leave?member=…&month=…&hr=all`        | yes        |
-| Report, export   | title or subject, period, recipients                                                       | the page that lists it                        | to check   |
+| Leave            | note, file name and content of the sick note                                               | `/admin/leave?member=…&month=…&hr=all`        | yes        |
+| Leave allowance  | note, year (last, this and next: what the page can show)                                   | `/admin/leave?member=…&year=…&hr=all`         | yes        |
+| Exported report  | title, period                                                                              | `/admin/reports` with the filters it had      | yes        |
+| Attendance sent  | subject, months, recipients                                                                | `/admin/attendance?year=…&months=…`           | yes        |
 | Audit log        | not mixed into the results: a last row "Search the audit log for …" carries the query over | `/admin/audit?q=…`                            | yes        |
 
 **Not searchable by anyone:** deleted records and files; passwords, tokens, passkeys and sessions;
-other people's unsaved drafts and personal notifications. An admin has no page for these either.
+other people's unsaved drafts and personal notifications; the subject and recipients of a sick-note
+send; the note on a week marked as inactive. An admin has no page for these either.
 
-**Repeated entries are one row.** The same description on the same project is grouped: "Code review ·
-Atlas · 12× · last on 18 December", opening the latest day. A daily standup must not fill the list.
+**Not searched yet:** the notes on client rates and project fees. Only `src/server/client-billing` may
+read those tables (`client-rates-and-billable-hours.md`), so a provider for them belongs there.
+
+**Repeated entries are one row.** The same description on the same project is grouped, whatever its
+case and accents: "Code review · Atlas · 12× · last on 18 December", opening the latest day. A daily
+standup must not fill the list. An admin gets one row per person.
 
 **A project is not a separate result for non-admins.** They have no project page; typing its name
 finds their own entries on it.
@@ -142,9 +149,11 @@ directly: those stay on their page, with their confirmation.
 type SearchProvider = {
   type: SearchResultType;
   isAvailable: (viewer: SearchViewer) => boolean;
-  load: (context: SearchContext, db: SearchDb) => Promise<SearchDocument[]>;
   moreHref?: (matches: SearchDocument[], query: string) => string | null;
-};
+} & (
+  | { load: (context, db) => Promise<SearchDocument[]> } // a short list, matched in Node
+  | { find: (context, db) => Promise<{ total; ranked }> } // matched in Postgres
+);
 // SearchContext: viewer, locale, translator
 // SearchDocument: id, title, subtitle, badge, href, words[], notes[], dormant, date
 ```
@@ -157,13 +166,20 @@ type SearchProvider = {
 - `isAdmin` means the admin pages' own check, authenticator app included. An admin without one finds
   only their own data.
 - **Two ways to match, one result.** Short lists (people, projects, groups, assignments, payslips,
-  timesheets, invoices, leave) are read live and matched in Node with `rankMatches`
-  (`src/lib/search-match.ts`), the matcher step 1 already uses. What grows without limit (everyone's time entries, file text) is matched in Postgres.
-- **Postgres side:** one migration adds the `pg_trgm` and `unaccent` extensions, an immutable
-  `fold_text()` SQL function that must agree with `foldText` (a shared test table checks both), and a
-  GIN trigram index on the folded description. Both extensions ship with PostgreSQL and a database
-  owner may create them, like `citext` and `pgcrypto` today. The Hungarian-ending rule becomes a few
-  shortened variants of the typed word, ranked below exact hits.
+  timesheets, invoices, leave, declared months, exports) are read live and matched in Node with
+  `scoreMatch` (`src/lib/search-match.ts`), the matcher step 1 already uses. What grows without limit
+  (everyone's time entries, file text) is matched in Postgres.
+- **Postgres side:** one migration adds the `pg_trgm` extension, an immutable `fold_text()` SQL
+  function that must agree with `foldForSearch`, and GIN trigram indexes on the folded description and
+  correction reason of a time entry. The extension ships with PostgreSQL and a database owner may
+  create it, like `citext` and `pgcrypto` today. `unaccent` was planned and is not used: it turns `ł`
+  into `l` and `ß` into `ss`, which the browser's folding does not. `fold_text()` needs PostgreSQL 17
+  or newer (`pg_c_utf8`).
+- **The time entry query** (`src/server/search/time-entries.ts`) repeats the rules and scores of
+  `scoreMatch` in SQL. Projects, months and people are few, so their words are matched in Node and
+  reach the query as ids. The Hungarian-ending rule becomes a few shortened variants of the typed word.
+  `pnpm test:db` runs the query and `scoreMatch` over the same entries and expects the same rows,
+  counts and scores; CI runs it before the e2e suite.
 - **Nothing but file text is copied.** Entries, notes and reasons are searched where they live, so an
   edit, a delete or a lost permission shows at once and no index can drift from the data.
 - No separate search engine: a second service to run, secure and keep in sync, for a volume Postgres
@@ -246,8 +262,8 @@ Each step is one PR into `develop` and useful alone.
 2. **Data search (L).** Done. `src/server/search`, the endpoint, the new links; people, projects, groups,
    assignments, payslips, timesheets, invoices, leave with own notes. Non-admins get their own share of
    these in the same step. An archived project opens its drawer read-only.
-3. **Everyone's texts (M).** The migration; time entries, own for members and all for admins, with
-   grouping; the remaining notes and reasons.
+3. **Everyone's texts (M).** Done. The migration; time entries, own for members and all for admins, with
+   grouping; declared months, allowances and exports; the remaining notes and reasons.
 4. **File contents (L).** `document_texts`, the background job, the backfill, `/admin/system` counts,
    the anonymization hook.
 5. **Comfort (M).** Drill-in, recent items, manual topics.
