@@ -1506,7 +1506,7 @@
       "description": "Az illető az alkalmazásban mindenhol sorszámozott volt munkatárs lesz. Utána senki nem tudja visszakeresni, ki volt.",
       "deleted": "Törlődik: az e-mail-cím, a kép, a belépési adatok, a távollétek megjegyzései{count, plural, =0 {} other { és # táppénzes papír}}.",
       "kept": "Név nélkül megmarad: a munkaidő, az elszámolások, a riportok, a díjak és a távollétek dátuma.",
-      "documents": "Számviteli bizonylatként megmarad, a fájlokban továbbra is a névvel: {payslips} bérjegyzék, {invoices} számla.",
+      "documents": "Számviteli bizonylatként megmarad, a fájlokban továbbra is a névvel: {payslips} bérjegyzék, {invoices} számla, {orders} megrendelő.",
       "warning": "Ez nem vonható vissza. A munkaidő-bejegyzések szabadon írt leírása és a már exportált vagy elküldött fájlok nem változnak.",
       "unsent": "{count} táppénzes papír még nem ment el a könyvelőnek. Törlés ennek ellenére.",
       "typeName": "A megerősítéshez írd be: „{name}”",
@@ -2302,6 +2302,261 @@
       "currency_future_month": "A belső óradíj új pénzneme csak egy következő hónap első napján kezdődhet.",
       "currency_month_start": "A belső óradíj új pénznemének a hónap első napján kell kezdődnie.",
       "overlap": "Abban az időszakban már van belső óradíj."
+    }
+  },
+  "Contracts": {
+    "fields": {
+      "groups": {
+        "company": "A cégünk",
+        "contractor": "Az alvállalkozó",
+        "project": "A projekt"
+      },
+      "company": {
+        "legalName": "Cégnév",
+        "seat": "Székhely",
+        "registrationNumber": "Cégjegyzékszám",
+        "taxNumber": "Adószám",
+        "representativeName": "Képviselő neve",
+        "representativeTitleHu": "Képviselő beosztása magyarul",
+        "representativeTitleEn": "Képviselő beosztása angolul",
+        "contactName": "Kapcsolattartó neve",
+        "contactEmail": "Kapcsolattartó e-mail-címe",
+        "signingPlace": "Keltezés helye"
+      },
+      "contractor": {
+        "businessName": "Vállalkozás neve",
+        "seat": "Székhely",
+        "registrationNumber": "Nyilvántartási szám",
+        "taxNumber": "Adószám",
+        "contactName": "Kapcsolattartó neve",
+        "contactEmail": "Kapcsolattartó e-mail-címe",
+        "frameworkContractDate": "Keretszerződés kelte",
+        "vatAdded": "Az óradíjhoz jön áfa?",
+        "preferredLanguage": "Melyik nyelven dolgozik?"
+      },
+      "project": {
+        "nameHu": "Projekt neve magyarul",
+        "nameEn": "Projekt neve angolul",
+        "clientName": "Ügyfél neve a megrendelőn",
+        "taskHu": "Feladat magyarul",
+        "taskEn": "Feladat angolul",
+        "servicesHu": "Szolgáltatások magyarul",
+        "servicesEn": "Szolgáltatások angolul",
+        "handoverHu": "Eredmények átadása magyarul",
+        "handoverEn": "Eredmények átadása angolul",
+        "durationHu": "Időtartam magyarul",
+        "durationEn": "Időtartam angolul",
+        "expectedHoursHu": "Várható óraszám magyarul",
+        "expectedHoursEn": "Várható óraszám angolul",
+        "penaltyHu": "Kötbér magyarul",
+        "penaltyEn": "Kötbér angolul",
+        "otherTermsHu": "Egyéb rendelkezések magyarul",
+        "otherTermsEn": "Egyéb rendelkezések angolul"
+      },
+      "values": {
+        "yes": "Igen, + áfa",
+        "no": "Nem, alanyi adómentes vagy külföldi",
+        "hu": "Magyar",
+        "en": "Angol"
+      },
+      "hints": {
+        "list": "Soronként egy tétel.",
+        "clientName": "Hagyd üresen, ha az ügyfél ne szerepeljen.",
+        "optional": "Nem kötelező."
+      }
+    },
+    "details": {
+      "titleMissing": "Hiányzó adatok a megrendelőhöz",
+      "titleAll": "A megrendelők adatai",
+      "descriptionMissing": "Ezeket egyszer kell megadni, a következő megrendelőhöz már nem kérjük. Amit most nem tudsz, hagyd üresen.",
+      "descriptionAll": "{name}, {project}. A módosítás az új megrendelőkre érvényes, a már megnyitott vázlatok szövege nem változik.",
+      "choose": "Válassz",
+      "emailInvalid": "Ez nem érvényes e-mail-cím.",
+      "save": "Adatok mentése",
+      "saveAndContinue": "Mentés és tovább",
+      "cancel": "Mégse",
+      "close": "Bezárás"
+    },
+    "orders": {
+      "title": "Megrendelők",
+      "description": "Melyik alvállalkozói óradíjhoz van aláírt megrendelő, és melyikhez hiányzik. Csak adminok látják.",
+      "caption": "Megrendelők személyenként és projektenként",
+      "search": "Keresés név vagy projekt szerint",
+      "filter": "Mutasd",
+      "filters": {
+        "all": "Mind",
+        "missing": "Hiányzik",
+        "unsigned": "Nincs aláírva"
+      },
+      "columns": {
+        "person": "Személy",
+        "project": "Projekt",
+        "pay": "Belső óradíj",
+        "status": "Megrendelő"
+      },
+      "empty": "Még nincs olyan alvállalkozó, akinek óradíja lenne egy projekten.",
+      "emptyFiltered": "Nincs a szűrésnek megfelelő sor.",
+      "since": "{date} naptól",
+      "upcoming": "Jövőbeli",
+      "states": {
+        "missing": "Hiányzik",
+        "draft": "Vázlat",
+        "unsigned": "Aláírásra vár",
+        "signed": "Aláírva"
+      },
+      "amountDiffers": "A megrendelőn {rate} szerepel",
+      "create": "Megrendelő készítése",
+      "continue": "Vázlat folytatása",
+      "upload": "Aláírt feltöltése",
+      "openSigned": "Aláírt PDF",
+      "manage": "Kezelés",
+      "actionFor": "{action}: {name}, {project}"
+    },
+    "manage": {
+      "title": "Megrendelők: {name}, {project}",
+      "description": "Az összes megrendelő ehhez a személyhez és projekthez.",
+      "empty": "Még nincs megrendelő.",
+      "editDetails": "Adatok szerkesztése",
+      "uploadOther": "Máshol készült megrendelő feltöltése",
+      "item": "{rate}, {date} naptól",
+      "version": "{version}. változat",
+      "statuses": {
+        "DRAFT": "Vázlat",
+        "DOWNLOADED": "Aláírásra vár",
+        "SIGNED": "Aláírva",
+        "VOID": "Érvénytelen"
+      },
+      "open": "Megnyitás",
+      "openSigned": "Aláírt PDF",
+      "removeSigned": "Aláírt példány törlése",
+      "removeTitle": "Törlöd az aláírt példányt?",
+      "removeBody": "A feltöltött PDF végleg törlődik. A naplóban nyoma marad.",
+      "removeConfirm": "Példány törlése",
+      "cancel": "Mégse",
+      "close": "Bezárás"
+    },
+    "upload": {
+      "title": "Aláírt megrendelő feltöltése",
+      "description": "{name}, {project}: {rate}, {date} naptól.",
+      "file": "Aláírt PDF",
+      "fileHint": "PDF, legfeljebb 10 MB.",
+      "confirm": "Megnéztem: a PDF-en is {rate} és {date} szerepel.",
+      "submit": "Feltöltés",
+      "cancel": "Mégse",
+      "close": "Bezárás"
+    },
+    "offer": {
+      "title": "Készüljön megrendelő az új óradíjhoz?",
+      "description": "{name} óradíja megváltozott. Ezeken a projekteken még nincs hozzá megrendelő.",
+      "row": "{rate}, {date} naptól",
+      "create": "Készítés",
+      "upload": "Feltöltés",
+      "newVersion": "Megnyitás",
+      "later": "Most nem",
+      "close": "Bezárás"
+    },
+    "editor": {
+      "eyebrow": "Megrendelő",
+      "title": "{name}, {project}",
+      "back": "Vissza az óradíjakhoz",
+      "intro": "Kattints a szövegbe, és írd át. A zárolt összegek és dátumok az óradíjból jönnek, azokat itt nem lehet átírni.",
+      "introFinished": "Ez a megrendelő kész, a szövege már nem változik. Ha módosítani kell, készíts belőle új változatot.",
+      "introVoid": "Ez a megrendelő érvénytelen, csak a szövege olvasható.",
+      "languages": "A megrendelő nyelve",
+      "hu": "Magyar",
+      "en": "Angol",
+      "issuedOn": "Kelt",
+      "bold": "Félkövér",
+      "saving": "Mentés...",
+      "saved": "Mentve",
+      "unsaved": "Még nincs mentve",
+      "saveFailed": "Nem sikerült menteni",
+      "retry": "Újra",
+      "reload": "Friss változat betöltése",
+      "gapsLeft": "{count} adat hiányzik, addig nem tölthető le.",
+      "fillGaps": "Hiányzó adatok megadása",
+      "check": {
+        "hu": "Az angol szöveg változott. Nézd át, hogy a magyar is ugyanazt mondja-e.",
+        "en": "A magyar szöveg változott. Nézd át, hogy az angol is ugyanazt mondja-e."
+      },
+      "checked": "Átnéztem",
+      "stale": "Ezen a napon már nem kezdődik új óradíj. Töröld ezt a vázlatot, és készíts újat az óradíjak oldalon.",
+      "keepTerms": "A projekt szövegének megjegyzése",
+      "keepTermsHint": "A projekt következő megrendelői ezzel a szöveggel indulnak.",
+      "finish": "Véglegesítés és letöltés",
+      "finishTitle": "Kész a megrendelő?",
+      "finishBody": "A véglegesítés után a szöveg és az összeg már nem változik, és letöltheted Wordben vagy PDF-ben. Módosításhoz új változat készül.",
+      "finishConfirm": "Véglegesítés",
+      "downloads": "Letöltés",
+      "download": {
+        "hu": {
+          "docx": "Magyar Word",
+          "pdf": "Magyar PDF"
+        },
+        "en": {
+          "docx": "Angol Word",
+          "pdf": "Angol PDF"
+        }
+      },
+      "newVersion": "Új változat készítése",
+      "openSigned": "Aláírt PDF",
+      "withdrawDraft": "Vázlat törlése",
+      "withdrawFinished": "Érvénytelenítés",
+      "withdrawDraftTitle": "Törlöd a vázlatot?",
+      "withdrawDraftBody": "A vázlat szövege végleg elvész.",
+      "withdrawFinishedTitle": "Érvényteleníted a megrendelőt?",
+      "withdrawFinishedBody": "Aláírt példány ezután nem tölthető fel hozzá. Az óradíjhoz új megrendelő kell majd.",
+      "cancel": "Mégse",
+      "close": "Bezárás"
+    },
+    "sheet": {
+      "label": {
+        "hu": "A megrendelő magyar szövege",
+        "en": "A megrendelő angol szövege"
+      },
+      "textOf": "{place}, {number}. szövegrész",
+      "titleText": "Cím",
+      "paragraph": "Záró szöveg",
+      "signature": "{number}. aláírás",
+      "partyName": "{number}. fél neve",
+      "partyRole": "{number}. fél szerepe",
+      "rowLabel": "{number}. sor neve",
+      "unnamedRow": "{number}. sor",
+      "locked": "Az óradíjból jön, itt nem írható át",
+      "gap": "Hiányzik: {field}",
+      "moveUp": "{row} feljebb",
+      "moveDown": "{row} lejjebb",
+      "removeRow": "{row} törlése",
+      "addLine": "Új bekezdés ide: {row}",
+      "addRow": "Új sor",
+      "newRow": "Új sor"
+    },
+    "success": {
+      "detailsSaved": "Az adatokat elmentettük.",
+      "finished": "A megrendelő kész, letöltheted.",
+      "withdrawn": "A megrendelőt visszavontuk.",
+      "termsKept": "A projekt következő megrendelői ezzel a szöveggel indulnak.",
+      "signedUploaded": "Az aláírt megrendelőt feltöltöttük.",
+      "signedRemoved": "Az aláírt példányt töröltük."
+    },
+    "errors": {
+      "not_allowed": "Ehhez admin jogosultság kell.",
+      "not_found": "Ez a megrendelő már nincs meg. Frissítsd az oldalt.",
+      "not_a_contractor": "Megrendelő csak alvállalkozónak készülhet.",
+      "no_pay": "Ezen a napon nem kezdődik új óradíj ezen a projekten. Frissítsd az oldalt.",
+      "conflict": "Valaki közben módosította ezt a megrendelőt. Töltsd be a friss változatot.",
+      "not_a_draft": "Ez a megrendelő már kész. A módosításhoz készíts új változatot.",
+      "wrong_status": "Ez a megrendelő közben megváltozott. Frissítsd az oldalt.",
+      "gaps_left": "Még hiányzik adat a szövegből, addig nem véglegesíthető.",
+      "value_missing": "Az óradíj és a dátumok nem maradhatnak ki a szövegből.",
+      "invalid_content": "A szöveget nem sikerült menteni. Töltsd újra az oldalt.",
+      "invalid_field": "Az egyik adat hibás vagy túl hosszú. Nézd át az űrlapot.",
+      "invalid_date": "Válassz érvényes dátumot.",
+      "file_type": "Csak PDF tölthető fel.",
+      "file_size": "A fájl túl nagy, legfeljebb 10 MB lehet.",
+      "not_confirmed": "Jelöld be, hogy az összeg és a dátum egyezik.",
+      "render_failed": "A PDF nem készült el. Próbáld újra.",
+      "failed": "Nem sikerült. Próbáld újra."
     }
   },
   "AdminDeclaredHours": {

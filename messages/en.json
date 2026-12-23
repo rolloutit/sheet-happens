@@ -1506,7 +1506,7 @@
       "description": "Everywhere in the app the person becomes a numbered former colleague. Nobody can look up afterwards who it was.",
       "deleted": "Deleted: email, picture, sign-in data, notes on leave{count, plural, =0 {} one { and # sick note} other { and # sick notes}}.",
       "kept": "Kept without the name: hours, timesheets, reports, rates and the dates of leave.",
-      "documents": "Kept as accounting records, with the name still inside the files: {payslips, plural, one {# payslip} other {# payslips}}, {invoices, plural, one {# invoice} other {# invoices}}.",
+      "documents": "Kept as accounting records, with the name still inside the files: {payslips, plural, one {# payslip} other {# payslips}}, {invoices, plural, one {# invoice} other {# invoices}}, {orders, plural, one {# order} other {# orders}}.",
       "warning": "This cannot be undone. Descriptions people wrote on time entries, and files already exported or emailed, are not changed.",
       "unsent": "{count, plural, one {# sick note has} other {# sick notes have}} not been sent to the accountant. Delete anyway.",
       "typeName": "Type \"{name}\" to confirm",
@@ -2302,6 +2302,261 @@
       "currency_future_month": "A new currency for the internal rate can only start on the first day of a coming month.",
       "currency_month_start": "A new currency for the internal rate has to start on the first day of a month.",
       "overlap": "There is already an internal rate in that period."
+    }
+  },
+  "Contracts": {
+    "fields": {
+      "groups": {
+        "company": "Our company",
+        "contractor": "The subcontractor",
+        "project": "The project"
+      },
+      "company": {
+        "legalName": "Company name",
+        "seat": "Registered office",
+        "registrationNumber": "Company registration number",
+        "taxNumber": "Tax number",
+        "representativeName": "Name of the representative",
+        "representativeTitleHu": "Title of the representative in Hungarian",
+        "representativeTitleEn": "Title of the representative in English",
+        "contactName": "Name of the contact",
+        "contactEmail": "Email of the contact",
+        "signingPlace": "Place of signing"
+      },
+      "contractor": {
+        "businessName": "Business name",
+        "seat": "Registered office",
+        "registrationNumber": "Registration number",
+        "taxNumber": "Tax number",
+        "contactName": "Name of the contact",
+        "contactEmail": "Email of the contact",
+        "frameworkContractDate": "Date of the framework contract",
+        "vatAdded": "Is VAT added to the hourly rate?",
+        "preferredLanguage": "Which language do they work in?"
+      },
+      "project": {
+        "nameHu": "Project name in Hungarian",
+        "nameEn": "Project name in English",
+        "clientName": "Client name on the order",
+        "taskHu": "Task in Hungarian",
+        "taskEn": "Task in English",
+        "servicesHu": "Services in Hungarian",
+        "servicesEn": "Services in English",
+        "handoverHu": "Handover of results in Hungarian",
+        "handoverEn": "Handover of results in English",
+        "durationHu": "Duration in Hungarian",
+        "durationEn": "Duration in English",
+        "expectedHoursHu": "Expected hours in Hungarian",
+        "expectedHoursEn": "Expected hours in English",
+        "penaltyHu": "Penalty in Hungarian",
+        "penaltyEn": "Penalty in English",
+        "otherTermsHu": "Other terms in Hungarian",
+        "otherTermsEn": "Other terms in English"
+      },
+      "values": {
+        "yes": "Yes, + VAT",
+        "no": "No, exempt or foreign",
+        "hu": "Hungarian",
+        "en": "English"
+      },
+      "hints": {
+        "list": "One item per line.",
+        "clientName": "Leave it blank to keep the client off the order.",
+        "optional": "Optional."
+      }
+    },
+    "details": {
+      "titleMissing": "Missing details for the order",
+      "titleAll": "Details for the orders",
+      "descriptionMissing": "You only give these once; the next order will not ask for them. Leave blank what you don't know yet.",
+      "descriptionAll": "{name}, {project}. A change applies to new orders; the text of drafts already started stays as it is.",
+      "choose": "Choose",
+      "emailInvalid": "This is not a valid email address.",
+      "save": "Save details",
+      "saveAndContinue": "Save and continue",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "orders": {
+      "title": "Orders",
+      "description": "Which subcontractor pay has a signed order, and which one is missing it. Only admins can see this.",
+      "caption": "Orders by person and project",
+      "search": "Search by name or project",
+      "filter": "Show",
+      "filters": {
+        "all": "All",
+        "missing": "Missing",
+        "unsigned": "Not signed"
+      },
+      "columns": {
+        "person": "Person",
+        "project": "Project",
+        "pay": "Internal rate",
+        "status": "Order"
+      },
+      "empty": "No subcontractor has a rate on a project yet.",
+      "emptyFiltered": "No row matches the filter.",
+      "since": "from {date}",
+      "upcoming": "Upcoming",
+      "states": {
+        "missing": "Missing",
+        "draft": "Draft",
+        "unsigned": "Waiting for signature",
+        "signed": "Signed"
+      },
+      "amountDiffers": "The order says {rate}",
+      "create": "Create order",
+      "continue": "Continue draft",
+      "upload": "Upload signed",
+      "openSigned": "Signed PDF",
+      "manage": "Manage",
+      "actionFor": "{action}: {name}, {project}"
+    },
+    "manage": {
+      "title": "Orders: {name}, {project}",
+      "description": "Every order for this person on this project.",
+      "empty": "No orders yet.",
+      "editDetails": "Edit details",
+      "uploadOther": "Upload an order made elsewhere",
+      "item": "{rate}, from {date}",
+      "version": "Version {version}",
+      "statuses": {
+        "DRAFT": "Draft",
+        "DOWNLOADED": "Waiting for signature",
+        "SIGNED": "Signed",
+        "VOID": "Void"
+      },
+      "open": "Open",
+      "openSigned": "Signed PDF",
+      "removeSigned": "Remove signed copy",
+      "removeTitle": "Remove the signed copy?",
+      "removeBody": "The uploaded PDF is deleted for good. The audit log keeps a trace.",
+      "removeConfirm": "Remove copy",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "upload": {
+      "title": "Upload signed order",
+      "description": "{name}, {project}: {rate}, from {date}.",
+      "file": "Signed PDF",
+      "fileHint": "PDF, up to 10 MB.",
+      "confirm": "I checked: the PDF also says {rate} and {date}.",
+      "submit": "Upload",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "offer": {
+      "title": "Create an order for the new rate?",
+      "description": "The rate of {name} has changed. These projects have no order for it yet.",
+      "row": "{rate}, from {date}",
+      "create": "Create",
+      "upload": "Upload",
+      "newVersion": "Open",
+      "later": "Not now",
+      "close": "Close"
+    },
+    "editor": {
+      "eyebrow": "Order",
+      "title": "{name}, {project}",
+      "back": "Back to rates",
+      "intro": "Click into the text and change it. Locked amounts and dates come from the rate and cannot be changed here.",
+      "introFinished": "This order is finished and its text no longer changes. To change something, create a new version of it.",
+      "introVoid": "This order is void. You can only read its text.",
+      "languages": "Language of the order",
+      "hu": "Hungarian",
+      "en": "English",
+      "issuedOn": "Order date",
+      "bold": "Bold",
+      "saving": "Saving...",
+      "saved": "Saved",
+      "unsaved": "Not saved yet",
+      "saveFailed": "Could not save",
+      "retry": "Try again",
+      "reload": "Load the latest version",
+      "gapsLeft": "{count, plural, one {# detail is} other {# details are}} missing. The order can be downloaded once filled in.",
+      "fillGaps": "Fill in missing details",
+      "check": {
+        "hu": "The English text has changed. Check that the Hungarian one still says the same.",
+        "en": "The Hungarian text has changed. Check that the English one still says the same."
+      },
+      "checked": "I checked it",
+      "stale": "No new rate starts on this day any more. Delete this draft and create a new one on the rates page.",
+      "keepTerms": "Remember the project's text",
+      "keepTermsHint": "The next orders of this project will start with this text.",
+      "finish": "Finish and download",
+      "finishTitle": "Is the order ready?",
+      "finishBody": "Once finished, the text and the amount no longer change, and you can download it as Word or PDF. A later change makes a new version.",
+      "finishConfirm": "Finish",
+      "downloads": "Download",
+      "download": {
+        "hu": {
+          "docx": "Hungarian Word",
+          "pdf": "Hungarian PDF"
+        },
+        "en": {
+          "docx": "English Word",
+          "pdf": "English PDF"
+        }
+      },
+      "newVersion": "Create new version",
+      "openSigned": "Signed PDF",
+      "withdrawDraft": "Delete draft",
+      "withdrawFinished": "Make void",
+      "withdrawDraftTitle": "Delete the draft?",
+      "withdrawDraftBody": "The text of the draft is lost for good.",
+      "withdrawFinishedTitle": "Make the order void?",
+      "withdrawFinishedBody": "A signed copy can no longer be uploaded to it. The rate will need a new order.",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "sheet": {
+      "label": {
+        "hu": "Hungarian text of the order",
+        "en": "English text of the order"
+      },
+      "textOf": "{place}, text {number}",
+      "titleText": "Title",
+      "paragraph": "Closing text",
+      "signature": "Signature {number}",
+      "partyName": "Name of party {number}",
+      "partyRole": "Role of party {number}",
+      "rowLabel": "Name of row {number}",
+      "unnamedRow": "Row {number}",
+      "locked": "Comes from the rate and cannot be changed here",
+      "gap": "Missing: {field}",
+      "moveUp": "Move {row} up",
+      "moveDown": "Move {row} down",
+      "removeRow": "Remove {row}",
+      "addLine": "Add a paragraph to {row}",
+      "addRow": "Add row",
+      "newRow": "New row"
+    },
+    "success": {
+      "detailsSaved": "The details are saved.",
+      "finished": "The order is finished. You can download it.",
+      "withdrawn": "The order is withdrawn.",
+      "termsKept": "The next orders of this project will start with this text.",
+      "signedUploaded": "The signed order is uploaded.",
+      "signedRemoved": "The signed copy is removed."
+    },
+    "errors": {
+      "not_allowed": "This needs admin access.",
+      "not_found": "This order no longer exists. Refresh the page.",
+      "not_a_contractor": "Orders can only be made for subcontractors.",
+      "no_pay": "No new rate starts on this day on this project. Refresh the page.",
+      "conflict": "Someone else has changed this order. Load the latest version.",
+      "not_a_draft": "This order is finished. Create a new version to change it.",
+      "wrong_status": "This order has changed in the meantime. Refresh the page.",
+      "gaps_left": "Some details are still missing from the text. Fill them in first.",
+      "value_missing": "The rate and the dates cannot be left out of the text.",
+      "invalid_content": "The text could not be saved. Reload the page.",
+      "invalid_field": "One of the details is wrong or too long. Check the form.",
+      "invalid_date": "Choose a valid date.",
+      "file_type": "Only a PDF can be uploaded.",
+      "file_size": "The file is too large. The limit is 10 MB.",
+      "not_confirmed": "Confirm that the amount and the date match.",
+      "render_failed": "The PDF could not be made. Try again.",
+      "failed": "That did not work. Try again."
     }
   },
   "AdminDeclaredHours": {

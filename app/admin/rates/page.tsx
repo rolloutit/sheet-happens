@@ -8,11 +8,13 @@ import {
   requireAdminAppMember,
 } from "@/src/server/auth/app-access";
 import { listClientRatesForAdmin } from "@/src/server/client-billing";
+import { listOrderStatusForAdmin } from "@/src/server/contracts";
 import { listProjectsForAdmin } from "@/src/server/projects";
 import { listAssignmentRatesForAdmin, listMemberRatesForAdmin } from "@/src/server/rates";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import { AdminRatesTable } from "./AdminRatesTable";
 import { ClientRatesSection, type ClientRateFilter } from "./ClientRatesSection";
+import { OrdersSection } from "./OrdersSection";
 
 export const dynamic = "force-dynamic";
 
@@ -26,11 +28,13 @@ export default async function AdminRatesPage({ searchParams }: AdminRatesPagePro
   const requested = (await searchParams)?.clientRates;
   const clientRateFilter: ClientRateFilter =
     requested === "missing" || requested === "stale" ? requested : "all";
-  const [rates, assignmentRates, projects, clientRates] = await Promise.all([
+  const today = getTodayIsoInTimezone(admin.timezone);
+  const [rates, assignmentRates, projects, clientRates, orders] = await Promise.all([
     listMemberRatesForAdmin(),
     listAssignmentRatesForAdmin(),
     listProjectsForAdmin(),
-    listClientRatesForAdmin(getTodayIsoInTimezone(admin.timezone)),
+    listClientRatesForAdmin(today),
+    listOrderStatusForAdmin(today),
   ]);
   const preferenceOptions = getMemberPreferenceOptions();
   const todayDate = new Date().toISOString().slice(0, 10);
@@ -66,6 +70,8 @@ export default async function AdminRatesPage({ searchParams }: AdminRatesPagePro
           durationDisplayFormat={admin.durationDisplayFormat}
           initialFilter={clientRateFilter}
         />
+
+        <OrdersSection rows={orders} />
       </section>
     </AppShell>
   );

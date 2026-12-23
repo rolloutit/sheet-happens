@@ -96,6 +96,12 @@ test("cannot open anybody else's file by its address", async ({ page, playwright
     `/time/hours-proof/${nobody}`,
     `/admin/declared-hours/hours-proof/${nobody}`,
     `${invoice.href.split("?")[0]}/hours-proof/${nobody}`,
+    ...["hu", "en"].flatMap((language) =>
+      ["docx", "pdf"].map(
+        (format) => `/admin/contracts/${nobody}/file?lang=${language}&format=${format}`,
+      ),
+    ),
+    `/admin/contracts/${nobody}/signed`,
     `/api/admin/sick-notes?month=2025-03`,
     `/api/admin/attendance?year=2025&months=3`,
     `/api/admin/attendance/exports/${nobody}`,
