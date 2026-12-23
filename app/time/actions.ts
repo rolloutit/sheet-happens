@@ -211,7 +211,7 @@ export async function createTimeEntryAction(
 
   try {
     const { member } = await requireActiveAppMemberForAction();
-    await createTimeEntry({
+    const { id } = await createTimeEntry({
       ...parsed.data,
       localDate: parseDateOnly(parsed.data.localDate),
       memberId: member.id,
@@ -224,6 +224,7 @@ export async function createTimeEntryAction(
     return {
       status: "success",
       message: t("success.timeEntrySaved"),
+      timeEntryId: id,
     };
   } catch (error) {
     return mapTimeTrackingActionError(error, t("errors.timeEntrySaveFailed"), t);

@@ -5,6 +5,8 @@ export type TimeTrackingActionStatus = "idle" | "success" | "error";
 export type TimeTrackingActionState = {
   status: TimeTrackingActionStatus;
   message: string;
+  /** The entry just created, so that it can be undone. */
+  timeEntryId?: string;
   fieldErrors?: Partial<Record<TimeEntryFormField, string>>;
 };
 

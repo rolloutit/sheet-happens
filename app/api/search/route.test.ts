@@ -6,6 +6,7 @@ const requireActiveAppMemberForAction = vi.fn();
 const hasAdminAccess = vi.fn();
 const searchData = vi.fn();
 const findRecords = vi.fn();
+const findQuickEntryRows = vi.fn();
 const lookInside = vi.fn();
 const check = vi.fn();
 
@@ -22,6 +23,7 @@ vi.mock("@/src/server/search", async () => ({
   MAX_RECORDS: 10,
   searchData: (input: unknown) => searchData(input),
   findRecords: (input: unknown) => findRecords(input),
+  findQuickEntryRows: (input: unknown) => findQuickEntryRows(input),
   lookInside: (input: unknown) => lookInside(input),
   searchRateLimit: { check: (key: string) => check(key) },
 }));
@@ -45,6 +47,7 @@ describe("POST /api/search", () => {
     hasAdminAccess.mockReturnValue(false);
     check.mockReturnValue({ allowed: true });
     searchData.mockResolvedValue([]);
+    findQuickEntryRows.mockResolvedValue([]);
   });
 
   it("searches as the session's member, whatever the body claims", async () => {
@@ -68,6 +71,19 @@ describe("POST /api/search", () => {
   });
 
   const viewer = { memberId: "member-1", isAdmin: false, profile: "CONTRACTOR" };
+
+  it("reads a line to log whole, and only as the session's member", async () => {
+    const entries = [{ title: "Code review", entry: null }];
+    findQuickEntryRows.mockResolvedValue(entries);
+    const query = `2h atlas ${"x".repeat(500)}`;
+    const response = await post({ query, memberId: "member-2" });
+
+    await expect(response.json()).resolves.toEqual({ groups: [], entries });
+    expect(findQuickEntryRows).toHaveBeenCalledWith(expect.objectContaining({ query, viewer }));
+    expect(searchData).toHaveBeenCalledWith(
+      expect.objectContaining({ query: query.slice(0, 120) }),
+    );
+  });
 
   it("looks records up as the session's member", async () => {
     findRecords.mockResolvedValue([]);
@@ -103,7 +119,7 @@ describe("POST /api/search", () => {
     expect(lookInside).not.toHaveBeenCalled();
   });
 
-  it.each(["not json", {}, { query: " " }, { query: 5 }, { query: "x".repeat(121) }])(
+  it.each(["not json", {}, { query: " " }, { query: 5 }, { query: "x".repeat(1201) }])(
     "refuses %j",
     async (body) => {
       expect((await post(body)).status).toBe(400);

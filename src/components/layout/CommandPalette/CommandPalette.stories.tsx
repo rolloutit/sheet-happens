@@ -1,5 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { BarChart3, Clock3, Languages, List, ReceiptText, Settings, User } from "lucide-react";
+import {
+  BarChart3,
+  Clock3,
+  Info,
+  Languages,
+  List,
+  Plus,
+  ReceiptText,
+  Settings,
+  User,
+} from "lucide-react";
 import { useState } from "react";
 import { expect, fireEvent, fn, screen, waitFor } from "storybook/test";
 
@@ -406,6 +416,59 @@ export const StepInside: Story = {
     await expect(field).toHaveValue("lena");
     await expect(await screen.findByRole("option", { name: /Repa Lena/ })).toBeVisible();
     await expect(args.onSelect).not.toHaveBeenCalled();
+  },
+};
+
+const toLog: CommandPaletteItem[] = ["Atlas Platform", "Atlas Support"].map((project) => ({
+  id: `quick-entry:${project}`,
+  label: "Code review",
+  description: `2.5 h · ${project} · today`,
+  group: "Log time",
+  icon: Plus,
+  shortcut: "↵ save",
+  wraps: true,
+}));
+
+/** A line that logs time: each project it can mean is a row, and `Enter` takes the selected one. */
+export const QuickEntry: Story = {
+  args: { search: async () => toLog },
+  play: async ({ args, userEvent }) => {
+    await userEvent.type(await screen.findByRole("combobox"), "2h30 atlas code review");
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: /Atlas Platform/ })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      ),
+    );
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await expect(args.onSelect).toHaveBeenCalledOnce();
+    await expect(args.onSelect).toHaveBeenCalledWith(toLog[1], { newTab: false });
+  },
+};
+
+/** What is missing or in the way stands in the row's place, and `Enter` does nothing. */
+export const QuickEntryBlocked: Story = {
+  args: {
+    search: async () => [
+      {
+        id: "quick-entry:0",
+        label: "After the project, type what you did.",
+        group: "Log time",
+        icon: Info,
+        disabled: true,
+        wraps: true,
+      },
+    ],
+  },
+  play: async ({ args, userEvent }) => {
+    await userEvent.type(await screen.findByRole("combobox"), "2h30 atlas");
+    await expect(await screen.findByRole("option", { name: /what you did/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onSelect).not.toHaveBeenCalled();
+    await expect(screen.getByRole("dialog")).toBeVisible();
   },
 };
 

@@ -11,7 +11,9 @@ import {
   FolderKanban,
   History,
   IdCard,
+  Info,
   List,
+  Plus,
   ReceiptText,
   Send,
   User,
@@ -23,6 +25,8 @@ import type {
   FoundRecord,
   InsideLink,
   InsideRecord,
+  QuickEntryPayload,
+  QuickEntryRow,
   SearchRecord,
   SearchResultGroup,
   SearchResultItem,
@@ -35,6 +39,13 @@ export type FoundItem = CommandPaletteItem & {
   action?: undefined;
   /** What to remember when it is opened. */
   record?: SearchRecord;
+};
+
+/** A typed line that Enter logs. */
+export type QuickEntryItem = CommandPaletteItem & {
+  entry: QuickEntryPayload | null;
+  action?: undefined;
+  href?: undefined;
 };
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
@@ -74,8 +85,8 @@ const insideIcons: Record<InsideLink["kind"], LucideIcon> = {
 
 /** A single letter matches nearly everything; the server refuses it too. */
 const MIN_QUERY_LENGTH = 2;
-/** What the server accepts. Nothing it could find is this long. */
-const MAX_QUERY_LENGTH = 120;
+/** What the server accepts: a line to log may carry a whole description. */
+const MAX_QUERY_LENGTH = 1200;
 
 /**
  * The palette's data search. The server decides from the session what may be found; `isAdmin` only
@@ -85,22 +96,29 @@ export async function searchShellData({
   query,
   signal,
   isAdmin,
+  canLog,
   t,
 }: {
   query: string;
   signal: AbortSignal;
   isAdmin: boolean;
+  canLog: boolean;
   t: Translate;
-}): Promise<FoundItem[]> {
+}): Promise<(FoundItem | QuickEntryItem)[]> {
   if (query.length < MIN_QUERY_LENGTH) return [];
 
-  const { groups } = await post<{ groups: SearchResultGroup[] }>(
-    { query: query.slice(0, MAX_QUERY_LENGTH) },
-    signal,
-  );
-  const items = groups.flatMap((group) => toItems(group, t));
+  const { groups, entries = [] } = await post<{
+    groups: SearchResultGroup[];
+    entries?: QuickEntryRow[];
+  }>({ query: query.slice(0, MAX_QUERY_LENGTH) }, signal);
+  const toLog = canLog ? entries.map((row, index) => toQuickEntry(row, index, t)) : [];
+  const items: (FoundItem | QuickEntryItem)[] = [
+    ...toLog,
+    ...groups.flatMap((group) => toItems(group, t)),
+  ];
 
-  if (isAdmin) {
+  // Below a line that cannot be saved yet it would be the row that Enter takes.
+  if (isAdmin && toLog.length === 0) {
     items.push({
       id: "data:audit-log",
       label: t("command.auditLog", { query }),
@@ -164,6 +182,24 @@ async function post<Result>(body: unknown, signal: AbortSignal): Promise<Result>
   });
   if (!response.ok) throw new Error(`Search failed with ${response.status}`);
   return (await response.json()) as Result;
+}
+
+function toQuickEntry(
+  { title, subtitle, entry }: QuickEntryRow,
+  index: number,
+  t: Translate,
+): QuickEntryItem {
+  return {
+    id: `quick-entry:${index}`,
+    label: title,
+    description: subtitle,
+    group: t("command.quickEntry.group"),
+    icon: entry ? Plus : Info,
+    shortcut: entry ? t("command.quickEntry.save") : undefined,
+    disabled: !entry,
+    wraps: true,
+    entry,
+  };
 }
 
 function toItem(type: SearchResultType, item: SearchResultItem, group: string): FoundItem {

@@ -1,7 +1,8 @@
 # Universal Search (`⌘K`)
 
 Date: 2026-12-23 · Status: **steps 1 to 5 implemented** (pages, functions, data,
-everyone's texts, file contents, drill-in, recent items and the manual); step 6 is not decided yet
+everyone's texts, file contents, drill-in, recent items and the manual), and quick add from step 6;
+OCR and a person page are not decided yet
 
 One field, on every page, that finds a person, an assignment, a project, a payslip, a timesheet or an
 invoice, and also runs a function ("invite member", "start timer").
@@ -74,6 +75,24 @@ reopens the last one. Each says what it is, because they are of every kind. Open
 inside Lena remembers Lena. Pages, functions and time entries are not remembered: the first two are in
 the list anyway, and a row of time entries has no id, only its text.
 
+**Quick add.** A line that starts with a time logs it: `2h30 atlas code review`, `Enter`, saved. The
+row says what will be saved (description, time, project, day), and the message after it has an undo.
+
+- The order is time, project, description. A time needs a unit, a colon or a decimal (`2h30`, `45m`,
+  `2 óra`, `2:30`, `1.5`); a bare `8` stays an ordinary search.
+- `2h 30` is two and a half hours, `2h 3 bugs` two hours: apart and without a unit only fives count.
+- The project is found by the beginning of its words, among the ones the member can log on that day.
+  Each project that fits is a row: more words of the name first, then the one used last. Somebody with
+  a single project need not name it.
+- The description is saved as typed, in the member's own earlier spelling if only case or accents
+  differ. Earlier descriptions that begin the same way come below it.
+- Today, or a day beside the time or at the very end: `tegnap`, `monday`, `12.21` (month, day),
+  `2026-12-21`. A weekday or a date without a year is the last one. Elsewhere in the line such a word
+  belongs to the description ("monday standup").
+- When something is missing or the day is closed (submitted month, weekly lock, leave, future), a
+  disabled row says so, while the text can still be changed.
+- Always the member's own time, for admins too, and billable, like a new entry on `/time`.
+
 ## 3. What is searchable, and where it leads
 
 **Everyone, own data only.** An admin gets these too, for their own records.
@@ -135,7 +154,8 @@ load its record by id, because the lists are paged and the row may not be on the
 **Actions**: invite member, new project, new group, bulk assignment, record leave and start timer
 already open from a URL (`?new=…`). New time entry, stop timer, theme, language and sign-out call
 existing handlers. The palette **opens** forms and never approves, deletes, sends or marks paid
-directly: those stay on their page, with their confirmation.
+directly: those stay on their page, with their confirmation. The one thing it saves is the member's own
+time entry, which can be undone (§2, "Quick add").
 
 ## 4. Privacy rules
 
@@ -227,6 +247,13 @@ types only), and `{ inside }`, what belongs to a person or a project (`lookInsid
 shown, so they live in one bilingual table in `AppShell/shell-commands.ts`: both languages always match
 whichever is active, and a test checks that every command is found by its name in the other one.
 
+**Quick add** is not a provider: nothing is searched. `src/lib/quick-entry.ts` reads the line,
+`src/server/time-tracking/quick-entry.ts` finds the member's projects and what would stop the save, and
+the endpoint returns the rows as `entries` beside the `groups`. It only reads. Saving is the
+`createTimeEntryAction` of `/time`, handed to the shell by `QuickEntryProvider` in the root layout, so
+`createTimeEntry` checks every rule again and writes the audit log. The whole line is sent (up to 1200
+characters), because a description must not lose its end; only the first 120 are searched for.
+
 ## 6. File contents
 
 **What is read.**
@@ -304,8 +331,8 @@ Each step is one PR into `develop` and useful alone.
 4. **File contents (L).** Done. `document_texts`, the background job, the backfill, `/admin/system` counts,
    the anonymization hook.
 5. **Comfort (M).** Done. Drill-in, recent items, manual topics.
-6. **Later, separate decisions.** OCR; quick add (`2h30 atlas code review`,
-   `time-entry-suggestions.md` Q1); a real person page.
+6. **Quick add (M).** Done. `2h30 atlas code review` logs time (`time-entry-suggestions.md` Q1).
+7. **Later, separate decisions.** OCR; a real person page.
 
 **Tests.** Unit: matching, endings, ranking. Per provider: a member never receives another member's
 row or file text, an employee gets no timesheets, a contractor no payslips, rows carry no amount, no
@@ -331,3 +358,5 @@ Decided 2026-12-23:
 6. **Payslip contents are indexed with the tax id, TAJ number and bank account masked** (§6).
 7. **Files: an admin finds all of them, everyone else strictly their own**, with tests that a member
    cannot reach another's data or files.
+8. **Quick add saves at once**, with an undo, instead of opening the filled-in form. It takes today or
+   a typed day, in Hungarian and English.

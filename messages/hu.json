@@ -131,6 +131,17 @@
         "timesheets": "Timesheetek",
         "leave": "Szabadságok",
         "report": "E havi riport"
+      },
+      "quickEntry": {
+        "group": "Idő rögzítése",
+        "save": "↵ mentés",
+        "today": "ma",
+        "projectMissing": "Írd az idő után, melyik projekt, majd hogy mit csináltál.",
+        "descriptionMissing": "Írd a projekt után, hogy mit csináltál.",
+        "saved": "Időbejegyzés mentve.",
+        "undo": "Visszavonás",
+        "undone": "Időbejegyzés visszavonva.",
+        "failed": "Az időbejegyzést nem sikerült menteni vagy visszavonni."
       }
     },
     "scope": {

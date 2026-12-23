@@ -150,3 +150,14 @@ export type InsideLink = {
 };
 
 export type InsideRecord = { links: InsideLink[]; groups: SearchResultGroup[] };
+
+/** What saving a typed line needs. The save checks all of it again. */
+export type QuickEntryPayload = {
+  projectId: string;
+  description: string;
+  durationMinutes: number;
+  localDate: string;
+};
+
+/** One reading of a typed line as a time entry; without `entry`, why there is none. */
+export type QuickEntryRow = { title: string; subtitle?: string; entry: QuickEntryPayload | null };

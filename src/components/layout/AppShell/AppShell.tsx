@@ -45,6 +45,7 @@ import {
 import { LanguageToggle } from "../LanguageToggle";
 import { MobileBottomBar } from "../MobileBottomBar";
 import { NotificationButton } from "../NotificationButton";
+import { useSaveQuickEntry } from "../QuickEntryProvider";
 import { RunningTimerPill } from "../RunningTimerPill";
 import { useRunningTimer } from "../RunningTimerProvider";
 import { useShellAttention } from "../ShellAttentionProvider";
@@ -59,9 +60,15 @@ import {
   type AppShellProfile,
   type AppShellRole,
 } from "./shell-nav";
-import { loadInside, loadRecentItems, searchShellData, type FoundItem } from "./shell-search";
+import {
+  loadInside,
+  loadRecentItems,
+  searchShellData,
+  type FoundItem,
+  type QuickEntryItem,
+} from "./shell-search";
 
-type PaletteCommand = PageCommand | ShellCommand | FoundItem;
+type PaletteCommand = PageCommand | ShellCommand | FoundItem | QuickEntryItem;
 type AppShellTranslator = ReturnType<typeof useTranslations>;
 const defaultUser = {
   name: "Varga David",
@@ -102,6 +109,7 @@ export function AppShell({
   const [isStoppingLocalTimer, startStoppingTimerTransition] = useTransition();
   const [localTimerError, setLocalTimerError] = useState<string | null>(null);
   const shellTimer = useRunningTimer();
+  const saveQuickEntry = useSaveQuickEntry();
   const { setTheme } = useTheme();
   const tSettings = useTranslations("Settings");
   const shortcutModifier = useShortcutModifier();
@@ -259,6 +267,12 @@ export function AppShell({
 
   function runCommand(command: PaletteCommand, { newTab }: { newTab: boolean }) {
     if ("record" in command && command.record) rememberRecent(user.id, command.record);
+
+    if ("entry" in command) {
+      const summary = [command.label, command.description].filter(Boolean).join(" · ");
+      if (command.entry) saveQuickEntry?.(command.entry, summary);
+      return;
+    }
 
     if ("run" in command) {
       command.run();
@@ -571,7 +585,15 @@ export function AppShell({
       <CommandPalette
         open={paletteOpen}
         items={paletteItems}
-        search={(query, signal) => searchShellData({ query, signal, isAdmin: role === "admin", t })}
+        search={(query, signal) =>
+          searchShellData({
+            query,
+            signal,
+            isAdmin: role === "admin",
+            canLog: saveQuickEntry !== null,
+            t,
+          })
+        }
         recent={
           recent.length > 0
             ? {

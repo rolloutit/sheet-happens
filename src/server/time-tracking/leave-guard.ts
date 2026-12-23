@@ -9,7 +9,7 @@ import { formatDateOnly, parseDateOnly } from "./dates";
  * weekends and holidays included, because that is the range the employee recorded.
  */
 export async function findFullDayLeaveDates(
-  tx: Prisma.TransactionClient,
+  tx: Pick<Prisma.TransactionClient, "leave">,
   memberId: string,
   from: string,
   to: string,

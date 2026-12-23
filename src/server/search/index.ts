@@ -1,4 +1,5 @@
 export { lookInside } from "./inside";
+export { findQuickEntryRows } from "./quick-entry";
 export { searchRateLimit } from "./rate-limit";
 export { findRecords, MAX_RECORDS } from "./records";
 export { searchData } from "./search";
@@ -8,6 +9,8 @@ export type {
   InsideLink,
   InsideRecord,
   OpenableRecord,
+  QuickEntryPayload,
+  QuickEntryRow,
   SearchRecord,
   SearchResultGroup,
   SearchResultItem,
