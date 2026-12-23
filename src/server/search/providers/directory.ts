@@ -1,0 +1,179 @@
+/* People, projects and what connects them. Admins only; a deleted member never appears. */
+import type { Prisma } from "@/src/server/db/generated/client";
+
+import { listFinds, withParams } from "../links";
+import type { SearchContext, SearchProvider, SearchViewer } from "../types";
+import { typeWords } from "../words";
+
+export const adminOnly = (viewer: SearchViewer) => viewer.isAdmin;
+
+/** "Deleted" is what the people page calls archived: such a member has no drawer to open. */
+export const liveMember = {
+  deletedAt: null,
+  status: { not: "DELETED" },
+} satisfies Prisma.MemberWhereInput;
+
+/** Archiving a project also sets its `deletedAt`; one with only that mark is really gone. */
+const findableProject = {
+  OR: [{ deletedAt: null }, { status: "ARCHIVED" }],
+} satisfies Prisma.ProjectWhereInput;
+
+export const people: SearchProvider = {
+  type: "person",
+  isAvailable: adminOnly,
+  async load({ t }, db) {
+    const members = await db.member.findMany({
+      where: liveMember,
+      select: {
+        id: true,
+        displayName: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        status: true,
+      },
+    });
+
+    return members.map((member) => ({
+      id: member.id,
+      title: member.displayName,
+      subtitle: member.email,
+      badge: memberBadge(member.status, t),
+      dormant: member.status === "INACTIVE",
+      href: withParams("/admin/people", { member: member.id }),
+      words: [member.firstName, member.lastName],
+    }));
+  },
+  moreHref: (matches, query) =>
+    listFinds(matches, query, ({ title, subtitle }) => `${title}\n${subtitle}`)
+      ? withParams("/admin/people", { q: query.trim() })
+      : null,
+};
+
+export const projects: SearchProvider = {
+  type: "project",
+  isAvailable: adminOnly,
+  async load({ t }, db) {
+    const records = await db.project.findMany({
+      where: findableProject,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        status: true,
+        notes: true,
+        groupProjects: {
+          where: { projectGroup: { deletedAt: null } },
+          select: { projectGroup: { select: { name: true } } },
+        },
+      },
+    });
+
+    return records.map((project) => ({
+      id: project.id,
+      title: project.name,
+      subtitle:
+        project.groupProjects.map(({ projectGroup }) => projectGroup.name).join(", ") || undefined,
+      badge: projectBadge(project.status, t),
+      dormant: project.status !== "ACTIVE",
+      href: withParams("/admin/projects", { project: project.id }),
+      words: [project.slug, typeWords.project],
+      notes: [{ text: project.notes, hint: t("AppShell.command.found.note") }],
+    }));
+  },
+  moreHref: (matches, query) =>
+    listFinds(matches, query, ({ title }) => title)
+      ? withParams("/admin/projects", { q: query.trim() })
+      : null,
+};
+
+export const projectGroups: SearchProvider = {
+  type: "project-group",
+  isAvailable: adminOnly,
+  async load({ t }, db) {
+    const groups = await db.projectGroup.findMany({
+      where: { deletedAt: null },
+      select: { id: true, name: true, slug: true, description: true, active: true },
+    });
+
+    return groups.map((group) => ({
+      id: group.id,
+      title: group.name,
+      badge: group.active ? undefined : t("AppShell.command.badges.inactive"),
+      dormant: !group.active,
+      href: withParams("/admin/projects", { manageGroup: group.id }),
+      words: [group.slug, typeWords.group],
+      notes: [{ text: group.description, hint: t("AppShell.command.found.description") }],
+    }));
+  },
+};
+
+export const assignments: SearchProvider = {
+  type: "assignment",
+  isAvailable: adminOnly,
+  async load({ t }, db) {
+    const records = await db.projectAssignment.findMany({
+      where: { member: liveMember, project: findableProject },
+      select: {
+        id: true,
+        active: true,
+        notes: true,
+        member: { select: { displayName: true, email: true, status: true } },
+        project: { select: { id: true, name: true, slug: true, status: true } },
+      },
+    });
+
+    return records.map(({ id, active, notes, member, project }) => {
+      const dormant = !active || project.status !== "ACTIVE" || member.status === "INACTIVE";
+
+      return {
+        id,
+        title: member.displayName,
+        subtitle: project.name,
+        badge:
+          project.status === "ARCHIVED"
+            ? projectBadge(project.status, t)
+            : dormant
+              ? t("AppShell.command.badges.inactive")
+              : undefined,
+        dormant,
+        href: withParams("/admin/projects", { project: project.id }),
+        words: [member.email, project.slug, typeWords.assignment],
+        notes: [{ text: notes, hint: t("AppShell.command.found.note") }],
+      };
+    });
+  },
+};
+
+/** One row per person, and no amount on it. */
+export const rates: SearchProvider = {
+  type: "rate",
+  isAvailable: adminOnly,
+  async load({ t }, db) {
+    const members = await db.member.findMany({
+      where: liveMember,
+      select: { id: true, displayName: true, email: true, status: true },
+    });
+
+    return members.map((member) => ({
+      id: member.id,
+      title: member.displayName,
+      badge: memberBadge(member.status, t),
+      dormant: member.status === "INACTIVE",
+      href: withParams("/admin/rates", { member: member.id }),
+      words: [member.email, typeWords.rate],
+    }));
+  },
+};
+
+function memberBadge(status: string, t: SearchContext["t"]) {
+  if (status === "INACTIVE") return t("AppShell.command.badges.inactive");
+  if (status === "INVITED") return t("AppShell.command.badges.invited");
+  return undefined;
+}
+
+function projectBadge(status: string, t: SearchContext["t"]) {
+  if (status === "ARCHIVED") return t("AppShell.command.badges.archived");
+  if (status === "INACTIVE") return t("AppShell.command.badges.inactive");
+  return undefined;
+}

@@ -7,6 +7,8 @@ export type CommandPaletteItem = {
   group: string;
   /** Tells two items of the same name apart, e.g. an admin page from a member's own. */
   description?: string;
+  /** A state worth seeing before opening it, e.g. "archived". */
+  badge?: string;
   shortcut?: string;
   /** Synonyms and other-language names. Matched, never shown. */
   keywords?: readonly string[];
@@ -16,6 +18,8 @@ export type CommandPaletteItem = {
   searchOnly?: boolean;
   /** Set when the item is a place rather than a function: it can be opened in a new tab. */
   href?: string;
+  /** A way onward rather than a match, e.g. "Open all in the list". Not counted as a result. */
+  onward?: boolean;
 };
 
 export type CommandPaletteLabels = {
@@ -26,6 +30,9 @@ export type CommandPaletteLabels = {
   /** Announced to screen readers after each keystroke. */
   resultCount: (count: number) => string;
   empty: string;
+  /** While `search` is on its way, and when it failed. */
+  searching: string;
+  failed: string;
   close: string;
   hints: { move: string; open: string; newTab: string };
 };
@@ -33,6 +40,12 @@ export type CommandPaletteLabels = {
 export type CommandPaletteProps<T extends CommandPaletteItem = CommandPaletteItem> = {
   /** Shown in this order until something is typed, then ranked. */
   items: readonly T[];
+  /**
+   * Finds more for the typed text, elsewhere than in `items`. Its rows are shown as they come, below
+   * the matching items, so nothing already on screen moves. Must reject when it fails; `signal`
+   * aborts as soon as the text changes or the palette closes.
+   */
+  search?: (query: string, signal: AbortSignal) => Promise<readonly T[]>;
   open: boolean;
   labels: CommandPaletteLabels;
   /** How `⌘Enter` is written on this machine. */

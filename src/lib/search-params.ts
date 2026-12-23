@@ -22,6 +22,15 @@ export function firstSearchParam(value: SearchParamValue): string {
   return value ?? "";
 }
 
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** A record's id, or `null`. Checked here because Postgres errors on a malformed one. */
+export function idSearchParam(value: SearchParamValue): string | null {
+  const id = firstSearchParam(value).trim();
+
+  return UUID.test(id) ? id : null;
+}
+
 /**
  * Every value, trimmed, with blanks dropped and duplicates collapsed, in the order the URL
  * carried them.

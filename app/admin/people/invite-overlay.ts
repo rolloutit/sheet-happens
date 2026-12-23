@@ -7,3 +7,6 @@
  */
 export const INVITE_OVERLAY_PARAM = "new";
 export const INVITE_OVERLAY_VALUE = "member";
+
+/** `?member=<id>` opens that member's edit drawer. */
+export const MEMBER_PARAM = "member";

@@ -5,21 +5,8 @@
  *
  * Runs as both roles: what a member must not find is asserted from the member's own session.
  */
-import type { Page } from "@playwright/test";
-
 import { expect, test, visit } from "../fixtures";
-
-async function openPalette(page: Page) {
-  const palette = page.getByRole("dialog", { name: "Jump anywhere" });
-
-  // The chord does nothing until the shell has hydrated, so it is pressed until it does.
-  await expect(async () => {
-    if (!(await palette.isVisible())) await page.keyboard.press("ControlOrMeta+k");
-    await expect(palette).toBeVisible({ timeout: 1_000 });
-  }).toPass();
-
-  return { palette, field: palette.getByRole("combobox"), options: palette.getByRole("option") };
-}
+import { openPalette } from "../palette";
 
 test("opens on any page and is accessible", async ({ page, makeAxeBuilder }) => {
   await visit(page, "/dashboard");
@@ -106,6 +93,6 @@ test("offers admin functions to admins only", async ({ page }, testInfo) => {
     await expect(page.getByRole("dialog")).toBeVisible();
   } else {
     await expect(options).toHaveCount(0);
-    await expect(palette.getByRole("status")).toHaveText("No page or function matches.");
+    await expect(palette.getByRole("status")).toHaveText("Nothing matches.");
   }
 });

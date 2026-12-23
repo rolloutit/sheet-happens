@@ -108,39 +108,7 @@ export async function listPeopleForAdmin(
 
   const members = await prisma.member.findMany({
     where,
-    select: {
-      id: true,
-      authUserId: true,
-      email: true,
-      firstName: true,
-      lastName: true,
-      displayName: true,
-      role: true,
-      status: true,
-      currentProfile: true,
-      defaultCurrencyCode: true,
-      timezone: true,
-      locale: true,
-      defaultTrackingMode: true,
-      weeklyTargetMinutes: true,
-      deletedAt: true,
-      anonymizedAt: true,
-      profilePeriods: {
-        where: {
-          validFrom: {
-            gt: today,
-          },
-        },
-        orderBy: {
-          validFrom: "asc",
-        },
-        take: 1,
-        select: {
-          profile: true,
-          validFrom: true,
-        },
-      },
-    },
+    select: buildPersonSelect(today),
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { email: "asc" }],
     skip,
     take: safeFilters.pageSize,
@@ -158,6 +126,53 @@ export async function listPeopleForAdmin(
       invitedMembers,
     },
   };
+}
+
+/** One member as the list shows them, whatever page they are on. `null` for an archived one. */
+export async function getPersonForAdmin(memberId: string): Promise<AdminPersonRow | null> {
+  await requireAdminAppMemberForAction();
+  const member = await prisma.member.findFirst({
+    where: { id: memberId, deletedAt: null, status: { not: "DELETED" } },
+    select: buildPersonSelect(getTodayDateOnly()),
+  });
+
+  return member && mapMemberToPersonRow(member);
+}
+
+function buildPersonSelect(today: Date) {
+  return {
+    id: true,
+    authUserId: true,
+    email: true,
+    firstName: true,
+    lastName: true,
+    displayName: true,
+    role: true,
+    status: true,
+    currentProfile: true,
+    defaultCurrencyCode: true,
+    timezone: true,
+    locale: true,
+    defaultTrackingMode: true,
+    weeklyTargetMinutes: true,
+    deletedAt: true,
+    anonymizedAt: true,
+    profilePeriods: {
+      where: {
+        validFrom: {
+          gt: today,
+        },
+      },
+      orderBy: {
+        validFrom: "asc",
+      },
+      take: 1,
+      select: {
+        profile: true,
+        validFrom: true,
+      },
+    },
+  } satisfies Prisma.MemberSelect;
 }
 
 export function normalizePeopleFilters(searchParams: PeopleListSearchParams = {}): PeopleFilters {
