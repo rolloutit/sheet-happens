@@ -1,3 +1,4 @@
+import type { BillableToggleLabels } from "@/src/components/sheet/BillableToggle";
 import type { ComboboxLabels } from "@/src/components/ui/Combobox";
 import type { SuggestInputLabels, SuggestOption } from "@/src/components/ui/SuggestInput";
 
@@ -5,6 +6,8 @@ export type TimerStartProject = {
   projectId: string;
   name: string;
   color: string;
+  /** Never billed, so the `$` toggle is hidden. */
+  isInternal?: boolean;
 };
 
 export type TimerStartDialogLabels = {
@@ -18,6 +21,7 @@ export type TimerStartDialogLabels = {
   projectLabel: string;
   recent: string;
   combobox: ComboboxLabels;
+  billable: BillableToggleLabels;
   /** The description field's suggestion list. */
   suggestions: SuggestInputLabels;
 };
@@ -40,7 +44,7 @@ export type TimerStartDialogProps = {
   pending?: boolean;
   /** Message from a rejected start. Keeps the dialog open so the input is not lost. */
   error?: string | null;
-  onStart: (projectId: string, description: string) => void;
+  onStart: (projectId: string, description: string, billable: boolean) => void;
   /**
    * The project changed — from the picker or from a recent chip.
    *

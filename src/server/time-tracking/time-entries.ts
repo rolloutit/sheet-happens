@@ -94,6 +94,7 @@ export type TimeGridEntry = {
   localDate: string;
   durationMinutes: number;
   description: string;
+  billable: boolean;
   source: TimeEntrySource;
   startedAt: string | null;
   endedAt: string | null;
@@ -116,6 +117,7 @@ export type RunningTimerView = {
   projectName: string;
   projectColor: string;
   description: string;
+  billable: boolean;
   startedAt: string;
 };
 
@@ -136,6 +138,8 @@ export type TimeEntryDraftPayload = {
   startTime: string;
   endTime: string;
   description: string;
+  /** Absent on a draft saved before the field existed; read as billable. */
+  billable?: boolean;
   prefill?: boolean;
 };
 
@@ -186,6 +190,8 @@ export type TimeEntryMutationInput = {
   startTime?: string | null;
   endTime?: string | null;
   description: string;
+  /** Billable when omitted. */
+  billable?: boolean;
   source?: Extract<TimeEntrySource, "GRID" | "FORM" | "MCP">;
   requestMetadata?: TimeTrackingRequestMetadata;
   /** The clock the future-date rule reads; tests pin it. */
@@ -202,6 +208,7 @@ export type TimeEntryUpdateInput = Partial<
     | "startTime"
     | "endTime"
     | "description"
+    | "billable"
   >
 > & {
   memberId: string;
@@ -227,6 +234,8 @@ export type RunningTimerStartInput = {
   actorMemberId: string;
   projectId: string;
   description: string;
+  /** Billable when omitted. */
+  billable?: boolean;
   now?: Date;
   requestMetadata?: TimeTrackingRequestMetadata;
 };
@@ -302,6 +311,7 @@ type EntryRecord = {
   localDate: Date;
   durationMinutes: number;
   description: string;
+  billable: boolean;
   source: TimeEntrySource;
   startedAt: Date | null;
   endedAt: Date | null;
@@ -322,6 +332,7 @@ type EntryForCopy = {
   localDate: Date;
   durationMinutes: number;
   description: string;
+  billable: boolean;
   startedAt: Date | null;
   endedAt: Date | null;
   timezone: string;
@@ -332,6 +343,7 @@ type RunningTimerRecord = {
   projectId: string;
   projectAssignmentId: string;
   description: string;
+  billable: boolean;
   startedAt: Date;
   projectAssignment: {
     project: {
@@ -400,6 +412,7 @@ const runningTimerSelect = {
   projectId: true,
   projectAssignmentId: true,
   description: true,
+  billable: true,
   startedAt: true,
   projectAssignment: {
     select: {
@@ -547,6 +560,7 @@ export async function loadRangeEntries(input: {
       localDate: true,
       durationMinutes: true,
       description: true,
+      billable: true,
       source: true,
       startedAt: true,
       endedAt: true,
@@ -722,6 +736,7 @@ export async function createTimeEntry(input: TimeEntryMutationInput) {
         startedAt: timing.startedAt,
         endedAt: timing.endedAt,
         description: normalized.description,
+        billable: input.billable ?? true,
         source: input.source ?? "GRID",
         createdByMemberId: input.actorMemberId,
         updatedByMemberId: input.actorMemberId,
@@ -750,6 +765,7 @@ export async function createTimeEntry(input: TimeEntryMutationInput) {
           durationMinutes: timing.durationMinutes,
           startedAt: timing.startedAt?.toISOString() ?? null,
           endedAt: timing.endedAt?.toISOString() ?? null,
+          billable: input.billable ?? true,
           source: input.source ?? "GRID",
         },
         ...input.requestMetadata,
@@ -776,6 +792,7 @@ export async function updateTimeEntry(input: TimeEntryUpdateInput) {
         localDate: true,
         durationMinutes: true,
         description: true,
+        billable: true,
         timezone: true,
         startedAt: true,
         endedAt: true,
@@ -803,6 +820,7 @@ export async function updateTimeEntry(input: TimeEntryUpdateInput) {
       input.description === undefined
         ? current.description
         : normalizeDescription(input.description);
+    const nextBillable = input.billable ?? current.billable;
     const timingChanged =
       input.timingMode !== undefined ||
       input.durationMinutes !== undefined ||
@@ -854,6 +872,7 @@ export async function updateTimeEntry(input: TimeEntryUpdateInput) {
       localDate: formatDateOnly(nextLocalDate),
       durationMinutes: nextTiming.durationMinutes,
       description: nextDescription,
+      billable: nextBillable,
       startedAt: nextTiming.startedAt?.toISOString() ?? null,
       endedAt: nextTiming.endedAt?.toISOString() ?? null,
     };
@@ -870,6 +889,7 @@ export async function updateTimeEntry(input: TimeEntryUpdateInput) {
         startedAt: nextTiming.startedAt,
         endedAt: nextTiming.endedAt,
         description: nextDescription,
+        billable: nextBillable,
         updatedByMemberId: input.actorMemberId,
       },
       select: {
@@ -915,6 +935,7 @@ export async function deleteTimeEntry(input: TimeEntryDeleteInput) {
         localDate: true,
         durationMinutes: true,
         description: true,
+        billable: true,
         source: true,
         lockedByTimesheetRevisionId: true,
         deletedAt: true,
@@ -995,6 +1016,7 @@ export async function restoreTimeEntry(input: TimeEntryRestoreInput) {
         localDate: true,
         durationMinutes: true,
         description: true,
+        billable: true,
         source: true,
         startedAt: true,
         endedAt: true,
@@ -1124,6 +1146,7 @@ async function startRunningTimerInTx(tx: TimeTrackingTransaction, input: Running
       projectId: assignment.projectId,
       projectAssignmentId: assignment.id,
       description,
+      billable: input.billable ?? true,
       startedAt: now,
       timezone,
     },
@@ -1142,6 +1165,7 @@ async function startRunningTimerInTx(tx: TimeTrackingTransaction, input: Running
         projectId: assignment.projectId,
         projectAssignmentId: assignment.id,
         description,
+        billable: input.billable ?? true,
         startedAt: now.toISOString(),
         timezone,
       },
@@ -1210,6 +1234,7 @@ async function stopRunningTimerInTx(
       projectId: true,
       projectAssignmentId: true,
       description: true,
+      billable: true,
       startedAt: true,
       timezone: true,
     },
@@ -1305,6 +1330,7 @@ async function stopRunningTimerInTx(
       endedAt,
       durationMinutes,
       description,
+      billable: timer.billable,
       source: "TIMER",
       createdByMemberId: input.actorMemberId,
       updatedByMemberId: input.actorMemberId,
@@ -1358,6 +1384,7 @@ type StoppableTimer = {
   projectId: string;
   projectAssignmentId: string;
   description: string;
+  billable: boolean;
   startedAt: Date;
   timezone: string;
 };
@@ -1438,6 +1465,7 @@ async function stopTimerAtCutoffInTx(
             : pieceEnd,
         durationMinutes,
         description,
+        billable: timer.billable,
         source: "TIMER",
         createdByMemberId: input.actorMemberId,
         updatedByMemberId: input.actorMemberId,
@@ -1715,6 +1743,7 @@ async function copyEntriesByDateShift(input: {
         localDate: true,
         durationMinutes: true,
         description: true,
+        billable: true,
         startedAt: true,
         endedAt: true,
         timezone: true,
@@ -1834,6 +1863,7 @@ async function copyEntriesByDateShift(input: {
           startedAt: copiedTiming.startedAt,
           endedAt: copiedTiming.endedAt,
           description: sourceEntry.description,
+          billable: sourceEntry.billable,
           source: "GRID",
           createdByMemberId: input.actorMemberId,
           updatedByMemberId: input.actorMemberId,
@@ -2429,6 +2459,7 @@ function mapTimeEntry(entry: EntryRecord): TimeGridEntry {
     localDate: formatDateOnly(entry.localDate),
     durationMinutes: entry.durationMinutes,
     description: entry.description,
+    billable: entry.billable,
     source: entry.source,
     startedAt: entry.startedAt?.toISOString() ?? null,
     endedAt: entry.endedAt?.toISOString() ?? null,
@@ -2460,6 +2491,7 @@ function mapRunningTimer(timer: RunningTimerRecord): RunningTimerView {
     projectName: timer.projectAssignment.project.name,
     projectColor: projectColorValues[colorToken],
     description: timer.description,
+    billable: timer.billable,
     startedAt: timer.startedAt.toISOString(),
   };
 }
@@ -2486,6 +2518,7 @@ function serializeTimeEntryForAudit(entry: {
   localDate: Date;
   durationMinutes: number;
   description: string;
+  billable: boolean;
   startedAt?: Date | null;
   endedAt?: Date | null;
 }) {
@@ -2495,6 +2528,7 @@ function serializeTimeEntryForAudit(entry: {
     localDate: formatDateOnly(entry.localDate),
     durationMinutes: entry.durationMinutes,
     description: entry.description,
+    billable: entry.billable,
     startedAt: entry.startedAt?.toISOString() ?? null,
     endedAt: entry.endedAt?.toISOString() ?? null,
   };
@@ -2516,6 +2550,7 @@ function isTimeEntryDraftPayload(value: Prisma.JsonValue): value is TimeEntryDra
     typeof record.startTime === "string" &&
     typeof record.endTime === "string" &&
     typeof record.description === "string" &&
+    (record.billable === undefined || typeof record.billable === "boolean") &&
     (record.prefill === undefined || typeof record.prefill === "boolean")
   );
 }

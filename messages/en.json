@@ -2749,6 +2749,15 @@
       "dayClosed": "Week closed — ask an admin to reopen it"
     }
   },
+  "Billable": {
+    "toggle": "Billable to the client",
+    "about": "When to turn this off",
+    "explanation": "Turn this off if we don't bill this time to the client, for example onboarding, internal meetings or fixing our own mistake. It still counts towards your hours and your pay. If you are not sure, leave it on.",
+    "offNote": "The client is not billed for this time.",
+    "notBillable": "Not billable",
+    "markBillable": "Mark as billable",
+    "markNotBillable": "Mark as not billable"
+  },
   "TimeTrackingActions": {
     "success": {
       "timeEntrySaved": "Time entry saved.",

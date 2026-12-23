@@ -43,6 +43,7 @@ const runningTimer = {
   projectId: "project-old",
   projectAssignmentId: "assignment-project-old",
   description: "Map layer performance",
+  billable: false,
   startedAt: new Date("2026-11-10T09:00:00.000Z"),
   timezone: "Europe/Budapest",
 };
@@ -92,11 +93,15 @@ describe("switchRunningTimer", () => {
           durationMinutes: 60,
           source: "TIMER",
           endedAt: NOW,
+          // The old timer's own value; the new one starts billable unless told otherwise.
+          billable: false,
         }),
       }),
     );
     expect(tx.runningTimer.delete).toHaveBeenCalled();
-    expect(tx.runningTimer.create).toHaveBeenCalled();
+    expect(tx.runningTimer.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ billable: true }) }),
+    );
   });
 
   it("refuses a start on a locked day without stopping anything", async () => {

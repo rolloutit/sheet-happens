@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
 import { TimerStartDialog } from "@/src/components/sheet/TimerStartDialog";
+import { useBillableLabels } from "@/src/i18n/billable-labels";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
 import { useOverlayParam } from "@/src/lib/use-overlay-param";
 import type { TimeGridAssignedProject } from "@/src/server/time-tracking";
@@ -37,6 +38,7 @@ export function TimerCreateDialog({
 }: TimerCreateDialogProps) {
   const t = useTranslations("TimeTracking");
   const pickerLabels = usePickerLabels();
+  const billableLabels = useBillableLabels();
   const [open, setOpen] = useOverlayParam(TIME_OVERLAY_PARAM, TIMER_OVERLAY_VALUE);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -51,9 +53,9 @@ export function TimerCreateDialog({
     setOpen(next);
   }
 
-  function handleStart(projectId: string, description: string) {
+  function handleStart(projectId: string, description: string, billable: boolean) {
     startTransition(async () => {
-      const result = await startRunningTimerAction({ projectId, description });
+      const result = await startRunningTimerAction({ projectId, description, billable });
 
       if (result.status === "error") {
         // Kept open with the input intact — the common rejection is "stop the running timer
@@ -92,6 +94,7 @@ export function TimerCreateDialog({
         projectLabel: t("fields.project"),
         recent: t("labels.recent"),
         combobox: pickerLabels.combobox,
+        billable: billableLabels,
         suggestions: suggestions.labels,
       }}
       onStart={handleStart}

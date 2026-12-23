@@ -177,6 +177,10 @@ Time entry:
 - Has a local work date, timezone, optional start/end instants, duration in minutes, description, and
   input source: grid, form, timer, or declared.
 - Project is mandatory.
+- Is billable to the client by default; the member can switch that off per entry. Time on an internal
+  project is never billable. The flag is about the client only: worked hours, timesheets and the
+  contractor's pay do not read it, and it is not in a timesheet snapshot
+  (`docs/client-rates-and-billable-hours.md`).
 - The source records are not individually approved.
 - Warnings such as more than 8 hours/day, overlaps, or very long sessions are data quality signals,
   not hard database blocks.
@@ -191,7 +195,8 @@ Editable period rule:
 - Users can edit open periods. A date is open only when **both** locks below are open.
 - Once a contractor submits a monthly timesheet, that member/month is locked.
 - Locked source time entries cannot be edited by the member.
-- Admin rejection or admin unlock is required for corrections.
+- Admin rejection or admin unlock is required for corrections. One exception: an admin may correct
+  only the billable flag of a locked entry, because no amount in the timesheet depends on it.
 - **Weekly time lock** (`docs/weekly-time-lock.md`): from 2027-01-05 00:00 Budapest, a week
   (Mon–Sun) closes at Monday 24:00 Budapest, the same instant for every member.
   A closed date refuses every write path (`DATE_CLOSED`): create, edit (old and new date), move,
@@ -348,6 +353,7 @@ Report filters:
 - Project.
 - Project group.
 - Member.
+- Billing: all, billable or non-billable time.
 - View mode: user view or project view.
 
 Export modes:

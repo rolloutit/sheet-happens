@@ -2749,6 +2749,15 @@
       "dayClosed": "A hét lezárva – kérd egy admin visszanyitását"
     }
   },
+  "Billable": {
+    "toggle": "Számlázható az ügyfélnek",
+    "about": "Mikor kapcsold ki?",
+    "explanation": "Kapcsold ki, ha ezt az időt nem számlázzuk ki az ügyfélnek, például betanulásnál, belső egyeztetésnél vagy saját hiba javításánál. A munkaidődbe és a díjazásodba ugyanúgy beleszámít. Ha nem vagy biztos benne, hagyd bekapcsolva.",
+    "offNote": "Ezt az időt nem számlázzuk ki az ügyfélnek.",
+    "notBillable": "Nem számlázható",
+    "markBillable": "Legyen számlázható",
+    "markNotBillable": "Ne legyen számlázható"
+  },
   "TimeTrackingActions": {
     "success": {
       "timeEntrySaved": "Időbejegyzés mentve.",

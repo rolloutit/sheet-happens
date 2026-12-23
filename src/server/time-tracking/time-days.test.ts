@@ -57,6 +57,7 @@ function entry(overrides: Partial<TimeGridEntry> & { id: string; localDate: stri
     projectAssignmentId: "assignment-1",
     durationMinutes: 60,
     description: overrides.id,
+    billable: true,
     source: "FORM",
     startedAt: null,
     endedAt: null,

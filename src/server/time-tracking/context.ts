@@ -106,6 +106,7 @@ type TrackingContextTimerRecord = {
   projectId: string;
   projectAssignmentId: string;
   description: string;
+  billable: boolean;
   startedAt: Date;
   projectAssignment: {
     project: {
@@ -150,6 +151,7 @@ const runningTimerSelect = {
   projectId: true,
   projectAssignmentId: true,
   description: true,
+  billable: true,
   startedAt: true,
   projectAssignment: {
     select: {
@@ -291,6 +293,7 @@ function mapRunningTimer(timer: TrackingContextTimerRecord): RunningTimerView {
     projectName: timer.projectAssignment.project.name,
     projectColor: projectColorValues[colorToken],
     description: timer.description,
+    billable: timer.billable,
     startedAt: timer.startedAt.toISOString(),
   };
 }

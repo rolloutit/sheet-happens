@@ -11,6 +11,8 @@ export type DayLogEntry = {
   startTime: string | null;
   endTime: string | null;
   durationMinutes: number;
+  /** Billed to the client. Absent on an internal project, where the question does not arise. */
+  billable?: boolean;
   /** A submitted timesheet holds it: no edit, no delete — continue still works. */
   locked: boolean;
   /** Its week is closed for logging: the same read-only row as `locked`, explained differently. */
@@ -65,6 +67,7 @@ export type DayLogRunningTimer = {
   /** `13:15` */
   startTime: string;
   elapsedLabel: string;
+  billable?: boolean;
 };
 
 export type DayLogLabels = {
@@ -81,6 +84,11 @@ export type DayLogLabels = {
   /** `Week closed — ask an admin to reopen it` */
   closed?: string;
   adminModified: string;
+  /** The mark on a row the client is not billed for — `Not billable`. */
+  notBillable: string;
+  /** The row menu, by what choosing it does. */
+  markBillable: string;
+  markNotBillable: string;
   onLeave: string;
   /** `public holiday: Christmas Day` — appended to the day's accessible name. */
   holiday: (name: string) => string;
@@ -119,5 +127,7 @@ export type DayLogProps = {
   onMoveEntry?: (entry: DayLogEntry, day: DayLogDay) => void;
   onDeleteEntry: (entry: DayLogEntry) => void;
   onContinueEntry: (entry: DayLogEntry) => void;
+  /** Adds the billable switch to a writable row's menu. */
+  onSetEntryBillable?: (entry: DayLogEntry, billable: boolean) => void;
   onStopTimer: () => void;
 };

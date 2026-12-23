@@ -18,6 +18,7 @@ import { formatHoursWithUnit } from "@/src/lib/formatting";
 import { cn } from "@/src/lib/utils";
 import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from "../../ui/Dropdown";
 import { Skeleton } from "../../ui/Skeleton";
+import { BillableMark } from "../BillableToggle";
 import type {
   DayLogDay,
   DayLogEntry,
@@ -53,6 +54,7 @@ export function DayLog({
   onMoveEntry,
   onDeleteEntry,
   onContinueEntry,
+  onSetEntryBillable,
   onStopTimer,
 }: DayLogProps) {
   const [dragged, setDragged] = useState<DraggedEntry | null>(null);
@@ -106,6 +108,7 @@ export function DayLog({
             onDragEntry={setDragged}
             onDeleteEntry={onDeleteEntry}
             onContinueEntry={onContinueEntry}
+            onSetEntryBillable={onSetEntryBillable}
             onStopTimer={onStopTimer}
           />
         ))
@@ -155,6 +158,7 @@ type SectionProps = {
   onDragEntry: (dragged: DraggedEntry | null) => void;
   onDeleteEntry: (entry: DayLogEntry) => void;
   onContinueEntry: (entry: DayLogEntry) => void;
+  onSetEntryBillable?: (entry: DayLogEntry, billable: boolean) => void;
   onStopTimer: () => void;
 };
 
@@ -197,6 +201,7 @@ function DayCard({
   onDragEntry,
   onDeleteEntry,
   onContinueEntry,
+  onSetEntryBillable,
   onStopTimer,
 }: SectionProps & { day: DayLogDay }) {
   const [dropTarget, setDropTarget] = useState(false);
@@ -359,6 +364,7 @@ function DayCard({
               }
               onDelete={onDeleteEntry}
               onContinue={onContinueEntry}
+              onSetBillable={onSetEntryBillable}
             />
           ))}
         </ul>
@@ -436,10 +442,16 @@ function ColorBar({ color }: { color: string }) {
 
 function EntryFlags({ entry, labels }: { entry: DayLogEntry; labels: DayLogLabels }) {
   const warnings = entry.warnings ?? [];
-  if (!entry.adminModified && warnings.length === 0) return null;
+  const notBillable = entry.billable === false;
+  if (!entry.adminModified && !notBillable && warnings.length === 0) return null;
 
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
+      {notBillable ? (
+        <span role="img" aria-label={labels.notBillable} title={labels.notBillable}>
+          <BillableMark billable={false} className="size-3.5" />
+        </span>
+      ) : null}
       {entry.adminModified ? (
         <span role="img" aria-label={labels.adminModified} title={labels.adminModified}>
           <ShieldCheck className="size-3.5 text-accent" aria-hidden="true" />
@@ -468,6 +480,7 @@ function EntryRow({
   onDrag,
   onDelete,
   onContinue,
+  onSetBillable,
 }: {
   entry: DayLogEntry;
   labels: DayLogLabels;
@@ -479,6 +492,7 @@ function EntryRow({
   onDrag?: (active: boolean) => void;
   onDelete: (entry: DayLogEntry) => void;
   onContinue: (entry: DayLogEntry) => void;
+  onSetBillable?: (entry: DayLogEntry, billable: boolean) => void;
 }) {
   const range = formatRange(entry.startTime, entry.endTime);
   const readOnly = entry.locked || Boolean(entry.closed);
@@ -587,6 +601,12 @@ function EntryRow({
               <Pencil className="size-4" aria-hidden="true" />
               {labels.edit(entry)}
             </DropdownItem>
+            {onSetBillable && entry.billable !== undefined ? (
+              <DropdownItem onSelect={() => onSetBillable(entry, !entry.billable)}>
+                <BillableMark billable={!entry.billable} />
+                {entry.billable ? labels.markNotBillable : labels.markBillable}
+              </DropdownItem>
+            ) : null}
             <DropdownItem tone="danger" onSelect={() => onDelete(entry)}>
               <Trash2 className="size-4" aria-hidden="true" />
               {labels.delete(entry)}
@@ -610,6 +630,17 @@ function RunningRow({
   onStop: () => void;
 }) {
   const range = `${timer.startTime}–${labels.now}`;
+  const notBillable =
+    timer.billable === false ? (
+      <span
+        role="img"
+        aria-label={labels.notBillable}
+        title={labels.notBillable}
+        className="ml-1.5 inline-flex shrink-0"
+      >
+        <BillableMark billable={false} className="size-3.5" />
+      </span>
+    ) : null;
 
   return (
     <li className={cn(ROW_GRID, "border-t border-border bg-accent-soft/50")}>
@@ -622,6 +653,7 @@ function RunningRow({
         <p className="mt-0.5 flex min-w-0 items-center text-xs text-muted-foreground @2xl:hidden">
           <span className="min-w-0 truncate">{timer.projectName}</span>
           <span className="shrink-0 whitespace-nowrap tabular-nums">&nbsp;· {range}</span>
+          {notBillable}
         </p>
       </div>
       <span className="hidden min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground @2xl:flex">
@@ -631,6 +663,7 @@ function RunningRow({
           style={{ backgroundColor: timer.projectColor }}
         />
         <span className="min-w-0 truncate">{timer.projectName}</span>
+        {notBillable}
       </span>
       <span className="hidden text-[13px] whitespace-nowrap tabular-nums text-muted-foreground @2xl:block">
         {range}

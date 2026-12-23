@@ -403,6 +403,8 @@ Key columns:
 - `duration_minutes integer not null`
 - `description text not null default ''`
 - `source entry_source not null`
+- `billable boolean not null default true` — whether the client is billed for it. Time on an internal
+  project never is, whatever the flag says (`isEffectivelyBillable`). Not part of a timesheet snapshot.
 - `locked_by_timesheet_revision_id uuid null references timesheet_revisions(id)`
 - `created_at timestamptz not null`
 - `updated_at timestamptz not null`
@@ -445,6 +447,7 @@ Key columns:
 - `project_id uuid not null references projects(id)`
 - `project_assignment_id uuid not null references project_assignments(id)`
 - `description text not null default ''`
+- `billable boolean not null default true` — carried onto the entry the stop creates
 - `started_at timestamptz not null`
 - `timezone text not null`
 - `created_at timestamptz not null`
