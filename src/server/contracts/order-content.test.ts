@@ -84,7 +84,7 @@ describe("missing details", () => {
     expect(listGaps(filled)).toEqual([]);
     expect(rowText(filled, "services", "hu")).toBe("Tervezés\nFejlesztés és tesztelés");
     expect(plain(rowText(filled, "fee", "hu"))).toContain("/óra + áfa, 2027.");
-    expect(rowText(filled, "framework", "hu")).toContain("2025. március 4.");
+    expect(rowText(filled, "framework", "hu")).toContain("kelte: 2025. március 4. Ez a");
   });
 
   it("keeps the gaps nobody has filled", () => {

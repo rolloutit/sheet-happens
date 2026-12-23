@@ -168,6 +168,7 @@ function block(item: PrintedBlock): (Paragraph | Table)[] {
               ),
             }),
           ],
+          open,
         ),
       ];
   }
@@ -206,11 +207,17 @@ function runs(list: TextRun[], style: { size?: number; bold?: boolean; color?: s
   return list.map((run) => new WordRun({ text: run.text, ...style, bold: style.bold || run.bold }));
 }
 
-function table(columnWidths: number[], rows: TableRow[]) {
+/** The borders are on the cells as well: without these some programs draw black ones of their own. */
+function table(
+  columnWidths: number[],
+  rows: TableRow[],
+  borders: typeof boxed | typeof open = boxed,
+) {
   return new Table({
     columnWidths,
     layout: TableLayoutType.FIXED,
     width: { size: columnWidths.reduce((sum, width) => sum + width, 0), type: WidthType.DXA },
+    borders: { ...borders, insideHorizontal: borders.top, insideVertical: borders.left },
     rows,
   });
 }

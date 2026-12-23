@@ -74,7 +74,8 @@ const WORDING = {
     },
     framework: [
       "A felek keretszerződésének kelte: ",
-      ". Ez a megrendelő a keretszerződéssel együtt érvényes; amit nem szabályoz, abban a keretszerződés az irányadó.",
+      // No full stop before it: a Hungarian date ends in one.
+      " Ez a megrendelő a keretszerződéssel együtt érvényes; amit nem szabályoz, abban a keretszerződés az irányadó.",
     ],
     perHour: "/óra",
     from: [", ", " napjától."],

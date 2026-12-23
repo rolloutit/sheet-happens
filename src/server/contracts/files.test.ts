@@ -6,7 +6,7 @@ import { renderTypstDocument } from "@/src/server/pdf";
 
 import { buildOrderContent } from "./order-content";
 import { printContract } from "./printed";
-import { orderDetails, orderValues, wordText } from "./test-support";
+import { orderDetails, orderValues, readZipEntry, wordText } from "./test-support";
 import { renderContractWord } from "./word";
 
 const contract = (language: ContractLanguage) => {
@@ -33,6 +33,12 @@ describe.each(["hu", "en"] as const)("the files of an order in %s", (language) =
     expect(pieces.length).toBeGreaterThan(40);
     expect(pieces.filter((piece) => !word.includes(piece))).toEqual([]);
     expect(word).toContain("Őszi Űrhajós");
+  });
+
+  it("draw no box around the signatures in Word", async () => {
+    const xml = readZipEntry(await renderContractWord(printed), "word/document.xml").toString();
+    const borders = xml.match(/<w:tblBorders>.*?<\/w:tblBorders>/g)!;
+    expect(borders.map((table) => table.includes('"single"'))).toEqual([true, true, false]);
   });
 
   it.runIf(process.env.RUN_TYPST_SMOKE === "1")(
