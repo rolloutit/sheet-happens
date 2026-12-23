@@ -1828,6 +1828,7 @@
     "detail": {
       "eyebrow": "Projekt",
       "inactiveWarning": "Ez a projekt nem aktív. Admin munkához látható marad, de új időbejegyzési választásokhoz nem használható.",
+      "archivedNotice": "Ez a projekt archivált: csak megnézhető, módosítani nem lehet.",
       "assignments": "Hozzárendelések",
       "groups": "Csoportok",
       "updated": "Frissítve",

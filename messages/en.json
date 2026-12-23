@@ -1828,6 +1828,7 @@
     "detail": {
       "eyebrow": "Project",
       "inactiveWarning": "This project is not active. It stays visible for admin work, but should not be used for new time-entry choices.",
+      "archivedNotice": "This project is archived: it can be viewed but not changed.",
       "assignments": "Assignments",
       "groups": "Groups",
       "updated": "Updated",

@@ -76,6 +76,7 @@ import {
 import { usePickerLabels } from "@/src/i18n/picker-labels";
 import { deleteSearchParamValue, setSearchParamList } from "@/src/lib/search-params";
 import { formatTimestamp } from "@/src/lib/formatting/dates";
+import { useHistoryParam } from "@/src/lib/use-history-param";
 import { useOverlayParam } from "@/src/lib/use-overlay-param";
 import { cn } from "@/src/lib/utils";
 import type {
@@ -113,13 +114,19 @@ import type {
   UpdateProjectActionInput,
 } from "./actions.types";
 import { nativeCheckboxClassName } from "./formStyles";
-import { PROJECT_BULK_ASSIGN_OVERLAY_VALUE, PROJECT_OVERLAY_PARAM } from "./project-overlays";
+import {
+  PROJECT_BULK_ASSIGN_OVERLAY_VALUE,
+  PROJECT_DETAIL_PARAM,
+  PROJECT_OVERLAY_PARAM,
+} from "./project-overlays";
 import { ProjectCreateButton } from "./ProjectCreateButton";
 import { ProjectCreateDrawer } from "./ProjectCreateDrawer";
 import { ProjectColorField, ProjectColorSwatch } from "./ProjectColorField";
 
 export type AdminProjectsTableProps = {
   result: ProjectListResult;
+  /** The project `?project=` names: it may be on another page of the list, or archived. */
+  linkedProject: AdminProjectRow | null;
   projectOptions: AdminProjectOptionRow[];
   groups: AdminProjectGroupRow[];
   assignments: AdminProjectAssignmentRow[];
@@ -168,6 +175,7 @@ const assignmentProfileTone: Record<ProjectAssignmentMemberProfile, BadgeProps["
 
 export function AdminProjectsTable({
   result,
+  linkedProject,
   projectOptions,
   groups,
   assignments,
@@ -186,7 +194,10 @@ export function AdminProjectsTable({
   const [editingProject, setEditingProject] = useState<AdminProjectRow | null>(null);
   const [editState, setEditState] = useState<ProjectActionState | null>(null);
   const [archivingProject, setArchivingProject] = useState<AdminProjectRow | null>(null);
-  const [detailProject, setDetailProject] = useState<AdminProjectRow | null>(null);
+  const [pickedProject, setPickedProject] = useState<AdminProjectRow | null>(null);
+  const [linkedProjectId, setLinkedProjectId] = useHistoryParam(PROJECT_DETAIL_PARAM);
+  const detailProject =
+    pickedProject ?? (linkedProject?.id === linkedProjectId ? linkedProject : null);
   const [bulkDialogOpen, setBulkDialogOpen] = useOverlayParam(
     PROJECT_OVERLAY_PARAM,
     PROJECT_BULK_ASSIGN_OVERLAY_VALUE,
@@ -439,7 +450,7 @@ export function AdminProjectsTable({
               project={project}
               isPending={(action) => isPending(project, action)}
               onOpenDetails={() => {
-                setDetailProject(project);
+                setPickedProject(project);
                 setAssignmentMessage(null);
                 setMessage(null);
               }}
@@ -492,7 +503,8 @@ export function AdminProjectsTable({
         )}
         onOpenChange={(open) => {
           if (!open) {
-            setDetailProject(null);
+            setPickedProject(null);
+            if (linkedProjectId) setLinkedProjectId(null);
             setAssignmentMessage(null);
           }
         }}
@@ -1388,6 +1400,8 @@ function ProjectDetailDrawer({
   const [assignMemberId, setAssignMemberId] = useState("");
   const assignPending = project ? pendingKey === `${project.id}:assign` : false;
   const nextActive = project?.status !== "ACTIVE";
+  // The server refuses every change to an archived project, so none is offered.
+  const readOnly = project?.status === "ARCHIVED";
   const assignMemberDefaultTrackingMode =
     assignableMembers.find((member) => member.id === assignMemberId)?.defaultTrackingMode ?? null;
 
@@ -1420,27 +1434,29 @@ function ProjectDetailDrawer({
                     </DrawerDescription>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 sm:justify-end">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    icon={Edit3}
-                    onClick={onEditProject}
-                  >
-                    {t("actions.edit")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    icon={nextActive ? CheckCircle2 : PauseCircle}
-                    loading={projectPendingAction}
-                    onClick={() => onSetProjectActive(nextActive)}
-                  >
-                    {nextActive ? t("actions.activate") : t("actions.deactivate")}
-                  </Button>
-                </div>
+                {readOnly ? null : (
+                  <div className="flex flex-wrap gap-2 sm:justify-end">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      icon={Edit3}
+                      onClick={onEditProject}
+                    >
+                      {t("actions.edit")}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      icon={nextActive ? CheckCircle2 : PauseCircle}
+                      loading={projectPendingAction}
+                      onClick={() => onSetProjectActive(nextActive)}
+                    >
+                      {nextActive ? t("actions.activate") : t("actions.deactivate")}
+                    </Button>
+                  </div>
+                )}
               </div>
             </DrawerHeader>
 
@@ -1465,7 +1481,7 @@ function ProjectDetailDrawer({
           <div className="grid max-h-[calc(100vh-9rem)] gap-6 overflow-y-auto px-5 py-5">
             {project.status !== "ACTIVE" ? (
               <div className="rounded-[var(--radius-lg)] border border-warning/35 bg-warning-soft px-4 py-3 text-sm leading-6 text-warning">
-                {t("detail.inactiveWarning")}
+                {readOnly ? t("detail.archivedNotice") : t("detail.inactiveWarning")}
               </div>
             ) : null}
 
@@ -1492,157 +1508,159 @@ function ProjectDetailDrawer({
               </div>
             </section>
 
-            <form
-              className="grid gap-4 rounded-[var(--radius-lg)] border border-border bg-background/45 p-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const formData = new FormData(event.currentTarget);
+            {readOnly ? null : (
+              <form
+                className="grid gap-4 rounded-[var(--radius-lg)] border border-border bg-background/45 p-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const formData = new FormData(event.currentTarget);
 
-                onAssign({
-                  projectId: project.id,
-                  memberId: getAssignmentFormString(formData, "memberId"),
-                  validFrom: getAssignmentFormString(formData, "validFrom"),
-                  validTo: getAssignmentFormString(formData, "validTo"),
-                  active: formData.get("active") === "true",
-                  trackingMode: getTrackingModeFormValue(formData),
-                  notes: getAssignmentFormString(formData, "notes"),
-                });
-              }}
-            >
-              <div>
-                <h3 className="font-ui text-sm font-semibold text-foreground">
-                  {t("assignment.addTitle")}
-                </h3>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  {t("assignment.addDescription")}
-                </p>
-              </div>
-              <div className="grid gap-4 lg:grid-cols-[minmax(14rem,1.4fr)_minmax(9rem,0.7fr)_minmax(9rem,0.7fr)]">
-                <Field
-                  label={t("assignment.member")}
-                  required
-                  reserveMessageSpace
-                  error={actionState?.fieldErrors?.memberId}
-                >
-                  {({ id, describedBy, invalid, required }) => (
-                    <Combobox
-                      id={id}
-                      name="memberId"
-                      label={t("assignment.member")}
-                      placeholder={t("assignment.chooseMember")}
-                      aria-describedby={describedBy}
-                      invalid={invalid}
-                      required={required}
-                      labels={pickerLabels.combobox}
-                      onValueChange={setAssignMemberId}
-                      options={assignableMembers.map((member) => ({
-                        value: member.id,
-                        label: member.name,
-                        // Profile and status drop to the second line so the trigger stays
-                        // readable, and both stay searchable.
-                        meta: `${getAssignmentProfileLabel(member.profile, t)}, ${getAssignmentStatusLabel(member.status, t)}`,
-                      }))}
-                    />
-                  )}
-                </Field>
-                <Field
-                  label={t("assignment.validFrom")}
-                  required
-                  reserveMessageSpace
-                  error={actionState?.fieldErrors?.validFrom}
-                >
-                  {({ id, describedBy, invalid, required }) => (
-                    <DatePicker
-                      id={id}
-                      name="validFrom"
-                      label={t("assignment.validFrom")}
-                      locale={locale}
-                      defaultValue={todayDate}
-                      aria-describedby={describedBy}
-                      invalid={invalid}
-                      required={required}
-                      labels={pickerLabels.date}
-                    />
-                  )}
-                </Field>
-                <Field
-                  label={t("assignment.validTo")}
-                  reserveMessageSpace
-                  error={actionState?.fieldErrors?.validTo}
-                >
-                  {({ id, describedBy, invalid }) => (
-                    <DatePicker
-                      id={id}
-                      name="validTo"
-                      label={t("assignment.validTo")}
-                      locale={locale}
-                      aria-describedby={describedBy}
-                      invalid={invalid}
-                      labels={pickerLabels.date}
-                    />
-                  )}
-                </Field>
-              </div>
-
-              <Field
-                label={t("trackingMode.overrideLabel")}
-                reserveMessageSpace
-                hint={t("trackingMode.overrideHint")}
-                error={actionState?.fieldErrors?.trackingMode}
+                  onAssign({
+                    projectId: project.id,
+                    memberId: getAssignmentFormString(formData, "memberId"),
+                    validFrom: getAssignmentFormString(formData, "validFrom"),
+                    validTo: getAssignmentFormString(formData, "validTo"),
+                    active: formData.get("active") === "true",
+                    trackingMode: getTrackingModeFormValue(formData),
+                    notes: getAssignmentFormString(formData, "notes"),
+                  });
+                }}
               >
-                {({ id, describedBy, invalid }) => (
-                  <Select
-                    id={id}
-                    name="trackingMode"
-                    label={t("trackingMode.overrideLabel")}
-                    defaultValue=""
-                    aria-describedby={describedBy}
-                    invalid={invalid}
-                    searchable={false}
-                    options={getTrackingModeOverrideOptions(assignMemberDefaultTrackingMode, t)}
-                  />
-                )}
-              </Field>
+                <div>
+                  <h3 className="font-ui text-sm font-semibold text-foreground">
+                    {t("assignment.addTitle")}
+                  </h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    {t("assignment.addDescription")}
+                  </p>
+                </div>
+                <div className="grid gap-4 lg:grid-cols-[minmax(14rem,1.4fr)_minmax(9rem,0.7fr)_minmax(9rem,0.7fr)]">
+                  <Field
+                    label={t("assignment.member")}
+                    required
+                    reserveMessageSpace
+                    error={actionState?.fieldErrors?.memberId}
+                  >
+                    {({ id, describedBy, invalid, required }) => (
+                      <Combobox
+                        id={id}
+                        name="memberId"
+                        label={t("assignment.member")}
+                        placeholder={t("assignment.chooseMember")}
+                        aria-describedby={describedBy}
+                        invalid={invalid}
+                        required={required}
+                        labels={pickerLabels.combobox}
+                        onValueChange={setAssignMemberId}
+                        options={assignableMembers.map((member) => ({
+                          value: member.id,
+                          label: member.name,
+                          // Profile and status drop to the second line so the trigger stays
+                          // readable, and both stay searchable.
+                          meta: `${getAssignmentProfileLabel(member.profile, t)}, ${getAssignmentStatusLabel(member.status, t)}`,
+                        }))}
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    label={t("assignment.validFrom")}
+                    required
+                    reserveMessageSpace
+                    error={actionState?.fieldErrors?.validFrom}
+                  >
+                    {({ id, describedBy, invalid, required }) => (
+                      <DatePicker
+                        id={id}
+                        name="validFrom"
+                        label={t("assignment.validFrom")}
+                        locale={locale}
+                        defaultValue={todayDate}
+                        aria-describedby={describedBy}
+                        invalid={invalid}
+                        required={required}
+                        labels={pickerLabels.date}
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    label={t("assignment.validTo")}
+                    reserveMessageSpace
+                    error={actionState?.fieldErrors?.validTo}
+                  >
+                    {({ id, describedBy, invalid }) => (
+                      <DatePicker
+                        id={id}
+                        name="validTo"
+                        label={t("assignment.validTo")}
+                        locale={locale}
+                        aria-describedby={describedBy}
+                        invalid={invalid}
+                        labels={pickerLabels.date}
+                      />
+                    )}
+                  </Field>
+                </div>
 
-              <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
                 <Field
-                  label={t("form.notes")}
+                  label={t("trackingMode.overrideLabel")}
                   reserveMessageSpace
-                  error={actionState?.fieldErrors?.notes}
+                  hint={t("trackingMode.overrideHint")}
+                  error={actionState?.fieldErrors?.trackingMode}
                 >
                   {({ id, describedBy, invalid }) => (
-                    <Input
+                    <Select
                       id={id}
-                      name="notes"
+                      name="trackingMode"
+                      label={t("trackingMode.overrideLabel")}
+                      defaultValue=""
                       aria-describedby={describedBy}
                       invalid={invalid}
-                      placeholder={t("assignment.notesPlaceholder")}
+                      searchable={false}
+                      options={getTrackingModeOverrideOptions(assignMemberDefaultTrackingMode, t)}
                     />
                   )}
                 </Field>
-                <label className="mb-6 inline-flex items-center gap-2 text-sm text-foreground">
-                  <input
-                    type="checkbox"
-                    name="active"
-                    value="true"
-                    defaultChecked
-                    className={nativeCheckboxClassName}
-                  />
-                  {t("states.active")}
-                </label>
-              </div>
 
-              <div className="flex justify-end">
-                <Button
-                  type="submit"
-                  icon={UserPlus}
-                  loading={assignPending}
-                  disabled={assignableMembers.length === 0}
-                >
-                  {t("actions.assignMember")}
-                </Button>
-              </div>
-            </form>
+                <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
+                  <Field
+                    label={t("form.notes")}
+                    reserveMessageSpace
+                    error={actionState?.fieldErrors?.notes}
+                  >
+                    {({ id, describedBy, invalid }) => (
+                      <Input
+                        id={id}
+                        name="notes"
+                        aria-describedby={describedBy}
+                        invalid={invalid}
+                        placeholder={t("assignment.notesPlaceholder")}
+                      />
+                    )}
+                  </Field>
+                  <label className="mb-6 inline-flex items-center gap-2 text-sm text-foreground">
+                    <input
+                      type="checkbox"
+                      name="active"
+                      value="true"
+                      defaultChecked
+                      className={nativeCheckboxClassName}
+                    />
+                    {t("states.active")}
+                  </label>
+                </div>
+
+                <div className="flex justify-end">
+                  <Button
+                    type="submit"
+                    icon={UserPlus}
+                    loading={assignPending}
+                    disabled={assignableMembers.length === 0}
+                  >
+                    {t("actions.assignMember")}
+                  </Button>
+                </div>
+              </form>
+            )}
 
             <div className="grid gap-3">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -1709,34 +1727,38 @@ function ProjectDetailDrawer({
                           <span>{rateSource.detail}</span>
                           <span>{trackingMode.detail}</span>
                           {assignment.notes ? <span>{assignment.notes}</span> : null}
-                          <div className="flex flex-wrap justify-start gap-2 lg:justify-end">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              icon={Edit3}
-                              disabled={updatePending || closePending}
-                              onClick={() => setEditingAssignmentId(editing ? null : assignment.id)}
-                            >
-                              {editing ? t("actions.cancel") : t("actions.edit")}
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              icon={CalendarX2}
-                              loading={closePending}
-                              disabled={!canEndToday || updatePending}
-                              onClick={() =>
-                                onClose({
-                                  assignmentId: assignment.id,
-                                  validTo: todayDate,
-                                })
-                              }
-                            >
-                              {t("actions.endToday")}
-                            </Button>
-                          </div>
+                          {readOnly ? null : (
+                            <div className="flex flex-wrap justify-start gap-2 lg:justify-end">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                icon={Edit3}
+                                disabled={updatePending || closePending}
+                                onClick={() =>
+                                  setEditingAssignmentId(editing ? null : assignment.id)
+                                }
+                              >
+                                {editing ? t("actions.cancel") : t("actions.edit")}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                icon={CalendarX2}
+                                loading={closePending}
+                                disabled={!canEndToday || updatePending}
+                                onClick={() =>
+                                  onClose({
+                                    assignmentId: assignment.id,
+                                    validTo: todayDate,
+                                  })
+                                }
+                              >
+                                {t("actions.endToday")}
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       </div>
 
