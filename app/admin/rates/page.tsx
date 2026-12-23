@@ -7,19 +7,30 @@ import {
   mapMemberToShellUser,
   requireAdminAppMember,
 } from "@/src/server/auth/app-access";
+import { listClientRatesForAdmin } from "@/src/server/client-billing";
 import { listProjectsForAdmin } from "@/src/server/projects";
 import { listAssignmentRatesForAdmin, listMemberRatesForAdmin } from "@/src/server/rates";
+import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import { AdminRatesTable } from "./AdminRatesTable";
+import { ClientRatesSection, type ClientRateFilter } from "./ClientRatesSection";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminRatesPage() {
+type AdminRatesPageProps = {
+  searchParams?: Promise<{ clientRates?: string | string[] }>;
+};
+
+export default async function AdminRatesPage({ searchParams }: AdminRatesPageProps) {
   const { member: admin } = await requireAdminAppMember("/admin/rates");
   const t = await getTranslations("AdminRates");
-  const [rates, assignmentRates, projects] = await Promise.all([
+  const requested = (await searchParams)?.clientRates;
+  const clientRateFilter: ClientRateFilter =
+    requested === "missing" || requested === "stale" ? requested : "all";
+  const [rates, assignmentRates, projects, clientRates] = await Promise.all([
     listMemberRatesForAdmin(),
     listAssignmentRatesForAdmin(),
     listProjectsForAdmin(),
+    listClientRatesForAdmin(getTodayIsoInTimezone(admin.timezone)),
   ]);
   const preferenceOptions = getMemberPreferenceOptions();
   const todayDate = new Date().toISOString().slice(0, 10);
@@ -46,6 +57,14 @@ export default async function AdminRatesPage() {
           projects={projects}
           currencyOptions={preferenceOptions.currencies}
           todayDate={todayDate}
+        />
+
+        <ClientRatesSection
+          key={clientRateFilter}
+          rows={clientRates}
+          currencyOptions={preferenceOptions.currencies}
+          durationDisplayFormat={admin.durationDisplayFormat}
+          initialFilter={clientRateFilter}
         />
       </section>
     </AppShell>

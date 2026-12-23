@@ -857,6 +857,11 @@
             "tooLarge": "The notes together are too large for one email: download the zip and send it in parts."
           }
         }
+      },
+      "missingClientRates": {
+        "title": "Client rate missing",
+        "description": "{month}: {hours} of billable time has no client rate ({count, plural, one {# person and project pair} other {# person and project pairs}}).",
+        "action": "Fill in the rates"
       }
     },
     "timesheetStatus": {
@@ -1888,6 +1893,13 @@
       "description": "The details you filled in will not be saved.",
       "confirm": "Discard",
       "cancel": "Keep editing"
+    },
+    "billing": {
+      "label": "How the client pays",
+      "hourly": "By the hour",
+      "fixedFee": "Fixed fee",
+      "hint": "With a fixed fee, a missing client rate is not reported. Only admins see this.",
+      "badge": "Fixed fee"
     }
   },
   "AdminProjectsActions": {
@@ -1964,7 +1976,11 @@
       "descriptionMax": "Description must be 1000 characters or less.",
       "projectGroupIdMissing": "Project group id is missing.",
       "chooseProject": "Choose a project.",
-      "trackingModeInvalid": "Choose how this assignment records hours."
+      "trackingModeInvalid": "Choose how this assignment records hours.",
+      "billingTypeInvalid": "Choose how the client pays.",
+      "clientRateFormat": "Enter an amount above zero with up to 2 decimals.",
+      "clientRateInternal": "An internal project has no client rate.",
+      "supportedCurrency": "Choose a supported currency."
     }
   },
   "AdminRates": {
@@ -2089,6 +2105,140 @@
       "supportedCurrency": "Choose a supported currency.",
       "noteMax": "Note must be 1000 characters or less.",
       "rateEndAfterStart": "Rate end date must be after the start date."
+    }
+  },
+  "ClientBilling": {
+    "dialog": {
+      "open": "Change pay",
+      "openFor": "Change pay for {name}",
+      "title": "Change pay: {name}",
+      "description": "Fill in only what changes. Both rates are saved together.",
+      "loading": "Loading the current rates...",
+      "retry": "Try again",
+      "close": "Close",
+      "cancel": "Cancel",
+      "save": "Save change",
+      "scope": "What changes",
+      "defaultRate": "Default rate, for every project without its own",
+      "internalTitle": "Internal rate",
+      "internalHint": "What we pay. The person sees it on their Rates page.",
+      "internalEmployee": "Employees have one internal rate for all projects. Choose the default rate to change it.",
+      "clientTitle": "Client rate",
+      "clientHint": "What the client pays. Only admins see it.",
+      "clientInternalProject": "Nobody is billed for an internal project, so it has no client rate.",
+      "clientNeedsProject": "The client rate belongs to a project. Choose one above to change it.",
+      "current": "Current rate on this day: {rate}",
+      "currentDefault": "Current rate on this day: {rate}, the default rate",
+      "currentNone": "No rate on this day yet",
+      "previousOffer": "Last time on this project: {rate}",
+      "usePrevious": "Use this rate",
+      "planned": "Another change is already planned: {rate} from {date}. The new rate lasts until then.",
+      "newRate": "New rate per hour",
+      "from": "From",
+      "currency": "Currency",
+      "affects": "This also changes: {projects}",
+      "affectsNone": "Every project has its own rate, so none of them changes.",
+      "unaffected": "Keeps its own rate: {projects}",
+      "note": "Note",
+      "notePlaceholder": "Why is it changing?",
+      "nothing": "Enter a new internal rate or a new client rate.",
+      "amountInvalid": "Enter an amount above zero with up to 2 decimals.",
+      "dateRequired": "Choose a date."
+    },
+    "rates": {
+      "title": "Client rates",
+      "description": "What the client pays per hour, by person and project. Only admins see this. A change can be entered ahead of time.",
+      "caption": "Client rates by person and project",
+      "search": "Search by person or project",
+      "filter": "Show",
+      "filters": {
+        "all": "All",
+        "missing": "Missing rate",
+        "stale": "Unchanged for a year"
+      },
+      "columns": {
+        "person": "Person",
+        "project": "Project",
+        "current": "Client rate",
+        "next": "Next change"
+      },
+      "empty": "No client projects with people on them yet.",
+      "emptyFiltered": "Nothing matches the filter.",
+      "missing": "Missing",
+      "coveredByFee": "Covered by the fee",
+      "fixedFee": "Fixed fee",
+      "ended": "Ended",
+      "since": "since {date}",
+      "stale": "Over a year old",
+      "uncovered": "{hours} without a rate",
+      "next": "{rate} from {date}",
+      "noNext": "-",
+      "history": "History",
+      "historyFor": "Client rate history: {name}, {project}",
+      "historyEmpty": "No client rate has been entered yet.",
+      "periodOpen": "from {from}",
+      "period": "{from} to {to}",
+      "addedBy": "Entered by {name}",
+      "remove": "Remove",
+      "removeFor": "Remove the rate from {date}",
+      "removeTitle": "Remove this client rate?",
+      "removeBody": "{rate}, {period}. If there is a rate before it, that one continues in its place. The audit log keeps a record.",
+      "removeConfirm": "Remove rate",
+      "cancel": "Cancel"
+    },
+    "fees": {
+      "title": "Project fee",
+      "description": "The instalments agreed for the whole project. Only admins see them.",
+      "date": "Date",
+      "amount": "Amount",
+      "currency": "Currency",
+      "note": "Note",
+      "notePlaceholder": "For example: first milestone",
+      "add": "Add instalment",
+      "empty": "No instalments yet.",
+      "loading": "Loading instalments...",
+      "remove": "Remove",
+      "removeFor": "Remove the instalment of {date}",
+      "removeTitle": "Remove this instalment?",
+      "removeBody": "{amount}, {date}. The audit log keeps a record.",
+      "removeConfirm": "Remove instalment",
+      "cancel": "Cancel",
+      "hourlyLeftover": "This project is now hourly, so these instalments no longer count and new ones cannot be added."
+    },
+    "assign": {
+      "title": "Client rate (optional)",
+      "hint": "What the client pays per hour from the first day of the assignment. Only admins see it.",
+      "rate": "Client rate per hour",
+      "currency": "Currency",
+      "previous": "Last time on this project: {rate}",
+      "usePrevious": "Use this rate"
+    },
+    "success": {
+      "payChanged": "The pay change is saved.",
+      "clientRateRemoved": "The client rate is removed.",
+      "feeAdded": "The instalment is added.",
+      "feeRemoved": "The instalment is removed."
+    },
+    "errors": {
+      "loadFailed": "The rates could not be loaded. Try again.",
+      "failed": "It could not be saved. Refresh the page and try again.",
+      "fixFields": "Some of the values are not valid. Check them and try again.",
+      "notAllowed": "Only an admin with two-step sign-in can do this.",
+      "not_found": "This person, project or rate no longer exists. Refresh the page.",
+      "hourly_project": "This is an hourly project. Change it to fixed fee before adding an instalment.",
+      "internal_project": "Nobody is billed for an internal project, so it cannot have a client rate or a fee.",
+      "internal_unchanged": "The internal rate is already this much on that day.",
+      "client_unchanged": "The client rate is already this much on that day.",
+      "submitted_month": "A submitted timesheet already uses the old internal rate from that day. Choose a later date.",
+      "nothing_to_change": "Enter a new internal rate or a new client rate.",
+      "scope_mismatch": "The chosen project does not belong to this person. Refresh the page.",
+      "invalid_amount": "Enter an amount above zero with up to 2 decimals.",
+      "invalid_currency": "Choose a supported currency.",
+      "invalid_date": "Choose a valid date.",
+      "contractor_only": "Only contractors can have an internal rate of their own on a project.",
+      "currency_future_month": "A new currency for the internal rate can only start on the first day of a coming month.",
+      "currency_month_start": "A new currency for the internal rate has to start on the first day of a month.",
+      "overlap": "There is already an internal rate in that period."
     }
   },
   "AdminDeclaredHours": {
@@ -2342,7 +2492,12 @@
         "member__anonymized": "Anonymized",
         "mcp__admin_read": "Team data read by an AI agent",
         "member__inactivity_snoozed": "Inactivity question snoozed",
-        "member__inactivity_snooze_ended": "Inactivity question resumed"
+        "member__inactivity_snooze_ended": "Inactivity question resumed",
+        "client_rate__created": "Client rate added",
+        "client_rate__updated": "Client rate corrected",
+        "client_rate__deleted": "Client rate removed",
+        "project_fee__created": "Instalment added",
+        "project_fee__deleted": "Instalment removed"
       },
       "targets": {
         "transferred_workday": "Transferred workday",
@@ -2374,7 +2529,9 @@
         "sick_note_month": "Month's sick notes",
         "sick_note_export": "Sick note send",
         "announcement": "Announcement",
-        "mcp_connection": "Connected app"
+        "mcp_connection": "Connected app",
+        "client_rate_period": "Client rate",
+        "project_fee": "Project fee"
       }
     },
     "client": {

@@ -109,6 +109,8 @@ export type {
   NotificationPreferenceItem,
   NotificationPreferencesProps,
 } from "./NotificationPreferences";
+export { PayChangeDialog } from "./PayChangeDialog";
+export type { PayChangeDialogProps, PayChangeResult, PayChangeState } from "./PayChangeDialog";
 export { PayslipAdminTable } from "./PayslipAdminTable";
 export type {
   PayslipAdminRow,

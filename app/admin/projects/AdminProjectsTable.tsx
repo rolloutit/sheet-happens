@@ -10,6 +10,7 @@ import {
   PauseCircle,
   Save,
   Search,
+  TrendingUp,
   UserPlus,
   WalletCards,
   X,
@@ -73,6 +74,9 @@ import {
   isProjectColorToken,
   type ProjectColorToken,
 } from "@/src/lib/project-colors";
+import { PayChangeLauncher, type PayChangeTarget } from "@/app/admin/rates/PayChangeLauncher";
+import type { SelectOption } from "@/src/lib/member-preferences";
+import { normalizeAmountInput } from "@/src/lib/rate-amount";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
 import { deleteSearchParamValue, setSearchParamList } from "@/src/lib/search-params";
 import { formatTimestamp } from "@/src/lib/formatting/dates";
@@ -114,7 +118,10 @@ import type {
 } from "./actions.types";
 import { nativeCheckboxClassName } from "./formStyles";
 import { PROJECT_BULK_ASSIGN_OVERLAY_VALUE, PROJECT_OVERLAY_PARAM } from "./project-overlays";
+import { AssignmentClientRateFields } from "./AssignmentClientRateFields";
+import { ProjectBillingTypeField } from "./ProjectBillingTypeField";
 import { ProjectCreateButton } from "./ProjectCreateButton";
+import { ProjectFeesPanel } from "./ProjectFeesPanel";
 import { ProjectCreateDrawer } from "./ProjectCreateDrawer";
 import { ProjectColorField, ProjectColorSwatch } from "./ProjectColorField";
 
@@ -126,6 +133,7 @@ export type AdminProjectsTableProps = {
   assignmentRates: AdminAssignmentRateRow[];
   assignableMembers: ProjectAssignableMemberRow[];
   todayDate: string;
+  currencyOptions: readonly SelectOption[];
 };
 
 type ProjectTableRow = AdminProjectRow & Record<string, unknown>;
@@ -174,6 +182,7 @@ export function AdminProjectsTable({
   assignmentRates,
   assignableMembers,
   todayDate,
+  currencyOptions,
 }: AdminProjectsTableProps) {
   const t = useTranslations("AdminProjects");
   const locale = useLocale();
@@ -375,6 +384,9 @@ export function AdminProjectsTable({
                       {row.slug}
                     </code>
                     {row.isInternal ? <Badge tone="cta">{t("states.internal")}</Badge> : null}
+                    {row.billingType === "FIXED_FEE" ? (
+                      <Badge tone="info">{t("billing.badge")}</Badge>
+                    ) : null}
                     {row.groups.map((group) => (
                       <Badge key={group.id} tone="info">
                         <FolderOpen className="size-3" aria-hidden="true" />
@@ -485,6 +497,7 @@ export function AdminProjectsTable({
         assignmentRates={assignmentRates.filter((rate) => rate.projectId === detailProject?.id)}
         assignableMembers={assignableMembers}
         todayDate={todayDate}
+        currencyOptions={currencyOptions}
         actionState={assignmentMessage}
         pendingKey={assignmentPendingKey}
         projectPendingAction={Boolean(
@@ -1354,6 +1367,7 @@ function ProjectDetailDrawer({
   assignmentRates,
   assignableMembers,
   todayDate,
+  currencyOptions,
   actionState,
   pendingKey,
   projectPendingAction,
@@ -1369,6 +1383,7 @@ function ProjectDetailDrawer({
   assignmentRates: AdminAssignmentRateRow[];
   assignableMembers: ProjectAssignableMemberRow[];
   todayDate: string;
+  currencyOptions: readonly SelectOption[];
   actionState: ProjectAssignmentActionState | null;
   pendingKey: string | null;
   projectPendingAction: boolean;
@@ -1383,6 +1398,9 @@ function ProjectDetailDrawer({
   const locale = useLocale();
   const pickerLabels = usePickerLabels();
   const [editingAssignmentId, setEditingAssignmentId] = useState<string | null>(null);
+  const tPay = useTranslations("ClientBilling.dialog");
+  const [payTarget, setPayTarget] = useState<PayChangeTarget | null>(null);
+  const [paySaved, setPaySaved] = useState<string | null>(null);
   // The member picker stays uncontrolled inside the form; this mirror exists only so the hours
   // tracking option can name the default the chosen member would inherit.
   const [assignMemberId, setAssignMemberId] = useState("");
@@ -1397,7 +1415,10 @@ function ProjectDetailDrawer({
       onOpenChange={(open) => {
         // The drawer body unmounts on close, so the form resets itself; the mirror has to follow
         // or the next project opens naming the previous member's default.
-        if (!open) setAssignMemberId("");
+        if (!open) {
+          setAssignMemberId("");
+          setPaySaved(null);
+        }
         onOpenChange(open);
       }}
     >
@@ -1449,6 +1470,9 @@ function ProjectDetailDrawer({
                 {getProjectStatusLabel(project.status, t)}
               </Badge>
               {project.isInternal ? <Badge tone="cta">{t("states.internal")}</Badge> : null}
+              {project.billingType === "FIXED_FEE" ? (
+                <Badge tone="info">{t("billing.badge")}</Badge>
+              ) : null}
               {project.groups.length === 0 ? (
                 <Badge tone="neutral">{t("states.ungrouped")}</Badge>
               ) : (
@@ -1492,6 +1516,16 @@ function ProjectDetailDrawer({
               </div>
             </section>
 
+            {project.isInternal ? null : (
+              <ProjectFeesPanel
+                key={project.id}
+                projectId={project.id}
+                fixedFee={project.billingType === "FIXED_FEE"}
+                todayDate={todayDate}
+                currencyOptions={currencyOptions}
+              />
+            )}
+
             <form
               className="grid gap-4 rounded-[var(--radius-lg)] border border-border bg-background/45 p-4"
               onSubmit={(event) => {
@@ -1506,6 +1540,10 @@ function ProjectDetailDrawer({
                   active: formData.get("active") === "true",
                   trackingMode: getTrackingModeFormValue(formData),
                   notes: getAssignmentFormString(formData, "notes"),
+                  clientHourlyRate: normalizeAmountInput(
+                    getAssignmentFormString(formData, "clientHourlyRate"),
+                  ),
+                  clientCurrencyCode: getAssignmentFormString(formData, "clientCurrencyCode"),
                 });
               }}
             >
@@ -1604,6 +1642,18 @@ function ProjectDetailDrawer({
                 )}
               </Field>
 
+              {project.isInternal ? null : (
+                <AssignmentClientRateFields
+                  projectId={project.id}
+                  memberId={assignMemberId}
+                  currencyOptions={currencyOptions}
+                  errors={{
+                    hourlyRate: actionState?.fieldErrors?.clientHourlyRate,
+                    currencyCode: actionState?.fieldErrors?.clientCurrencyCode,
+                  }}
+                />
+              )}
+
               <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
                 <Field
                   label={t("form.notes")}
@@ -1662,6 +1712,22 @@ function ProjectDetailDrawer({
                 </Button>
               </div>
 
+              {paySaved ? (
+                <ResultBanner
+                  tone="success"
+                  onDismiss={() => setPaySaved(null)}
+                  dismissLabel={tPay("close")}
+                >
+                  {paySaved}
+                </ResultBanner>
+              ) : null}
+              <PayChangeLauncher
+                target={payTarget}
+                currencyOptions={currencyOptions}
+                onClose={() => setPayTarget(null)}
+                onSaved={setPaySaved}
+              />
+
               {assignments.length === 0 ? (
                 <div className="rounded-[var(--radius-lg)] border border-border bg-card p-6 text-center text-sm text-muted-foreground">
                   {t("assignment.empty")}
@@ -1710,6 +1776,22 @@ function ProjectDetailDrawer({
                           <span>{trackingMode.detail}</span>
                           {assignment.notes ? <span>{assignment.notes}</span> : null}
                           <div className="flex flex-wrap justify-start gap-2 lg:justify-end">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              icon={TrendingUp}
+                              aria-label={tPay("openFor", { name: assignment.memberName })}
+                              onClick={() =>
+                                setPayTarget({
+                                  memberId: assignment.memberId,
+                                  memberName: assignment.memberName,
+                                  assignmentId: assignment.id,
+                                })
+                              }
+                            >
+                              {tPay("open")}
+                            </Button>
                             <Button
                               type="button"
                               size="sm"
@@ -1941,6 +2023,7 @@ function ProjectEditDialog({
                 startsOn: getProjectEditFormString(formData, "startsOn"),
                 endsOn: getProjectEditFormString(formData, "endsOn"),
                 isInternal: formData.get("isInternal") === "true",
+                billingType: formData.get("billingType") === "FIXED_FEE" ? "FIXED_FEE" : "HOURLY",
                 notes: getProjectEditFormString(formData, "notes"),
               });
             }}
@@ -2045,6 +2128,11 @@ function ProjectEditDialog({
                 </span>
               </span>
             </label>
+
+            <ProjectBillingTypeField
+              defaultValue={project.billingType}
+              error={actionState?.fieldErrors?.billingType}
+            />
 
             <Field
               label={t("form.notes")}

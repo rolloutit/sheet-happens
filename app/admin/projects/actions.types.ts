@@ -1,14 +1,22 @@
 import type { ProjectColorToken } from "@/src/lib/project-colors";
+import type { ProjectBillingType } from "@/src/server/projects";
 import type { TrackingMode } from "@/src/server/time-tracking";
 
 /** `""` is the inherit state: clear the override and follow the member default. */
 export type TrackingModeOverrideValue = "" | TrackingMode;
 
 export type ProjectFormField =
-  "name" | "slug" | "colorToken" | "startsOn" | "endsOn" | "isInternal" | "notes";
+  "name" | "slug" | "colorToken" | "startsOn" | "endsOn" | "isInternal" | "billingType" | "notes";
 
 export type ProjectAssignmentFormField =
-  "memberId" | "validFrom" | "validTo" | "active" | "trackingMode" | "notes";
+  | "memberId"
+  | "validFrom"
+  | "validTo"
+  | "active"
+  | "trackingMode"
+  | "notes"
+  | "clientHourlyRate"
+  | "clientCurrencyCode";
 
 export type ProjectBulkAssignmentFormField =
   "memberIds" | "projectIds" | "validFrom" | "validTo" | "active" | "trackingMode" | "notes";
@@ -57,6 +65,7 @@ export type UpdateProjectActionInput = {
   startsOn: string;
   endsOn: string;
   isInternal: boolean;
+  billingType: ProjectBillingType;
   notes: string;
 };
 
@@ -68,6 +77,9 @@ export type AssignProjectMemberActionInput = {
   active: boolean;
   trackingMode: TrackingModeOverrideValue;
   notes: string;
+  /** Empty: no client rate for now. */
+  clientHourlyRate: string;
+  clientCurrencyCode: string;
 };
 
 export type BulkAssignProjectMembersActionInput = {

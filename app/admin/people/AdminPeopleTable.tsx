@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   UserX,
   X,
+  TrendingUp,
   UserMinus,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -63,6 +64,7 @@ import {
   softDeleteMemberAction,
 } from "./actions";
 import type { AdminPeopleActionState } from "./actions.types";
+import { PayChangeLauncher, type PayChangeTarget } from "../rates/PayChangeLauncher";
 import { AnonymizeMemberDialog } from "./AnonymizeMemberDialog";
 import { ArchiveMemberDialog } from "./ArchiveMemberDialog";
 import { InviteMemberButton } from "./InviteMemberButton";
@@ -115,6 +117,7 @@ export function AdminPeopleTable({
   const [archivingMember, setArchivingMember] = useState<AdminPersonRow | null>(null);
   const [anonymizingMember, setAnonymizingMember] = useState<AdminPersonRow | null>(null);
   const [resettingTotpMember, setResettingTotpMember] = useState<AdminPersonRow | null>(null);
+  const [payTarget, setPayTarget] = useState<PayChangeTarget | null>(null);
   const [, startTransition] = useTransition();
 
   function runAction(
@@ -220,6 +223,12 @@ export function AdminPeopleTable({
         onClear={clearFilters}
         onRemove={removeFilter}
       />
+      <PayChangeLauncher
+        target={payTarget}
+        currencyOptions={preferenceOptions.currencies}
+        onClose={() => setPayTarget(null)}
+        onSaved={(saved) => setMessage({ status: "success", message: saved })}
+      />
       <PeopleTable
         rows={rows}
         labels={{
@@ -294,6 +303,10 @@ export function AdminPeopleTable({
                 runAction(row, "reactivate", () => reactivateMemberAction(row.id))
               }
               onRestore={() => runAction(row, "restore", () => restoreArchivedMemberAction(row.id))}
+              onChangePay={() => {
+                setPayTarget({ memberId: row.id, memberName: row.name });
+                setMessage(null);
+              }}
               anonymized={Boolean(getAdminPersonRow(rows, row)?.anonymized)}
               onAnonymize={() => {
                 setAnonymizingMember(getAdminPersonRow(rows, row));
@@ -603,6 +616,7 @@ function PersonActionsMenu({
   onReactivate,
   onRestore,
   onArchive,
+  onChangePay,
   anonymized,
   onAnonymize,
 }: {
@@ -618,10 +632,12 @@ function PersonActionsMenu({
   onReactivate: () => void;
   onRestore: () => void;
   onArchive: () => void;
+  onChangePay: () => void;
   anonymized: boolean;
   onAnonymize: () => void;
 }) {
   const t = useTranslations("AdminPeople");
+  const tPay = useTranslations("ClientBilling.dialog");
 
   // Nothing is left to do with a pseudonym.
   if (anonymized) return null;
@@ -668,6 +684,10 @@ function PersonActionsMenu({
       </DropdownTrigger>
       <DropdownContent align="end">
         <DropdownLabel>{t("actions.menuLabel")}</DropdownLabel>
+        <DropdownItem onSelect={onChangePay}>
+          <TrendingUp className="size-4" aria-hidden="true" />
+          {tPay("open")}
+        </DropdownItem>
         {!isSelf ? (
           <DropdownItem disabled={isPending("role")} onSelect={() => onChangeRole(nextRole)}>
             <ShieldCheck className="size-4" aria-hidden="true" />

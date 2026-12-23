@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { AppShell } from "@/src/components/layout/AppShell";
 import { FormSection } from "@/src/components/ui/FormSection";
 import { SectionHead } from "@/src/components/ui/SectionHead";
+import { getMemberPreferenceOptions } from "@/src/lib/member-preferences";
 import {
   mapMemberToShellProfile,
   mapMemberToShellUser,
@@ -113,6 +114,7 @@ export default async function AdminProjectsPage({ searchParams }: AdminProjectsP
               assignmentRates={assignmentRates}
               assignableMembers={assignableMembers}
               todayDate={todayDate}
+              currencyOptions={getMemberPreferenceOptions().currencies}
             />
           </FormSection>
 

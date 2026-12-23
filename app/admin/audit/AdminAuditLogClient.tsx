@@ -459,6 +459,7 @@ function actionTargetType(action: string) {
   if (action.startsWith("security.") || action.startsWith("member.")) return "member";
   if (action.startsWith("rate.member_default.")) return "member_default_rate_period";
   if (action.startsWith("rate.assignment_override.")) return "assignment_rate_period";
+  if (action.startsWith("client_rate.")) return "client_rate_period";
   if (action.startsWith("info_pages.")) return "info_page";
   if (action.startsWith("invoice.")) return "contractor_invoice";
   if (action.startsWith("report.")) return "report_export";
