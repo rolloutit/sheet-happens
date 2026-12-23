@@ -154,6 +154,12 @@ export const auth = betterAuth({
           return canCreateInvitationSession(session.userId);
         },
         after: async (session: AuthSessionRecord, context: AuthHookContext) => {
+          if (typeof session.userId === "string") {
+            await prisma.member.updateMany({
+              where: { authUserId: session.userId },
+              data: { lastSignInAt: new Date() },
+            });
+          }
           await markPasskeySessionAsSecondFactor(session, context);
         },
       },

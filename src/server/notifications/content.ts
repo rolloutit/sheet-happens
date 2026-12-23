@@ -29,6 +29,8 @@ export function buildNotificationContent(
       return weekClosedSummaryContent(locale, metadata);
     case "CLOSED_WEEK_MISSING_DIGEST":
       return closedWeekDigestContent(locale, metadata);
+    case "INACTIVE_MEMBERS_DIGEST":
+      return inactiveMembersDigestContent(locale, metadata);
     case "MONTHLY_INVOICE_REMINDER":
       return hu
         ? {
@@ -400,6 +402,64 @@ function weekClosedSummaryContent(locale: AppLocale, metadata: NotificationMetad
         ].join("\n\n"),
         emailSubject: `Sheet Happens: your week is closed (${week})`,
       };
+}
+
+/** One line per member; `INACTIVE_DIGEST_ROWS` of them at most, the page has the rest. */
+function inactiveMembersDigestContent(locale: AppLocale, metadata: NotificationMetadata) {
+  const hu = locale === "hu";
+  const rows = Array.isArray(metadata.rows) ? metadata.rows : [];
+  const lines = rows.flatMap((row) => {
+    const value = row && typeof row === "object" ? (row as Record<string, unknown>) : {};
+    const name = textValue(value.memberName);
+    return name ? [`• ${name}: ${inactiveMemberFacts(locale, value)}`] : [];
+  });
+  const total = typeof metadata.total === "number" ? metadata.total : lines.length;
+  const more = total - lines.length;
+
+  return hu
+    ? {
+        title: `${total} inaktív tag vár döntésre`,
+        body: [
+          "Legalább egy éve nem rögzítettek órát, és más nyomuk sincs az alkalmazásban:",
+          ...lines,
+          ...(more > 0 ? [`…és még ${more} tag.`] : []),
+          "Archiváld őket, vagy kérd, hogy egy évig ne kérdezzünk róluk.",
+        ].join("\n"),
+        emailSubject: `Sheet Happens: ${total} inaktív tag vár döntésre`,
+      }
+    : {
+        title: `${total} inactive ${total === 1 ? "member needs" : "members need"} a decision`,
+        body: [
+          "They have logged no hours for at least a year and left no other trace in the app:",
+          ...lines,
+          ...(more > 0 ? [`…and ${more} more.`] : []),
+          "Archive them, or ask us not to bring them up for a year.",
+        ].join("\n"),
+        emailSubject: `Sheet Happens: ${total} inactive ${total === 1 ? "member needs" : "members need"} a decision`,
+      };
+}
+
+function inactiveMemberFacts(locale: AppLocale, row: Record<string, unknown>) {
+  const hu = locale === "hu";
+  const date = (value: unknown) => formatDateRangeLabel(textValue(value), textValue(value), locale);
+  const months = typeof row.months === "number" ? row.months : 0;
+  const ago = hu ? `${months} hónapja` : `${months} ${months === 1 ? "month" : "months"} ago`;
+  const project = textValue(row.projectName);
+  const facts = row.lastEntryDate
+    ? [
+        hu
+          ? `utolsó óra ${date(row.lastEntryDate)} (${ago})`
+          : `last hours ${date(row.lastEntryDate)} (${ago})`,
+        ...(project ? [hu ? `projekt: ${project}` : `project: ${project}`] : []),
+      ]
+    : [
+        hu
+          ? `soha nem rögzített órát, felvéve: ${date(row.addedOn)} (${ago})`
+          : `never logged hours, added ${date(row.addedOn)} (${ago})`,
+      ];
+  if (row.openSchedule === true) facts.push(hu ? "nyitott munkarend" : "open work schedule");
+  if (row.openTimesheets === true) facts.push(hu ? "lezáratlan timesheet" : "unsettled timesheet");
+  return facts.join(", ");
 }
 
 function closedWeekDigestContent(locale: AppLocale, metadata: NotificationMetadata) {

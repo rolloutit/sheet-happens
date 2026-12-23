@@ -192,4 +192,32 @@ describe("weekly lock notification content", () => {
     });
     expect(content.body).toContain("• Kiss Anna: Acme, Globex");
   });
+
+  it("tells the admin how long each inactive member has been gone", () => {
+    const metadata = {
+      total: 3,
+      rows: [
+        {
+          memberName: "Kiss Anna",
+          lastEntryDate: "2025-11-14",
+          projectName: "Acme Portál",
+          addedOn: "2024-01-02",
+          months: 13,
+          openSchedule: true,
+          openTimesheets: false,
+        },
+        { memberName: "Tóth Éva", lastEntryDate: null, addedOn: "2025-10-02", months: 15 },
+      ],
+    };
+    const hu = buildNotificationContent("INACTIVE_MEMBERS_DIGEST", "hu", metadata);
+    expect(hu.title).toBe("3 inaktív tag vár döntésre");
+    expect(hu.body).toContain("Kiss Anna: utolsó óra");
+    expect(hu.body).toContain("(13 hónapja), projekt: Acme Portál, nyitott munkarend");
+    expect(hu.body).toContain("Tóth Éva: soha nem rögzített órát");
+    expect(hu.body).toContain("…és még 1 tag.");
+
+    const en = buildNotificationContent("INACTIVE_MEMBERS_DIGEST", "en", { ...metadata, total: 1 });
+    expect(en.title).toBe("1 inactive member needs a decision");
+    expect(en.body).toContain("(13 months ago), project: Acme Portál, open work schedule");
+  });
 });

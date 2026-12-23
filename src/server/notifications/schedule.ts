@@ -131,6 +131,35 @@ export function getMonthEndLeaveReminderOccurrence(input: {
   return { key: `leave-month-end:${monthValue}`, month: monthValue };
 }
 
+/** The wall time the inactive member digest goes out, in the company time zone. */
+export const INACTIVE_DIGEST_TIME = "09:00";
+
+/**
+ * The first workday of the month in the company time zone, from `time` on. One digest a month,
+ * whenever in the month a member's year ran out.
+ */
+export function getInactiveDigestOccurrence(input: {
+  now: Date;
+  timezone: string;
+  time: string;
+  isWorkday: (date: string) => boolean;
+}) {
+  const local = getZonedMinute(input.now, input.timezone);
+  if (local.minuteOfDay < parseClockMinutes(input.time) || !input.isWorkday(local.date)) {
+    return null;
+  }
+
+  const month = local.date.slice(0, 7);
+  for (
+    let day = parseDateOnly(`${month}-01`);
+    formatDateOnly(day) < local.date;
+    day = addDays(day, 1)
+  ) {
+    if (input.isWorkday(formatDateOnly(day))) return null;
+  }
+  return { key: `inactive-members:${month}`, today: local.date };
+}
+
 export function getInvoiceReminderOccurrence(input: {
   now: Date;
   approvedAt: Date;

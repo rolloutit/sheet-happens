@@ -201,6 +201,7 @@ enum NotificationType {
   LEAVE_CHANGED_BY_ADMIN     @map("leave_changed_by_admin")
   LEAVE_HOLIDAYS_UNAVAILABLE @map("leave_holidays_unavailable")
   SICK_NOTE_REMINDER         @map("sick_note_reminder")
+  INACTIVE_MEMBERS_DIGEST    @map("inactive_members_digest")
 
   @@map("notification_type")
 }

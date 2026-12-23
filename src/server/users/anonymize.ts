@@ -109,6 +109,7 @@ export async function anonymizeMember(
           avatarContentType: null,
           avatarByteSize: null,
           avatarUpdatedAt: null,
+          lastSignInAt: null,
           anonymizedAt: now,
           anonymousNumber,
         },

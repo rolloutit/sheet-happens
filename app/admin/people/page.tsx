@@ -1,6 +1,9 @@
+import { UserX } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import Link from "next/link";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { Button } from "@/src/components/ui/Button";
 import { SectionHead } from "@/src/components/ui/SectionHead";
 import { getMemberPreferenceOptions } from "@/src/lib/member-preferences";
 import {
@@ -61,6 +64,9 @@ export default async function AdminPeoplePage({ searchParams }: AdminPeoplePageP
                   </p>
                 </div>
               </div>
+              <Button asChild variant="soft" icon={UserX}>
+                <Link href="/admin/people/inactive">{t("inactive.title")}</Link>
+              </Button>
               <InviteMemberButton />
             </>
           }

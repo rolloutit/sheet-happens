@@ -21,6 +21,7 @@ export const configurableNotificationTypes = [
   "TIME_REOPENED",
   "WEEK_CLOSED_SUMMARY",
   "CLOSED_WEEK_MISSING_DIGEST",
+  "INACTIVE_MEMBERS_DIGEST",
 ] as const satisfies readonly NotificationType[];
 
 export type ConfigurableNotificationType = (typeof configurableNotificationTypes)[number];

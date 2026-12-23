@@ -749,6 +749,14 @@ Server-side rules must enforce:
 - Payslips are included in v1.
 - Referenced business records use soft deletion by default. Hard delete is allowed only for
   unreferenced setup mistakes with extra admin care.
+- Members with no sign of life for 12 months are offered for archiving, never archived automatically
+  (`src/server/users/inactive-members.ts`). Hours, a sign-in, leave, an audited action or being
+  brought back all count as a sign of life.
+  - Every admin gets one digest on the first workday of the month, 9:00 company time, with the last
+    project and the date of the last hours. A member stays in it, with the time growing, until
+    archived or snoozed for a year.
+  - `/admin/people/inactive` archives only a member with no open work schedule and no unpaid
+    timesheet. The ordinary archive action on `/admin/people` has no such condition.
 - GDPR erasure is anonymization (`src/server/users/anonymize.ts`): an admin runs it on an archived
   member from `/admin/people`, once, with no way back.
   - The member row stays under a numbered pseudonym ("Volt munkatárs #7"), so hours, timesheets,
