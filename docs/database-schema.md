@@ -433,6 +433,53 @@ Indexes:
 
 - `(project_id, fee_date)`
 
+## Contract Tables
+
+Admin only, read by `src/server/contracts` (`docs/pay-changes-and-contracts.md`). A null detail is one
+nobody has filled in yet; an empty string is an optional one left blank on purpose.
+
+### company_profile
+
+One row (`id = 'system'`) with what the documents say about the company: legal name, seat,
+registration and tax number, representative and title (HU, EN), contact, place of signing.
+
+### contractor_profiles
+
+One row per contractor (`member_id` is the primary key, cascade): business name, seat, registration and
+tax number, contact, `framework_contract_date`, `vat_added`, `preferred_language` (`hu` | `en`, which
+tab opens first). Deleted when the member is anonymized. The audit log names changed fields, never
+their values.
+
+### project_order_terms
+
+One row per project (`project_id` is the primary key, cascade): the starting text of its orders in both
+languages. No amounts.
+
+### contract_documents
+
+One version of a contract document. For now only `type = 'subcontractor_order'`.
+
+Key columns:
+
+- `id uuid primary key`
+- `type document_type not null`
+- `member_id uuid not null references members(id)`
+- `project_assignment_id uuid null references project_assignments(id)`
+- `effective_from date not null`, the first day of the pay it is about
+- `version integer not null`, `reference text not null`
+- `status contract_document_status not null`: `draft`, `downloaded`, `signed`, `void`
+- `hourly_rate`, `currency_code`, `previous_hourly_rate`, `previous_currency_code`: the contractor's
+  own pay. What the client pays has no column here on purpose.
+- `issued_on date not null`
+- `content_hu jsonb null`, `content_en jsonb null`: typed blocks; null for an order made elsewhere
+- `check_language`, `revision integer not null`
+- `signed_document_id uuid null unique references documents(id)`
+- `created_by_member_id`, `downloaded_at`, `signed_at`, `created_at`, `updated_at`
+
+Constraints:
+
+- unique `(project_assignment_id, effective_from, version)`
+
 ## Time Tracking Tables
 
 ### time_entries
