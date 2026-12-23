@@ -220,4 +220,51 @@ describe("weekly lock notification content", () => {
     expect(en.title).toBe("1 inactive member needs a decision");
     expect(en.body).toContain("(13 months ago), project: Acme Portál, open work schedule");
   });
+
+  it("titles the inactive digest by the groups it holds and gives each its own block", () => {
+    const content = (locale: "hu" | "en", inactive: number, due: number) =>
+      buildNotificationContent("INACTIVE_MEMBERS_DIGEST", locale, {
+        total: inactive,
+        rows: inactive
+          ? [{ memberName: "Nagy Béla", lastEntryDate: "2033-11-14", months: 13 }]
+          : [],
+        anonymizable: {
+          total: due,
+          rows: due
+            ? [
+                {
+                  memberName: "Kiss Anna",
+                  lastRecordDate: "2026-03-14",
+                  archivedOn: "2027-05-10",
+                  retentionEndsOn: "2034-12-31",
+                },
+              ]
+            : [],
+        },
+      });
+
+    expect(content("hu", 2, 0).title).toBe("2 inaktív tag vár döntésre");
+    expect(content("hu", 0, 3).title).toBe("3 archivált tag anonimizálható");
+    expect(content("hu", 2, 3).title).toBe("2 inaktív és 3 archivált tag vár döntésre");
+    expect(content("en", 0, 1).title).toBe("1 archived member can be anonymized");
+    expect(content("en", 0, 2).title).toBe("2 archived members can be anonymized");
+    expect(content("en", 1, 1).title).toBe("1 inactive and 1 archived member need a decision");
+    expect(content("en", 1, 1).emailSubject).toContain("1 inactive and 1 archived member");
+
+    const both = content("en", 1, 3).body;
+    expect(both).toContain("Nagy Béla: last hours");
+    expect(both).toMatch(/Kiss Anna: last record .*2026.*, kept until .*2034/);
+    expect(both).toContain("…and 2 more.");
+    expect(content("en", 0, 1).body).not.toContain("logged no hours");
+    expect(content("en", 1, 0).body).not.toContain("retention period");
+    expect(
+      buildNotificationContent("INACTIVE_MEMBERS_DIGEST", "en", {
+        anonymizable: {
+          rows: [
+            { memberName: "Tóth Éva", archivedOn: "2026-05-10", retentionEndsOn: "2034-12-31" },
+          ],
+        },
+      }).body,
+    ).toContain("Tóth Éva: no records, archived");
+  });
 });

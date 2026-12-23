@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, BellOff, BellRing } from "lucide-react";
+import { Archive, BellOff, BellRing, UserX } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
@@ -10,8 +10,10 @@ import { ResultBanner } from "@/src/components/ui/ResultBanner";
 import { DataTable } from "@/src/components/ui/Table";
 import type { TableColumn } from "@/src/components/ui/Table";
 import { formatDateLabel } from "@/src/lib/formatting";
-import type { InactiveMember } from "@/src/server/users";
+import type { AnonymizationDueMember, InactiveMember } from "@/src/server/users";
+import { anonymizeMemberAction } from "../actions";
 import type { AdminPeopleActionState } from "../actions.types";
+import { AnonymizeMemberDialog } from "../AnonymizeMemberDialog";
 import { ArchiveMemberDialog } from "../ArchiveMemberDialog";
 import { archiveInactiveMemberAction, setInactivitySnoozeAction } from "./actions";
 
@@ -22,11 +24,27 @@ const stateLabels = {
   DELETED: "states.locked",
 } as const;
 
-export function InactiveMembersClient({ members }: { members: InactiveMember[] }) {
+const recordLabels = {
+  hours: "inactive.records.hours",
+  timesheet: "inactive.records.timesheet",
+  payslip: "inactive.records.payslip",
+  invoice: "inactive.records.invoice",
+} as const;
+
+export function InactiveMembersClient({
+  members,
+  anonymizable,
+  retentionYears,
+}: {
+  members: InactiveMember[];
+  anonymizable: AnonymizationDueMember[];
+  retentionYears: number;
+}) {
   const t = useTranslations("AdminPeople");
   const locale = useLocale();
   const [result, setResult] = useState<AdminPeopleActionState | null>(null);
   const [archiving, setArchiving] = useState<InactiveMember | null>(null);
+  const [anonymizing, setAnonymizing] = useState<AnonymizationDueMember | null>(null);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
@@ -43,6 +61,7 @@ export function InactiveMembersClient({ members }: { members: InactiveMember[] }
       } finally {
         setPendingKey(null);
         setArchiving(null);
+        setAnonymizing(null);
       }
     });
   }
@@ -206,6 +225,76 @@ export function InactiveMembersClient({ members }: { members: InactiveMember[] }
         </section>
       ) : null}
 
+      {anonymizable.length > 0 ? (
+        <section className="grid gap-3" aria-labelledby="inactive-anonymizable">
+          <div className="grid gap-1">
+            <h2 id="inactive-anonymizable" className="font-ui text-lg font-semibold">
+              {t("inactive.anonymizable")}
+            </h2>
+            <p className="max-w-prose text-sm text-muted-foreground">
+              {t("inactive.anonymizableHint", { years: retentionYears })}
+            </p>
+          </div>
+          <DataTable
+            aria-label={t("inactive.anonymizable")}
+            rows={anonymizable}
+            getRowKey={(member) => member.id}
+            displayMode="responsive"
+            columns={[
+              {
+                id: "person",
+                header: t("inactive.columns.person"),
+                mobileLabel: null,
+                cell: (member) => (
+                  <div>
+                    <p className="font-ui text-sm font-semibold text-foreground">{member.name}</p>
+                    <p className="text-xs text-muted-foreground">{member.email}</p>
+                  </div>
+                ),
+              },
+              {
+                id: "lastRecord",
+                header: t("inactive.columns.lastRecord"),
+                cell: (member) => (
+                  <div>
+                    <p className="text-sm">
+                      {member.lastRecord ? date(member.lastRecord.date) : t("inactive.noRecord")}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {member.lastRecord
+                        ? t(recordLabels[member.lastRecord.kind])
+                        : t("inactive.archivedOn", { date: date(member.archivedOn) })}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                id: "retentionEnd",
+                header: t("inactive.columns.retentionEnd"),
+                cell: (member) => date(member.retentionEndsOn),
+              },
+            ]}
+            rowActionsLabel={t("table.rowActions")}
+            rowActions={(member) => (
+              <Button
+                type="button"
+                size="sm"
+                variant="soft"
+                icon={UserX}
+                aria-label={t("inactive.anonymizeNamed", { name: member.name })}
+                disabled={pendingKey !== null}
+                onClick={() => {
+                  setResult(null);
+                  setAnonymizing(member);
+                }}
+              >
+                {t("inactive.anonymize")}
+              </Button>
+            )}
+          />
+        </section>
+      ) : null}
+
       <ArchiveMemberDialog
         member={archiving}
         pending={archiving !== null && pendingKey === `archive:${archiving.id}`}
@@ -216,6 +305,18 @@ export function InactiveMembersClient({ members }: { members: InactiveMember[] }
           run(`archive:${member.id}`, () => archiveInactiveMemberAction(member.id))
         }
       />
+      {anonymizing ? (
+        <AnonymizeMemberDialog
+          member={anonymizing}
+          pending={pendingKey === `anonymize:${anonymizing.id}`}
+          onClose={() => setAnonymizing(null)}
+          onConfirm={(acceptUnsent) =>
+            run(`anonymize:${anonymizing.id}`, () =>
+              anonymizeMemberAction(anonymizing.id, acceptUnsent),
+            )
+          }
+        />
+      ) : null}
     </div>
   );
 }

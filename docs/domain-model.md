@@ -757,6 +757,21 @@ Server-side rules must enforce:
     archived or snoozed for a year.
   - `/admin/people/inactive` archives only a member with no open work schedule and no unpaid
     timesheet. The ordinary archive action on `/admin/people` has no such condition.
+- Archived members are offered for anonymization once their records no longer have to be kept
+  (`src/server/users/anonymization-due.ts`), on `/admin/people/inactive` and in the same monthly
+  digest. An admin decides; nothing is anonymized automatically.
+  - The period is 8 years (`RETENTION_YEARS`), for employees and contractors alike, from the end of
+    the calendar year of the last hours, timesheet period, payslip period or contractor invoice,
+    whichever is latest: last hours in March 2026 means offered from 1 January 2035. With none of
+    these, the year of archiving counts. An invoice counts by its upload, because its own date is not
+    stored. The accountant has yet to confirm the period.
+  - Never offered: a member the app shows as employed before 1 January 2025, because pension rules
+    require keeping those records. That is an employee profile period, a work schedule or a payslip
+    starting before that day, or earlier hours or leave of someone whose first profile is employee.
+    Employment that was never entered with its real start is not recognized, so the page asks the
+    admin to check.
+  - An erasure request before the period ends is an admin's own decision on `/admin/people`, which
+    does not apply this rule.
 - GDPR erasure is anonymization (`src/server/users/anonymize.ts`): an admin runs it on an archived
   member from `/admin/people`, once, with no way back.
   - The member row stays under a numbered pseudonym ("Volt munkatárs #7"), so hours, timesheets,
@@ -771,8 +786,7 @@ Server-side rules must enforce:
     records, the name is inside the file; only the file name is replaced), report PDFs and
     attendance workbooks already generated, free text such as time-entry descriptions and
     rejection reasons, database and storage backups, and anything already in Google Calendar,
-    Slack or an inbox. How long payslips and invoices may be kept is a legal question the app does
-    not answer.
+    Slack or an inbox. The app never deletes payslips and invoices by itself.
 - Contractor monthly timesheets are single-currency. Currency-changing rates must begin on a month
   boundary.
 - Invoice uploads collect invoice number, declared amount, and currency as untrusted review metadata.

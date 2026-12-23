@@ -1464,7 +1464,9 @@
         "lastEntry": "Utolsó óra",
         "project": "Utolsó projekt",
         "state": "Állapot",
-        "snoozedUntil": "Eddig"
+        "snoozedUntil": "Eddig",
+        "lastRecord": "Utolsó adat",
+        "retentionEnd": "Megőrzés vége"
       },
       "monthsAgo": "{count, plural, other {# hónapja}}",
       "neverLogged": "Soha nem rögzített órát",
@@ -1478,7 +1480,19 @@
       "snoozeNamed": "Egy évig ne kérdezze: {name}",
       "endSnooze": "Kérdezze újra",
       "endSnoozeNamed": "Kérdezze újra: {name}",
-      "snoozedBy": "Kérte: {name}"
+      "snoozedBy": "Kérte: {name}",
+      "anonymizable": "Anonimizálható",
+      "anonymizableHint": "Archivált tagok, akiknek az adatait már nem kell megőrizni: az utolsó adatuk éve óta eltelt {years} teljes év. Kimarad, akiről az alkalmazás tudja, hogy 2025 előtt már munkaviszonyban állt, mert az ő adatai a nyugdíjához kellenek. A korábbi munkaviszonyról az alkalmazás nem feltétlenül tud, ezért ezt előbb ellenőrizd.",
+      "noRecord": "Nincs adat",
+      "archivedOn": "Archiválva: {date}",
+      "records": {
+        "hours": "Munkaidő",
+        "timesheet": "Timesheet",
+        "payslip": "Bérjegyzék",
+        "invoice": "Számla"
+      },
+      "anonymize": "Anonimizálás",
+      "anonymizeNamed": "{name} anonimizálása"
     }
   },
   "AdminPeopleActions": {
@@ -3092,7 +3106,7 @@
         "WEEK_CLOSED_SUMMARY": "Minden követett projekttel rendelkező tagnak elküldi a lezárt hét óráit projektenként.",
         "CLOSED_WEEK_MISSING_DIGEST": "Kedd reggel minden adminnak elküldi, ki hagyott üresen követett projektet az épp lezárt héten.",
         "SICK_NOTE_REMINDER": "Elkéri a munkavállalótól a betegszabadsághoz tartozó orvosi igazolást, amíg fel nem tölti.",
-        "INACTIVE_MEMBERS_DIGEST": "A hónap első munkanapján 9:00-kor minden adminnak elküldi, ki nem adott életjelet legalább egy éve. Ha nincs ilyen tag, nem megy ki."
+        "INACTIVE_MEMBERS_DIGEST": "A hónap első munkanapján 9:00-kor minden adminnak elküldi, ki nem adott életjelet legalább egy éve, és melyik archivált tag anonimizálható, mert lejárt a megőrzési idő. Ha nincs ilyen tag, nem megy ki."
       },
       "leave": {
         "title": "Havi szabadság-emlékeztető",

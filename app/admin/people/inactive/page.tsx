@@ -11,17 +11,26 @@ import {
   requireAdminAppMember,
 } from "@/src/server/auth/app-access";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking/dates";
-import { listInactiveMembers } from "@/src/server/users";
+import {
+  listInactiveMembers,
+  listMembersDueForAnonymization,
+  RETENTION_YEARS,
+} from "@/src/server/users";
 import { InactiveMembersClient } from "./InactiveMembersClient";
 
 export const dynamic = "force-dynamic";
 
-/** Where the monthly digest leads: archive the people nobody has seen for a year, or snooze them. */
+/**
+ * Where the monthly digest leads: archive the people nobody has seen for a year, or snooze them, and
+ * anonymize the archived ones whose retention period is over.
+ */
 export default async function InactiveMembersPage() {
   const { member: admin } = await requireAdminAppMember("/admin/people/inactive");
-  const [t, members] = await Promise.all([
+  const today = getTodayIsoInTimezone(admin.timezone);
+  const [t, members, anonymizable] = await Promise.all([
     getTranslations("AdminPeople"),
-    listInactiveMembers({ today: getTodayIsoInTimezone(admin.timezone) }),
+    listInactiveMembers({ today }),
+    listMembersDueForAnonymization({ today }),
   ]);
 
   return (
@@ -42,7 +51,11 @@ export default async function InactiveMembersPage() {
             </Button>
           }
         />
-        <InactiveMembersClient members={members} />
+        <InactiveMembersClient
+          members={members}
+          anonymizable={anonymizable}
+          retentionYears={RETENTION_YEARS}
+        />
       </section>
     </AppShell>
   );

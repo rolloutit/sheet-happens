@@ -1464,7 +1464,9 @@
         "lastEntry": "Last hours",
         "project": "Last project",
         "state": "State",
-        "snoozedUntil": "Until"
+        "snoozedUntil": "Until",
+        "lastRecord": "Last record",
+        "retentionEnd": "Kept until"
       },
       "monthsAgo": "{count, plural, one {# month ago} other {# months ago}}",
       "neverLogged": "Never logged hours",
@@ -1478,7 +1480,19 @@
       "snoozeNamed": "Don't ask for a year: {name}",
       "endSnooze": "Ask again",
       "endSnoozeNamed": "Ask again: {name}",
-      "snoozedBy": "Asked by {name}"
+      "snoozedBy": "Asked by {name}",
+      "anonymizable": "Can be anonymized",
+      "anonymizableHint": "Archived members whose records no longer have to be kept: {years} full years have passed since the year of the last one. Employees the app knows were employed before 2025 are left out, because their records are needed for their pension. The app may not know about earlier employment, so check that first.",
+      "noRecord": "No record",
+      "archivedOn": "Archived {date}",
+      "records": {
+        "hours": "Hours",
+        "timesheet": "Timesheet",
+        "payslip": "Payslip",
+        "invoice": "Invoice"
+      },
+      "anonymize": "Anonymize",
+      "anonymizeNamed": "Anonymize {name}"
     }
   },
   "AdminPeopleActions": {
@@ -3092,7 +3106,7 @@
         "WEEK_CLOSED_SUMMARY": "Sends every member with a tracked project the closed week's hours per project.",
         "CLOSED_WEEK_MISSING_DIGEST": "Tells every admin on Tuesday morning who left a tracked project empty in the week that just closed.",
         "SICK_NOTE_REMINDER": "Asks the employee for the sick note of their sick leave until it is uploaded.",
-        "INACTIVE_MEMBERS_DIGEST": "Tells every admin at 9:00 on the first workday of the month who has shown no sign of life for at least a year. Nothing is sent when there is no one."
+        "INACTIVE_MEMBERS_DIGEST": "Tells every admin at 9:00 on the first workday of the month who has shown no sign of life for at least a year, and which archived members can be anonymized because their retention period is over. Nothing is sent when there is no one."
       },
       "leave": {
         "title": "Monthly leave reminder",

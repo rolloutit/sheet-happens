@@ -6,6 +6,7 @@ import {
   getTodayIsoInTimezone,
   parseDateOnly,
 } from "@/src/server/time-tracking/dates";
+import { listMembersDueForAnonymization } from "@/src/server/users/anonymization-due";
 import { listInactiveMembers } from "@/src/server/users/inactive-members";
 import type { NotificationRuleValue } from "./configuration";
 import { enqueueNotification } from "./delivery";
@@ -13,12 +14,14 @@ import { getInactiveDigestOccurrence, INACTIVE_DIGEST_TIME } from "./schedule";
 
 const JOB_NAME = "inactive_members_digest";
 
-/** Lines one digest carries; the page it links to lists everyone. */
+/** Lines each block of one digest carries; the page it links to lists everyone. */
 export const INACTIVE_DIGEST_ROWS = 25;
 
 /**
  * Once a month, one notification to every active admin about the members with no sign of life for a
- * year (`listInactiveMembers`), except those an admin snoozed. Nobody on the list: nothing is sent.
+ * year (`listInactiveMembers`), except those an admin snoozed, and about the archived members whose
+ * retention period is over (`listMembersDueForAnonymization`). Nobody on either list: nothing is
+ * sent.
  *
  * The month is marked as done in `job_runs`, so the dispatcher, which runs every few seconds,
  * evaluates the members once and a person who drops onto the list later that day waits a month.
@@ -62,9 +65,13 @@ export async function projectInactiveMemberDigest(input: {
   });
   if (done) return 0;
 
-  const members = (await listInactiveMembers({ today })).filter((member) => !member.snoozedUntil);
+  const [inactive, due] = await Promise.all([
+    listInactiveMembers({ today }),
+    listMembersDueForAnonymization({ today }),
+  ]);
+  const members = inactive.filter((member) => !member.snoozedUntil);
   const admins =
-    members.length === 0
+    members.length + due.length === 0
       ? []
       : await prisma.member.findMany({
           where: { role: "ADMIN", status: "ACTIVE", deletedAt: null },
@@ -80,6 +87,16 @@ export async function projectInactiveMemberDigest(input: {
     openSchedule: member.openSchedule,
     openTimesheets: member.openTimesheets > 0,
   }));
+  const anonymizable = {
+    total: due.length,
+    rows: due.slice(0, INACTIVE_DIGEST_ROWS).map((member) => ({
+      memberId: member.id,
+      memberName: member.name,
+      lastRecordDate: member.lastRecord?.date ?? null,
+      archivedOn: member.archivedOn,
+      retentionEndsOn: member.retentionEndsOn,
+    })),
+  };
 
   for (const admin of admins) {
     await enqueueNotification({
@@ -87,7 +104,7 @@ export async function projectInactiveMemberDigest(input: {
       type: "INACTIVE_MEMBERS_DIGEST",
       idempotencyKey: `${occurrence.key}:${admin.id}`,
       actionUrl: "/admin/people/inactive",
-      metadata: { total: members.length, rows },
+      metadata: { total: members.length, rows, anonymizable },
       emailEnabled: rule.emailEnabled,
       inAppEnabled: rule.inAppEnabled,
       createdAt: now,
@@ -101,7 +118,11 @@ export async function projectInactiveMemberDigest(input: {
       startedAt: now,
       finishedAt: new Date(),
       status: "SUCCESS",
-      metadata: { members: members.length, admins: admins.length },
+      metadata: {
+        members: members.length,
+        anonymizable: due.length,
+        admins: admins.length,
+      },
     },
   });
   return admins.length;

@@ -660,6 +660,7 @@ async function runAdminPeopleAction(
     const message = await action(admin.id);
 
     revalidatePath("/admin/people");
+    revalidatePath("/admin/people/inactive");
 
     return {
       status: "success",

@@ -404,39 +404,99 @@ function weekClosedSummaryContent(locale: AppLocale, metadata: NotificationMetad
       };
 }
 
-/** One line per member; `INACTIVE_DIGEST_ROWS` of them at most, the page has the rest. */
+/**
+ * Two blocks, each only when it has members: whom to archive, and whom to anonymize. One line per
+ * member, `INACTIVE_DIGEST_ROWS` of them at most in a block; the page has the rest.
+ */
 function inactiveMembersDigestContent(locale: AppLocale, metadata: NotificationMetadata) {
   const hu = locale === "hu";
-  const rows = Array.isArray(metadata.rows) ? metadata.rows : [];
-  const lines = rows.flatMap((row) => {
-    const value = row && typeof row === "object" ? (row as Record<string, unknown>) : {};
-    const name = textValue(value.memberName);
-    return name ? [`• ${name}: ${inactiveMemberFacts(locale, value)}`] : [];
-  });
-  const total = typeof metadata.total === "number" ? metadata.total : lines.length;
-  const more = total - lines.length;
+  const inactive = digestBlock(locale, metadata, inactiveMemberFacts);
+  // Digests stored before this block existed do not have it.
+  const due = digestBlock(locale, metadata.anonymizable, anonymizableMemberFacts);
+  const blocks: string[] = [];
 
+  if (inactive.total > 0 || due.total === 0) {
+    blocks.push(
+      [
+        hu
+          ? "Legalább egy éve nem rögzítettek órát, és más nyomuk sincs az alkalmazásban:"
+          : "They have logged no hours for at least a year and left no other trace in the app:",
+        ...inactive.lines,
+        hu
+          ? "Archiváld őket, vagy kérd, hogy egy évig ne kérdezzünk róluk."
+          : "Archive them, or ask us not to bring them up for a year.",
+      ].join("\n"),
+    );
+  }
+  if (due.total > 0) {
+    blocks.push(
+      [
+        hu
+          ? "Archivált tagok, akiknél lejárt a megőrzési idő:"
+          : "Archived members whose retention period is over:",
+        ...due.lines,
+        hu
+          ? "Nézd át, és ha már nincs szükség a személyes adataikra, anonimizáld őket. Magától senki nem lesz anonimizálva."
+          : "Review them, and anonymize those whose personal data is no longer needed. Nobody is anonymized automatically.",
+      ].join("\n"),
+    );
+  }
+
+  const title = inactiveDigestTitle(hu, inactive.total, due.total);
+  return { title, body: blocks.join("\n\n"), emailSubject: `Sheet Happens: ${title}` };
+}
+
+function inactiveDigestTitle(hu: boolean, inactive: number, due: number) {
+  if (due === 0) {
+    return hu
+      ? `${inactive} inaktív tag vár döntésre`
+      : `${inactive} inactive ${inactive === 1 ? "member needs" : "members need"} a decision`;
+  }
+  if (inactive === 0) {
+    return hu
+      ? `${due} archivált tag anonimizálható`
+      : `${due} archived ${due === 1 ? "member" : "members"} can be anonymized`;
+  }
   return hu
-    ? {
-        title: `${total} inaktív tag vár döntésre`,
-        body: [
-          "Legalább egy éve nem rögzítettek órát, és más nyomuk sincs az alkalmazásban:",
-          ...lines,
-          ...(more > 0 ? [`…és még ${more} tag.`] : []),
-          "Archiváld őket, vagy kérd, hogy egy évig ne kérdezzünk róluk.",
-        ].join("\n"),
-        emailSubject: `Sheet Happens: ${total} inaktív tag vár döntésre`,
-      }
-    : {
-        title: `${total} inactive ${total === 1 ? "member needs" : "members need"} a decision`,
-        body: [
-          "They have logged no hours for at least a year and left no other trace in the app:",
-          ...lines,
-          ...(more > 0 ? [`…and ${more} more.`] : []),
-          "Archive them, or ask us not to bring them up for a year.",
-        ].join("\n"),
-        emailSubject: `Sheet Happens: ${total} inactive ${total === 1 ? "member needs" : "members need"} a decision`,
-      };
+    ? `${inactive} inaktív és ${due} archivált tag vár döntésre`
+    : `${inactive} inactive and ${due} archived ${due === 1 ? "member" : "members"} need a decision`;
+}
+
+function digestBlock(
+  locale: AppLocale,
+  block: unknown,
+  facts: (locale: AppLocale, row: Record<string, unknown>) => string,
+) {
+  const { total: count, rows } = asRecord(block);
+  const lines = (Array.isArray(rows) ? rows : []).flatMap((row) => {
+    const value = asRecord(row);
+    const name = textValue(value.memberName);
+    return name ? [`• ${name}: ${facts(locale, value)}`] : [];
+  });
+  const total = typeof count === "number" ? count : lines.length;
+  const more = total - lines.length;
+  if (more > 0) lines.push(locale === "hu" ? `…és még ${more} tag.` : `…and ${more} more.`);
+  return { total, lines };
+}
+
+function asRecord(value: unknown) {
+  return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+}
+
+function anonymizableMemberFacts(locale: AppLocale, row: Record<string, unknown>) {
+  const hu = locale === "hu";
+  const date = (value: unknown) => formatDateRangeLabel(textValue(value), textValue(value), locale);
+  const kept = hu
+    ? `megőrzés vége: ${date(row.retentionEndsOn)}`
+    : `kept until ${date(row.retentionEndsOn)}`;
+  if (!row.lastRecordDate) {
+    return hu
+      ? `nincs adata, archiválva: ${date(row.archivedOn)}, ${kept}`
+      : `no records, archived ${date(row.archivedOn)}, ${kept}`;
+  }
+  return hu
+    ? `utolsó adat: ${date(row.lastRecordDate)}, ${kept}`
+    : `last record ${date(row.lastRecordDate)}, ${kept}`;
 }
 
 function inactiveMemberFacts(locale: AppLocale, row: Record<string, unknown>) {
