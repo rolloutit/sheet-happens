@@ -5116,6 +5116,49 @@ come later. Run as an admin and as a contractor, in Hungarian and English.
 13. `Light theme`, `Dark theme`, `System theme` and the language switch act at once. `Sign out` asks
     first.
 
+## Billable Time
+
+Every entry is billable to the client unless its `$` is switched off. The setting is about the client
+only: hours, timesheets and pay are the same either way. Design:
+`docs/client-rates-and-billable-hours.md`.
+
+### Logging
+
+- In the entry dialog, `Billable to the client` is on for a new entry. The info button beside it
+  explains when to turn it off, on hover, on click and on a tap; Escape closes the explanation and
+  leaves the dialog open.
+- Save an entry with it off: its row in Days carries a struck-through `$` that a screen reader reads
+  as `Not billable`. The row menu switches it back and forth. The day, week and month totals do not
+  change.
+- Switch the `$` off in the timer bar and start: the running row carries the mark, and so does the
+  entry after stopping. The bar is back to billable for the next timer. Continuing a row, copying a
+  day and duplicating a week keep the source entry's setting; so does deleting and undoing.
+- With an internal project selected there is no switch, in the dialog or the timer bar.
+- A closed week or a submitted month refuses the change, like any other edit.
+- A contractor's timesheet preview and amount are the same before and after switching an entry off.
+
+### Reports
+
+- `/admin/reports` splits the total into billable and non-billable hours when there are any of the
+  latter. Time on an internal project counts as non-billable.
+- The billing filter shows all, only billable or only non-billable time. It is in the URL as
+  `billing`, survives switching view and period, and `Clear` resets it.
+- In edit mode each line has the `$`, except on internal projects. Under a billing filter, a line
+  that no longer matches moves to the removed lines, from where it can be put back, and saving does
+  not delete it.
+- Save a change of the `$` alone on an entry of a submitted month: it goes through with a reason, the
+  member is notified, and the audit log shows `billable` before and after. The timesheet's own figures
+  do not move. Change the hours of the same entry as well: the save is refused as locked.
+- The export dialog says how many non-billable hours the PDF would hold and can leave them out; the
+  preview and the downloaded file follow. The PDF never says that a line is not billable.
+
+### Agents and API
+
+- Over MCP, `time_create_entry`, `time_update_entry` and `timer_start` accept `billable`, and entries
+  come back with it. `admin_report` filters with `billing` and returns the non-billable minutes.
+- `GET /api/v1/hours` returns `billable` per entry; `billing=nonbillable` filters the page and the
+  range total alike, and an unknown value answers `400`.
+
 ## Regression Checklist For Every Release
 
 - An employee can record vacation and sick leave from yesterday on, a half day only on a single
@@ -5350,3 +5393,6 @@ come later. Run as an admin and as a contractor, in Hungarian and English.
   archiving the last one removes both; a snoozed member alone shows neither, and a member never sees it.
 - `⌘K` opens on every signed-in page, finds pages and functions in both languages, and shows a
   non-admin nothing that belongs to admins.
+- An entry switched off with the `$` stays non-billable through edit, timer stop, copy and undo, its
+  hours and the contractor's pay do not change, and the report's billing filter and the PDF export
+  agree on which lines it leaves out.
