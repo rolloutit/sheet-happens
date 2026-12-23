@@ -5094,8 +5094,8 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
 
 ## Jump Anywhere (`⌘K`)
 
-Plan: `docs/universal-search.md`, steps 1 to 4. Pages, functions, data, time entries, notes and the
-content of files. Run as an admin, an employee and a contractor, in Hungarian and English.
+Plan: `docs/universal-search.md`, steps 1 to 5. Pages, functions, data, time entries, notes, the
+content of files, the manual, stepping into a person or project, and recent items. Run as an admin, an employee and a contractor, in Hungarian and English.
 
 ### Opening
 
@@ -5195,6 +5195,37 @@ content of files. Run as an admin, an employee and a contractor, in Hungarian an
 38. Upload a scanned PDF, a photo and a password-protected PDF: each is still found by person and month.
     `/admin/system` counts them under `Files without text`, and warns only about files that could not
     be read after several attempts.
+
+### Stepping in, as an admin
+
+39. Find an employee and press `Tab`: their details, rates, payslips, leave, this month's report and
+    projects are listed, the name stands beside the field, and the field is empty. For a contractor
+    there are timesheets instead of payslips and leave. Open each: the page shows that person only.
+40. Type inside: only this list is filtered. `Tab` on one of the projects lists its people. An
+    assignment that has ended is last, marked `inactive`.
+41. `Backspace` in the empty field goes back one level at a time and restores what was typed. Holding it
+    down to clear a text does not step out. The name beside the field does the same on click and on
+    `Enter`.
+42. `Tab` on a row without an arrow moves to the close button, as in any dialog. On a phone the arrow at
+    the end of the row steps in.
+
+### Recently opened
+
+43. Open a person, a payslip and a leave from the palette, then press `⌘K`: they are on top under
+    `Recently opened`, the last one first and selected, each with its kind. At most five are shown.
+44. Rename a project that is listed there and open the palette again: it has the new name. Archive a
+    member who is listed: they are gone from it.
+45. As a member, open one of your own months: it is listed. In the browser's storage there is only a type
+    and an id, no name.
+46. Sign out and sign in as somebody else in the same browser, then as yourself: nothing is listed.
+47. A page, a function, a time entry and `Open all … in the list` are not remembered.
+
+### Manual
+
+48. Type a word from the title of a chapter in either language (`óradíjak`, `notifications`): it is under
+    `Manual`, below the data. `Enter` opens the Help page at that chapter, from the Help page as well.
+49. As an employee and as a contractor, search for `audit` and `people and access`: no admin chapter is
+    found, and neither profile finds the chapter written for the other.
 
 ## Billable Time
 
