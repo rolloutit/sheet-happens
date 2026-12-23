@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { deflateSync } from "node:zlib";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -44,6 +46,30 @@ describe("extractPdfText", () => {
     expect(words).not.toContain("1234567890");
   });
 
+  it("keeps a line that is drawn from right to left apart, so an identifier in it is masked", async () => {
+    const bytes = buildSyntheticPdf([
+      { text: "123 456 788", x: 400, y: 720 },
+      { text: "300 500", x: 200, y: 720 },
+      { text: "Brutto", x: 72, y: 720 },
+    ]);
+    const { text } = (await extractPdfText(bytes)) as { text: string };
+
+    expect(text.trim()).toBe("123 456 788 300 500 Brutto");
+    expect(toFileWords(text, "PAYSLIP")).toBe(" 300 500 brutto ");
+  });
+
+  it("keeps a word in one piece when it is drawn in two", async () => {
+    // "Park" is 20.57 wide in Helvetica at this size.
+    const bytes = buildSyntheticPdf([
+      { text: "Park", x: 72, y: 720 },
+      { text: "olás", x: 92.6, y: 720 },
+    ]);
+
+    expect(await extractPdfText(bytes)).toMatchObject({
+      text: expect.stringContaining("Parkolás"),
+    });
+  });
+
   it("tells a protected file from a damaged one", async () => {
     expect(await extractPdfText(protectedPdf())).toEqual({ status: "protected" });
     expect(await extractPdfText(new TextEncoder().encode("%PDF-1.4 cut off"))).toEqual({
@@ -51,6 +77,20 @@ describe("extractPdfText", () => {
     });
     expect(await extractPdfText(new Uint8Array())).toEqual({ status: "damaged" });
   });
+
+  it("gives up on a small file that unpacks to more than the thread may use", async () => {
+    const packed = deflateSync(Buffer.alloc(300 * 1024 * 1024, " ")).toString("hex");
+    const source = new TextDecoder("latin1")
+      .decode(page("Small"))
+      .replace(
+        /<< \/Length \d+ >>\nstream\n[^]*?\nendstream/,
+        `<< /Length ${packed.length} /Filter [/ASCIIHexDecode /FlateDecode] >>\nstream\n${packed}\nendstream`,
+      );
+    const bytes = new TextEncoder().encode(source);
+
+    expect(bytes.byteLength).toBeLessThan(1024 * 1024);
+    expect(await extractPdfText(bytes, { maxMemoryMb: 100 })).toEqual({ status: "memory" });
+  }, 20_000);
 
   it("gives up on a file that takes too long", async () => {
     expect(await extractPdfText(page("Slow"), { timeoutMs: 1 })).toEqual({ status: "timeout" });

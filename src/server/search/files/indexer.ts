@@ -59,7 +59,7 @@ export async function runFileIndexer() {
   return waiting ? withAdvisoryLock(LOCK, () => indexWaitingFiles()) : null;
 }
 
-/** Words of files that are no longer there, or whose owner was anonymized while one was being read. */
+/** What is stored of files that were deleted since, or whose owner was anonymized. */
 export async function deleteLeftovers(db: IndexerDb) {
   await db.documentText.deleteMany({ where: { document: { isNot: indexableDocuments } } });
 }
@@ -88,28 +88,29 @@ export async function indexWaitingFiles(deps: Deps = {}) {
     });
     if (!document) return { indexed };
 
-    const result = await readWords(document, deps);
+    // Counted before it is read: a file that takes the app down with it would otherwise be the first
+    // one again after every restart.
     const again = document.text?.extractorVersion === EXTRACTOR_VERSION;
-    const data = {
-      ...result,
+    const attempt = {
+      status: "FAILED" as const,
+      error: "interrupted",
       extractorVersion: EXTRACTOR_VERSION,
       attempts: again ? document.text!.attempts + 1 : 1,
       updatedAt: now(),
     };
-
-    // It may have been deleted while it was being read. What still slips through, the next run
-    // deletes, and until then the search does not see it: it looks at the document itself.
-    const current = await db.document.findFirst({
-      where: { id: document.id, ...indexableDocuments },
-      select: { id: true },
-    });
-    if (!current) continue;
     await db.documentText.upsert({
       where: { documentId: document.id },
-      create: { documentId: document.id, ...data },
-      update: data,
+      create: { documentId: document.id, ...attempt },
+      update: attempt,
     });
-    indexed += 1;
+
+    const result = await readWords(document, deps);
+    // Nothing is stored of a file that was deleted while it was being read.
+    const { count } = await db.documentText.updateMany({
+      where: { documentId: document.id, document: { is: indexableDocuments } },
+      data: { ...result, updatedAt: now() },
+    });
+    indexed += count;
   }
 }
 

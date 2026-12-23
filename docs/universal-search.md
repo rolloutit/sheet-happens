@@ -231,7 +231,8 @@ loop and advisory lock, so a slow PDF cannot delay reminders:
    version, or one that failed over an hour ago.
 2. Fetch the file from object storage, extract its text with `unpdf` (already a dependency, already
    used for payslips) in a worker thread, with limits on time, memory, pages and text length. The
-   thread gets none of the app's environment variables.
+   thread gets none of the app's environment variables. The attempt is counted before the file is read,
+   so one that takes the app down with it is not tried forever.
 3. Mask, fold, store. A file that fails three times is left alone and counted on `/admin/system`. One
    that needs a password is `NO_TEXT`.
 

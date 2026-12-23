@@ -212,6 +212,27 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("search in files", () => {
       expect(getObject).toHaveBeenCalledTimes(MAX_ATTEMPTS);
       expect(await stored(file.id)).toMatchObject({ status: "FAILED", attempts: MAX_ATTEMPTS });
 
+      // An app that dies while it reads a file has counted that attempt, and starts with another file.
+      const fatal = await addDocument(tx, members[0]!.id, "HOURS_PROOF");
+      let whileReading: unknown;
+      await indexWaitingFiles({
+        db: tx,
+        storage: working.storage,
+        now: () => new Date(now),
+        extract: async () => {
+          whileReading = await stored(fatal.id);
+          await tx.document.update({
+            where: { id: fatal.id },
+            data: { status: "DELETED", deletedAt: new Date() },
+          });
+          return { status: "read", text: "Too late" };
+        },
+      });
+      expect(whileReading).toMatchObject({ status: "FAILED", error: "interrupted", attempts: 1 });
+      // Deleted meanwhile, so its words were not stored.
+      expect(await stored(fatal.id)).toMatchObject({ status: "FAILED", words: "" });
+      working.getObject.mockClear();
+
       // A newer extractor reads everything again, this one included.
       await tx.documentText.update({
         where: { documentId: file.id },
