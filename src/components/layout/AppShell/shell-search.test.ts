@@ -12,8 +12,8 @@ const respondWithBody = (body: object, ok = true) =>
   );
 const respondWith = (groups: unknown[], ok = true) => respondWithBody({ groups }, ok);
 
-const run = (query: string, isAdmin = false) =>
-  searchShellData({ query, isAdmin, t, signal: new AbortController().signal });
+const run = (query: string, isAdmin = false, canLog = true) =>
+  searchShellData({ query, isAdmin, canLog, t, signal: new AbortController().signal });
 
 const person = {
   type: "person",
@@ -57,6 +57,28 @@ describe("searchShellData", () => {
     expect(items[1]?.group).toBe(items[0]?.group);
   });
 
+  it("puts what a line would log above the results, and why it cannot be logged", async () => {
+    const entry = {
+      projectId: "p1",
+      description: "Code review",
+      durationMinutes: 150,
+      localDate: "2026-12-23",
+    };
+    const rows = [
+      { title: "Code review", subtitle: "2.5 h · Atlas · today", entry },
+      { title: "This week is closed.", entry: null },
+    ];
+    respondWithBody({ groups: [person], entries: rows });
+
+    const [first, second, third] = await run("2h30 atlas code review");
+    expect(first).toMatchObject({ label: "Code review", entry, disabled: false });
+    expect(second).toMatchObject({ label: "This week is closed.", disabled: true });
+    expect(second?.shortcut).toBeUndefined();
+    expect(third).toMatchObject({ label: "Lena" });
+    // Nothing on the page could save it.
+    expect((await run("2h30 atlas code review", false, false))[0]).toMatchObject({ label: "Lena" });
+  });
+
   it("offers the audit log to an admin only", async () => {
     respondWith([]);
 
@@ -74,7 +96,9 @@ describe("searchShellData", () => {
     ]);
     const items = await run("le");
 
-    expect(items.map(({ hasInside, record }) => [Boolean(hasInside), record])).toEqual([
+    expect(
+      items.map((item) => [Boolean(item.hasInside), "record" in item ? item.record : undefined]),
+    ).toEqual([
       [true, { type: "person", id: "1" }],
       // The way to the whole list is no record.
       [false, undefined],

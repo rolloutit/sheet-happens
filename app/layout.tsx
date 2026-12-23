@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 
 import "./globals.css";
+import { QuickEntryProvider } from "@/src/components/layout/QuickEntryProvider";
 import { RunningTimerProvider } from "@/src/components/layout/RunningTimerProvider";
 import { ShellAttentionProvider } from "@/src/components/layout/ShellAttentionProvider";
 import { SheetToaster } from "@/src/components/sheet/Toast";
@@ -12,7 +13,11 @@ import { resourceSaverCookieName } from "@/src/lib/resource-saver";
 import { getShellRunningTimer } from "@/src/server/time-tracking/shell-timer";
 import { getShellAttention } from "@/src/server/users/shell-attention";
 
-import { stopRunningTimerAction } from "./time/actions";
+import {
+  createTimeEntryAction,
+  deleteTimeEntryAction,
+  stopRunningTimerAction,
+} from "./time/actions";
 
 export const metadata: Metadata = {
   title: "Sheet Happens",
@@ -82,7 +87,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <ThemeProvider>
           <NextIntlClientProvider locale={locale} messages={messages}>
             <RunningTimerProvider timer={runningTimer} stopAction={stopRunningTimerAction}>
-              <ShellAttentionProvider attention={attention}>{children}</ShellAttentionProvider>
+              <QuickEntryProvider
+                saveAction={createTimeEntryAction}
+                undoAction={deleteTimeEntryAction}
+              >
+                <ShellAttentionProvider attention={attention}>{children}</ShellAttentionProvider>
+              </QuickEntryProvider>
             </RunningTimerProvider>
             {/* One toaster for the app, here because this is the only node every route shares.
                 Renders nothing until a toast fires; `/time` uses it for the undoable delete. */}

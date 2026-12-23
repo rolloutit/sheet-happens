@@ -267,12 +267,32 @@ function PaletteBody<T extends CommandPaletteItem>({
                   ) : (
                     <span className="size-4 shrink-0" />
                   )}
-                  <span className="min-w-0 truncate font-medium">{item.label}</span>{" "}
-                  {item.description ? (
-                    <span className="min-w-0 truncate text-xs text-muted-foreground">
-                      {item.description}
-                    </span>
-                  ) : null}{" "}
+                  <span
+                    className={
+                      item.wraps
+                        ? "flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-x-3"
+                        : "contents"
+                    }
+                  >
+                    <span
+                      className={cn(
+                        "min-w-0 font-medium",
+                        item.wraps ? "line-clamp-3 break-words" : "truncate",
+                      )}
+                    >
+                      {item.label}
+                    </span>{" "}
+                    {item.description ? (
+                      <span
+                        className={cn(
+                          "min-w-0 text-xs text-muted-foreground",
+                          item.wraps ? "break-words sm:max-w-[60%] sm:shrink-0" : "truncate",
+                        )}
+                      >
+                        {item.description}
+                      </span>
+                    ) : null}
+                  </span>{" "}
                   {item.badge ? <Badge className="shrink-0 py-0.5">{item.badge}</Badge> : null}
                   {item.shortcut ? <Keys className="ml-auto">{item.shortcut}</Keys> : null}
                   {openInside && item.hasInside ? (

@@ -9,6 +9,8 @@ export type CommandPaletteItem = {
   description?: string;
   /** A state worth seeing before opening it, e.g. "archived". */
   badge?: string;
+  /** Text that has to be read before `Enter`: more lines on a phone instead of a cut end. */
+  wraps?: boolean;
   shortcut?: string;
   /** Synonyms and other-language names. Matched, never shown. */
   keywords?: readonly string[];
