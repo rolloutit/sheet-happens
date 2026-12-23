@@ -5094,8 +5094,8 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
 
 ## Jump Anywhere (`⌘K`)
 
-Plan: `docs/universal-search.md`, steps 1 to 3. Pages, functions, data, time entries and notes; file
-contents come later. Run as an admin, an employee and a contractor, in Hungarian and English.
+Plan: `docs/universal-search.md`, steps 1 to 4. Pages, functions, data, time entries, notes and the
+content of files. Run as an admin, an employee and a contractor, in Hungarian and English.
 
 ### Opening
 
@@ -5179,6 +5179,22 @@ contents come later. Run as an admin, an employee and a contractor, in Hungarian
 32. Export a report to PDF and send the attendance record to the accountant: the report is found by its
     title and opens with the same filters, the send by its subject, month and recipient. A sick-note
     send is not found.
+
+### Files
+
+33. Upload a contractor invoice (PDF). Within a minute its contractor and an admin find it by a word
+    that is only inside the PDF: the row says `found in the file`, quotes nothing and shows no amount.
+    A name and such a word together (`lena parking`) find that person's file only.
+34. As an admin, do the same with a payslip, a declared month's proof and a sick note in PDF.
+35. As an employee, find your own payslip by a word or an amount in it. Then search for your tax id, TAJ
+    number and bank account, together and in groups: nothing is found, for an admin either.
+36. **As a member, search for a word that is only in a colleague's payslip, invoice, proof or sick note:
+    nothing is found.** Open the address of such a file, copied from an admin's browser: it is refused.
+37. Delete a payslip or replace a sick note: the old file's words stop finding it at once. Archive a
+    member, then anonymize them: no file of theirs is found by its content any more.
+38. Upload a scanned PDF, a photo and a password-protected PDF: each is still found by person and month.
+    `/admin/system` counts them under `Files without text`, and warns only about files that could not
+    be read after several attempts.
 
 ## Billable Time
 
@@ -5457,6 +5473,8 @@ only: hours, timesheets and pay are the same either way. Design:
   archiving the last one removes both; a snoozed member alone shows neither, and a member never sees it.
 - `⌘K` opens on every signed-in page, finds pages and functions in both languages, and shows a
   non-admin nothing that belongs to admins.
+- `⌘K` finds a file by a word inside it: an admin anybody's, everyone else only their own. No tax id,
+  TAJ number or bank account finds a payslip or a sick note.
 - An entry switched off with the `$` stays non-billable through edit, timer stop, copy and undo, its
   hours and the contractor's pay do not change, and the report's billing filter and the PDF export
   agree on which lines it leaves out.
