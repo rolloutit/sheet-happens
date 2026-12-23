@@ -1,6 +1,6 @@
 # Client Rates And Billable Hours
 
-Date: 2026-12-23 · Status: Part 1 built on `feature/billable-hours`; the rest is planned
+Date: 2026-12-23 · Status: Parts 1 and 2 built; the rest is planned
 
 ## Why
 
@@ -140,14 +140,15 @@ How the two combine:
 - Only `src/server/client-billing` reads these tables, and only behind `requireAdminAppMember` /
   `requireAdminAppMemberForAction`.
 - Billing type and fees are not sent to member pages either.
-- A guard test puts a recognisable amount in the client rate and asserts that it is absent from:
-  the member's `/rates` view, the `/time` payload, their timesheet, the MCP `time_*` tools and
-  `GET /api/v1/hours`. It also covers both existing report modes and their PDFs.
+- Two guards. `src/server/client-billing/access.test.ts` scans the source and fails when a file
+  outside a short list of admin files reads these tables, which covers MCP, REST, reports and PDFs.
+  `e2e/authenticated/member/client-rate-privacy.spec.ts` puts a recognisable amount in the member's
+  own client rate and looks for it in the pages that member can open.
 - Client rates stay out of MCP, including the admin tools, and out of REST. Audit rows may carry the
   amounts, as only admins can open the audit log.
-- Correct the admin manual (`manual-content.ts`), which calls the contractor override a
-  "project-specific billing rate" and invites entering the client rate there. Check existing
-  overrides for that mistake before launch.
+- The admin manual used to call the contractor override a "project-specific billing rate", which
+  invited entering the client rate there. The text is corrected; check existing overrides for that
+  mistake before launch.
 
 ## Part 3: revenue report
 

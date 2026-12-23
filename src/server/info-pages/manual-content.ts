@@ -523,6 +523,13 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Assignment start and end dates control logging eligibility.
         - A member can log only inside the project and assignment validity windows.
         - Bulk assignment is useful when multiple people need the same project access.
+        - A client rate can be entered while assigning someone. It is optional and only administrators see it.
+
+        ### How the client pays
+
+        - A project is either hourly or fixed fee. New projects are hourly.
+        - A fixed-fee project lists its instalments in the project details, each with a date and an amount.
+        - People on a fixed-fee project need no client rate. If one is entered, it is billed on top of the fee.
 
         ### Search and filters
 
@@ -561,7 +568,22 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Contractor project overrides can differ from the central rate.
         - Overrides apply only to the selected project.
         - Other projects continue to use the central rate.
-        - Overrides are useful when a contractor has a special project-specific billing rate.
+        - Use an override when the contractor is paid a different rate on that project. What the client pays is a client rate, not an override.
+
+        ### Client rates
+
+        - The **Client rates** list on this page shows what the client pays per hour, by person and project. Only administrators see it; the person it is about never does.
+        - The filters show the assignments with no client rate and those unchanged for a year.
+        - **History** lists the past and planned rates, and a wrong entry can be removed there.
+        - A client rate is optional. Hours on an hourly project without one are counted on the administrator dashboard.
+
+        ### Changing pay
+
+        - **Change pay** opens from this page, from a project's member list, and from the actions menu on the People page.
+        - One window holds the internal rate and the client rate. Fill in only what changes; the two can start on different days.
+        - Both are saved together. If one is refused, neither is saved.
+        - A change can be entered ahead of time and takes effect on its date.
+        - Employees have one internal rate for every project, so theirs is changed as the default rate.
 
         ### Currency rules
 
@@ -1216,6 +1238,13 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - A kezdő és záró dátum határozza meg az időrögzítési jogosultságot.
         - A tag csak a projekt és a hozzárendelés érvényességi ablakán belül tud időt rögzíteni.
         - A tömeges hozzárendelés ismétlődő beállításoknál hasznos.
+        - Hozzárendeléskor ügyféldíj is megadható. Nem kötelező, és csak adminok látják.
+
+        ### Hogyan fizet az ügyfél
+
+        - Egy projekt óradíjas vagy projektdíjas. Az új projekt óradíjas.
+        - A projektdíjas projekt adatlapján vannak a díjrészletek, dátummal és összeggel.
+        - Projektdíjas projekten nem kell ügyféldíj. Ha mégis van, a projektdíjon felül számít.
 
         ### Keresés és szűrők
 
@@ -1254,7 +1283,22 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Kontraktor projektfelülírás eltérhet a központi díjtól.
         - A felülírás csak a kiválasztott projektre vonatkozik.
         - Más projektek továbbra is a központi díjat használják.
-        - Akkor hasznos, ha egy kontraktornak projektspecifikus billing díja van.
+        - Akkor használd, ha a kontraktor az adott projekten más díjat kap. Amit az ügyfél fizet, az ügyféldíj, nem felülírás.
+
+        ### Ügyféldíjak
+
+        - Az oldal **Ügyféldíjak** listája mutatja, mennyit fizet az ügyfél óránként, személyenként és projektenként. Csak adminok látják, az érintett soha.
+        - A szűrők megmutatják, hol nincs ügyféldíj, és hol nem változott egy éve.
+        - Az **Előzmények** a korábbi és a tervezett díjakat sorolja fel, a hibás bejegyzés ott törölhető.
+        - Az ügyféldíj nem kötelező. Az óradíjas projekten díj nélkül rögzített órák az admin irányítópulton látszanak.
+
+        ### Díj módosítása
+
+        - A **Díj módosítása** erről az oldalról, a projekt taglistájából és az Emberek oldal műveleti menüjéből nyílik.
+        - Egy ablakban van a belső óradíj és az ügyféldíj. Csak azt töltsd ki, ami változik; a kettő eltérő napon is indulhat.
+        - A kettőt egyszerre mentjük. Ha az egyik nem menthető, a másik sem változik.
+        - A változás előre is beírható, és a megadott napon lép életbe.
+        - Az alkalmazottnak egy belső óradíja van minden projektre, ezért azt a központi óradíjnál kell módosítani.
 
         ### Pénznem szabályok
 

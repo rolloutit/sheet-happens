@@ -148,6 +148,25 @@ Design rule: v1 avoids currency conversion. It can support multiple currencies g
 contractor monthly timesheet revision has exactly one currency. Currency changes are only allowed at
 month boundaries.
 
+## Client Rates
+
+What the client pays for a person's hour, or for a whole project. Admin only: never shown to the
+person it is about, and separate from the internal rates above
+(`docs/client-rates-and-billable-hours.md`).
+
+- One effective-dated client rate timeline per project assignment. Optional.
+- A project is `hourly` or `fixed_fee`. A fixed-fee project has instalments (project fees), and its
+  assignments may still carry a client rate, billed on top of the fee.
+- An hourly, non-internal project with billable time and no client rate on that day is reported as a
+  missing rate. A fixed-fee project is not.
+- A new rate closes the one before it. The internal rule that a new currency starts on the first of a
+  month does not apply here; it protects contractor timesheets.
+- Client rates do not feed timesheets, contractor pay, the existing reports, MCP or REST.
+- Only `src/server/client-billing` reads them. `access.test.ts` there lists the few admin files that
+  may import it, so a new caller has to be added on purpose.
+- "Change pay" saves an internal and a client rate in one transaction: both or neither. The two may
+  start on different days.
+
 ## Time Tracking
 
 Tracking mode:
