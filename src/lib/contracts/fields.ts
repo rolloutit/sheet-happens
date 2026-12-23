@@ -1,19 +1,31 @@
 /**
- * What an order needs to know about the company, the contractor and the project. One list, so the
+ * What a document needs to know about its parties and the project. One list per document, so the
  * form, the check before a download and the gaps in the text can never disagree.
  */
 
 export type ContractLanguage = "hu" | "en";
 export const CONTRACT_LANGUAGES = ["hu", "en"] as const satisfies readonly ContractLanguage[];
 
-export type OrderFieldGroup = "company" | "contractor" | "project";
-export type OrderFieldKind =
-  "text" | "email" | "date" | "yesNo" | "language" | "paragraph" | "list";
+/** A contractor's order for one project, or the amendment of an employee's contract. */
+export type ContractKind = "order" | "amendment";
+
+export const CONTRACT_FIELD_GROUPS = ["company", "contractor", "employee", "project"] as const;
+export type ContractFieldGroup = (typeof CONTRACT_FIELD_GROUPS)[number];
+export type ContractFieldKind =
+  | "text"
+  | "email"
+  | "date"
+  | "yesNo"
+  | "language"
+  | "paragraph"
+  | "list"
+  | "socialSecurityNumber"
+  | "taxIdentifier";
 
 type FieldDefinition = {
   key: string;
-  kind: OrderFieldKind;
-  /** An order cannot be downloaded without it. */
+  kind: ContractFieldKind;
+  /** The document cannot be downloaded without it. */
   required: boolean;
 };
 
@@ -58,37 +70,66 @@ export const ORDER_FIELDS = [
   { key: "project.otherTermsEn", kind: "paragraph", required: true },
 ] as const satisfies readonly FieldDefinition[];
 
+const EMPLOYEE_FIELDS = [
+  { key: "employee.legalName", kind: "text", required: true },
+  { key: "employee.birthPlace", kind: "text", required: true },
+  { key: "employee.birthDate", kind: "date", required: true },
+  { key: "employee.motherName", kind: "text", required: true },
+  { key: "employee.socialSecurityNumber", kind: "socialSecurityNumber", required: true },
+  { key: "employee.taxIdentifier", kind: "taxIdentifier", required: true },
+  { key: "employee.contractDate", kind: "date", required: true },
+] as const satisfies readonly FieldDefinition[];
+
+const CONTRACT_FIELDS = [...ORDER_FIELDS, ...EMPLOYEE_FIELDS];
+
+export type ContractFieldKey = (typeof CONTRACT_FIELDS)[number]["key"];
 export type OrderFieldKey = (typeof ORDER_FIELDS)[number]["key"];
 
-/** Null: never asked. An empty string: an optional field left blank on purpose. */
-export type OrderDetails = Record<OrderFieldKey, string | null>;
+/**
+ * What is known, for the fields of one document. Null: never asked. An empty string: an optional
+ * field left blank on purpose.
+ */
+export type ContractDetails = Partial<Record<ContractFieldKey, string | null>>;
 
-export const ORDER_FIELD_KEYS = ORDER_FIELDS.map((field) => field.key) as [
-  OrderFieldKey,
-  ...OrderFieldKey[],
-];
+const keysOf = <Key extends ContractFieldKey>(fields: readonly { key: Key }[]) =>
+  fields.map((field) => field.key) as [Key, ...Key[]];
 
-export function orderField(key: OrderFieldKey) {
-  return ORDER_FIELDS.find((field) => field.key === key)!;
+export const CONTRACT_FIELD_KEYS = keysOf(CONTRACT_FIELDS);
+export const ORDER_FIELD_KEYS = keysOf(ORDER_FIELDS);
+const EMPLOYEE_FIELD_KEYS = keysOf(EMPLOYEE_FIELDS);
+
+/** The amendment is in Hungarian only and names no contact, so it asks for less of the company. */
+const AMENDMENT_FIELD_KEYS = [
+  "company.legalName",
+  "company.seat",
+  "company.registrationNumber",
+  "company.taxNumber",
+  "company.representativeName",
+  "company.representativeTitleHu",
+  "company.signingPlace",
+  ...EMPLOYEE_FIELD_KEYS,
+] as const satisfies readonly ContractFieldKey[];
+
+export function contractFieldKeys(kind: ContractKind): readonly ContractFieldKey[] {
+  return kind === "order" ? ORDER_FIELD_KEYS : AMENDMENT_FIELD_KEYS;
 }
 
-export function orderFieldGroup(key: OrderFieldKey) {
-  return key.split(".")[0] as OrderFieldGroup;
+export function contractField(key: ContractFieldKey): FieldDefinition {
+  return CONTRACT_FIELDS.find((field) => field.key === key)!;
 }
 
-/** The fields nobody has filled in yet: the only ones the form asks for. */
-export function missingOrderFields(details: OrderDetails): OrderFieldKey[] {
-  return ORDER_FIELD_KEYS.filter((key) => details[key] === null);
+export function contractFieldGroup(key: ContractFieldKey) {
+  return key.split(".")[0] as ContractFieldGroup;
 }
 
 /** Longest text a field takes. */
-export function orderFieldLimit(key: OrderFieldKey) {
-  const { kind } = orderField(key);
+export function contractFieldLimit(key: ContractFieldKey) {
+  const { kind } = contractField(key);
   return kind === "paragraph" || kind === "list" ? 4000 : 300;
 }
 
-/** Lines in one row of an order, and so in one detail: a text with more could not be read back. */
-export const ORDER_FIELD_MAX_LINES = 100;
+/** Lines in one row of a document, and so in one detail: a text with more could not be read back. */
+export const CONTRACT_FIELD_MAX_LINES = 100;
 
 /** The largest signed PDF. Under the 12 MB a Server Action takes, with room for the rest of the form. */
 export const SIGNED_COPY_MAX_BYTES = 10 * 1024 * 1024;

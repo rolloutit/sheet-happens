@@ -2,12 +2,15 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { ContractTx } from "./db";
-import { withdrawOrder } from "./orders";
+import { withdrawContract } from "./documents";
 
 /** The order as it was read, while a parallel request has already changed it. */
 function changedMeanwhile(status: "DRAFT" | "DOWNLOADED") {
   const contractDocument = {
-    findFirst: async () => ({ id: "order-1", status, projectAssignmentId: "assignment-1" }),
+    findFirst: async () => ({
+      ...{ id: "order-1", type: "SUBCONTRACTOR_ORDER", status },
+      ...{ projectAssignmentId: "assignment-1", effectiveFrom: new Date("2027-02-01") },
+    }),
     updateMany: vi.fn(async () => ({ count: 0 })),
     deleteMany: vi.fn(async () => ({ count: 0 })),
   };
@@ -24,7 +27,7 @@ describe("withdrawing an order", () => {
     "leaves one alone that is no longer %s",
     async (status) => {
       const { contractDocument, auditLog, tx } = changedMeanwhile(status);
-      await expect(withdrawOrder("order-1", { actorMemberId: "a" }, { tx })).rejects.toThrow(
+      await expect(withdrawContract("order-1", { actorMemberId: "a" }, { tx })).rejects.toThrow(
         "wrong_status",
       );
       const { updateMany, deleteMany } = contractDocument;

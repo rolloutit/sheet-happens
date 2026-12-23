@@ -22,6 +22,7 @@ export type PrintedBlock =
   | { type: "parties"; parties: PrintedParty[] }
   | { type: "fieldTable"; rows: { label: TextRun[]; lines: PrintedLine[] }[] }
   | { type: "paragraph"; runs: TextRun[] }
+  | { type: "numberedList"; items: PrintedLine[] }
   | { type: "signatures"; signatures: PrintedLine[][] };
 export type PrintedContract = {
   language: ContractLanguage;
@@ -68,6 +69,8 @@ export function printContract(input: {
             type: "fieldTable",
             rows: block.rows.map((row) => ({ label: runs(row.label), lines: lines(row.lines) })),
           };
+        case "numberedList":
+          return { type: "numberedList", items: lines(block.items) };
         case "signatures":
           return { type: "signatures", signatures: block.signatures.map(lines) };
       }

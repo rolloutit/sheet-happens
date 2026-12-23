@@ -74,3 +74,23 @@ model ProjectFee {
   @@index([projectId, feeDate])
   @@map("project_fees")
 }
+
+/// An employee's gross monthly base salary over time. Admin only, and apart from their internal hourly
+/// rate, which they can see. Read by `src/server/salaries`. `valid_to` is exclusive, as in every rate.
+model BaseSalaryPeriod {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId          String    @map("member_id") @db.Uuid
+  validFrom         DateTime  @map("valid_from") @db.Date
+  validTo           DateTime? @map("valid_to") @db.Date
+  monthlyAmount     Decimal   @map("monthly_amount") @db.Decimal(14, 2)
+  currencyCode      String    @map("currency_code") @db.Char(3)
+  note              String?
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdByMemberId String    @map("created_by_member_id") @db.Uuid
+
+  member    Member @relation("BaseSalaryOwner", fields: [memberId], references: [id], onDelete: Restrict)
+  createdBy Member @relation("BaseSalaryCreatedBy", fields: [createdByMemberId], references: [id], onDelete: Restrict)
+
+  @@unique([memberId, validFrom])
+  @@map("base_salary_periods")
+}

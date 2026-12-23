@@ -1,4 +1,4 @@
-// Contract documents: the subcontractor order.
+// Contract documents: the subcontractor order and the employment contract amendment.
 //
 // The payload is a `PrintedContract` (src/server/contracts/printed.ts): blocks of finished text. The
 // Word file is made from the same one, so nothing may be worded, formatted or left out here.
@@ -68,7 +68,14 @@
     )
     v(4pt)
   } else if block-data.type == "paragraph" {
-    par[#runs(block-data.runs)]
+    block(below: 14pt, par[#runs(block-data.runs)])
+  } else if block-data.type == "numberedList" {
+    v(4pt)
+    for (index, item) in block-data.items.enumerate(start: 1) {
+      // A grid like the bullets, and for the same reason.
+      block(above: 9pt, grid(columns: (16pt, 1fr), [#index.], par[#runs(item.runs)]))
+    }
+    v(8pt)
   } else if block-data.type == "signatures" {
     // A signature on another page than its name is worth little.
     block(breakable: false, above: 42pt, grid(

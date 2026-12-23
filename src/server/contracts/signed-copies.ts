@@ -12,26 +12,27 @@ import {
   type ContractTx,
 } from "./db";
 import { ContractError } from "./errors";
+import { amendmentReference, lockAmendmentTarget, type AmendmentTarget } from "./amendments";
+import { lockOrderTarget, orderReference, type OrderTarget } from "./orders";
 import {
   auditOf,
-  buildReference,
-  findOrder,
-  lockTarget,
+  CONTRACT_TYPES,
+  findContract,
+  insertContract,
+  listVersions,
   nextVersion,
-  payColumns,
   voidUnsignedVersions,
-  type OrderTarget,
-} from "./orders";
+} from "./records";
 
 type SignedCopyDeps = ContractDeps & { storage?: ObjectStorage };
 
 /**
- * Files the signed PDF: on an order made here, or on its own for one that was made elsewhere. The
+ * Files the signed PDF: on a document made here, or on its own for one that was made elsewhere. The
  * file is not read, so the admin has to say that its amount and date are the app's.
  */
-export async function uploadSignedOrder(
+export async function uploadSignedCopy(
   input: {
-    target: { documentId: string } | OrderTarget;
+    target: { documentId: string } | OrderTarget | AmendmentTarget;
     file: { bytes: Buffer };
     amountConfirmed: boolean;
     today: string;
@@ -51,7 +52,7 @@ export async function uploadSignedOrder(
   const contentType = "application/pdf";
   const ref = await storage.putObject({
     // No name in the key: keys end up in storage logs.
-    key: `contracts/orders/${randomUUID()}.pdf`,
+    key: `contracts/signed/${randomUUID()}.pdf`,
     body: bytes,
     contentType,
     byteSize: bytes.byteLength,
@@ -60,18 +61,18 @@ export async function uploadSignedOrder(
 
   try {
     return await inTransaction(deps, async (tx) => {
-      const order =
+      const contract =
         "documentId" in input.target
-          ? await finishedOrder(tx, input.target.documentId)
-          : await uploadedOrder(tx, input.target, input.today, actor);
+          ? await finishedContract(tx, input.target.documentId)
+          : await uploadedContract(tx, input.target, input.today, actor);
       const document = await tx.document.create({
         data: {
-          type: "SUBCONTRACTOR_ORDER",
+          type: CONTRACT_TYPES[contract.kind],
           status: "AVAILABLE",
-          ownerMemberId: order.memberId,
+          ownerMemberId: contract.memberId,
           storageBucket: ref.bucket,
           storageKey: ref.key,
-          originalFilename: `${order.reference}-signed.pdf`,
+          originalFilename: `${contract.reference}-signed.pdf`,
           contentType,
           byteSize: BigInt(bytes.byteLength),
           checksumSha256,
@@ -81,18 +82,18 @@ export async function uploadSignedOrder(
         select: { id: true },
       });
       await tx.contractDocument.update({
-        where: { id: order.id },
+        where: { id: contract.id },
         data: { status: "SIGNED", signedAt: now, signedDocumentId: document.id },
         select: { id: true },
       });
-      await voidUnsignedVersions(tx, order);
+      await voidUnsignedVersions(tx, contract);
       await audit(tx, actor, {
         action: "contract_document.signed_copy_uploaded",
         targetType: "contract_document",
-        targetId: order.id,
-        after: { ...auditOf(order), documentId: document.id },
+        targetId: contract.id,
+        after: { ...auditOf(contract), documentId: document.id },
       });
-      return { id: order.id };
+      return { id: contract.id };
     });
   } catch (error) {
     await storage.deleteObject(ref).catch(() => undefined);
@@ -108,29 +109,29 @@ export async function removeSignedCopy(
 ) {
   const now = deps.now ?? new Date();
   const removed = await inTransaction(deps, async (tx) => {
-    const order = await findOrder(tx, documentId);
-    if (order.status !== "SIGNED" || !order.signedDocumentId) {
+    const contract = await findContract(tx, documentId);
+    if (contract.status !== "SIGNED" || !contract.signedDocumentId) {
       throw new ContractError("wrong_status");
     }
-    if (order.contentHu) {
+    if (contract.contentHu) {
       await tx.contractDocument.update({
-        where: { id: order.id },
+        where: { id: contract.id },
         data: { status: "DOWNLOADED", signedAt: null, signedDocumentId: null },
         select: { id: true },
       });
     } else {
-      await tx.contractDocument.delete({ where: { id: order.id } });
+      await tx.contractDocument.delete({ where: { id: contract.id } });
     }
     const file = await tx.document.update({
-      where: { id: order.signedDocumentId },
+      where: { id: contract.signedDocumentId },
       data: { status: "DELETED", deletedAt: now, deletedByMemberId: actor.actorMemberId },
       select: { storageBucket: true, storageKey: true },
     });
     await audit(tx, actor, {
       action: "contract_document.signed_copy_removed",
       targetType: "contract_document",
-      targetId: order.id,
-      before: { ...auditOf(order), documentId: order.signedDocumentId },
+      targetId: contract.id,
+      before: { ...auditOf(contract), documentId: contract.signedDocumentId },
     });
     return { bucket: file.storageBucket, key: file.storageKey };
   });
@@ -145,10 +146,10 @@ export async function createSignedCopyReadUrl(
   deps: SignedCopyDeps = {},
 ) {
   return inTransaction(deps, async (tx) => {
-    const order = await findOrder(tx, documentId);
-    const file = order.signedDocumentId
+    const contract = await findContract(tx, documentId);
+    const file = contract.signedDocumentId
       ? await tx.document.findFirst({
-          where: { id: order.signedDocumentId, status: "AVAILABLE", deletedAt: null },
+          where: { id: contract.signedDocumentId, status: "AVAILABLE", deletedAt: null },
           select: { id: true, storageBucket: true, storageKey: true, originalFilename: true },
         })
       : null;
@@ -162,53 +163,57 @@ export async function createSignedCopyReadUrl(
     await audit(tx, actor, {
       action: "contract_document.signed_copy_downloaded",
       targetType: "contract_document",
-      targetId: order.id,
+      targetId: contract.id,
       after: { documentId: file.id },
     });
     return url;
   });
 }
 
-async function finishedOrder(tx: ContractTx, documentId: string) {
-  const order = await findOrder(tx, documentId);
-  await tx.$queryRaw`SELECT id FROM contract_documents WHERE id = ${order.id}::uuid FOR UPDATE`;
-  const locked = await findOrder(tx, documentId);
+async function finishedContract(tx: ContractTx, documentId: string) {
+  const contract = await findContract(tx, documentId);
+  await tx.$queryRaw`SELECT id FROM contract_documents WHERE id = ${contract.id}::uuid FOR UPDATE`;
+  const locked = await findContract(tx, documentId);
   if (locked.status !== "DOWNLOADED") throw new ContractError("wrong_status");
   return locked;
 }
 
-async function uploadedOrder(
+async function uploadedContract(
   tx: ContractTx,
-  target: OrderTarget,
+  target: OrderTarget | AmendmentTarget,
   today: string,
   actor: ActorContext,
 ) {
-  const { assignment, stretch } = await lockTarget(tx, target);
-  const versions = await tx.contractDocument.findMany({
-    where: { projectAssignmentId: assignment.id, effectiveFrom: fromIsoDay(stretch.from) },
-    select: { version: true, status: true },
+  const { identity, stretch, referenceOf } = await lockTarget(tx, target);
+  const versions = await listVersions(tx, {
+    ...identity,
+    effectiveFrom: fromIsoDay(stretch.from),
   });
   if (versions.some(({ status }) => status === "SIGNED")) throw new ContractError("wrong_status");
   const version = nextVersion(versions);
-  const created = await tx.contractDocument.create({
-    data: {
-      type: "SUBCONTRACTOR_ORDER",
-      memberId: assignment.memberId,
-      projectAssignmentId: assignment.id,
-      version,
-      reference: buildReference(assignment, stretch.from, version),
-      ...payColumns({
-        fee: { amount: stretch.hourlyRate, currencyCode: stretch.currencyCode },
-        previousFee: stretch.previous && {
-          amount: stretch.previous.hourlyRate,
-          currencyCode: stretch.previous.currencyCode,
-        },
-        effectiveFrom: stretch.from,
-        issuedOn: today,
-      }),
-      createdByMemberId: actor.actorMemberId,
-    },
-    select: { id: true },
-  });
-  return findOrder(tx, created.id);
+  const reference = referenceOf(version);
+  const created = await insertContract(
+    tx,
+    { ...identity, stretch, version, reference, issuedOn: today, content: null },
+    actor,
+  );
+  return findContract(tx, created.id);
+}
+
+async function lockTarget(tx: ContractTx, target: OrderTarget | AmendmentTarget) {
+  if ("assignmentId" in target) {
+    const { assignment, stretch } = await lockOrderTarget(tx, target);
+    const { id: projectAssignmentId, memberId } = assignment;
+    return {
+      identity: { kind: "order" as const, memberId, projectAssignmentId },
+      stretch,
+      referenceOf: (version: number) => orderReference(assignment, stretch.from, version),
+    };
+  }
+  const { member, stretch } = await lockAmendmentTarget(tx, target);
+  return {
+    identity: { kind: "amendment" as const, memberId: member.id, projectAssignmentId: null },
+    stretch,
+    referenceOf: (version: number) => amendmentReference(member, stretch.from, version),
+  };
 }

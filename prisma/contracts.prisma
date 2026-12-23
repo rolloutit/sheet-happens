@@ -47,6 +47,31 @@ model ContractorProfile {
   @@map("contractor_profiles")
 }
 
+/// Who an employee is on paper, for the amendment of their contract. The most sensitive row about a
+/// person here: admin only, read by `src/server/contracts` alone, masked on screen, deleted when the
+/// member is anonymized. The audit log names the fields that changed, never their values.
+model EmployeeLegalProfile {
+  memberId             String    @id @map("member_id") @db.Uuid
+  legalName            String?   @map("legal_name")
+  birthPlace           String?   @map("birth_place")
+  birthDate            DateTime? @map("birth_date") @db.Date
+  motherName           String?   @map("mother_name")
+  /// TAJ, nine digits.
+  socialSecurityNumber String?   @map("social_security_number") @db.VarChar(9)
+  /// Adóazonosító jel, ten digits.
+  taxIdentifier        String?   @map("tax_identifier") @db.VarChar(10)
+  /// The day the employment contract itself was signed.
+  contractDate         DateTime? @map("contract_date") @db.Date
+  updatedByMemberId    String?   @map("updated_by_member_id") @db.Uuid
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  member    Member  @relation("EmployeeLegalProfileOwner", fields: [memberId], references: [id], onDelete: Cascade)
+  updatedBy Member? @relation("EmployeeLegalProfileUpdatedBy", fields: [updatedByMemberId], references: [id], onDelete: SetNull)
+
+  @@map("employee_legal_profiles")
+}
+
 /// The starting text of a project's orders, in both languages. No amount belongs here.
 model ProjectOrderTerms {
   projectId         String   @id @map("project_id") @db.Uuid
@@ -78,8 +103,9 @@ model ProjectOrderTerms {
   @@map("project_order_terms")
 }
 
-/// One version of a contract document. The amounts are the contractor's own pay; what the client pays
-/// has no column here on purpose. Admin only, read by `src/server/contracts`.
+/// One version of a contract document: a contractor's order for one project, or an amendment of an
+/// employee's contract, which has no project. The amounts are the person's own pay; what the client
+/// pays has no column here on purpose. Admin only, read by `src/server/contracts`.
 model ContractDocument {
   id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   type                 DocumentType
@@ -90,14 +116,19 @@ model ContractDocument {
   version              Int
   reference            String
   status               ContractDocumentStatus @default(DRAFT)
-  hourlyRate           Decimal                @map("hourly_rate") @db.Decimal(14, 2)
+  /// On an order. A check in the migration keeps exactly one of this and the base salary.
+  hourlyRate           Decimal?               @map("hourly_rate") @db.Decimal(14, 2)
+  /// On an amendment: gross, a month.
+  baseSalary           Decimal?               @map("base_salary") @db.Decimal(14, 2)
   currencyCode         String                 @map("currency_code") @db.Char(3)
   /// The pay it replaces. Null on a first order.
   previousHourlyRate   Decimal?               @map("previous_hourly_rate") @db.Decimal(14, 2)
+  previousBaseSalary   Decimal?               @map("previous_base_salary") @db.Decimal(14, 2)
   previousCurrencyCode String?                @map("previous_currency_code") @db.Char(3)
   /// The date printed on the document.
   issuedOn             DateTime               @map("issued_on") @db.Date
-  /// The text as typed blocks. Null when only a signed file was uploaded.
+  /// The text as typed blocks. Both null when only a signed file was uploaded; an amendment is in
+  /// Hungarian only.
   contentHu            Json?                  @map("content_hu")
   contentEn            Json?                  @map("content_en")
   /// `hu` or `en`: the other language was edited since this one was last checked.
@@ -116,6 +147,7 @@ model ContractDocument {
   signedDocument    Document?          @relation(fields: [signedDocumentId], references: [id], onDelete: SetNull)
   createdBy         Member             @relation("ContractDocumentCreatedBy", fields: [createdByMemberId], references: [id], onDelete: Restrict)
 
+  /// The versions of an amendment have a partial unique index of their own, in the migration.
   @@unique([projectAssignmentId, effectiveFrom, version])
   @@index([memberId])
   @@map("contract_documents")

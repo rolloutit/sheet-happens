@@ -1,17 +1,17 @@
 import {
-  formatOrderDetail,
+  formatContractDetail,
   hasValue,
-  orderField,
+  contractField,
   PROJECT_ROW_KEYS,
   splitLines,
   text,
   type ContractBlock,
   type ContractContent,
+  type ContractDetails,
   type ContractLanguage,
   type FieldRow,
   type Inline,
   type Line,
-  type OrderDetails,
   type OrderFieldKey,
   type Party,
   type RowKey,
@@ -23,7 +23,7 @@ import {
  */
 export type OrderContentInput = {
   language: ContractLanguage;
-  details: OrderDetails;
+  details: ContractDetails;
   reference: string;
   /** Whether this pay replaces an earlier one, which the fee then has to say. */
   replacesEarlierPay: boolean;
@@ -302,21 +302,21 @@ function buildFeeRow({
 
 function detailInline(
   field: OrderFieldKey,
-  details: OrderDetails,
+  details: ContractDetails,
   language: ContractLanguage,
 ): Inline {
   const value = details[field];
-  if (!value && orderField(field).required) return { type: "gap", field };
-  return text(formatOrderDetail(field, value ?? "", language));
+  if (!value && contractField(field).required) return { type: "gap", field };
+  return text(formatContractDetail(field, value ?? "", language));
 }
 
 function detailLines(
   id: string,
   field: OrderFieldKey,
-  details: OrderDetails,
+  details: ContractDetails,
   language: ContractLanguage,
 ): Line[] {
-  const bullet = orderField(field).kind === "list";
+  const bullet = contractField(field).kind === "list";
   const value = details[field];
   if (!value) {
     return [{ id: `${id}-1`, bullet, content: [detailInline(field, details, language)] }];
