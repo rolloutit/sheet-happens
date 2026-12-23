@@ -1,33 +1,19 @@
 "use client";
 
 import {
-  Activity,
-  BarChart3,
   BadgeDollarSign,
-  BookOpen,
-  CalendarClock,
-  CalendarDays,
-  FileSpreadsheet,
-  CalendarRange,
-  Clock3,
-  FolderKanban,
   HelpCircle,
-  LayoutDashboard,
   LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Palmtree,
-  ReceiptText,
-  ScrollText,
+  Search,
   Settings,
-  Users,
-  WalletCards,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useState, useTransition } from "react";
 
 import { AttentionBadge } from "@/src/components/ui/AttentionBadge";
 import {
@@ -42,114 +28,37 @@ import {
 import { authClient } from "@/src/lib/auth-client";
 import { orgBranding } from "@/src/lib/branding";
 import { useElapsedLabel } from "@/src/lib/use-elapsed-label";
+import { useShortcutModifier } from "@/src/lib/use-shortcut-modifier";
 import { cn } from "@/src/lib/utils";
 import { setLocaleAction } from "@/src/i18n/actions";
 import { Atmosphere } from "../Atmosphere";
 import { BrandMark } from "../BrandMark";
+import { CommandPalette } from "../CommandPalette";
 import { CommandPill } from "../CommandPill";
+import {
+  CommandRegistryProvider,
+  createCommandRegistry,
+  type PageCommand,
+} from "../CommandRegistry";
 import { LanguageToggle } from "../LanguageToggle";
 import { MobileBottomBar } from "../MobileBottomBar";
 import { NotificationButton } from "../NotificationButton";
 import { RunningTimerPill } from "../RunningTimerPill";
 import { useRunningTimer } from "../RunningTimerProvider";
 import { useShellAttention } from "../ShellAttentionProvider";
+import { useTheme } from "../ThemeProvider";
 import { ThemeToggle } from "../ThemeToggle";
-import { UserMenu } from "../UserMenu";
+import { UserMenu, UserMenuConfirmDialog, type UserMenuAction } from "../UserMenu";
 import type { AppShellProps } from "./AppShell.types";
+import { buildShellCommands, type ShellCommand } from "./shell-commands";
+import {
+  isNavItemVisibleForAccess,
+  navItems,
+  type AppShellProfile,
+  type AppShellRole,
+} from "./shell-nav";
 
 type AppShellTranslator = ReturnType<typeof useTranslations>;
-type AppShellRole = NonNullable<AppShellProps["role"]>;
-type AppShellProfile = NonNullable<AppShellProps["profile"]>;
-
-const navItems = [
-  {
-    id: "dashboard",
-    labelKey: "nav.dashboard",
-    icon: LayoutDashboard,
-    group: "main",
-    href: "/dashboard",
-  },
-  { id: "time", labelKey: "nav.time", icon: Clock3, group: "main", href: "/time" },
-  {
-    id: "timesheets",
-    labelKey: "nav.timesheets",
-    icon: CalendarDays,
-    group: "main",
-    href: "/timesheets",
-    profiles: ["contractor"],
-  },
-  {
-    id: "payslips",
-    labelKey: "nav.payslips",
-    icon: ReceiptText,
-    group: "main",
-    href: "/payslips",
-    profiles: ["employee"],
-  },
-  {
-    id: "leave",
-    labelKey: "nav.leave",
-    icon: Palmtree,
-    group: "main",
-    href: "/leave",
-    profiles: ["employee"],
-  },
-  {
-    id: "review",
-    labelKey: "nav.review",
-    icon: WalletCards,
-    group: "admin",
-    href: "/admin/timesheets",
-  },
-  {
-    id: "reports",
-    labelKey: "nav.reports",
-    icon: BarChart3,
-    group: "admin",
-    href: "/admin/reports",
-  },
-  {
-    id: "projects",
-    labelKey: "nav.projects",
-    icon: FolderKanban,
-    group: "admin",
-    href: "/admin/projects",
-  },
-  { id: "people", labelKey: "nav.people", icon: Users, group: "admin", href: "/admin/people" },
-  { id: "rates", labelKey: "nav.rates", icon: WalletCards, group: "admin", href: "/admin/rates" },
-  {
-    id: "declared-hours",
-    labelKey: "nav.declaredHours",
-    icon: CalendarClock,
-    group: "admin",
-    href: "/admin/declared-hours",
-  },
-  {
-    id: "payslips-admin",
-    labelKey: "nav.payslips",
-    icon: ReceiptText,
-    group: "admin",
-    href: "/admin/payslips",
-  },
-  {
-    id: "leave-admin",
-    labelKey: "nav.leaveAdmin",
-    icon: CalendarRange,
-    group: "admin",
-    href: "/admin/leave",
-  },
-  {
-    id: "attendance",
-    labelKey: "nav.attendance",
-    icon: FileSpreadsheet,
-    group: "admin",
-    href: "/admin/attendance",
-  },
-  { id: "audit", labelKey: "nav.audit", icon: ScrollText, group: "admin", href: "/admin/audit" },
-  { id: "system", labelKey: "nav.system", icon: Activity, group: "admin", href: "/admin/system" },
-  { id: "info", labelKey: "nav.info", icon: BookOpen, group: "admin", href: "/admin/info" },
-] as const;
-
 const defaultUser = {
   name: "Varga David",
   email: "david@example.com",
@@ -171,7 +80,6 @@ export function AppShell({
   timer,
   onStopTimer,
   onNavigate,
-  onCommand,
   onLanguageChange,
   onNotificationSelect,
   onMarkAllRead,
@@ -190,6 +98,13 @@ export function AppShell({
   const [isStoppingLocalTimer, startStoppingTimerTransition] = useTransition();
   const [localTimerError, setLocalTimerError] = useState<string | null>(null);
   const shellTimer = useRunningTimer();
+  const { setTheme } = useTheme();
+  const tSettings = useTranslations("Settings");
+  const shortcutModifier = useShortcutModifier();
+  const [commandRegistry] = useState(createCommandRegistry);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [pageCommands, setPageCommands] = useState<PageCommand[]>([]);
+  const [confirmingAction, setConfirmingAction] = useState<UserMenuAction | null>(null);
 
   /*
     The props win over the provider, not the other way round. The app leaves them undefined and the
@@ -298,6 +213,81 @@ export function AppShell({
     }
   }
 
+  const pageCommandIds = new Set(pageCommands.map((command) => command.id));
+  const paletteItems: (PageCommand | ShellCommand)[] = [
+    ...pageCommands,
+    // The page's own version of a command wins: it acts in place instead of navigating.
+    ...buildShellCommands({
+      t,
+      tSettings,
+      role,
+      profile: resolvedProfile,
+      language: selectedLanguage,
+      // The provider's timer, not the pill's: `/time` hides the pill while a timer is running.
+      timerRunning: Boolean(resolvedTimer ?? shellTimer.timer),
+      timerStopping: isStoppingTimer,
+    }).filter((command) => !pageCommandIds.has(command.id)),
+  ];
+
+  function openPalette() {
+    setPageCommands(commandRegistry.list());
+    setPaletteOpen(true);
+  }
+
+  const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key.toLowerCase() !== "k" || !shortcutModifier.matches(event)) return;
+
+    // Taken even when nothing opens: the browser would move the focus to its own search field.
+    event.preventDefault();
+    if (event.repeat) return;
+    if (paletteOpen) setPaletteOpen(false);
+    else if (!isModalOpen()) openPalette();
+  });
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => handleShortcut(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+
+  function runCommand(command: PageCommand | ShellCommand, { newTab }: { newTab: boolean }) {
+    if ("run" in command) {
+      command.run();
+      return;
+    }
+
+    if (command.href) {
+      if (newTab) window.open(command.href, "_blank", "noopener");
+      else router.push(command.href as Route);
+      return;
+    }
+
+    switch (command.action) {
+      case "stop-timer":
+        resolvedStopTimer?.();
+        break;
+      case "theme-light":
+        setTheme("light");
+        break;
+      case "theme-dark":
+        setTheme("dark");
+        break;
+      case "theme-system":
+        setTheme("system");
+        break;
+      case "language-hu":
+        handleLanguageChange("hu");
+        break;
+      case "language-en":
+        handleLanguageChange("en");
+        break;
+      case "sign-out":
+        // Same question as in the account menu.
+        setConfirmingAction(translatedUserActions.find(({ id }) => id === "sign-out") ?? null);
+        break;
+    }
+  }
+
   return (
     <div
       className={cn(
@@ -402,7 +392,7 @@ export function AppShell({
                 <DrawerTrigger asChild>
                   <button
                     type="button"
-                    className={`grid size-9 place-items-center rounded-[var(--radius-md)] border border-border bg-card text-accent ${
+                    className={`grid size-9 shrink-0 place-items-center rounded-[var(--radius-md)] border border-border bg-card text-accent ${
                       mobileNavigationMode === "auto" ? "lg:hidden" : ""
                     }`}
                     aria-label={t("openNavigation")}
@@ -489,7 +479,7 @@ export function AppShell({
                 </h1>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 md:gap-3">
               {/* Outside the desktop-only cluster below: a running timer has to be visible and
                   stoppable at every width, not only where there is room for the command pill. */}
               <RunningTimerPill
@@ -507,13 +497,23 @@ export function AppShell({
                 onStop={resolvedStopTimer}
                 onDismissError={dismissTimerError}
               />
+              {/* The pill's stand-in where there is no room for it. */}
+              <button
+                type="button"
+                className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-md)] text-muted-foreground transition hover:bg-secondary hover:text-foreground md:hidden"
+                aria-label={t("command.open")}
+                aria-haspopup="dialog"
+                onClick={openPalette}
+              >
+                <Search className="size-4" aria-hidden="true" />
+              </button>
               <div className="hidden items-center gap-3 md:flex">
                 <CommandPill
                   label={t("command.label")}
-                  shortcut="Cmd+K"
-                  status={onCommand ? undefined : t("soon")}
-                  disabled={!onCommand}
-                  onClick={onCommand}
+                  shortcut={shortcutModifier.hint("K")}
+                  aria-keyshortcuts="Meta+K Control+K"
+                  aria-haspopup="dialog"
+                  onClick={openPalette}
                 />
                 <LanguageToggle
                   value={selectedLanguage}
@@ -545,7 +545,9 @@ export function AppShell({
             </div>
           </div>
         </header>
-        <main className="pb-20 lg:pb-0">{children}</main>
+        <main className="pb-20 lg:pb-0">
+          <CommandRegistryProvider registry={commandRegistry}>{children}</CommandRegistryProvider>
+        </main>
       </div>
       <MobileBottomBar
         current={current}
@@ -557,8 +559,47 @@ export function AppShell({
         onNavigate={handleNavigate}
         className={mobileNavigationMode === "auto" ? "lg:hidden" : ""}
       />
+      <CommandPalette
+        open={paletteOpen}
+        items={paletteItems}
+        newTabKeys={shortcutModifier.hint("↵")}
+        labels={{
+          title: t("command.title"),
+          description: t("command.description"),
+          search: t("command.search"),
+          results: t("command.results"),
+          resultCount: (count) => t("command.resultCount", { count }),
+          empty: t("command.empty"),
+          close: t("command.close"),
+          hints: {
+            move: t("command.hints.move"),
+            open: t("command.hints.open"),
+            newTab: t("command.hints.newTab"),
+          },
+        }}
+        onOpenChange={setPaletteOpen}
+        onSelect={runCommand}
+      />
+      <UserMenuConfirmDialog
+        action={confirmingAction}
+        onClose={() => setConfirmingAction(null)}
+        onConfirm={handleUserAction}
+      />
     </div>
   );
+}
+
+/**
+ * Whether a dialog or drawer already holds the page. The palette stays shut over one: leaving for
+ * another page from there would throw away whatever was being typed. Popovers do not count.
+ */
+function isModalOpen() {
+  return Array.from(
+    document.querySelectorAll(
+      // `aria-modal` is for the hand-made entry dialog on `/time`; Radix reports `data-state`.
+      '[role="dialog"][data-state="open"], [role="dialog"][aria-modal="true"], [role="alertdialog"]',
+    ),
+  ).some((element) => !element.closest("[data-radix-popper-content-wrapper]"));
 }
 
 function NavGroup({
@@ -689,21 +730,6 @@ function bottomNavItems(role: AppShellProps["role"], profile: AppShellProfile) {
   }
 
   return baseItems;
-}
-
-function isNavItemVisibleForAccess(
-  item: (typeof navItems)[number],
-  access: {
-    role: AppShellRole;
-    profile: AppShellProfile;
-  },
-) {
-  const roleAllowed =
-    !("roles" in item) || (item.roles as readonly AppShellRole[]).includes(access.role);
-  const profileAllowed =
-    !("profiles" in item) || (item.profiles as readonly AppShellProfile[]).includes(access.profile);
-
-  return roleAllowed && profileAllowed;
 }
 
 function inferProfileFromLegacyRole(role: AppShellProps["role"]): AppShellProfile {

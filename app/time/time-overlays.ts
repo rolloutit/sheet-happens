@@ -7,3 +7,5 @@
  */
 export const TIME_OVERLAY_PARAM = "new";
 export const TIMER_OVERLAY_VALUE = "timer";
+/** The entry dialog, for a link from another page (`⌘K`, "New entry"). */
+export const ENTRY_OVERLAY_VALUE = "entry";

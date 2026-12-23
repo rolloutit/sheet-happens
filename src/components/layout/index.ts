@@ -26,6 +26,8 @@ export type { BrandMarkProps, BrandMarkTone } from "./BrandMark";
 export { CommandPill } from "./CommandPill";
 export type { CommandPillProps } from "./CommandPill";
 export { CommandPalette } from "./CommandPalette";
+export { useRegisterCommands } from "./CommandRegistry";
+export type { PageCommand } from "./CommandRegistry";
 export type {
   CommandPaletteItem,
   CommandPaletteLabels,

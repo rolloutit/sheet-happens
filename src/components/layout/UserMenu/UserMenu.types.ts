@@ -49,3 +49,10 @@ export type UserMenuProps = {
   className?: string;
   onAction?: (actionId: string) => void;
 };
+
+export type UserMenuConfirmDialogProps = {
+  /** The action waiting for an answer; the dialog is closed while this is null. */
+  action: UserMenuAction | null;
+  onClose: () => void;
+  onConfirm?: (actionId: string) => void;
+};

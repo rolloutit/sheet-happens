@@ -30,9 +30,47 @@
     "collapseSidebar": "Oldalsáv összecsukása",
     "expandSidebar": "Oldalsáv kinyitása",
     "language": "Nyelv",
-    "soon": "Hamarosan",
     "command": {
-      "label": "Ugrás bárhová..."
+      "label": "Ugrás bárhová...",
+      "open": "Keresés megnyitása",
+      "title": "Ugrás bárhová",
+      "description": "Oldalak és funkciók keresése. A nyilakkal léphetsz, az Enter megnyitja a kijelölt sort.",
+      "search": "Oldal vagy funkció keresése",
+      "results": "Találatok",
+      "resultCount": "{count} találat",
+      "empty": "Nincs ilyen oldal vagy funkció.",
+      "close": "Bezárás",
+      "hints": {
+        "move": "mozgás",
+        "open": "megnyitás",
+        "newTab": "megnyitás új lapon"
+      },
+      "groups": {
+        "actions": "Funkciók",
+        "pages": "Oldalak"
+      },
+      "settingsSection": "Beállítások: {section}",
+      "actions": {
+        "newEntry": "Új bejegyzés",
+        "startTimer": "Időmérő indítása",
+        "recordLeave": "Szabadság felvitele",
+        "recordLeaveAdmin": "Szabadság felvitele másnak",
+        "inviteMember": "Tag meghívása",
+        "newProject": "Új projekt",
+        "newGroup": "Új projektcsoport",
+        "bulkAssign": "Tömeges hozzárendelés",
+        "themeLight": "Világos téma",
+        "themeDark": "Sötét téma",
+        "themeSystem": "Rendszer szerinti téma",
+        "languageHu": "Váltás magyarra",
+        "languageEn": "Váltás angolra"
+      },
+      "pages": {
+        "inactivePeople": "Inaktív emberek",
+        "manual": "Súgó: Kézikönyv",
+        "connector": "Súgó: Claude connector",
+        "api": "Súgó: REST API"
+      }
     },
     "scope": {
       "all": "Mindenki",
@@ -2655,11 +2693,6 @@
     },
     "commands": {
       "group": "Időkövetés",
-      "title": "Parancspaletta",
-      "description": "Az oldal minden művelete, név szerint kereshető.",
-      "search": "Parancsok keresése",
-      "empty": "Nincs találat",
-      "trigger": "Parancspaletta megnyitása",
       "goToToday": "Ugrás a mai napra",
       "newEntry": "Új bejegyzés",
       "startTimer": "Időmérő indítása",

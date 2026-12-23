@@ -26,6 +26,7 @@ import { usePickerLabels } from "@/src/i18n/picker-labels";
 import { formatDateLabel, type DurationDisplayFormat } from "@/src/lib/formatting";
 import { useOverlayParam } from "@/src/lib/use-overlay-param";
 import { useResourceSaver } from "@/src/lib/use-resource-saver";
+import { useShortcutModifier } from "@/src/lib/use-shortcut-modifier";
 import { cn } from "@/src/lib/utils";
 import type {
   MemberMonthCalendar,
@@ -51,11 +52,11 @@ import { DraftRestoreBanner } from "./DraftRestoreBanner";
 import { EntryModal, type EntryModalState } from "./EntryModal";
 import { DeclaredMonthView } from "./DeclaredMonthView";
 import { MonthsView } from "./MonthsView";
-import { TimeCommandPalette, type TimeCommand } from "./TimeCommandPalette";
 import { TimerControl } from "./TimerControl";
 import { TimerCreateDialog } from "./TimerCreateDialog";
-import { TIME_OVERLAY_PARAM, TIMER_OVERLAY_VALUE } from "./time-overlays";
+import { ENTRY_OVERLAY_VALUE, TIME_OVERLAY_PARAM, TIMER_OVERLAY_VALUE } from "./time-overlays";
 import { useDescriptionSuggestions } from "./use-description-suggestions";
+import { useTimeCommands } from "./use-time-commands";
 import { DurationDisplayContext, useDurationFormatting } from "./use-duration-formatting";
 import {
   buildTimeHref,
@@ -139,6 +140,12 @@ function TimePageContent({ data }: { data: TimePageData }) {
   } | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [, setTimerOpen] = useOverlayParam(TIME_OVERLAY_PARAM, TIMER_OVERLAY_VALUE);
+  /* `?new=entry`, how another page opens the entry dialog. On this page it opens from state. */
+  const [entryRequested, setEntryRequested] = useOverlayParam(
+    TIME_OVERLAY_PARAM,
+    ENTRY_OVERLAY_VALUE,
+  );
+  const shortcutModifier = useShortcutModifier();
   /* Where a navigation is heading, shown on the click's own frame and dropped when it lands. */
   const [target, setTarget] = useOptimistic<{ view: TimeView; day: string | null } | null>(null);
 
@@ -236,15 +243,27 @@ function TimePageContent({ data }: { data: TimePageData }) {
     setEntryModal({ state, scope });
   }
 
-  function openNewEntry(localDate = defaultEntryDate) {
-    if (!canLog) return;
-    openEntry({
+  function newEntryState(localDate = defaultEntryDate): NonNullable<EntryModalState> {
+    return {
       mode: "create",
       source: "FORM",
       projectId: recentProjects[0]?.projectId ?? trackedProjects[0]?.projectId ?? "",
       localDate,
       durationMinutes: 60,
-    });
+    };
+  }
+
+  function openNewEntry() {
+    if (canLog) openEntry(newEntryState());
+  }
+
+  const shownEntryModal =
+    entryModal ??
+    (entryRequested && canLog ? { state: newEntryState(), scope: defaultScope } : null);
+
+  function closeEntryModal() {
+    setEntryModal(null);
+    if (entryRequested) setEntryRequested(false);
   }
 
   /** Undoable for six seconds: Undo is a real, audited restore, so nothing waits on a timer. */
@@ -413,25 +432,17 @@ function TimePageContent({ data }: { data: TimePageData }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [stops]);
 
-  function handleCommand(command: TimeCommand) {
-    switch (command.type) {
-      case "today":
-        goToToday();
-        break;
-      case "view":
-        switchView(command.view);
-        break;
-      case "compose":
-        openNewEntry();
-        break;
-      case "timer":
-        toggleTimer();
-        break;
-      case "shortcuts":
-        setShortcutsOpen(true);
-        break;
-    }
-  }
+  useTimeCommands({
+    stops,
+    timerRunning: Boolean(frame.runningTimer),
+    hasAssignments,
+    canCompose: canLog,
+    onToday: goToToday,
+    onView: switchView,
+    onCompose: openNewEntry,
+    onTimer: toggleTimer,
+    onShortcuts: () => setShortcutsOpen(true),
+  });
 
   const unit = period.unit;
   const shortcutGroups = [
@@ -458,7 +469,7 @@ function TimePageContent({ data }: { data: TimePageData }) {
       rows: [
         { keys: ["N"], label: t("actions.newEntry") },
         { keys: ["?"], label: t("shortcuts.help") },
-        { keys: ["⌘K"], label: t("shortcuts.palette") },
+        { keys: [shortcutModifier.hint("K")], label: t("shortcuts.palette") },
       ],
     },
     {
@@ -570,7 +581,7 @@ function TimePageContent({ data }: { data: TimePageData }) {
         </div>
       ) : null}
 
-      {frame.entryDraft && !entryModal && canLog ? (
+      {frame.entryDraft && !shownEntryModal && canLog ? (
         <DraftRestoreBanner
           updatedAt={frame.entryDraft.updatedAt}
           onDiscard={() => {
@@ -667,15 +678,6 @@ function TimePageContent({ data }: { data: TimePageData }) {
         </div>
       )}
 
-      {hasAssignments ? (
-        <TimeCommandPalette
-          stops={stops}
-          timerRunning={Boolean(frame.runningTimer)}
-          canCompose={canLog}
-          onCommand={handleCommand}
-        />
-      ) : null}
-
       <ShortcutSheet
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
@@ -696,16 +698,16 @@ function TimePageContent({ data }: { data: TimePageData }) {
         onStarted={notifyResult}
       />
 
-      {entryModal ? (
+      {shownEntryModal ? (
         <EntryModal
-          state={entryModal.state}
-          week={entryModal.scope}
+          state={shownEntryModal.state}
+          week={shownEntryModal.scope}
           todayIso={frame.todayIso}
           projects={trackedProjects}
           suggestions={descriptionSuggestions}
-          onClose={() => setEntryModal(null)}
+          onClose={closeEntryModal}
           onDone={(result) => {
-            if (result.status === "success") setEntryModal(null);
+            if (result.status === "success") closeEntryModal();
             notifyResult(result);
           }}
           t={t}

@@ -30,9 +30,47 @@
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",
     "language": "Language",
-    "soon": "Soon",
     "command": {
-      "label": "Jump anywhere..."
+      "label": "Jump anywhere...",
+      "open": "Open search",
+      "title": "Jump anywhere",
+      "description": "Search pages and functions. Move with the arrow keys, Enter opens the selected row.",
+      "search": "Search pages and functions",
+      "results": "Results",
+      "resultCount": "{count, plural, one {# result} other {# results}}",
+      "empty": "No page or function matches.",
+      "close": "Close",
+      "hints": {
+        "move": "move",
+        "open": "open",
+        "newTab": "open in new tab"
+      },
+      "groups": {
+        "actions": "Functions",
+        "pages": "Pages"
+      },
+      "settingsSection": "Settings: {section}",
+      "actions": {
+        "newEntry": "New entry",
+        "startTimer": "Start timer",
+        "recordLeave": "Add leave",
+        "recordLeaveAdmin": "Add leave for someone",
+        "inviteMember": "Invite member",
+        "newProject": "New project",
+        "newGroup": "New project group",
+        "bulkAssign": "Bulk assign",
+        "themeLight": "Light theme",
+        "themeDark": "Dark theme",
+        "themeSystem": "System theme",
+        "languageHu": "Switch to Hungarian",
+        "languageEn": "Switch to English"
+      },
+      "pages": {
+        "inactivePeople": "Inactive people",
+        "manual": "Help: Manual",
+        "connector": "Help: Claude connector",
+        "api": "Help: REST API"
+      }
     },
     "scope": {
       "all": "Everyone",
@@ -2655,11 +2693,6 @@
     },
     "commands": {
       "group": "Time tracking",
-      "title": "Command palette",
-      "description": "Every action on this page, searchable by name.",
-      "search": "Search commands",
-      "empty": "No commands match",
-      "trigger": "Open the command palette",
       "goToToday": "Go to today",
       "newEntry": "New entry",
       "startTimer": "Start timer",

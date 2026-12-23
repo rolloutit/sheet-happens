@@ -21,7 +21,6 @@ export type AppShellProps = {
   /** Overrides the provider's stop handler. Pass both, or neither. */
   onStopTimer?: () => Promise<AppShellTimerActionResult>;
   onNavigate?: (itemId: string) => void;
-  onCommand?: () => void;
   onLanguageChange?: (language: string) => void;
   onNotificationSelect?: (notificationId: string) => void;
   onMarkAllRead?: () => void;

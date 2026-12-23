@@ -10,7 +10,7 @@ import {
   SlidersHorizontal,
   User,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Avatar } from "@/src/components/ui/Avatar";
@@ -22,6 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/src/components/ui/Card";
+import { useHistoryParam } from "@/src/lib/use-history-param";
 import { cn } from "@/src/lib/utils";
 import type { DurationDisplayFormat } from "@/src/lib/formatting";
 import type { PayrollSettingsValue } from "@/src/server/attendance/payroll-settings";
@@ -79,7 +80,8 @@ export function SettingsWorkspace({
   payroll,
 }: SettingsWorkspaceProps) {
   const t = useTranslations("Settings");
-  const [activeSection, setActiveSection] = useState<SettingsSection>(defaultSection);
+  /* In the URL, so a link to a section also works from this very page (`⌘K`). */
+  const [requestedSection, setActiveSection] = useHistoryParam("section");
   const sections = [
     { id: "profile" as const, icon: User, label: t("sections.profile") },
     { id: "security" as const, icon: ShieldCheck, label: t("sections.security") },
@@ -93,6 +95,19 @@ export function SettingsWorkspace({
       ? [{ id: "payroll" as const, icon: FileSpreadsheet, label: t("sections.payroll") }]
       : []),
   ];
+  /* The first default stays: it changes once security setup is complete, and following it would
+     hide the backup codes that setup has just shown. */
+  const [initialSection] = useState(defaultSection);
+  const activeSection: SettingsSection =
+    sections.find(({ id }) => id === requestedSection)?.id ?? initialSection;
+
+  /* Below `md` the sections are stacked on one page, so a requested one is scrolled to instead.
+     The param is dropped afterwards: asking for the same section again has to be a change. */
+  useEffect(() => {
+    if (!requestedSection || window.matchMedia("(min-width: 48rem)").matches) return;
+    document.getElementById(`settings-${requestedSection}`)?.scrollIntoView();
+    setActiveSection(null);
+  }, [requestedSection, setActiveSection]);
 
   return (
     <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start">
@@ -222,7 +237,7 @@ function SettingsPanel({
 
   if (unframed) {
     return (
-      <section id={`settings-${id}`} className={cn("min-w-0", !active && "md:hidden")}>
+      <section id={`settings-${id}`} className={cn("min-w-0 scroll-mt-20", !active && "md:hidden")}>
         {heading}
         {children}
       </section>

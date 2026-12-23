@@ -93,7 +93,7 @@ Form control conventions:
 - `TimeInput` is a styling wrapper around the native `<input type="time">`, deliberately not
   a popover. See the note on the component before changing it.
 - Product blocks: AuthScreens, ChartPrimitives, DashboardCards, DayLog, DocumentPreview, EmptyState, FlaggedUserList, InfoPageEditor, InvoiceUploadPanel, MonthCalendar, MonthRow, NotificationPreferences, PayslipAdminTable, PayslipMonthList, Payslips, PayslipSummaryCard, PayslipUploadPanel, PayslipViewer, PdfViewer, PeopleTable, PeriodNavigator, PeriodTotal, PreferenceControls, ProfileSettingsPanel, ProjectDrawer, ProjectGroupsTable, ProjectPicker, RateDrawer, ReportChartCard, ReportExportDialog, ReportFilterBar, Reports, ReportStatTile, RejectDialog, ReviewActionBar, ReviewDiffList, ReviewQueueTable, SecurityMethodList, SettingsPanels, ShortcutSheet, StatCard, StatusOverview, StatusPill, SubmitTimesheetDialog, TimeBreakdownDialog, TimeEntryForm, TimeGridTimer, TimerComposer, TimerStartDialog, TimeViewPanel, TimeViewSkeleton, TimesheetStepper, TimesheetSummaryCard, TotpSetupDialog, WeeklyTimeGrid, TimesheetComponents, AdminReview, ManagementViews, Toast, TweaksPanel.
-- Layout blocks: AppShell, CommandPalette, CommandPill, LanguageToggle, MobileBottomBar, NotificationButton, ThemeProvider, UserMenu.
+- Layout blocks: AppShell, CommandPalette, CommandPill, CommandRegistry (a page's commands in `⌘K`), LanguageToggle, MobileBottomBar, NotificationButton, ThemeProvider, UserMenu.
 
 Readiness tracking:
 
