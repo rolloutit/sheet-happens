@@ -4,14 +4,17 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+const { push, signOut } = vi.hoisted(() => ({ push: vi.fn(), signOut: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push }),
 }));
 
+vi.mock("@/src/lib/auth-client", () => ({ authClient: { signOut } }));
+
 import en from "@/messages/en.json";
 import hu from "@/messages/hu.json";
+import { readRecent, rememberRecent } from "@/src/lib/recent-items";
 import { useRegisterCommands } from "../CommandRegistry";
 import { ShellAttentionProvider } from "../ShellAttentionProvider";
 import { ThemeProvider } from "../ThemeProvider";
@@ -26,6 +29,7 @@ function renderShell({
   onStopTimer,
   onUserAction,
   peopleAttention = false,
+  memberId,
   children = <p>content</p>,
 }: {
   current?: string;
@@ -35,6 +39,7 @@ function renderShell({
   onStopTimer?: () => Promise<{ status: "success"; message: string }>;
   onUserAction?: (actionId: string) => void;
   peopleAttention?: boolean;
+  memberId?: string;
   children?: ReactNode;
 } = {}) {
   const messages = locale === "hu" ? hu : en;
@@ -50,6 +55,7 @@ function renderShell({
             timer={timer}
             onStopTimer={onStopTimer}
             onUserAction={onUserAction}
+            user={memberId ? { id: memberId, name: "Varga David" } : undefined}
           >
             {children}
           </AppShell>
@@ -264,7 +270,10 @@ describe("AppShell command palette", () => {
     push.mockClear();
     respondWith([]);
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
 
   const chord = "{Control>}k{/Control}";
 
@@ -342,6 +351,54 @@ describe("AppShell command palette", () => {
     await user.click(await screen.findByRole("option", { name: "Lena Varga" }));
 
     expect(push).toHaveBeenCalledWith("/admin/people?member=1");
+  });
+
+  it("offers what was opened before, on top and selected, to that member only", async () => {
+    const user = userEvent.setup();
+    const lena = { id: "1", title: "Lena Varga", href: "/admin/people?member=1" };
+    respondWith([{ type: "person", total: 1, moreHref: null, items: [lena] }]);
+    const { unmount } = renderShell({ memberId: "me" });
+
+    await user.keyboard(chord);
+    await user.type(await screen.findByRole("combobox"), "varga");
+    await user.click(await screen.findByRole("option", { name: "Lena Varga" }));
+    expect(JSON.stringify({ ...localStorage })).not.toContain("Lena");
+
+    const respondWithRecords = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ records: [{ type: "person", ...lena, title: "Lena Kiss" }] }),
+    }));
+    vi.stubGlobal("fetch", respondWithRecords);
+    await user.keyboard(chord);
+    // The name of today, not the one it was opened by.
+    const row = await screen.findByRole("option", { name: "Lena Kiss People" });
+    expect(screen.getAllByRole("option")[0]).toBe(row);
+    await waitFor(() => expect(row).toHaveAttribute("aria-selected", "true"));
+    await user.keyboard("{Escape}");
+    unmount();
+
+    respondWithRecords.mockClear();
+    renderShell({ memberId: "somebody-else" });
+    await user.keyboard(chord);
+    expect(await screen.findByRole("option", { name: "New entry" })).toBeInTheDocument();
+    expect(respondWithRecords).not.toHaveBeenCalledWith("/api/search", expect.anything());
+  });
+
+  it("forgets what was opened on signing out", async () => {
+    const user = userEvent.setup();
+    rememberRecent("me", { type: "person", id: "1" });
+    // Never answers: the redirect after it is not something jsdom can do.
+    signOut.mockReturnValue(new Promise(() => {}));
+    renderShell({ memberId: "me" });
+
+    await user.click(screen.getByRole("button", { name: /User menu$/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Sign out" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Sign out" }),
+    );
+
+    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(readRecent("me")).toEqual([]);
   });
 
   it("asks before signing out", async () => {

@@ -27,10 +27,12 @@ import {
 } from "@/src/components/ui/Drawer";
 import { authClient } from "@/src/lib/auth-client";
 import { orgBranding } from "@/src/lib/branding";
+import { clearRecent, readRecent, RECENT_SHOWN, rememberRecent } from "@/src/lib/recent-items";
 import { useElapsedLabel } from "@/src/lib/use-elapsed-label";
 import { useShortcutModifier } from "@/src/lib/use-shortcut-modifier";
 import { cn } from "@/src/lib/utils";
 import { setLocaleAction } from "@/src/i18n/actions";
+import type { SearchRecord } from "@/src/server/search";
 import { Atmosphere } from "../Atmosphere";
 import { BrandMark } from "../BrandMark";
 import { CommandPalette } from "../CommandPalette";
@@ -57,8 +59,9 @@ import {
   type AppShellProfile,
   type AppShellRole,
 } from "./shell-nav";
-import { searchShellData } from "./shell-search";
+import { loadInside, loadRecentItems, searchShellData, type FoundItem } from "./shell-search";
 
+type PaletteCommand = PageCommand | ShellCommand | FoundItem;
 type AppShellTranslator = ReturnType<typeof useTranslations>;
 const defaultUser = {
   name: "Varga David",
@@ -105,6 +108,7 @@ export function AppShell({
   const [commandRegistry] = useState(createCommandRegistry);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pageCommands, setPageCommands] = useState<PageCommand[]>([]);
+  const [recent, setRecent] = useState<SearchRecord[]>([]);
   const [confirmingAction, setConfirmingAction] = useState<UserMenuAction | null>(null);
 
   /*
@@ -199,6 +203,7 @@ export function AppShell({
     }
 
     if (actionId === "sign-out") {
+      clearRecent();
       await authClient.signOut();
       window.location.href = "/login";
       return;
@@ -215,7 +220,7 @@ export function AppShell({
   }
 
   const pageCommandIds = new Set(pageCommands.map((command) => command.id));
-  const paletteItems: (PageCommand | ShellCommand)[] = [
+  const paletteItems: PaletteCommand[] = [
     ...pageCommands,
     // The page's own version of a command wins: it acts in place instead of navigating.
     ...buildShellCommands({
@@ -232,6 +237,7 @@ export function AppShell({
 
   function openPalette() {
     setPageCommands(commandRegistry.list());
+    setRecent(readRecent(user.id));
     setPaletteOpen(true);
   }
 
@@ -251,7 +257,9 @@ export function AppShell({
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
-  function runCommand(command: PageCommand | ShellCommand, { newTab }: { newTab: boolean }) {
+  function runCommand(command: PaletteCommand, { newTab }: { newTab: boolean }) {
+    if ("record" in command && command.record) rememberRecent(user.id, command.record);
+
     if ("run" in command) {
       command.run();
       return;
@@ -564,10 +572,24 @@ export function AppShell({
         open={paletteOpen}
         items={paletteItems}
         search={(query, signal) => searchShellData({ query, signal, isAdmin: role === "admin", t })}
+        recent={
+          recent.length > 0
+            ? {
+                count: Math.min(recent.length, RECENT_SHOWN),
+                load: (signal) => loadRecentItems(recent, t, signal),
+              }
+            : undefined
+        }
+        openInside={(item, signal) =>
+          "record" in item ? loadInside(item, t, signal) : Promise.resolve([])
+        }
         newTabKeys={shortcutModifier.hint("↵")}
         labels={{
           title: t("command.title"),
-          description: t("command.description"),
+          description: [
+            t("command.description"),
+            ...(role === "admin" ? [t("command.descriptionInside")] : []),
+          ].join(" "),
           search: t("command.search"),
           results: t("command.results"),
           resultCount: (count) => t("command.resultCount", { count }),
@@ -575,10 +597,16 @@ export function AppShell({
           searching: t("command.searching"),
           failed: t("command.failed"),
           close: t("command.close"),
+          recent: t("command.recent"),
+          searchInside: t("command.searchInside"),
+          back: (name) => t("command.back", { name }),
+          insideFailed: t("command.insideFailed"),
           hints: {
             move: t("command.hints.move"),
             open: t("command.hints.open"),
             newTab: t("command.hints.newTab"),
+            inside: t("command.hints.inside"),
+            back: t("command.hints.back"),
           },
         }}
         onOpenChange={setPaletteOpen}

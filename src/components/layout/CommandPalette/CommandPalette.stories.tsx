@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { BarChart3, Clock3, Languages, List, ReceiptText, Settings, User } from "lucide-react";
 import { useState } from "react";
-import { expect, fn, screen, waitFor } from "storybook/test";
+import { expect, fireEvent, fn, screen, waitFor } from "storybook/test";
 
 import { Button } from "@/src/components/ui/Button";
 import { CommandPalette, type CommandPaletteItem, type CommandPaletteProps } from ".";
@@ -62,7 +62,17 @@ const labels: CommandPaletteProps["labels"] = {
   searching: "Searching...",
   failed: "Data search failed just now.",
   close: "Close",
-  hints: { move: "move", open: "open", newTab: "open in new tab" },
+  recent: "Recently opened",
+  searchInside: "Filter this list",
+  back: (name) => `Back from ${name}`,
+  insideFailed: "This list could not be loaded just now.",
+  hints: {
+    move: "move",
+    open: "open",
+    newTab: "open in new tab",
+    inside: "look inside",
+    back: "step back",
+  },
 };
 
 function ControlledPalette(args: CommandPaletteProps) {
@@ -281,5 +291,182 @@ export const SearchFailed: Story = {
       expect(screen.getByRole("status")).toHaveTextContent(/1 results.*failed just now/),
     );
     await expect(screen.getByRole("option", { name: "Reports" })).toBeVisible();
+  },
+};
+
+const lena: CommandPaletteItem = { ...people[0]!, id: "data:lena", hasInside: true };
+const recent: CommandPaletteProps["recent"] = {
+  count: 2,
+  load: async () => [
+    { ...lena, description: "People · lena@example.com", group: "Recently opened" },
+    {
+      id: "data:payslip",
+      label: "Repa Lena",
+      description: "Payslips · March 2025",
+      group: "Recently opened",
+      icon: ReceiptText,
+      href: "/admin/payslips",
+    },
+  ],
+};
+
+/** Two places are held for them while they load; then the first one is selected. */
+export const Recent: Story = {
+  args: { recent },
+  play: async ({ args, userEvent }) => {
+    const row = await screen.findByRole("option", { name: /Payslips · March 2025/ });
+    const options = screen.getAllByRole("option");
+    await expect(options[1]).toBe(row);
+    await waitFor(() => expect(options[0]).toHaveAttribute("aria-selected", "true"));
+
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await expect(args.onSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "data:payslip" }),
+      { newTab: false },
+    );
+  },
+};
+
+export const RecentLight: Story = {
+  args: { recent },
+  globals: { theme: "light" },
+  play: async () => {
+    await expect(await screen.findByRole("option", { name: /Payslips · March/ })).toBeVisible();
+  },
+};
+
+/** Nothing is missing from the list below while they load, or when they cannot be loaded. */
+export const RecentLoading: Story = {
+  args: { recent: { count: 2, load: () => new Promise<never>(() => {}) } },
+  play: async () => {
+    await expect(await screen.findByText("Recently opened")).toBeVisible();
+    await expect(screen.getAllByRole("option")[0]).toHaveAccessibleName("New entry N");
+  },
+};
+
+export const RecentFailed: Story = {
+  args: { recent: { count: 2, load: () => Promise.reject(new Error("offline")) } },
+  play: async () => {
+    await waitFor(() => expect(screen.queryByText("Recently opened")).not.toBeInTheDocument());
+    await expect(screen.getAllByRole("option")[0]).toHaveAccessibleName("New entry N");
+  },
+};
+
+const inside: Record<string, CommandPaletteItem[]> = {
+  "data:lena": [
+    { id: "inside:rates", label: "Rates", icon: BarChart3, group: "Repa Lena", href: "/rates" },
+    { id: "inside:leave", label: "Leave", icon: Clock3, group: "Repa Lena", href: "/leave" },
+    {
+      id: "data:atlas",
+      label: "Atlas",
+      icon: List,
+      group: "Projects",
+      href: "/atlas",
+      hasInside: true,
+    },
+  ],
+  "data:atlas": [
+    { id: "inside:report", label: "Report", icon: BarChart3, group: "Atlas", href: "/report" },
+  ],
+};
+const openInside: CommandPaletteProps["openInside"] = async ({ id }) => inside[id] ?? [];
+const findLena: CommandPaletteProps["search"] = async () => [lena];
+
+/** `Tab` steps in, as deep as it goes; `Backspace` in the empty field steps out the same way. */
+export const StepInside: Story = {
+  args: { search: findLena, openInside },
+  play: async ({ args, userEvent }) => {
+    const field = await screen.findByRole("combobox");
+    await userEvent.type(field, "lena");
+    const row = await screen.findByRole("option", { name: /Repa Lena/ });
+    await waitFor(() => expect(row).toHaveAttribute("aria-selected", "true"));
+
+    await userEvent.keyboard("{Tab}");
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: "Rates" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      ),
+    );
+    await expect(field).toHaveFocus();
+    await expect(field).toHaveValue("");
+    await expect(screen.getByRole("status")).toHaveTextContent("Repa Lena: 3 results");
+
+    // Typing filters this list only.
+    await userEvent.type(field, "atl");
+    await expect(screen.getAllByRole("option")).toHaveLength(1);
+    await userEvent.keyboard("{Tab}");
+    await expect(await screen.findByRole("option", { name: "Report" })).toBeVisible();
+
+    await userEvent.keyboard("{Backspace}");
+    await expect(screen.getByRole("button", { name: "Back from Repa Lena" })).toBeVisible();
+    await expect(field).toHaveValue("atl");
+    await userEvent.clear(field);
+    await userEvent.keyboard("{Backspace}");
+    await expect(field).toHaveValue("lena");
+    await expect(await screen.findByRole("option", { name: /Repa Lena/ })).toBeVisible();
+    await expect(args.onSelect).not.toHaveBeenCalled();
+  },
+};
+
+const showInside: Story["play"] = async ({ userEvent }) => {
+  await userEvent.type(await screen.findByRole("combobox"), "lena");
+  const row = await screen.findByRole("option", { name: /Repa Lena/ });
+  await waitFor(() => expect(row).toHaveAttribute("aria-selected", "true"));
+  await userEvent.click(row.querySelector("[data-command-inside]")!);
+  await expect(await screen.findByRole("option", { name: "Rates" })).toBeVisible();
+  await expect(screen.getByRole("combobox")).toHaveFocus();
+};
+
+/** The arrow at the end of the row does it for a finger, and the name leads back. */
+export const StepInsideMobile: Story = {
+  args: { search: findLena, openInside },
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+  play: showInside,
+};
+
+export const StepInsideLight: Story = {
+  args: { search: findLena, openInside },
+  globals: { theme: "light" },
+  play: showInside,
+};
+
+/** The button back takes `Enter` itself instead of opening the selected row. */
+export const StepBackByButton: Story = {
+  args: { search: findLena, openInside },
+  play: async (context) => {
+    await showInside(context);
+    screen.getByRole("button", { name: "Back from Repa Lena" }).focus();
+    await context.userEvent.keyboard("{Enter}");
+
+    await expect(screen.getByRole("combobox")).toHaveValue("lena");
+    await expect(screen.getByRole("combobox")).toHaveFocus();
+    await expect(context.args.onSelect).not.toHaveBeenCalled();
+  },
+};
+
+/** A key held down to clear the text must not run on into stepping out. */
+export const HeldBackspaceStaysInside: Story = {
+  args: { search: findLena, openInside },
+  play: async (context) => {
+    await showInside(context);
+    const field = screen.getByRole("combobox");
+    await fireEvent.keyDown(field, { key: "Backspace", repeat: true });
+    await expect(screen.getByRole("option", { name: "Rates" })).toBeVisible();
+    await fireEvent.keyDown(field, { key: "Backspace" });
+    await expect(field).toHaveValue("lena");
+  },
+};
+
+export const StepInsideFailed: Story = {
+  args: { search: findLena, openInside: () => Promise.reject(new Error("offline")) },
+  play: async ({ userEvent }) => {
+    await userEvent.type(await screen.findByRole("combobox"), "lena");
+    const row = await screen.findByRole("option", { name: /Repa Lena/ });
+    await waitFor(() => expect(row).toHaveAttribute("aria-selected", "true"));
+    await userEvent.keyboard("{Tab}");
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("This list could not be loaded"),
+    );
   },
 };

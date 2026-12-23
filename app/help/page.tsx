@@ -353,7 +353,13 @@ function ManualTopicCard({
   const accessLabel = topic.accessible ? labels.available : labels.restricted;
 
   return (
-    <Card variant={topic.accessible ? "flat" : "warning"} density="lg">
+    <Card
+      // Where the palette's link to this chapter lands, clear of the sticky header.
+      id={topic.id}
+      className="scroll-mt-24"
+      variant={topic.accessible ? "flat" : "warning"}
+      density="lg"
+    >
       <CardHeader className="block">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Badge tone={topic.accessible ? "success" : "warning"} dot>

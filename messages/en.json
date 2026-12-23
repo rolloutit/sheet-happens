@@ -35,6 +35,7 @@
       "open": "Open search",
       "title": "Jump anywhere",
       "description": "Search pages, functions and data. Move with the arrow keys, Enter opens the selected row.",
+      "descriptionInside": "Tab shows what belongs to the selected person or project, and Backspace in the empty field steps back.",
       "search": "Search pages, functions and data",
       "results": "Results",
       "resultCount": "{count, plural, one {# result} other {# results}}",
@@ -43,7 +44,9 @@
       "hints": {
         "move": "move",
         "open": "open",
-        "newTab": "open in new tab"
+        "newTab": "open in new tab",
+        "inside": "look inside",
+        "back": "step back"
       },
       "groups": {
         "actions": "Functions",
@@ -97,7 +100,8 @@
         "declared-hours": "Declared hours",
         "report-export": "Exported reports",
         "attendance-export": "Attendance sent to the accountant",
-        "time-entry": "Time entries"
+        "time-entry": "Time entries",
+        "manual-topic": "Manual"
       },
       "badges": {
         "inactive": "inactive",
@@ -115,7 +119,19 @@
         "file": "found in the file"
       },
       "lastOn": "last on {date}",
-      "noDescription": "No description"
+      "noDescription": "No description",
+      "recent": "Recently opened",
+      "searchInside": "Filter this list",
+      "insideFailed": "This list could not be loaded just now.",
+      "back": "Back from {name}",
+      "inside": {
+        "details": "Details",
+        "rates": "Rates",
+        "payslips": "Payslips",
+        "timesheets": "Timesheets",
+        "leave": "Leave",
+        "report": "This month's report"
+      }
     },
     "scope": {
       "all": "Everyone",

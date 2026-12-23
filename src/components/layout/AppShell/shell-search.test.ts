@@ -1,15 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { searchShellData } from "./shell-search";
+import { loadInside, loadRecentItems, searchShellData } from "./shell-search";
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
 
-const respondWith = (groups: unknown[], ok = true) =>
+const respondWithBody = (body: object, ok = true) =>
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => ({ ok, status: ok ? 200 : 500, json: async () => ({ groups }) })),
+    vi.fn(async () => ({ ok, status: ok ? 200 : 500, json: async () => body })),
   );
+const respondWith = (groups: unknown[], ok = true) => respondWithBody({ groups }, ok);
 
 const run = (query: string, isAdmin = false) =>
   searchShellData({ query, isAdmin, t, signal: new AbortController().signal });
@@ -65,8 +66,62 @@ describe("searchShellData", () => {
     ]);
   });
 
+  it("knows what can be stepped into and what can be remembered", async () => {
+    const row = { id: "1", title: "Lena", href: "/x" };
+    respondWith([
+      person,
+      ...["payslip", "time-entry"].map((type) => ({ type, total: 1, items: [row] })),
+    ]);
+    const items = await run("le");
+
+    expect(items.map(({ hasInside, record }) => [Boolean(hasInside), record])).toEqual([
+      [true, { type: "person", id: "1" }],
+      // The way to the whole list is no record.
+      [false, undefined],
+      [false, { type: "payslip", id: "1" }],
+      [false, undefined],
+    ]);
+  });
+
   it("rejects when the server refuses", async () => {
     respondWith([], false);
     await expect(run("lena")).rejects.toThrow();
+  });
+});
+
+describe("loadRecentItems", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sends types and ids, and says of each row what it is", async () => {
+    const record = { type: "rate", id: "1" } as const;
+    respondWithBody({ records: [{ ...record, title: "Lena", href: "/admin/rates?member=1" }] });
+
+    expect(await loadRecentItems([record], t, new AbortController().signal)).toEqual([
+      expect.objectContaining({
+        label: "Lena",
+        description: "command.dataGroups.rate",
+        group: "command.recent",
+        record,
+      }),
+    ]);
+    expect(vi.mocked(fetch).mock.calls[0]![1]?.body).toBe(JSON.stringify({ records: [record] }));
+  });
+});
+
+describe("loadInside", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lists the pages under the name, each remembered as the person, then the projects", async () => {
+    const record = { type: "person", id: "1" } as const;
+    respondWithBody({
+      links: [{ kind: "rates", href: "/admin/rates?member=1" }],
+      groups: [{ type: "project", total: 1, items: [{ id: "p", title: "Atlas", href: "/p" }] }],
+    });
+    const items = await loadInside({ label: "Lena", record }, t, new AbortController().signal);
+
+    expect(items).toEqual([
+      expect.objectContaining({ label: "command.inside.rates", group: "Lena", record }),
+      expect.objectContaining({ label: "Atlas", hasInside: true }),
+    ]);
   });
 });
