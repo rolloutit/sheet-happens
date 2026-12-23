@@ -17,6 +17,7 @@ const archived = {
 const db = vi.hoisted(() => ({
   member: { findUnique: vi.fn() },
   document: { findMany: vi.fn(), count: vi.fn(async () => 2) },
+  contractDocument: { count: vi.fn(async () => 3) },
   sickNoteExport: { findMany: vi.fn() },
   $transaction: vi.fn(async () => ({ memberId: "m1", displayName: "Volt munkatárs #1" })),
 }));
@@ -76,6 +77,7 @@ describe("getAnonymizationPreview", () => {
       unsentSickNotes: 1,
       payslips: 2,
       invoices: 2,
+      orders: 3,
     });
   });
 });

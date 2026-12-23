@@ -1,6 +1,7 @@
 # Pay Changes And Contract Documents
 
-Date: 2026-12-23 · Status: step 1 (the dialog) built, the documents are planned · Companion to
+Date: 2026-12-23 · Status: steps 1 (the dialog) and 2 (the order)
+built, the employment amendment is planned · Companion to
 [client rates and billable hours](client-rates-and-billable-hours.md)
 
 ## Why
@@ -42,6 +43,9 @@ New `BaseSalaryPeriod`: member, gross monthly amount, currency, valid from/to, n
 only. It is separate from the employee's internal hourly rate, which that employee can see on
 `/rates` and which this does not change by itself. It also supplies the employee cost that the margin
 report was missing.
+
+Built so far: the dialog, and after a contractor's internal change an offer listing each project whose
+order is missing (create, upload or not now).
 
 ## Data the documents need
 
@@ -114,7 +118,8 @@ cell or paragraph and type. Rows and list items can be added, removed and reorde
 - Missing data shows as a highlighted gap; clicking it opens the form for that field. Downloading is
   refused while a required gap remains.
 - "Keep for next time" on an edited project text saves it to the project's terms.
-- Autosaved as a draft.
+- Autosaved as a draft, a second after the last change. Every save names the revision it started from,
+  so a second open editor is told about the conflict instead of overwriting.
 - Download as **Word (.docx)**, still editable, or **PDF**. Downloading freezes that version; a later
   edit makes a new one.
 
@@ -145,6 +150,19 @@ version, blocks per language, status, author. Statuses: draft → downloaded →
   signed links, admin only, every download audited.
 - `/admin/rates` shows each person's current pay, next change, and whether its document is missing,
   unsigned or signed.
+
+As built for orders:
+
+- The documents live in `src/server/contracts`; the admin pages in `app/admin/contracts` and the
+  `Orders` section of `/admin/rates`. The module never reads `src/server/client-billing`.
+- An order belongs to an assignment and the first day of a pay. A pay that changes under a draft
+  updates the locked values; if that pay is gone, the draft is marked and cannot be finished.
+- `Finish` freezes the text, and only a finished order can be downloaded. Files are made on request
+  from the frozen text, so there is no stored copy to go stale.
+- A finished order can be made void until a signed copy is uploaded. A new version replaces it once
+  that one is finished.
+- Removing a wrong signed copy returns the order to "not signed", or to "missing" when there was no
+  generated text behind it.
 
 Not included: electronic signing, sending documents by email, showing them to the member, other
 contract types, and reading data out of uploaded files.

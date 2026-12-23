@@ -171,6 +171,23 @@ person it is about, and separate from the internal rates above
 - "Change pay" saves an internal and a client rate in one transaction: both or neither. The two may
   start on different days.
 
+## Subcontractor Orders
+
+The signed paper behind a contractor's internal rate on one project
+(`docs/pay-changes-and-contracts.md`). Admin only; the contractor does not see it in the app.
+
+- One order per assignment and pay start, in versions, always in Hungarian and English.
+- draft → downloaded → signed, or void. A draft follows the rate; from `downloaded` on, text and
+  amounts never change, and an edit makes a new version.
+- The rate applies whether or not its order is signed. A missing or unsigned order is listed as open
+  work, never a block.
+- The amounts and the effective date come from the rate and cannot be typed over.
+- Orders of ended assignments, archived projects and archived people stay listed, apart from the open
+  work, because they are records.
+- An order never contains, or has a field for, the client rate.
+- Anonymizing a member deletes their business data and drafts. Finished and signed orders stay as
+  records, for 5 years after the contract ended; nothing deletes them by itself yet.
+
 ## Time Tracking
 
 Tracking mode:
@@ -442,6 +459,7 @@ One generic document metadata model should cover:
 - Contractor invoices.
 - Report exports.
 - Payslips.
+- Signed subcontractor orders.
 
 The database stores metadata and object-storage keys, not binary file blobs.
 

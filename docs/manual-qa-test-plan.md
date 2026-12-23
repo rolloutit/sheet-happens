@@ -5524,3 +5524,20 @@ only: hours, timesheets and pay are the same either way. Design:
 - While assigning people from a project's drawer, the client rate empties when another person is
   picked. Switching the project to a fixed fee from the open drawer shows the instalments at once.
 - In a low browser window the `Edit project` dialog scrolls, and `Save changes` can be reached.
+- `Orders` on `/admin/rates` lists every contractor pay with its order: missing, draft, not signed or
+  signed. After a contractor's internal rate changes, the app offers an order for each affected project.
+- `Create order` asks only for the details nobody has given yet, and asks for none the next time. What
+  is left blank shows as a dashed gap in the text; clicking it opens the form at that field.
+- On the order page every text can be rewritten in place, rows can be added, moved and removed, and
+  `Bold` works on a selection. The amounts and the start date have a lock and cannot be typed over.
+- The text saves by itself. Editing one language asks to check the other. With the same order open in
+  two windows, the older one is told to reload and does not overwrite the newer.
+- `Finish and download` is disabled while a gap is left. After it the text can no longer change and
+  four files are offered: Word and PDF, Hungarian and English, each with the same text as the page,
+  including ő and ű, and with the new rate, its start and the rate it replaces.
+- A pay change updates an open draft and leaves a finished order as it was.
+- A signed PDF can be uploaded to a finished order or without one, only after confirming the amount and
+  the date. The row then says `Signed`, and the PDF opens from there. `Manage` takes a signed copy for
+  every finished order, also for a corrected version and for an earlier rate.
+- When an assignment ends, its orders move to the `Ended` filter and can still be opened there.
+- A member gets "not found" for the order page, its files and the signed PDF, also for their own order.

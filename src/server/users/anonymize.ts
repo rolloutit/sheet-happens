@@ -2,6 +2,7 @@ import { prisma } from "@/src/server/db/client";
 import { Prisma } from "@/src/server/db/generated/client";
 import { getObjectStorage, type ObjectStorage } from "@/src/server/storage/object-storage";
 
+import { anonymizeContracts, countKeptContracts } from "./anonymize-contracts";
 import { MemberLifecycleError, type MemberLifecycleInput } from "./lifecycle";
 import { buildPseudonym, scrubJson, scrubText, type ScrubTarget } from "./personal-data-scrub";
 
@@ -11,7 +12,7 @@ import { buildPseudonym, scrubJson, scrubText, type ScrubTarget } from "./person
  * links the number back to a name. Sign-in data, contact data, the picture, sick notes (health
  * data) and personal notes are deleted, and the name is replaced in stored snapshots and logs.
  *
- * Payslips and contractor invoices stay, as accounting records, and still show the name inside
+ * Payslips, contractor invoices and finished orders stay, as records, and still show the name inside
  * the file. `docs/domain-model.md` lists everything this does not reach.
  */
 
@@ -24,13 +25,15 @@ export type AnonymizationPreview = {
   unsentSickNotes: number;
   payslips: number;
   invoices: number;
+  /** Finished and signed subcontractor orders. */
+  orders: number;
 };
 
 type Client = Prisma.TransactionClient;
 
 export async function getAnonymizationPreview(memberId: string): Promise<AnonymizationPreview> {
   await requireAnonymizable(prisma, memberId);
-  const [notes, payslips, invoices] = await Promise.all([
+  const [notes, payslips, invoices, orders] = await Promise.all([
     listSickNotes(prisma, memberId),
     prisma.document.count({
       where: { ownerMemberId: memberId, type: "PAYSLIP", deletedAt: null },
@@ -38,6 +41,7 @@ export async function getAnonymizationPreview(memberId: string): Promise<Anonymi
     prisma.document.count({
       where: { ownerMemberId: memberId, type: "CONTRACTOR_INVOICE", deletedAt: null },
     }),
+    countKeptContracts(prisma, memberId),
   ]);
   const live = notes.filter((note) => !note.deletedAt);
   return {
@@ -48,6 +52,7 @@ export async function getAnonymizationPreview(memberId: string): Promise<Anonymi
     ),
     payslips,
     invoices,
+    orders,
   };
 }
 
@@ -290,6 +295,7 @@ async function deletePersonalRecords(tx: Client, memberId: string, target: Scrub
   await tx.notificationPreference.deleteMany({ where: { memberId } });
   await tx.timeEntryDraft.deleteMany({ where: { memberId } });
   await tx.runningTimer.deleteMany({ where: { memberId } });
+  await anonymizeContracts(tx, memberId);
 
   await tx.memberProfilePeriod.updateMany({ where: { memberId }, data: { reason: null } });
   await tx.leaveAllowance.updateMany({ where: { memberId }, data: { note: null } });
@@ -394,6 +400,7 @@ async function scrubAuditLog(tx: Client, target: ScrubTarget) {
         JOIN timesheets ON timesheets.id = invoice.timesheet_id
         WHERE timesheets.contractor_member_id = ${memberId}::uuid
       UNION SELECT id::text FROM documents WHERE owner_member_id = ${memberId}::uuid
+      UNION SELECT id::text FROM contract_documents WHERE member_id = ${memberId}::uuid
     )
     SELECT id, action, target_id AS "targetId", before, after, target_id IN (SELECT id FROM owned) AS owned
     FROM audit_logs

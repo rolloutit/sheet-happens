@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 
+import { getOrdersToMakeAction } from "@/app/admin/contracts/actions";
+import { OrderOffer } from "@/app/admin/contracts/OrderOffer";
 import {
   PayChangeDialog,
   type PayChangeResult,
@@ -10,6 +12,7 @@ import {
 } from "@/src/components/sheet/PayChangeDialog";
 import type { SelectOption } from "@/src/lib/member-preferences";
 import type { ChangePayInput } from "@/src/server/client-billing";
+import type { OrderStatusRow } from "@/src/server/contracts";
 import { changePayAction, getPayChangeContextAction } from "./client-billing-actions";
 
 export type PayChangeTarget = { memberId: string; memberName: string; assignmentId?: string };
@@ -56,6 +59,7 @@ function OpenPayChange({
   const router = useRouter();
   const [state, setState] = useState<PayChangeState>({ status: "loading" });
   const [result, setResult] = useState<PayChangeResult | null>(null);
+  const [orders, setOrders] = useState<OrderStatusRow[]>([]);
   const [pending, startTransition] = useTransition();
 
   const load = useCallback(async (): Promise<PayChangeState> => {
@@ -83,9 +87,16 @@ function OpenPayChange({
       }
       router.refresh();
       onSaved(saved.message);
-      onClose();
+      // The change is saved either way: an order that cannot be offered now is on the rates page.
+      const toMake = input.internal
+        ? await getOrdersToMakeAction(memberId, input.internal.validFrom).catch(() => null)
+        : null;
+      if (toMake?.status === "success" && toMake.data.length > 0) setOrders(toMake.data);
+      else onClose();
     });
   }
+
+  if (orders.length > 0) return <OrderOffer rows={orders} onClose={onClose} />;
 
   return (
     <PayChangeDialog

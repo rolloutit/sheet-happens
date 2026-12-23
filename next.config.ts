@@ -33,6 +33,10 @@ const nextConfig: NextConfig = {
       "./src/server/pdf/templates/**/*",
       "./src/server/pdf/fonts/**/*",
     ],
+    "/admin/contracts/[documentId]/file": [
+      "./src/server/pdf/templates/**/*",
+      "./src/server/pdf/fonts/**/*",
+    ],
     "/admin/system": ["./src/server/pdf/templates/**/*", "./src/server/pdf/fonts/**/*"],
     "/api/search": [
       "./src/server/search/files/extract-worker.mjs",

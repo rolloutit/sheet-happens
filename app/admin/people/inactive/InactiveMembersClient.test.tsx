@@ -16,7 +16,7 @@ vi.mock("../actions", () => ({
   anonymizeMemberAction,
   getAnonymizationPreviewAction: async () => ({
     status: "success",
-    preview: { sickNotes: 0, unsentSickNotes: 0, payslips: 1, invoices: 0 },
+    preview: { sickNotes: 0, unsentSickNotes: 0, payslips: 1, invoices: 0, orders: 0 },
   }),
 }));
 
