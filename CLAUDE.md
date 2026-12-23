@@ -35,6 +35,9 @@ and left two copies of react, zod and chromatic in the lockfile; the ranges dedu
   before the first `pnpm e2e`. No Docker involved, so CI runs the same command. It needs object
   storage as well as Postgres and creates the bucket itself: the seed uploads a contractor invoice
   PDF per invoiced month, so without a reachable `S3_ENDPOINT` the whole seed rolls back.
+- `pnpm test:db` — the time entry search query on a real Postgres, against the e2e database (run
+  `pnpm db:test` first). Its SQL repeats the rules of `src/lib/search-match.ts`; plain `pnpm test`
+  skips it. Run it after changing either.
 - `pnpm e2e` — Playwright. Starts the server itself if nothing is on `:3000`, otherwise reuses what
   is there. The `setup` project requests a magic link over HTTP and reads it back out of the outbox
   — that is how authenticated specs get a session, and why the outbox matters. Also `e2e:a11y`

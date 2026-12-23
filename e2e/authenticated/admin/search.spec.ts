@@ -1,7 +1,8 @@
 /**
  * Data search in the `⌘K` palette as an admin: from a few letters to the open record.
  *
- * Every assertion is on fixed seed data: project and member names, and the leave of March 2025.
+ * Every assertion is on fixed seed data: project and member names, and the leave and frozen week
+ * of March 2025.
  */
 import { expect, test, visit } from "../../fixtures";
 import { openPalette } from "../../palette";
@@ -90,6 +91,23 @@ test("finds a leave by its note and does not quote it", async ({ page }) => {
   await palette.getByRole("group", { name: "My leave" }).getByRole("option").click();
   await expect(page).toHaveURL(/\/leave\?month=2025-03&leave=/);
   await expect(page.getByRole("dialog")).toContainText("Family trip");
+});
+
+test("finds a colleague's hours and opens that day in the reports", async ({ page }) => {
+  await visit(page, "/dashboard");
+  const { palette, field } = await openPalette(page);
+
+  await field.fill("contractor qa pass 2025-03");
+  const row = palette.getByRole("group", { name: "Time entries", exact: true }).getByRole("option");
+  await expect(row).toHaveAccessibleName(
+    /QA pass.*Contractor Example · Nimbus Mobile App · Mar 3, 2025/,
+  );
+  await row.click();
+
+  await expect(page).toHaveURL(
+    /\/admin\/reports\?period=day&anchor=2025-03-03&member=[0-9a-f-]{36}$/,
+  );
+  await expect(page.getByRole("main")).toContainText("Nimbus Mobile App");
 });
 
 test("ends with the way to the audit log", async ({ page }) => {
