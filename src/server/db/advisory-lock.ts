@@ -11,6 +11,8 @@ export async function withAdvisoryLock<T>(
   work: () => Promise<T>,
 ) {
   const lockClient = new Client({ connectionString: databaseConnectionString });
+  // Idle while `work` runs. Without a listener, a connection lost meanwhile would end the process.
+  lockClient.on("error", (error) => console.error(`[${name}] Lost the lock connection.`, error));
   await lockClient.connect();
   let acquired = false;
 
