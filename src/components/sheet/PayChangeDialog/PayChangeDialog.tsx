@@ -101,7 +101,11 @@ function PayChangeForm({
   const findProject = (scope: string) =>
     context.projects.find((project) => project.assignmentId === scope) ?? null;
   const [scope, setScope] = useState(
-    initialAssignmentId && findProject(initialAssignmentId) ? initialAssignmentId : DEFAULT_SCOPE,
+    initialAssignmentId && findProject(initialAssignmentId)
+      ? initialAssignmentId
+      : context.memberArchived
+        ? context.projects[0].assignmentId
+        : DEFAULT_SCOPE,
   );
   const project = findProject(scope);
   const [internal, setInternal] = useState(() => draftInternal(context, project));
@@ -113,7 +117,7 @@ function PayChangeForm({
     form?: string;
   }>({});
 
-  const hasInternal = !project || context.memberProfile === "CONTRACTOR";
+  const hasInternal = !project || (context.memberProfile === "CONTRACTOR" && !project.archived);
   const hasClient = Boolean(project && !project.isInternal);
   const money = (rate: { hourlyRate: string; currencyCode: string }) =>
     formatRate(rate.hourlyRate, rate.currencyCode, locale);
@@ -193,7 +197,9 @@ function PayChangeForm({
             disabled={pending}
             labels={pickerLabels.combobox}
             options={[
-              { value: DEFAULT_SCOPE, label: t("defaultRate") },
+              ...(context.memberArchived
+                ? []
+                : [{ value: DEFAULT_SCOPE, label: t("defaultRate") }]),
               ...context.projects.map((option) => ({
                 value: option.assignmentId,
                 label: option.projectName,
@@ -207,7 +213,9 @@ function PayChangeForm({
         title={t("internalTitle")}
         hint={t("internalHint")}
         error={sectionError("internal")}
-        unavailable={hasInternal ? null : t("internalEmployee")}
+        unavailable={
+          hasInternal ? null : project?.archived ? t("internalArchived") : t("internalEmployee")
+        }
         draft={internal}
         errors={errors.internal}
         currencyOptions={currencyOptions}

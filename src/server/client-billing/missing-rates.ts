@@ -7,7 +7,9 @@ type MissingRateDb = Pick<typeof prisma, "projectAssignment" | "timeEntry">;
 
 /**
  * Billable time on hourly client projects that no client rate covers, by assignment. Day by day,
- * because a rate that starts in the middle of a month leaves the days before it without one.
+ * because a rate that starts in the middle of a month leaves the days before it without one. A
+ * declared month sits on its 1st even when the person joined later, so it is looked up on their first
+ * day instead: no rate can be expected to reach back before that.
  */
 export async function listUncoveredMinutes(
   range: { from: string; to: string },
@@ -15,7 +17,7 @@ export async function listUncoveredMinutes(
 ): Promise<Map<string, number>> {
   const db = deps.db ?? prisma;
   const days = await db.timeEntry.groupBy({
-    by: ["projectAssignmentId", "localDate"],
+    by: ["projectAssignmentId", "localDate", "source"],
     where: {
       deletedAt: null,
       billable: true,
@@ -31,25 +33,34 @@ export async function listUncoveredMinutes(
     where: { id: { in: assignmentIds } },
     select: {
       id: true,
+      validFrom: true,
       clientRates: { select: { id: true, validFrom: true, validTo: true } },
     },
   });
-  const periods = new Map(
+  const byId = new Map(
     assignments.map((assignment) => [
       assignment.id,
-      assignment.clientRates.map((rate) => ({
-        id: rate.id,
-        validFrom: toIsoDay(rate.validFrom),
-        validTo: rate.validTo ? toIsoDay(rate.validTo) : null,
-      })),
+      {
+        firstDay: toIsoDay(assignment.validFrom),
+        rates: assignment.clientRates.map((rate) => ({
+          id: rate.id,
+          validFrom: toIsoDay(rate.validFrom),
+          validTo: rate.validTo ? toIsoDay(rate.validTo) : null,
+        })),
+      },
     ]),
   );
   const uncovered = new Map<string, number>();
 
   for (const day of days) {
     const minutes = day._sum.durationMinutes ?? 0;
-    const rates = periods.get(day.projectAssignmentId) ?? [];
-    if (minutes === 0 || findPeriodOn(rates, toIsoDay(day.localDate))) continue;
+    const assignment = byId.get(day.projectAssignmentId);
+    const localDay = toIsoDay(day.localDate);
+    const rateDay =
+      assignment && day.source === "DECLARED" && localDay < assignment.firstDay
+        ? assignment.firstDay
+        : localDay;
+    if (minutes === 0 || findPeriodOn(assignment?.rates ?? [], rateDay)) continue;
     uncovered.set(day.projectAssignmentId, (uncovered.get(day.projectAssignmentId) ?? 0) + minutes);
   }
 

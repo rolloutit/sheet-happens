@@ -205,8 +205,13 @@ export function AdminProjectsTable({
   const [archivingProject, setArchivingProject] = useState<AdminProjectRow | null>(null);
   const [pickedProject, setPickedProject] = useState<AdminProjectRow | null>(null);
   const [linkedProjectId, setLinkedProjectId] = useHistoryParam(PROJECT_DETAIL_PARAM);
-  const detailProject =
-    pickedProject ?? (linkedProject?.id === linkedProjectId ? linkedProject : null);
+  // The refreshed row, not the copy from the click: an edit has to show in the open drawer. The copy
+  // is only for a project that a filter or a rename has moved off this page.
+  const detailProject = pickedProject
+    ? (rows.find((row) => row.id === pickedProject.id) ?? pickedProject)
+    : linkedProject?.id === linkedProjectId
+      ? linkedProject
+      : null;
   const [bulkDialogOpen, setBulkDialogOpen] = useOverlayParam(
     PROJECT_OVERLAY_PARAM,
     PROJECT_BULK_ASSIGN_OVERLAY_VALUE,
@@ -581,6 +586,9 @@ export function AdminProjectsTable({
           runAction(editingProject, "edit", () => updateProjectAction(input), {
             onResult: setEditState,
             onSuccess: () => {
+              setPickedProject((picked) =>
+                picked?.id === input.projectId ? withEdits(picked, input) : picked,
+              );
               setEditingProject(null);
               setEditState(null);
             },
@@ -1662,6 +1670,7 @@ function ProjectDetailDrawer({
 
                 {project.isInternal ? null : (
                   <AssignmentClientRateFields
+                    key={assignMemberId}
                     projectId={project.id}
                     memberId={assignMemberId}
                     currencyOptions={currencyOptions}
@@ -2025,7 +2034,7 @@ function ProjectEditDialog({
   return (
     <Dialog open={Boolean(project)} onOpenChange={onOpenChange}>
       {project ? (
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-h-[calc(100vh-2rem)] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t("editDialog.title", { name: project.name })}</DialogTitle>
             <DialogDescription>{t("editDialog.description")}</DialogDescription>
@@ -2242,6 +2251,21 @@ function ArchiveProjectDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+/** The saved form over the row it was opened from, for a row the refreshed page no longer has. */
+function withEdits(project: AdminProjectRow, input: UpdateProjectActionInput): AdminProjectRow {
+  return {
+    ...project,
+    name: input.name.trim(),
+    slug: input.slug.trim() || project.slug,
+    colorToken: input.colorToken,
+    startsOn: input.startsOn || null,
+    endsOn: input.endsOn || null,
+    isInternal: input.isInternal,
+    billingType: input.billingType,
+    notes: input.notes.trim() || null,
+  };
 }
 
 function getAdminProjectRow(rows: AdminProjectRow[], row: ProjectTableRow) {

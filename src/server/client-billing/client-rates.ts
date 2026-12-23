@@ -101,7 +101,10 @@ export function mapClientRatePeriod(period: PeriodRecord): ClientRatePeriodRow {
   };
 }
 
-/** Every client-side project someone works on, and those left recently enough to still be billed. */
+/**
+ * Every client-side project someone works on, and those left recently enough to still be billed. The
+ * second kind includes archived people and projects: their last hours need a price too.
+ */
 export async function listClientRatesForAdmin(
   today: string,
   deps: { db?: Pick<typeof prisma, "projectAssignment" | "timeEntry"> } = {},
@@ -111,12 +114,12 @@ export async function listClientRatesForAdmin(
   const lastMonthStart = parseDay(addMonthsToDay(`${today.slice(0, 7)}-01`, -1));
   const relevant = await db.projectAssignment.findMany({
     where: {
-      project: { deletedAt: null, isInternal: false },
+      project: { isInternal: false },
       OR: [
         {
           active: true,
           member: { deletedAt: null },
-          project: { status: "ACTIVE" },
+          project: { deletedAt: null, status: "ACTIVE" },
           OR: [{ validTo: null }, { validTo: { gte: todayDate } }],
         },
         {
@@ -141,9 +144,10 @@ export async function listClientRatesForAdmin(
           lastName: true,
           email: true,
           currentProfile: true,
+          deletedAt: true,
         },
       },
-      project: { select: { name: true, colorToken: true, billingType: true } },
+      project: { select: { name: true, colorToken: true, billingType: true, deletedAt: true } },
       clientRates: { orderBy: { validFrom: "desc" }, select: periodSelect },
     },
   });
@@ -175,7 +179,10 @@ export async function listClientRatesForAdmin(
   return relevant.map((assignment) => {
     const validFrom = toIsoDay(assignment.validFrom);
     const validTo = assignment.validTo ? toIsoDay(assignment.validTo) : null;
-    const ended = !assignment.active || (validTo !== null && validTo < today);
+    const ended =
+      !assignment.active ||
+      (validTo !== null && validTo < today) ||
+      Boolean(assignment.member.deletedAt || assignment.project.deletedAt);
     const periods = assignment.clientRates.map(mapClientRatePeriod);
     // An assignment that has not begun is judged on its first day, one that is over on its last.
     const day = today < validFrom ? validFrom : validTo && validTo < today ? validTo : today;
@@ -239,8 +246,9 @@ export async function getLastClientRate(
 }
 
 /**
- * Sets what the client pays from a day on. Runs inside the caller's transaction, because the pay
- * change saves the internal rate in the same step.
+ * Sets what the client pays from a day on. An archived person or project still takes one, since
+ * their last hours may be billed after they are gone. Runs inside the caller's transaction, because
+ * the pay change saves the internal rate in the same step.
  */
 export async function setClientRate(
   tx: ClientBillingTx,
@@ -258,15 +266,13 @@ export async function setClientRate(
     select: {
       memberId: true,
       projectId: true,
-      project: { select: { isInternal: true, deletedAt: true } },
+      project: { select: { isInternal: true } },
       member: { select: { anonymizedAt: true } },
       clientRates: { orderBy: { validFrom: "asc" }, select: periodSelect },
     },
   });
 
-  if (!assignment || assignment.project.deletedAt || assignment.member.anonymizedAt) {
-    throw new ClientBillingError("not_found");
-  }
+  if (!assignment || assignment.member.anonymizedAt) throw new ClientBillingError("not_found");
   if (assignment.project.isInternal) throw new ClientBillingError("internal_project");
 
   const periods = assignment.clientRates.map(mapClientRatePeriod);

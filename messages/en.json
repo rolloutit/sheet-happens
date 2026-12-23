@@ -2168,6 +2168,7 @@
       "internalTitle": "Internal rate",
       "internalHint": "What we pay. The person sees it on their Rates page.",
       "internalEmployee": "Employees have one internal rate for all projects. Choose the default rate to change it.",
+      "internalArchived": "This person or project is archived, so only the client rate can change.",
       "clientTitle": "Client rate",
       "clientHint": "What the client pays. Only admins see it.",
       "clientInternalProject": "Nobody is billed for an internal project, so it has no client rate.",
