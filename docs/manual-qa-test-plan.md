@@ -4905,6 +4905,10 @@ Set-up: as for "Leave Allowance And Work Schedules". Sign in as an admin.
 - Pick a year and several months: one table per month, a column per employee employed in it (admins
   with the employee profile included) in Hungarian name order, sticky date column on a narrow
   window. Weekends are grey; a public holiday is red and labelled "public holiday".
+- Scroll down past a table's header: the names stay under the app header, each over its own column,
+  until the table's last row has gone by. On a narrow window scroll the table sideways: the names
+  move with the columns and "Date" stays on the left. With several months open each table shows its
+  own names. Check both themes.
 - Cells: a 40 h employee shows 09:00–17:00, Bence Nagy 09:00–13:00; a full-day leave shows
   "Vacation" / "Sick leave"; a half day shows the worked half's times with "½ vacation" or "½ sick
   leave"; a morning and an afternoon leave on the same day show both halves. A 32 h employee's
