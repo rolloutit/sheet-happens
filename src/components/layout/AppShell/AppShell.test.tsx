@@ -1,14 +1,18 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ refresh: vi.fn(), push }),
 }));
 
 import en from "@/messages/en.json";
 import hu from "@/messages/hu.json";
+import { useRegisterCommands } from "../CommandRegistry";
 import { ShellAttentionProvider } from "../ShellAttentionProvider";
 import { ThemeProvider } from "../ThemeProvider";
 import { AppShell } from ".";
@@ -22,6 +26,7 @@ function renderShell({
   onStopTimer,
   onUserAction,
   peopleAttention = false,
+  children = <p>content</p>,
 }: {
   current?: string;
   locale?: "en" | "hu";
@@ -30,6 +35,7 @@ function renderShell({
   onStopTimer?: () => Promise<{ status: "success"; message: string }>;
   onUserAction?: (actionId: string) => void;
   peopleAttention?: boolean;
+  children?: ReactNode;
 } = {}) {
   const messages = locale === "hu" ? hu : en;
 
@@ -45,7 +51,7 @@ function renderShell({
             onStopTimer={onStopTimer}
             onUserAction={onUserAction}
           >
-            <p>content</p>
+            {children}
           </AppShell>
         </ShellAttentionProvider>
       </ThemeProvider>
@@ -240,5 +246,108 @@ describe("AppShell running timer", () => {
     renderShell({ timer: runningTimer });
 
     expect(screen.getByRole("button", { name: "Stop timer" })).toBeDisabled();
+  });
+});
+
+/* jsdom reports no platform, so the shell takes the Ctrl form here. */
+describe("AppShell command palette", () => {
+  beforeAll(() => {
+    // cmdk scrolls the selected row into view; jsdom has no layout to scroll.
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+  beforeEach(() => push.mockClear());
+
+  const chord = "{Control>}k{/Control}";
+
+  it("opens from the header, by the pill or by the phone's search button", async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole("button", { name: /^Jump anywhere/ }));
+    expect(await screen.findByRole("combobox")).toHaveFocus();
+    await user.keyboard("{Escape}");
+
+    await user.click(screen.getByRole("button", { name: "Open search" }));
+    expect(await screen.findByRole("combobox")).toBeInTheDocument();
+  });
+
+  it("opens with the shortcut while typing in a field, and closes with it again", async () => {
+    const user = userEvent.setup();
+    renderShell({ children: <input aria-label="Note" /> });
+
+    const note = screen.getByRole("textbox", { name: "Note" });
+    await user.click(note);
+    await user.keyboard(chord);
+    expect(await screen.findByRole("dialog", { name: "Jump anywhere" })).toBeInTheDocument();
+
+    await user.keyboard(chord);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(note).toHaveFocus());
+  });
+
+  it("stays shut over another dialog", async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole("button", { name: "Open navigation" }));
+    await screen.findByRole("dialog");
+    await user.keyboard(chord);
+
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(screen.queryByRole("dialog", { name: "Jump anywhere" })).not.toBeInTheDocument();
+  });
+
+  it("goes to a page found by its Hungarian name in the English app", async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.keyboard(chord);
+    await user.type(await screen.findByRole("combobox"), "oradij{Enter}");
+
+    expect(push).toHaveBeenCalledWith("/admin/rates");
+  });
+
+  it("asks before signing out", async () => {
+    const user = userEvent.setup();
+    const onUserAction = vi.fn();
+    renderShell({ onUserAction });
+
+    await user.keyboard(chord);
+    await user.type(await screen.findByRole("combobox"), "sign out{Enter}");
+
+    const dialog = await screen.findByRole("dialog", { name: "Sign out?" });
+    expect(onUserAction).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Sign out" }));
+    expect(onUserAction).toHaveBeenCalledWith("sign-out");
+  });
+
+  it("stops the running timer in place", async () => {
+    const user = userEvent.setup();
+    const onStopTimer = vi.fn().mockResolvedValue({ status: "success" as const, message: "" });
+    renderShell({ timer: runningTimer, onStopTimer });
+
+    await user.keyboard(chord);
+    await user.type(await screen.findByRole("combobox"), "stop timer{Enter}");
+
+    expect(onStopTimer).toHaveBeenCalledTimes(1);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("lists the page's own commands first and lets them replace the shell's", async () => {
+    const user = userEvent.setup();
+    const run = vi.fn();
+    function Page() {
+      useRegisterCommands([{ id: "new-entry", label: "New entry here", group: "This page", run }]);
+      return null;
+    }
+    renderShell({ children: <Page /> });
+
+    await user.keyboard(chord);
+    const options = await screen.findAllByRole("option");
+    expect(options[0]).toHaveAccessibleName("New entry here");
+    expect(screen.queryByRole("option", { name: "New entry" })).not.toBeInTheDocument();
+
+    await user.keyboard("{Enter}");
+    expect(run).toHaveBeenCalledTimes(1);
   });
 });
