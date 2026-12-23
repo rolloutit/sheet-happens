@@ -10,7 +10,7 @@ import {
   SlidersHorizontal,
   User,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Avatar } from "@/src/components/ui/Avatar";
@@ -95,14 +95,19 @@ export function SettingsWorkspace({
       ? [{ id: "payroll" as const, icon: FileSpreadsheet, label: t("sections.payroll") }]
       : []),
   ];
+  /* The first default stays: it changes once security setup is complete, and following it would
+     hide the backup codes that setup has just shown. */
+  const [initialSection] = useState(defaultSection);
   const activeSection: SettingsSection =
-    sections.find(({ id }) => id === requestedSection)?.id ?? defaultSection;
+    sections.find(({ id }) => id === requestedSection)?.id ?? initialSection;
 
-  /* Below `md` the sections are stacked on one page, so a requested one is scrolled to instead. */
+  /* Below `md` the sections are stacked on one page, so a requested one is scrolled to instead.
+     The param is dropped afterwards: asking for the same section again has to be a change. */
   useEffect(() => {
     if (!requestedSection || window.matchMedia("(min-width: 48rem)").matches) return;
     document.getElementById(`settings-${requestedSection}`)?.scrollIntoView();
-  }, [requestedSection]);
+    setActiveSection(null);
+  }, [requestedSection, setActiveSection]);
 
   return (
     <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start">
