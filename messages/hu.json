@@ -111,7 +111,8 @@
         "correctionReason": "találat a javítás okában",
         "reopeningReason": "találat a megnyitás okában",
         "profileChangeReason": "találat a profilváltás okában",
-        "history": "találat az előzmények egyik indoklásában"
+        "history": "találat az előzmények egyik indoklásában",
+        "file": "találat a fájlban"
       },
       "lastOn": "utoljára: {date}",
       "noDescription": "Leírás nélkül"
@@ -2661,6 +2662,9 @@
         },
         "leaveSync": {
           "title": "Szabadság-szinkron (Google Naptár, Slack)"
+        },
+        "fileIndex": {
+          "title": "Fájlok tartalmának keresése"
         }
       }
     },
@@ -2683,7 +2687,8 @@
       "leaveSyncDisabled": "Sem a Google Naptár, sem a Slack nincs beállítva, így a rögzített szabadság nem jelenik meg a Sheet Happensen kívül.",
       "leaveSyncInvalidConfig": "Egy szinkron-csatorna csak részben van beállítva; amíg a változói hiányosak, ki van kapcsolva.",
       "leaveSyncNoSlackChannel": "A Slack csatlakoztatva van, de még egy admin sem választott csatornát, így semmi nem kerül ki. Válassz egyet a Beállítások → Értesítések alatt.",
-      "leaveSyncFailures": "Néhány szabadságot minden újrapróbálkozás után sem sikerült kiküldeni. A hibás sorok a leave_external_syncs táblában vannak."
+      "leaveSyncFailures": "Néhány szabadságot minden újrapróbálkozás után sem sikerült kiküldeni. A hibás sorok a leave_external_syncs táblában vannak.",
+      "fileIndexFailures": "Néhány feltöltött fájlt többszöri próbálkozás után sem sikerült beolvasni, ezért a tartalmuk nem kereshető. Az érintett sorok a document_texts táblában vannak."
     },
     "details": {
       "checkedAt": "Ellenőrizve",
@@ -2700,7 +2705,11 @@
       "slack": "Slack",
       "workspaceDomains": "Workspace-domainek",
       "slackChannel": "Slack-csatorna",
-      "failedSyncs": "Sikertelen szinkronok"
+      "failedSyncs": "Sikertelen szinkronok",
+      "searchableFiles": "Kereshető fájlok",
+      "filesWithoutText": "Szöveg nélküli fájlok (fotó, szkennelt vagy jelszavas)",
+      "waitingFiles": "Beolvasásra vár",
+      "unreadableFiles": "Olvashatatlan fájlok"
     },
     "duration": "{durationMs} ms",
     "missingEnv": "Hiányzik: {names}"

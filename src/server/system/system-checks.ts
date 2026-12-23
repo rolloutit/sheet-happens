@@ -10,6 +10,11 @@ import {
   type LeaveSlackChannelSetting,
 } from "@/src/server/leave-sync";
 import { renderTypstDocument } from "@/src/server/pdf";
+import {
+  indexableDocuments,
+  MAX_ATTEMPTS,
+  waitingDocuments,
+} from "@/src/server/search/files/indexer";
 import { getObjectStorage, type ObjectStorage } from "@/src/server/storage";
 
 export type SystemCheckStatus = "pass" | "warning" | "fail";
@@ -22,7 +27,8 @@ export type SystemCheckId =
   | "googleOAuth"
   | "typst"
   | "notificationDispatcher"
-  | "leaveSync";
+  | "leaveSync"
+  | "fileIndex";
 
 export type SystemCheckCode =
   | "ok"
@@ -43,7 +49,8 @@ export type SystemCheckCode =
   | "leaveSyncDisabled"
   | "leaveSyncInvalidConfig"
   | "leaveSyncNoSlackChannel"
-  | "leaveSyncFailures";
+  | "leaveSyncFailures"
+  | "fileIndexFailures";
 
 export type SystemCheckDetail = {
   label: string;
@@ -73,6 +80,7 @@ export type RunSystemChecksDeps = {
   notificationJobs?: Pick<typeof prisma.jobRun, "findFirst">;
   leaveSyncs?: Pick<typeof prisma.leaveExternalSync, "count">;
   leaveSlackChannel?: () => Promise<LeaveSlackChannelSetting>;
+  documents?: Pick<typeof prisma.document, "count">;
   storage?: ObjectStorage;
   typstRenderer?: typeof renderTypstDocument;
   now?: Date;
@@ -126,6 +134,7 @@ export async function runSystemChecks(deps: RunSystemChecksDeps = {}): Promise<S
       leaveSyncs: deps.leaveSyncs,
       leaveSlackChannel: deps.leaveSlackChannel,
     }),
+    runFileIndexCheck({ checkedAt, now, documents: deps.documents }),
   ]);
 
   return {
@@ -256,6 +265,38 @@ export async function runLeaveSyncCheck(input: {
     }
 
     return { status: "pass", code: "ok", details };
+  });
+}
+
+/** How far the search has got with reading the uploaded files, and how many it could not read. */
+export async function runFileIndexCheck(input: {
+  checkedAt: string;
+  now: Date;
+  documents?: Pick<typeof prisma.document, "count">;
+}): Promise<SystemCheckResult> {
+  return timeCheck("fileIndex", input.checkedAt, async () => {
+    const documents = input.documents ?? prisma.document;
+    const [searchable, withoutText, waiting, failed] = await Promise.all([
+      documents.count({ where: { ...indexableDocuments, text: { is: { status: "READY" } } } }),
+      documents.count({ where: { ...indexableDocuments, text: { is: { status: "NO_TEXT" } } } }),
+      documents.count({ where: waitingDocuments(input.now) }),
+      documents.count({
+        where: {
+          ...indexableDocuments,
+          text: { is: { status: "FAILED", attempts: { gte: MAX_ATTEMPTS } } },
+        },
+      }),
+    ]);
+    const details: SystemCheckDetail[] = [
+      { label: "searchableFiles", value: String(searchable) },
+      { label: "filesWithoutText", value: String(withoutText) },
+      { label: "waitingFiles", value: String(waiting) },
+      { label: "unreadableFiles", value: String(failed) },
+    ];
+
+    return failed > 0
+      ? { status: "warning", code: "fileIndexFailures", details }
+      : { status: "pass", code: "ok", details };
   });
 }
 

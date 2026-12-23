@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ObjectStorage } from "@/src/server/storage";
 import {
   runEmailCheck,
+  runFileIndexCheck,
   runGoogleOAuthCheck,
   runLeaveSyncCheck,
   runNotificationDispatcherCheck,
@@ -266,6 +267,26 @@ describe("system checks", () => {
     expect(result.code).toBe("notificationDispatcherStale");
   });
 
+  it("counts the files of the search, and warns about those it gave up on", async () => {
+    const count = vi.fn().mockResolvedValueOnce(40).mockResolvedValueOnce(3);
+    const documents = { count: count.mockResolvedValueOnce(2).mockResolvedValueOnce(0) };
+    const result = await runFileIndexCheck({ checkedAt, now, documents });
+
+    expect(result).toMatchObject({ id: "fileIndex", status: "pass", code: "ok" });
+    expect(result.details).toEqual([
+      { label: "searchableFiles", value: "40" },
+      { label: "filesWithoutText", value: "3" },
+      { label: "waitingFiles", value: "2" },
+      { label: "unreadableFiles", value: "0" },
+    ]);
+
+    count.mockResolvedValue(1);
+    expect(await runFileIndexCheck({ checkedAt, now, documents })).toMatchObject({
+      status: "warning",
+      code: "fileIndexFailures",
+    });
+  });
+
   it("summarizes warnings without failing the whole system check", async () => {
     const storage = createMemoryStorage();
     const db = {
@@ -283,6 +304,7 @@ describe("system checks", () => {
           error: null,
         }),
       },
+      documents: { count: vi.fn().mockResolvedValue(0) },
       storage,
       typstRenderer: vi.fn(async () => Buffer.from("%PDF-1.7\n")),
       env: {
@@ -302,7 +324,7 @@ describe("system checks", () => {
     });
 
     expect(summary.status).toBe("warning");
-    expect(summary.checks).toHaveLength(8);
+    expect(summary.checks).toHaveLength(9);
   });
 });
 

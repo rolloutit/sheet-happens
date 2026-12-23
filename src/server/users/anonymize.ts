@@ -310,6 +310,8 @@ async function deletePersonalRecords(tx: Client, memberId: string, target: Scrub
   });
 
   await tx.document.deleteMany({ where: { ownerMemberId: memberId, type: "SICK_NOTE" } });
+  // The words the search knows of the kept files. The indexer skips the files from now on.
+  await tx.documentText.deleteMany({ where: { document: { ownerMemberId: memberId } } });
   // The kept payslips and invoices are often named after the person.
   await tx.$executeRaw`
     UPDATE documents

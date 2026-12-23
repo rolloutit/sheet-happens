@@ -8,4 +8,6 @@ export async function register() {
 
   const { startNotificationScheduler } = await import("./src/server/notifications/scheduler");
   startNotificationScheduler();
+  const { startFileIndexer } = await import("./src/server/search/files/scheduler");
+  startFileIndexer();
 }

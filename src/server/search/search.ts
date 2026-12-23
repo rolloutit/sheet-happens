@@ -20,8 +20,8 @@ export const SEARCH_MIN_LENGTH = 2;
  * The data half of the `⌘K` palette (`docs/universal-search.md`).
  *
  * Short lists are read live and matched here by the rules the commands are matched by in the browser;
- * time entries are matched by the same rules in the database. What a viewer may find is decided by
- * the providers, from the session's member.
+ * time entries and the content of files are matched by the same rules in the database. What a viewer
+ * may find is decided by the providers, from the session's member.
  */
 export async function searchData(
   { query, ...context }: SearchContext & { query: string },
@@ -71,6 +71,6 @@ async function findMatches(
 ): Promise<{ total: number; ranked: RankedDocument[] }> {
   if ("find" in provider) return provider.find({ ...context, query, limit: SEARCH_GROUP_SIZE }, db);
 
-  const ranked = rankDocuments(await provider.load(context, db), query);
+  const ranked = rankDocuments(await provider.load({ ...context, query }, db), query);
   return { total: ranked.length, ranked };
 }

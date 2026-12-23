@@ -80,6 +80,7 @@ const rows = {
     {
       id: "ps-1",
       employeeMemberId: "m-lena",
+      documentId: "doc-payslip",
       periodStart: month("2025-03"),
       employee: lena,
       document: { originalFilename: "varga_202503.pdf" },
@@ -100,6 +101,7 @@ const rows = {
     {
       id: "inv-1",
       timesheetId: "ts-1",
+      documentId: "doc-invoice",
       invoiceNumber: "INV-2025-03",
       status: "REJECTED",
       rejectionReason: "Wrong VAT",
@@ -115,6 +117,7 @@ const rows = {
       startDate: day("2025-03-11"),
       endDate: day("2025-03-12"),
       note: "Knee surgery",
+      attachmentDocumentId: "doc-sick-note",
       member: lena,
     },
   ],
@@ -127,6 +130,7 @@ const rows = {
       memberId: "m-lena",
       periodStart: month("2025-03"),
       note: "Hours per the client's portal",
+      proofDocumentId: "doc-proof",
       adminModificationReason: "Typo fixed",
       member: lena,
       project: { name: "Vega", slug: "vega" },
@@ -182,9 +186,18 @@ const entryRow = {
   total: 1,
 };
 
+/** The files each kind's search may look into, and the one that holds the word "parking". */
+const files = {
+  payslip: "doc-payslip",
+  contractor_invoice: "doc-invoice",
+  hours_proof: "doc-proof",
+  sick_note: "doc-sick-note",
+};
+
 function fakeDb(entryRows: (typeof entryRow)[] = []) {
   const calls: Record<string, { where: unknown; select?: unknown }[]> = {};
   const entryQueries: Prisma.Sql[] = [];
+  const fileQueries: Prisma.Sql[] = [];
   const db: Record<string, unknown> = Object.fromEntries(
     Object.entries(rows).map(([model, records]) => [
       model,
@@ -204,11 +217,19 @@ function fakeDb(entryRows: (typeof entryRow)[] = []) {
     },
   };
   db.$queryRaw = async (text: TemplateStringsArray, ...values: unknown[]) => {
-    entryQueries.push(Prisma.sql(text, ...values));
+    const query = Prisma.sql(text, ...values);
+    if (query.sql.includes("document_texts")) {
+      fileQueries.push(query);
+      const type = Object.keys(files).find((key) => query.values.includes(key));
+      return query.values.includes("parking")
+        ? [{ document_id: files[type as keyof typeof files], known: ["parking"] }]
+        : [];
+    }
+    entryQueries.push(query);
     return entryRows;
   };
 
-  return { db: db as unknown as SearchDb, calls, entryQueries };
+  return { db: db as unknown as SearchDb, calls, entryQueries, fileQueries };
 }
 
 const admin: SearchViewer = { memberId: "m-admin", isAdmin: true, profile: "EMPLOYEE" };
@@ -216,9 +237,9 @@ const employee: SearchViewer = { memberId: "m-emp", isAdmin: false, profile: "EM
 const contractor: SearchViewer = { memberId: "m-con", isAdmin: false, profile: "CONTRACTOR" };
 
 async function search(viewer: SearchViewer, query: string, entryRows?: (typeof entryRow)[]) {
-  const { db, calls, entryQueries } = fakeDb(entryRows);
+  const { db, calls, entryQueries, fileQueries } = fakeDb(entryRows);
   const groups = await searchData({ viewer, query, locale: "en", t }, { db });
-  return { groups, calls, entryQueries, types: groups.map(({ type }) => type) };
+  return { groups, calls, entryQueries, fileQueries, types: groups.map(({ type }) => type) };
 }
 
 describe("what a viewer may find", () => {
@@ -238,6 +259,20 @@ describe("what a viewer may find", () => {
     expect(entryQueries[0]!.sql).not.toContain("fold_text(admin_modification_reason)");
   }
 
+  /** Which kinds of file were searched, every one of them bound to this owner. */
+  function expectOwnFiles(
+    { fileQueries }: Awaited<ReturnType<typeof search>>,
+    memberId: string,
+    types: (keyof typeof files)[],
+  ) {
+    expect(fileQueries).toHaveLength(types.length);
+    for (const { sql, values } of fileQueries) {
+      expect(sql).toMatch(/AND document\.owner_member_id = \?::uuid/);
+      expect(values).toContain(memberId);
+      expect(types.filter((type) => values.includes(type))).toHaveLength(1);
+    }
+  }
+
   it("reads an employee's own leave, payslips and hours, and nothing else", async () => {
     const result = await search(employee, "march");
     const { calls, types } = result;
@@ -251,6 +286,7 @@ describe("what a viewer may find", () => {
       "timeEntry",
     ]);
     expectOwnHours(result, "m-emp");
+    expectOwnFiles(result, "m-emp", ["payslip", "sick_note", "hours_proof"]);
     expect(calls.leave).toEqual([
       expect.objectContaining({ where: { memberId: "m-emp", deletedAt: null } }),
     ]);
@@ -277,6 +313,7 @@ describe("what a viewer may find", () => {
       "timesheet",
     ]);
     expectOwnHours(result, "m-con");
+    expectOwnFiles(result, "m-con", ["contractor_invoice", "hours_proof"]);
     expect(calls.timesheet?.[0]?.where).toEqual({ contractorMemberId: "m-con" });
     expect(calls.contractorInvoice?.[0]?.where).toEqual({
       timesheet: { contractorMemberId: "m-con" },
@@ -306,6 +343,15 @@ describe("what a viewer may find", () => {
     expect(everyone?.values).toContainEqual(["m-lena", "m-old"]);
   });
 
+  it("searches everyone's files for an admin, and binds the search in their own records", async () => {
+    const { fileQueries } = await search(admin, "parking");
+    const bound = fileQueries.filter(({ sql }) => sql.includes("owner_member_id = ?"));
+
+    expect(fileQueries).toHaveLength(7);
+    expect(bound).toHaveLength(3);
+    for (const { values } of bound) expect(values).toContain("m-admin");
+  });
+
   it("asks the database for nothing until two characters are typed", async () => {
     const { groups, calls } = await search(admin, " m ");
 
@@ -322,6 +368,21 @@ describe("what a viewer may find", () => {
 });
 
 describe("what a row says", () => {
+  it("says that the match is in the file, and never what is in there", async () => {
+    const everyone = ["declared-hours", "invoice", "leave", "payslip"];
+    for (const [viewer, expected] of [
+      [admin, [...everyone, "my-declared-hours", "my-leave", "my-payslip"]],
+      [employee, ["my-declared-hours", "my-leave", "my-payslip"]],
+      [contractor, ["my-declared-hours", "my-invoice"]],
+    ] as const) {
+      const { groups, types } = await search(viewer, "march parking");
+
+      expect(types.sort()).toEqual([...expected].sort());
+      for (const { items } of groups) expect(items[0]?.hint).toBe("found in the file");
+      expect(JSON.stringify(groups)).not.toMatch(/parking|sick/i);
+    }
+  });
+
   it.each(["sick", "betegszabadság", "knee"])(
     "finds a sick leave by %s without saying what it is",
     async (query) => {

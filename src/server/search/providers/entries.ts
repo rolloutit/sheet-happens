@@ -5,6 +5,7 @@
 import { formatDateRangeLabel } from "@/src/lib/formatting";
 import { formatDateOnly } from "@/src/server/time-tracking";
 
+import { findInFiles } from "../files/find-in-files";
 import { sharedFilter, withParams } from "../links";
 import { findTimeEntries, type FoundTimeEntries } from "../time-entries";
 import type {
@@ -97,19 +98,23 @@ const declarationSelect = {
   memberId: true,
   periodStart: true,
   note: true,
+  proofDocumentId: true,
   project: { select: { name: true, slug: true } },
 } as const;
 
 export const ownDeclaredHours: ListSearchProvider = {
   type: "my-declared-hours",
   isAvailable: () => true,
-  async load({ viewer, locale, t }, db) {
-    const declarations = await db.monthlyHourDeclaration.findMany({
-      where: { memberId: viewer.memberId },
-      select: declarationSelect,
-    });
+  async load({ viewer, locale, t, query }, db) {
+    const [declarations, inFile] = await Promise.all([
+      db.monthlyHourDeclaration.findMany({
+        where: { memberId: viewer.memberId },
+        select: declarationSelect,
+      }),
+      findInFiles(db, { query, t }, { type: "HOURS_PROOF", whose: { memberId: viewer.memberId } }),
+    ]);
 
-    return declarations.map(({ id, periodStart, note, project }) => {
+    return declarations.map(({ id, periodStart, note, project, proofDocumentId }) => {
       const date = formatDateOnly(periodStart);
 
       return {
@@ -118,7 +123,7 @@ export const ownDeclaredHours: ListSearchProvider = {
         subtitle: project.name,
         href: withParams("/time", { view: "weeks", day: date }),
         words: [project.slug, typeWords.declaredHours, ...monthWords(periodStart)],
-        notes: [{ text: note, hint: t("AppShell.command.found.note") }],
+        notes: [{ text: note, hint: t("AppShell.command.found.note") }, inFile(proofDocumentId)],
         date,
       };
     });
@@ -128,15 +133,18 @@ export const ownDeclaredHours: ListSearchProvider = {
 export const declaredHours: ListSearchProvider = {
   type: "declared-hours",
   isAvailable: adminOnly,
-  async load({ locale, t }, db) {
-    const declarations = await db.monthlyHourDeclaration.findMany({
-      where: { member: liveMember },
-      select: {
-        ...declarationSelect,
-        adminModificationReason: true,
-        member: { select: { displayName: true, email: true } },
-      },
-    });
+  async load({ locale, t, query }, db) {
+    const [declarations, inFile] = await Promise.all([
+      db.monthlyHourDeclaration.findMany({
+        where: { member: liveMember },
+        select: {
+          ...declarationSelect,
+          adminModificationReason: true,
+          member: { select: { displayName: true, email: true } },
+        },
+      }),
+      findInFiles(db, { query, t }, { type: "HOURS_PROOF", whose: "everyone" }),
+    ]);
 
     return declarations.map(({ id, memberId, periodStart, note, project, member, ...record }) => {
       const date = formatDateOnly(periodStart);
@@ -153,6 +161,7 @@ export const declaredHours: ListSearchProvider = {
             text: record.adminModificationReason,
             hint: t("AppShell.command.found.correctionReason"),
           },
+          inFile(record.proofDocumentId),
         ],
         date,
         memberId,

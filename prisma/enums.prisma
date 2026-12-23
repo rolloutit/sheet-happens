@@ -144,6 +144,14 @@ enum DocumentStatus {
   @@map("document_status")
 }
 
+enum DocumentTextStatus {
+  READY   @map("ready")
+  NO_TEXT @map("no_text")
+  FAILED  @map("failed")
+
+  @@map("document_text_status")
+}
+
 enum InvoiceRole {
   ORIGINAL     @map("original")
   REPLACEMENT  @map("replacement")

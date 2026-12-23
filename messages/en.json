@@ -111,7 +111,8 @@
         "correctionReason": "found in the correction reason",
         "reopeningReason": "found in the reopening reason",
         "profileChangeReason": "found in the profile change reason",
-        "history": "found in a reason in its history"
+        "history": "found in a reason in its history",
+        "file": "found in the file"
       },
       "lastOn": "last on {date}",
       "noDescription": "No description"
@@ -2661,6 +2662,9 @@
         },
         "leaveSync": {
           "title": "Leave sync (Google Calendar, Slack)"
+        },
+        "fileIndex": {
+          "title": "Search in file contents"
         }
       }
     },
@@ -2683,7 +2687,8 @@
       "leaveSyncDisabled": "Neither Google Calendar nor Slack is configured, so recorded leave is not published outside Sheet Happens.",
       "leaveSyncInvalidConfig": "A leave sync channel is only partly configured; it stays off until its variables are complete.",
       "leaveSyncNoSlackChannel": "Slack is connected, but no admin has chosen a channel yet, so nothing is posted. Choose one in Settings → Notifications.",
-      "leaveSyncFailures": "Some leave could not be published after every retry. The failed rows are in leave_external_syncs."
+      "leaveSyncFailures": "Some leave could not be published after every retry. The failed rows are in leave_external_syncs.",
+      "fileIndexFailures": "Some uploaded files could not be read after several attempts, so their content cannot be searched. The affected rows are in document_texts."
     },
     "details": {
       "checkedAt": "Checked at",
@@ -2700,7 +2705,11 @@
       "slack": "Slack",
       "workspaceDomains": "Workspace domains",
       "slackChannel": "Slack channel",
-      "failedSyncs": "Failed syncs"
+      "failedSyncs": "Failed syncs",
+      "searchableFiles": "Searchable files",
+      "filesWithoutText": "Files without text (photo, scan or password)",
+      "waitingFiles": "Waiting to be read",
+      "unreadableFiles": "Unreadable files"
     },
     "duration": "{durationMs} ms",
     "missingEnv": "Missing: {names}"
