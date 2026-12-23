@@ -11,7 +11,7 @@ import path from "node:path";
  * The `TYPST_*_DIR` overrides mirror `TYPST_BIN` and exist as a deployment escape hatch.
  */
 
-export const TYPST_TEMPLATES = ["report", "system-check"] as const;
+export const TYPST_TEMPLATES = ["report", "contract", "system-check"] as const;
 
 export type TypstTemplate = (typeof TYPST_TEMPLATES)[number];
 
