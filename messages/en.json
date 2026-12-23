@@ -1517,7 +1517,7 @@
       "description": "Everywhere in the app the person becomes a numbered former colleague. Nobody can look up afterwards who it was.",
       "deleted": "Deleted: email, picture, sign-in data, notes on leave{count, plural, =0 {} one { and # sick note} other { and # sick notes}}.",
       "kept": "Kept without the name: hours, timesheets, reports, rates and the dates of leave.",
-      "documents": "Kept as accounting records, with the name still inside the files: {payslips, plural, one {# payslip} other {# payslips}}, {invoices, plural, one {# invoice} other {# invoices}}, {orders, plural, one {# order} other {# orders}}.",
+      "documents": "Kept as accounting records, with the name still inside the files: {payslips, plural, one {# payslip} other {# payslips}}, {invoices, plural, one {# invoice} other {# invoices}}, {contracts, plural, one {# order or contract amendment} other {# orders or contract amendments}}.",
       "warning": "This cannot be undone. Descriptions people wrote on time entries, and files already exported or emailed, are not changed.",
       "unsent": "{count, plural, one {# sick note has} other {# sick notes have}} not been sent to the accountant. Delete anyway.",
       "typeName": "Type \"{name}\" to confirm",

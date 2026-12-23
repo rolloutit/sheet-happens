@@ -77,7 +77,7 @@ describe("getAnonymizationPreview", () => {
       unsentSickNotes: 1,
       payslips: 2,
       invoices: 2,
-      orders: 3,
+      contracts: 3,
     });
   });
 });
