@@ -759,7 +759,7 @@ Server-side rules must enforce:
     timesheet. The ordinary archive action on `/admin/people` has no such condition.
 - Archived members are offered for anonymization once their records no longer have to be kept
   (`src/server/users/anonymization-due.ts`), on `/admin/people/inactive` and in the same monthly
-  digest. An admin decides; nothing is anonymized automatically.
+  digest. An admin decides, or snoozes the question for a year; nothing is anonymized automatically.
   - The period is 8 years (`RETENTION_YEARS`), for employees and contractors alike, from the end of
     the calendar year of the last hours, timesheet period, payslip period or contractor invoice,
     whichever is latest: last hours in March 2026 means offered from 1 January 2035. With none of

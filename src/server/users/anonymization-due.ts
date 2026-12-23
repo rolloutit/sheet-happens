@@ -38,20 +38,30 @@ export type AnonymizationDueMember = {
   archivedOn: string;
   /** The last day of the retention period; the member is listed from the next one. */
   retentionEndsOn: string;
+  /** Set only while an admin's "do not ask for a year" is running. */
+  snoozedUntil: string | null;
+  snoozedByName: string | null;
 };
 
 /** Longest overdue first. `today` is the reader's calendar day. */
 export async function listMembersDueForAnonymization(input: {
   today: string;
+  memberId?: string;
 }): Promise<AnonymizationDueMember[]> {
   const members = await prisma.member.findMany({
-    where: { deletedAt: { not: null }, anonymizedAt: null },
+    where: {
+      ...(input.memberId ? { id: input.memberId } : {}),
+      deletedAt: { not: null },
+      anonymizedAt: null,
+    },
     select: {
       id: true,
       displayName: true,
       email: true,
       currentProfile: true,
       deletedAt: true,
+      inactivitySnoozedUntil: true,
+      inactivitySnoozedBy: { select: { displayName: true } },
       profilePeriods: {
         orderBy: { validFrom: "asc" },
         select: { profile: true, validFrom: true },
@@ -131,6 +141,8 @@ export async function listMembersDueForAnonymization(input: {
       const retentionEndsOn = retentionEnd(lastRecord?.date ?? archivedOn);
       if (input.today <= retentionEndsOn) return [];
 
+      const snoozedUntil = isoDay(member.inactivitySnoozedUntil);
+      const snoozed = snoozedUntil !== null && snoozedUntil > input.today;
       return [
         {
           id,
@@ -139,6 +151,8 @@ export async function listMembersDueForAnonymization(input: {
           lastRecord,
           archivedOn,
           retentionEndsOn,
+          snoozedUntil: snoozed ? snoozedUntil : null,
+          snoozedByName: snoozed ? (member.inactivitySnoozedBy?.displayName ?? null) : null,
         },
       ];
     })

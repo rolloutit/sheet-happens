@@ -19,9 +19,9 @@ export const INACTIVE_DIGEST_ROWS = 25;
 
 /**
  * Once a month, one notification to every active admin about the members with no sign of life for a
- * year (`listInactiveMembers`), except those an admin snoozed, and about the archived members whose
- * retention period is over (`listMembersDueForAnonymization`). Nobody on either list: nothing is
- * sent.
+ * year (`listInactiveMembers`), and about the archived members whose retention period is over
+ * (`listMembersDueForAnonymization`), except those an admin snoozed. Nobody on either list: nothing
+ * is sent.
  *
  * The month is marked as done in `job_runs`, so the dispatcher, which runs every few seconds,
  * evaluates the members once and a person who drops onto the list later that day waits a month.
@@ -65,11 +65,12 @@ export async function projectInactiveMemberDigest(input: {
   });
   if (done) return 0;
 
-  const [inactive, due] = await Promise.all([
+  const [inactive, dueMembers] = await Promise.all([
     listInactiveMembers({ today }),
     listMembersDueForAnonymization({ today }),
   ]);
   const members = inactive.filter((member) => !member.snoozedUntil);
+  const due = dueMembers.filter((member) => !member.snoozedUntil);
   const admins =
     members.length + due.length === 0
       ? []

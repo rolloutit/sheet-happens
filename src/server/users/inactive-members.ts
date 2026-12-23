@@ -2,6 +2,7 @@ import { prisma } from "@/src/server/db/client";
 import type { Prisma } from "@/src/server/db/generated/client";
 import { formatDateOnly, parseDateOnly } from "@/src/server/time-tracking/dates";
 
+import { listMembersDueForAnonymization } from "./anonymization-due";
 import { MemberLifecycleError, softDeleteMember, type MemberLifecycleInput } from "./lifecycle";
 
 /**
@@ -170,7 +171,10 @@ export async function archiveInactiveMember(input: MemberLifecycleInput & { toda
   return softDeleteMember({ memberId: input.memberId, actorMemberId: input.actorMemberId });
 }
 
-/** Keeps a member out of every admin's digest for a year, or ends that early. */
+/**
+ * Keeps a member out of every admin's digest for a year, or ends that early. For an archived member
+ * the question is whether to anonymize them, so they have to be on that list.
+ */
 export async function setInactivitySnooze(
   input: MemberLifecycleInput & { today: string; snooze: boolean },
 ) {
@@ -182,7 +186,13 @@ export async function setInactivitySnooze(
       select: { id: true, displayName: true, deletedAt: true, inactivitySnoozedUntil: true },
     });
     if (!member) throw new MemberLifecycleError("Member does not exist.");
-    if (member.deletedAt) throw new InactiveMemberError("notInactive");
+    if (member.deletedAt) {
+      const [due] = await listMembersDueForAnonymization({
+        today: input.today,
+        memberId: member.id,
+      });
+      if (!due) throw new InactiveMemberError("notInactive");
+    }
 
     await tx.member.update({
       where: { id: member.id },

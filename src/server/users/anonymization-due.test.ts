@@ -59,6 +59,24 @@ beforeEach(() => {
 const due = (today: string) => listMembersDueForAnonymization({ today });
 
 describe("retention period", () => {
+  it("reports a snooze only while it runs", async () => {
+    hours("2026-03-14");
+    db.member.findMany.mockResolvedValue([
+      member({
+        inactivitySnoozedUntil: day("2035-06-01"),
+        inactivitySnoozedBy: { displayName: "Admin" },
+      }),
+    ]);
+    expect((await due("2035-05-31"))[0]).toMatchObject({
+      snoozedUntil: "2035-06-01",
+      snoozedByName: "Admin",
+    });
+    expect((await due("2035-06-01"))[0]).toMatchObject({
+      snoozedUntil: null,
+      snoozedByName: null,
+    });
+  });
+
   it("runs to the end of the eighth year after the last record", async () => {
     expect(retentionEnd("2026-01-01")).toBe("2034-12-31");
     expect(retentionEnd("2026-12-31")).toBe("2034-12-31");
@@ -73,6 +91,8 @@ describe("retention period", () => {
         lastRecord: { date: "2026-03-14", kind: "hours" },
         archivedOn: "2027-05-10",
         retentionEndsOn: "2034-12-31",
+        snoozedUntil: null,
+        snoozedByName: null,
       },
     ]);
   });

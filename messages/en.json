@@ -1481,6 +1481,7 @@
       "endSnooze": "Ask again",
       "endSnoozeNamed": "Ask again: {name}",
       "snoozedBy": "Asked by {name}",
+      "snoozedUntil": "Not asking until {date}.",
       "anonymizable": "Can be anonymized",
       "anonymizableHint": "Archived members whose records no longer have to be kept: {years} full years have passed since the year of the last one. Employees the app knows were employed before 2025 are left out, because their records are needed for their pension. The app may not know about earlier employment, so check that first.",
       "noRecord": "No record",

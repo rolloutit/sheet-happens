@@ -39,6 +39,7 @@ const due = {
   lastRecord: { date: "2026-03-14", kind: "hours" },
   archivedOn: "2027-05-10",
   retentionEndsOn: "2034-12-31",
+  snoozedUntil: null as string | null,
 };
 
 /** 9:00 in Budapest on the first workday of January 2035, a Monday. */
@@ -62,6 +63,7 @@ beforeEach(() => {
 describe("projectInactiveMemberDigest with members to anonymize", () => {
   it("sends nothing when both lists are empty, a snoozed member included", async () => {
     listInactiveMembers.mockResolvedValue([inactive({ snoozedUntil: "2035-06-01" })]);
+    listMembersDueForAnonymization.mockResolvedValue([{ ...due, snoozedUntil: "2035-06-01" }]);
     await expect(run()).resolves.toBe(0);
     expect(enqueueNotification).not.toHaveBeenCalled();
     expect(db.jobRun.create).toHaveBeenCalledOnce();

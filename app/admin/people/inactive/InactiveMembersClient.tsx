@@ -271,25 +271,58 @@ export function InactiveMembersClient({
               {
                 id: "retentionEnd",
                 header: t("inactive.columns.retentionEnd"),
-                cell: (member) => date(member.retentionEndsOn),
+                cell: (member) => (
+                  <div>
+                    <p className="text-sm">{date(member.retentionEndsOn)}</p>
+                    {member.snoozedUntil ? (
+                      <p className="text-xs text-muted-foreground">
+                        {t("inactive.snoozedUntil", { date: date(member.snoozedUntil) })}
+                        {member.snoozedByName
+                          ? ` ${t("inactive.snoozedBy", { name: member.snoozedByName })}`
+                          : null}
+                      </p>
+                    ) : null}
+                  </div>
+                ),
               },
             ]}
             rowActionsLabel={t("table.rowActions")}
             rowActions={(member) => (
-              <Button
-                type="button"
-                size="sm"
-                variant="soft"
-                icon={UserX}
-                aria-label={t("inactive.anonymizeNamed", { name: member.name })}
-                disabled={pendingKey !== null}
-                onClick={() => {
-                  setResult(null);
-                  setAnonymizing(member);
-                }}
-              >
-                {t("inactive.anonymize")}
-              </Button>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  icon={member.snoozedUntil ? BellRing : BellOff}
+                  aria-label={t(
+                    member.snoozedUntil ? "inactive.endSnoozeNamed" : "inactive.snoozeNamed",
+                    { name: member.name },
+                  )}
+                  disabled={pendingKey !== null}
+                  loading={pendingKey === `snooze:${member.id}`}
+                  onClick={() =>
+                    run(`snooze:${member.id}`, () =>
+                      setInactivitySnoozeAction(member.id, !member.snoozedUntil),
+                    )
+                  }
+                >
+                  {t(member.snoozedUntil ? "inactive.endSnooze" : "inactive.snooze")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="soft"
+                  icon={UserX}
+                  aria-label={t("inactive.anonymizeNamed", { name: member.name })}
+                  disabled={pendingKey !== null}
+                  onClick={() => {
+                    setResult(null);
+                    setAnonymizing(member);
+                  }}
+                >
+                  {t("inactive.anonymize")}
+                </Button>
+              </div>
             )}
           />
         </section>

@@ -1481,6 +1481,7 @@
       "endSnooze": "Kérdezze újra",
       "endSnoozeNamed": "Kérdezze újra: {name}",
       "snoozedBy": "Kérte: {name}",
+      "snoozedUntil": "{date}-ig nem kérdezünk róla.",
       "anonymizable": "Anonimizálható",
       "anonymizableHint": "Archivált tagok, akiknek az adatait már nem kell megőrizni: az utolsó adatuk éve óta eltelt {years} teljes év. Kimarad, akiről az alkalmazás tudja, hogy 2025 előtt már munkaviszonyban állt, mert az ő adatai a nyugdíjához kellenek. A korábbi munkaviszonyról az alkalmazás nem feltétlenül tud, ezért ezt előbb ellenőrizd.",
       "noRecord": "Nincs adat",

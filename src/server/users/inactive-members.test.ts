@@ -9,6 +9,8 @@ const softDeleteMember = vi.hoisted(() => vi.fn());
 vi.mock("@/src/server/db/client", () => ({
   prisma: { ...db, $transaction: (work: (tx: typeof db) => unknown) => work(db) },
 }));
+const listMembersDueForAnonymization = vi.hoisted(() => vi.fn());
+vi.mock("./anonymization-due", () => ({ listMembersDueForAnonymization }));
 vi.mock("./lifecycle", () => ({ softDeleteMember, MemberLifecycleError: class extends Error {} }));
 
 import {
@@ -146,5 +148,25 @@ describe("setInactivitySnooze", () => {
       "member.inactivity_snoozed",
       "member.inactivity_snooze_ended",
     ]);
+  });
+
+  it("accepts an archived member only while they can be anonymized", async () => {
+    db.member.findUnique.mockResolvedValue({
+      id: "m1",
+      displayName: "Ann Kiss",
+      deletedAt: day("2020-01-01"),
+      inactivitySnoozedUntil: null,
+    });
+    listMembersDueForAnonymization.mockResolvedValue([]);
+    await expect(setInactivitySnooze({ ...input, snooze: true })).rejects.toMatchObject({
+      code: "notInactive",
+    });
+    expect(db.member.update).not.toHaveBeenCalled();
+
+    listMembersDueForAnonymization.mockResolvedValue([{ id: "m1" }]);
+    await expect(setInactivitySnooze({ ...input, snooze: true })).resolves.toMatchObject({
+      snoozedUntil: "2028-01-04",
+    });
+    expect(listMembersDueForAnonymization).toHaveBeenLastCalledWith({ today, memberId: "m1" });
   });
 });
