@@ -175,6 +175,7 @@ admin role) for anyone else.
 | `from`, `to`      | yes      | `YYYY-MM-DD`, inclusive, `to ≥ from`, at most 92 days apart.                                                                                 |
 | `memberId`        | no       | Omitted: your own entries. A member UUID, several (repeat the parameter or comma-separate), or `all`. Only your own id needs no admin scope. |
 | `projectId`       | no       | Only entries on this project (UUID).                                                                                                         |
+| `billing`         | no       | `billable`: only time billed to the client. `nonbillable`: only the rest. Default `all`.                                                     |
 | `includeDeclared` | no       | `true` to include declared-month entries (`source: "DECLARED"`, one per project on the 1st). Default `false`, as in the MCP tool.            |
 | `cursor`, `limit` | no       | See pagination.                                                                                                                              |
 
@@ -197,6 +198,7 @@ curl -s "$BASE/hours?from=2026-11-01&to=2026-11-10&limit=2" -H "Authorization: B
       "startTime": null,
       "endTime": null,
       "description": "UI polish",
+      "billable": true,
       "source": "GRID",
       "locked": false,
       "updatedAt": "2026-11-09T21:26:00.712Z",
@@ -214,6 +216,9 @@ curl -s "$BASE/hours?from=2026-11-01&to=2026-11-10&limit=2" -H "Authorization: B
 
 - `startTime`/`endTime` are `HH:mm` in the timezone the entry was recorded in, or `null` for a
   duration-only entry. `source` is `GRID`, `FORM`, `TIMER`, `MCP` or `DECLARED`.
+- `billable` is `false` for time the client is not billed for: entries switched off by hand, and every
+  entry on an internal project. It is still worked and paid time, so no total leaves it out unless
+  `billing` asks for that.
 - `locked` is `true` when a submitted timesheet revision holds the entry (the month is locked).
 - `totals.page` sums the returned page; `totals.range` sums the whole filtered range in one database
   aggregate, so you do not have to page to the end just to get a total.

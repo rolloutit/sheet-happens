@@ -169,6 +169,14 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Stopping creates a normal time entry.
         - If the project becomes unavailable while the timer runs, stopping can fail and the error explains what needs admin attention.
 
+        ### Billable time
+
+        - Every entry is billable to the client unless you turn the \`$\` off, in the entry form, on the timer, or in a row's menu.
+        - Turn it off for time the client is not billed for, for example onboarding, internal meetings or fixing our own mistake.
+        - Time that is not billable still counts towards your hours and your pay.
+        - Time on an internal project is never billable, so the switch is not shown there.
+        - If you are not sure, leave it on.
+
         ### Quick actions
 
         - Same as yesterday copies yesterday's entries into the selected day.
@@ -636,6 +644,7 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
 
         - Use date range filters to select the reporting period.
         - Filter by member, project, and project group.
+        - Filter by billing to see only billable or only non-billable time. The summary splits the hours either way.
         - Use server-side filtering for large datasets.
         - Review active filters before exporting.
 
@@ -650,6 +659,7 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
 
         - Cost-free exports hide hourly rates and calculated amounts.
         - Internal exports include rates and amounts and should be shared carefully.
+        - The export dialog warns when the PDF would contain non-billable time and can leave it out. The PDF itself never marks a line as non-billable.
         - PDF export uses Typst in the application runtime.
         - CSV or tabular exports should be checked for the same filters used on screen.
 
@@ -850,6 +860,14 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Állítsd le, amikor kész a munka.
         - Leállításkor normál időbejegyzés jön létre.
         - Ha a projekt futás közben elérhetetlenné válik, a leállítás hibára futhat, és az üzenet jelzi, miben kell admin segítség.
+
+        ### Számlázható idő
+
+        - Minden bejegyzés számlázható az ügyfélnek, hacsak ki nem kapcsolod a \`$\` jelet az űrlapon, az időmérőn vagy a sor menüjében.
+        - Akkor kapcsold ki, ha az időt nem számlázzuk ki az ügyfélnek, például betanulásnál, belső egyeztetésnél vagy saját hiba javításánál.
+        - A nem számlázható idő a munkaidődbe és a díjazásodba ugyanúgy beleszámít.
+        - Belső projekten az idő sosem számlázható, ezért ott nincs kapcsoló.
+        - Ha nem vagy biztos benne, hagyd bekapcsolva.
 
         ### Gyors műveletek
 
@@ -1319,6 +1337,7 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
 
         - Dátumtartománnyal válaszd ki a riport időszakát.
         - Szűrj tagra, projektre és projektcsoportra.
+        - A számlázhatóság szűrővel csak a számlázható vagy csak a nem számlázható idő látszik. Az összesítő mindig külön mutatja a kettőt.
         - Nagy adatmennyiségnél szerveroldali szűrés fut.
         - Export előtt ellenőrizd az aktív szűrőket.
 
@@ -1333,6 +1352,7 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
 
         - A költségmentes export elrejti az óradíjakat és számított összegeket.
         - A belső export díjakat és összegeket tartalmaz, ezért körültekintően oszd meg.
+        - Az export ablak figyelmeztet, ha a PDF-be nem számlázható idő is kerülne, és ki is hagyhatod. Maga a PDF sosem jelöl tételt nem számlázhatónak.
         - A PDF export Typst-tel készül az alkalmazás runtime-ban.
         - CSV vagy táblázatos exportnál ugyanazokat a szűrőket kell ellenőrizni, mint a képernyőn.
 

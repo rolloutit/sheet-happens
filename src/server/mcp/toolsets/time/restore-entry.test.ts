@@ -96,6 +96,7 @@ const row = {
   startTime: "09:00",
   endTime: "10:30",
   description: "Restored session",
+  billable: true,
   source: "MCP" as const,
   locked: false,
   updatedAt: "2026-03-02T10:31:00.000Z",

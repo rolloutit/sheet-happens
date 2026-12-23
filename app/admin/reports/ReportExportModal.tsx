@@ -49,6 +49,10 @@ export type ReportExportModalProps = {
   initialDurationDisplayFormat: DurationDisplayFormat;
   disabled: boolean;
   lineEdits: ReportLineEdit[];
+  /** The hours in this report the client is not billed for, formatted; `null` when there are none. */
+  nonBillableHours: string | null;
+  /** False when the report is already filtered by billing, or when nothing would be left of it. */
+  canLeaveOutNonBillable: boolean;
   onLineEditsSaved: (message: string) => void;
 };
 
@@ -74,13 +78,15 @@ const LANGUAGE_ITEMS = [
 ];
 
 export function ReportExportModal({
-  exportFields,
+  exportFields: reportFields,
   defaultTitles,
   initialLocale,
   timezone,
   initialDurationDisplayFormat,
   disabled,
   lineEdits,
+  nonBillableHours,
+  canLeaveOutNonBillable,
   onLineEditsSaved,
 }: ReportExportModalProps) {
   const t = useTranslations("AdminReports");
@@ -98,6 +104,14 @@ export function ReportExportModal({
   const [saveReason, setSaveReason] = useState("");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savingRecordedTime, setSavingRecordedTime] = useState(false);
+  const [leaveOutNonBillable, setLeaveOutNonBillable] = useState(false);
+  const exportFields = useMemo<ReportExportFields>(
+    () =>
+      leaveOutNonBillable && canLeaveOutNonBillable
+        ? [...reportFields, ["billing", "billable"]]
+        : reportFields,
+    [canLeaveOutNonBillable, leaveOutNonBillable, reportFields],
+  );
   const internal = mode === "INTERNAL";
   // An internal export always renders decimal hours regardless of the picker (see
   // `report-pdf-payload.ts`), so what actually gets requested and stored should say so too,
@@ -226,6 +240,7 @@ export function ReportExportModal({
           setTitle(defaultTitles[initialLocale]);
           setExportLocale(initialLocale);
           setMode("COST_FREE");
+          setLeaveOutNonBillable(false);
           setDurationDisplayFormat(initialDurationDisplayFormat);
           setPreview({ status: "loading" });
         }
@@ -379,6 +394,34 @@ export function ReportExportModal({
                   </div>
                 ) : null}
               </div>
+
+              {nonBillableHours ? (
+                <div className="grid gap-3 rounded-[var(--radius-md)] border border-warning/40 bg-warning-soft p-3.5">
+                  <div className="flex gap-3">
+                    <AlertTriangle
+                      className="mt-0.5 size-[18px] shrink-0 text-warning"
+                      aria-hidden="true"
+                    />
+                    <div className="grid gap-1">
+                      <span className="font-ui text-sm font-semibold text-foreground">
+                        {t("export.nonBillableTitle", { hours: nonBillableHours })}
+                      </span>
+                      <span className="text-[13px] leading-relaxed text-muted-foreground">
+                        {t("export.nonBillableBody")}
+                      </span>
+                    </div>
+                  </div>
+                  {canLeaveOutNonBillable ? (
+                    <label className="flex cursor-pointer items-center gap-3 text-sm font-medium text-foreground">
+                      <Checkbox
+                        checked={leaveOutNonBillable}
+                        onCheckedChange={(checked) => setLeaveOutNonBillable(checked === true)}
+                      />
+                      {t("export.nonBillableLeaveOut")}
+                    </label>
+                  ) : null}
+                </div>
+              ) : null}
 
               <div className="grid gap-2">
                 <span className={MICRO_LABEL}>{t("export.formatLabel")}</span>

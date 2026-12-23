@@ -54,6 +54,7 @@ export const timerStatusTool: McpTool = {
                   projectId: timer.projectId,
                   projectName: timer.projectName,
                   description: timer.description,
+                  billable: timer.billable,
                   startedAt: timer.startedAt,
                   elapsedMinutes,
                 }

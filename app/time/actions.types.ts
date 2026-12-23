@@ -23,6 +23,7 @@ export type CreateTimeEntryActionInput = {
   startTime?: string | null;
   endTime?: string | null;
   description: string;
+  billable?: boolean;
   source?: "GRID" | "FORM";
 };
 
@@ -35,6 +36,7 @@ export type UpdateTimeEntryActionInput = {
   startTime?: string | null;
   endTime?: string | null;
   description?: string;
+  billable?: boolean;
 };
 
 export type DeleteTimeEntryActionInput = {
@@ -46,6 +48,7 @@ export type RestoreTimeEntryActionInput = DeleteTimeEntryActionInput;
 export type StartRunningTimerActionInput = {
   projectId: string;
   description: string;
+  billable?: boolean;
 };
 
 export type CopyPreviousDayEntriesActionInput = {
@@ -69,6 +72,7 @@ export type SaveTimeEntryDraftActionInput = {
     startTime: string;
     endTime: string;
     description: string;
+    billable?: boolean;
     prefill?: boolean;
   };
 };

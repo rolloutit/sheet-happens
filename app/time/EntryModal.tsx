@@ -4,6 +4,7 @@ import { AlertTriangle, Check, Grid3X3, Info, ShieldCheck, X } from "lucide-reac
 import { useLocale } from "next-intl";
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 
+import { BillableInfo, BillableToggle } from "@/src/components/sheet/BillableToggle";
 import { Combobox } from "@/src/components/ui/Combobox";
 import { DatePicker } from "@/src/components/ui/DatePicker";
 import { focusChromeClassName } from "@/src/components/ui/focusRing";
@@ -11,6 +12,7 @@ import { SuggestInput } from "@/src/components/ui/SuggestInput";
 import { TimeInput } from "@/src/components/ui/TimeInput";
 import { parseDurationToMinutes } from "@/src/lib/duration";
 import { DAILY_HARD_LIMIT_MINUTES, DAILY_SOFT_WARNING_MINUTES } from "@/src/lib/time-entry-limits";
+import { useBillableLabels } from "@/src/i18n/billable-labels";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
 import { cn } from "@/src/lib/utils";
 import type {
@@ -55,6 +57,7 @@ export type EntryModalState =
       localDate: string;
       durationMinutes: number;
       description?: string;
+      billable?: boolean;
       timingMode?: TimeEntryTimingMode;
       durationText?: string;
       startTime?: string | null;
@@ -95,6 +98,7 @@ export function EntryModal({
   const locale = useLocale();
   const { formatMinutesForInput, formatMinutesWithUnit } = useDurationFormatting();
   const pickerLabels = usePickerLabels();
+  const billableLabels = useBillableLabels();
   const [isPending, startTransition] = useTransition();
   const initialProjectId = state.mode === "edit" ? state.entry.projectId : state.projectId;
   const initialLocalDate = state.mode === "edit" ? state.entry.localDate : state.localDate;
@@ -128,6 +132,9 @@ export function EntryModal({
   const initialDescription =
     state.mode === "edit" ? state.entry.description : (state.description ?? "");
   const [description, setDescription] = useState(initialDescription);
+  const [billable, setBillable] = useState(
+    state.mode === "edit" ? state.entry.billable : (state.billable ?? true),
+  );
   const [draftStatus, setDraftStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [fieldErrors, setFieldErrors] = useState<TimeTrackingActionState["fieldErrors"]>();
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -181,6 +188,7 @@ export function EntryModal({
           startTime,
           endTime,
           description,
+          billable,
           prefill: createDraftPrefill,
         },
       }).then((result) => {
@@ -194,6 +202,7 @@ export function EntryModal({
       window.clearTimeout(timerId);
     };
   }, [
+    billable,
     createDraftKey,
     createDraftPrefill,
     createDraftSource,
@@ -232,6 +241,7 @@ export function EntryModal({
         startTime,
         endTime,
         description,
+        billable,
         prefill: createDraftPrefill,
       },
     });
@@ -299,12 +309,14 @@ export function EntryModal({
               projectId,
               localDate,
               description,
+              billable,
               ...timingPayload,
             })
           : await createTimeEntryAction({
               projectId,
               localDate,
               description,
+              billable,
               source: state.source,
               ...timingPayload,
             });
@@ -445,6 +457,23 @@ export function EntryModal({
               />
             )}
           </Field>
+
+          {/* Nobody is billed for an internal project, so there is nothing to switch. */}
+          {project && !project.isInternal ? (
+            <div className="flex items-center gap-1">
+              <BillableToggle
+                variant="labelled"
+                billable={billable}
+                labels={billableLabels}
+                onBillableChange={(next) => {
+                  clearSubmitFeedback();
+                  setBillable(next);
+                  markDraftDirty();
+                }}
+              />
+              <BillableInfo labels={billableLabels} />
+            </div>
+          ) : null}
 
           <div className="grid gap-4 sm:grid-cols-[1fr_160px]">
             <Field label={t("fields.date")} required error={fieldErrors?.localDate}>
@@ -760,6 +789,9 @@ export function useModalFocusTrap<T extends HTMLElement>(onClose: () => void) {
     (focusableElements[0] ?? container)?.focus();
 
     function handleKeyDown(event: KeyboardEvent) {
+      // A popover open inside the dialog has already used this Escape to close itself.
+      if (event.key === "Escape" && event.defaultPrevented) return;
+
       if (event.key === "Escape") {
         event.preventDefault();
         onCloseRef.current();

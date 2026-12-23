@@ -2749,6 +2749,15 @@
       "dayClosed": "A hét lezárva – kérd egy admin visszanyitását"
     }
   },
+  "Billable": {
+    "toggle": "Számlázható az ügyfélnek",
+    "about": "Mikor kapcsold ki?",
+    "explanation": "Kapcsold ki, ha ezt az időt nem számlázzuk ki az ügyfélnek, például betanulásnál, belső egyeztetésnél vagy saját hiba javításánál. A munkaidődbe és a díjazásodba ugyanúgy beleszámít. Ha nem vagy biztos benne, hagyd bekapcsolva.",
+    "offNote": "Ezt az időt nem számlázzuk ki az ügyfélnek.",
+    "notBillable": "Nem számlázható",
+    "markBillable": "Legyen számlázható",
+    "markNotBillable": "Ne legyen számlázható"
+  },
   "TimeTrackingActions": {
     "success": {
       "timeEntrySaved": "Időbejegyzés mentve.",
@@ -3403,7 +3412,10 @@
       "timezoneLabel": "Időzóna",
       "cancel": "Mégse",
       "close": "Bezárás",
-      "download": "PDF letöltése"
+      "download": "PDF letöltése",
+      "nonBillableTitle": "{hours} nem számlázható idő is benne van",
+      "nonBillableBody": "A PDF nem jelöli meg ezeket a tételeket. Ha az ügyfélnek küldöd, érdemes kihagyni őket.",
+      "nonBillableLeaveOut": "Nem számlázható tételek kihagyása"
     },
     "filters": {
       "start": "Kezdő",
@@ -3423,7 +3435,11 @@
       "memberAll": "Minden tag",
       "moreValues": "+{count} további",
       "apply": "Szűrés",
-      "clear": "Törlés"
+      "clear": "Törlés",
+      "billing": "Számlázhatóság",
+      "billing_all": "Minden óra",
+      "billing_billable": "Csak számlázható",
+      "billing_nonbillable": "Csak nem számlázható"
     },
     "period": {
       "month": "Hónap",
@@ -3444,7 +3460,8 @@
       "totalHours": "Összes óra",
       "period": "Időszak",
       "people": "Fő",
-      "projects": "Projekt"
+      "projects": "Projekt",
+      "billingSplit": "{billable} számlázható, {nonBillable} nem számlázható"
     },
     "charts": {
       "time": "Órák az időszakban",
@@ -3471,7 +3488,8 @@
       "restoreLine": "Visszaállítás: {name} {date} napi bejegyzése vissza a riportba",
       "removedTitle": "{count} tétel eltávolítva a riportból",
       "removedDescription": "Nem szerepel a riportban, az összesítésekben és az exportban. A rögzített idő nem változik, amíg nem mented a módosításokat a rögzített időbe.",
-      "allRemoved": "A riport minden tételét eltávolítottad. Az exporthoz állíts vissza legalább egyet."
+      "allRemoved": "A riport minden tételét eltávolítottad. Az exporthoz állíts vissza legalább egyet.",
+      "billableToggle": "{name} {date} napi bejegyzése számlázható az ügyfélnek"
     },
     "persistence": {
       "unsavedTitle": "{count} mentetlen riportmódosítás",
@@ -3480,7 +3498,7 @@
       "discard": "Módosítások eldobása",
       "cancel": "Mégse",
       "dialogTitle": "Mented a riport módosításait a rögzített időbe?",
-      "dialogDescription": "Ez véglegesen módosít {count} időbejegyzést. A zárolt timesheet-időszakok nem módosíthatók.",
+      "dialogDescription": "Ez véglegesen módosít {count} időbejegyzést. Zárolt timesheet-időszakban csak a számlázhatóság módosítható.",
       "reasonLabel": "Javítás indoka",
       "reasonPlaceholder": "Írd le, miért kell módosítani a rögzített időt",
       "memberVisibility": "Az érintett munkatársak látni fogják, ki és mikor módosította a bejegyzést, valamint ezt az indokot is.",

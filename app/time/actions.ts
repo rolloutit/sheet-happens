@@ -94,6 +94,7 @@ const createTimeEntrySchema = z
       .trim()
       .min(1, "Description is required.")
       .max(1000, "Description must be 1000 characters or less."),
+    billable: z.boolean().optional(),
     source: z.enum(["GRID", "FORM"]).optional(),
     ...timingSchema,
   })
@@ -110,6 +111,7 @@ const updateTimeEntrySchema = z
       .min(1, "Description is required.")
       .max(1000, "Description must be 1000 characters or less.")
       .optional(),
+    billable: z.boolean().optional(),
     ...timingSchema,
   })
   .superRefine((value, context) => validateTimeEntryTiming(value, context, false));
@@ -125,6 +127,7 @@ const startRunningTimerSchema = z.object({
     .trim()
     .min(1, "Description is required.")
     .max(1000, "Description must be 1000 characters or less."),
+  billable: z.boolean().optional(),
 });
 
 const loadEarlierTimeDaysSchema = z.object({
@@ -151,6 +154,7 @@ const timeEntryDraftPayloadSchema = z.object({
   startTime: z.string().trim().refine(isTimeInputValue, "Choose a valid start time."),
   endTime: z.string().trim().refine(isTimeInputValue, "Choose a valid end time."),
   description: z.string().trim().max(1000, "Description must be 1000 characters or less."),
+  billable: z.boolean().optional(),
   prefill: z.boolean().optional(),
 });
 

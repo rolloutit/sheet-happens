@@ -10,7 +10,7 @@ import {
 import type { McpActor } from "../../actor";
 import { MCP_LIMITS } from "../../config";
 import { fail, failWithCode, ok } from "../../results";
-import { description, durationMinutes, entryId, entryView } from "../../schemas/common";
+import { billable, description, durationMinutes, entryId, entryView } from "../../schemas/common";
 import { durationText, entryLine, toEntryView } from "../time/shared";
 import { adminWriteTool, memberId, month, reason } from "./shared";
 
@@ -44,9 +44,9 @@ function provenance(actor: McpActor) {
 export const correctEntryTool = adminWriteTool({
   name: "admin_correct_entry",
   title: "Correct someone's entry",
-  description: `Correct the length or the description of one member's time entry. The member is notified with \`reason\` and sees on the entry who changed it.
+  description: `Correct the length, the description or the billable flag of one member's time entry. The member is notified with \`reason\` and sees on the entry who changed it.
 
-Give \`durationMinutes\`, \`description\` or both. Changing the length drops the entry's start and end time. The day and the project cannot be changed here. Weeks already closed for members can still be corrected; a month with a submitted timesheet cannot (\`ENTRY_LOCKED\`): reject the timesheet first. Declared hours go through \`admin_correct_declared_hours\`.
+Give at least one of \`durationMinutes\`, \`description\` and \`billable\`. Changing the length drops the entry's start and end time. The day and the project cannot be changed here. Weeks already closed for members can still be corrected; a month with a submitted timesheet cannot (\`ENTRY_LOCKED\`): reject the timesheet first. The one exception is a correction of \`billable\` alone, which no timesheet amount depends on. Declared hours go through \`admin_correct_declared_hours\`.
 
 Returns the entry before and after.`,
   inputSchema: z
@@ -55,12 +55,17 @@ Returns the entry before and after.`,
       entryId,
       durationMinutes: durationMinutes.optional(),
       description: description.optional(),
+      billable: billable.optional(),
       reason,
     })
     .strict()
-    .refine((args) => args.durationMinutes !== undefined || args.description !== undefined, {
-      message: "Give durationMinutes, description or both.",
-    }),
+    .refine(
+      (args) =>
+        args.durationMinutes !== undefined ||
+        args.description !== undefined ||
+        args.billable !== undefined,
+      { message: "Give at least one of durationMinutes, description and billable." },
+    ),
   outputSchema: z.object({ before: entryView, after: entryView }).strict(),
   async run(args, actor) {
     const { row, refusal } = await readCorrectable(args);
@@ -72,6 +77,7 @@ Returns the entry before and after.`,
           id: args.entryId,
           ...(args.durationMinutes === undefined ? {} : { durationMinutes: args.durationMinutes }),
           ...(args.description === undefined ? {} : { description: args.description }),
+          ...(args.billable === undefined ? {} : { billable: args.billable }),
         },
       ],
       reason: args.reason,

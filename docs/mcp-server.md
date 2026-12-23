@@ -667,15 +667,21 @@ Month summaries reuse `buildMonthOverview` so the figures match `/time`'s month 
 Declared hours (`MonthlyHourDeclaration`) are included as `declaredMinutes` for months fully inside
 the period and never summed into `trackedMinutes` — the same separation the web app draws.
 
-**`time_create_entry`** — `{ date, projectId, description, durationMinutes? , startTime?, endTime? }`;
+**`time_create_entry`** — `{ date, projectId, description, billable?, durationMinutes?, startTime?,
+endTime? }`;
 exactly one of `durationMinutes` or the `startTime`+`endTime` pair (Zod `superRefine`). Returns
 `{ entry, day: { date, totalMinutes, overSoftLimit } , warnings: string[] }`. The soft 8-hour
 warning is a warning, the 24-hour cap is an error — identical to the grid. The tool description
 states the lock and tracking-mode rules in one sentence each so the model can pre-empt errors.
 
-**`time_update_entry`** — `{ entryId, date?, projectId?, description?, durationMinutes?, startTime?,
-endTime? }`, at least one field. Same return shape as create. Refuses `DECLARED` rows and locked
+**`time_update_entry`** — `{ entryId, date?, projectId?, description?, billable?, durationMinutes?,
+startTime?, endTime? }`, at least one field. Same return shape as create. Refuses `DECLARED` rows and locked
 rows through the domain layer's existing checks.
+
+**`billable`**, on every entry and timer, is whether the client is billed for the time. An omitted value
+means billable on a create or a timer start and unchanged on an update. What a tool returns is the
+effective value for an entry, so time on an internal project always reads `false`; a timer reports the
+flag it will hand to its entry. It never changes hours or pay.
 
 **`time_delete_entry`** — `{ entryId }`. Soft delete; returns
 `{ deleted: entryView, restorable: true }` and the description tells the model that
@@ -685,7 +691,7 @@ confirmation in Claude (`anthropic/requiresUserInteraction`), the only tool with
 **`time_restore_entry`** — `{ entryId }`; re-validates as if created now (open period, still-tracked
 assignment, daily limit), exactly as the web undo does.
 
-**`timer_start`** — `{ projectId, description? }`. If a timer is already running, fails with
+**`timer_start`** — `{ projectId, description?, billable? }`. If a timer is already running, fails with
 `TIMER_ALREADY_RUNNING` and the current timer in `details`, so the agent can decide to stop it.
 
 **`timer_stop`** — no arguments. Returns `{ entry }`, or `{ discarded: true, reason: "DAILY_LIMIT",
@@ -694,8 +700,8 @@ elapsedMinutes }` when the domain layer discards the timer because the day would
 one, and a blank description becomes "Tracked with timer" — both are domain rules, not MCP ones.
 To change the description afterwards the agent calls `time_update_entry` on the returned entry.
 
-**`timer_status`** — no arguments. `{ timer: { id, projectId, projectName, description, startedAt,
-elapsedMinutes } | null }`. Cheap on purpose: agents ask "what am I tracking?" often.
+**`timer_status`** — no arguments. `{ timer: { id, projectId, projectName, description, billable,
+startedAt, elapsedMinutes } | null }`. Cheap on purpose: agents ask "what am I tracking?" often.
 
 Deliberately **not** exposed in v1: `copyPreviousDayEntries`, `duplicatePreviousWeek` (composable
 from list + create; cheap to add if agents keep re-implementing them), drafts, inactive-week
@@ -1278,6 +1284,11 @@ domain functions, with `channel: "MCP"` and the client id. A correction needs a 
 is notified the same way as for a correction made on the web. Every write carries
 `anthropic/requiresUserInteraction`; that is a request to the client, not something the server can
 enforce.
+
+**Billable time.** `admin_report` takes `billing` (`all`, `billable`, `nonbillable`) and returns
+`nonBillableMinutes` in its totals. `admin_correct_entry` can change `billable`, and a correction of
+that flag alone is the one change a submitted month does not refuse, because no timesheet amount
+depends on it.
 
 **What it cannot do**, on purpose: open payslips, sick notes or invoice files; show the note on sick
 leave; create an entry for someone else or move one to another day or project; change rates, roles or

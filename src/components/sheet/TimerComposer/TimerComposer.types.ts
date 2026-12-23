@@ -1,3 +1,4 @@
+import type { BillableToggleLabels } from "../BillableToggle";
 import type { SuggestInputLabels, SuggestOption } from "../../ui/SuggestInput";
 
 export type TimerComposerProject = {
@@ -6,11 +7,14 @@ export type TimerComposerProject = {
   color: string;
   /** Recent projects are listed first, under their own heading. */
   recent?: boolean;
+  /** Never billed, so the `$` toggle is hidden. */
+  isInternal?: boolean;
 };
 
 export type TimerComposerValue = {
   projectId: string;
   description: string;
+  billable: boolean;
 };
 
 export type TimerComposerLabels = {
@@ -25,6 +29,9 @@ export type TimerComposerLabels = {
   start: string;
   /** Shown when Start is pressed with an empty description. */
   descriptionRequired: string;
+  billable: BillableToggleLabels;
+  /** Shown under the field while the toggle is off. */
+  notBillable: string;
   suggestions: SuggestInputLabels;
 };
 

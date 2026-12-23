@@ -2749,6 +2749,15 @@
       "dayClosed": "Week closed — ask an admin to reopen it"
     }
   },
+  "Billable": {
+    "toggle": "Billable to the client",
+    "about": "When to turn this off",
+    "explanation": "Turn this off if we don't bill this time to the client, for example onboarding, internal meetings or fixing our own mistake. It still counts towards your hours and your pay. If you are not sure, leave it on.",
+    "offNote": "The client is not billed for this time.",
+    "notBillable": "Not billable",
+    "markBillable": "Mark as billable",
+    "markNotBillable": "Mark as not billable"
+  },
   "TimeTrackingActions": {
     "success": {
       "timeEntrySaved": "Time entry saved.",
@@ -3403,7 +3412,10 @@
       "timezoneLabel": "Time zone",
       "cancel": "Cancel",
       "close": "Close",
-      "download": "Download PDF"
+      "download": "Download PDF",
+      "nonBillableTitle": "Includes {hours} of non-billable time",
+      "nonBillableBody": "The PDF does not mark these entries. If it goes to the client, you may want to leave them out.",
+      "nonBillableLeaveOut": "Leave out non-billable entries"
     },
     "filters": {
       "start": "From",
@@ -3423,7 +3435,11 @@
       "memberAll": "All members",
       "moreValues": "+{count} more",
       "apply": "Apply filters",
-      "clear": "Clear"
+      "clear": "Clear",
+      "billing": "Billing",
+      "billing_all": "All hours",
+      "billing_billable": "Billable only",
+      "billing_nonbillable": "Non-billable only"
     },
     "period": {
       "month": "Month",
@@ -3444,7 +3460,8 @@
       "totalHours": "Total hours",
       "period": "Period",
       "people": "People",
-      "projects": "Projects"
+      "projects": "Projects",
+      "billingSplit": "{billable} billable, {nonBillable} non-billable"
     },
     "charts": {
       "time": "Hours over the period",
@@ -3471,7 +3488,8 @@
       "restoreLine": "Restore {name}'s entry on {date} to the report",
       "removedTitle": "{count, plural, one {# item removed from this report} other {# items removed from this report}}",
       "removedDescription": "Left out of the report, its totals and the export. Recorded time is unchanged unless you save the changes to recorded time.",
-      "allRemoved": "Every item has been removed from this report. Restore one to export it."
+      "allRemoved": "Every item has been removed from this report. Restore one to export it.",
+      "billableToggle": "{name}'s entry on {date} is billable to the client"
     },
     "persistence": {
       "unsavedTitle": "{count, plural, one {# unsaved report change} other {# unsaved report changes}}",
@@ -3480,7 +3498,7 @@
       "discard": "Discard changes",
       "cancel": "Cancel",
       "dialogTitle": "Save report changes to recorded time?",
-      "dialogDescription": "This permanently updates {count, plural, one {# time entry} other {# time entries}}. Locked timesheet periods cannot be changed.",
+      "dialogDescription": "This permanently updates {count, plural, one {# time entry} other {# time entries}}. In a locked timesheet period only the billable setting can be changed.",
       "reasonLabel": "Correction reason",
       "reasonPlaceholder": "Explain why the recorded time needs to change",
       "memberVisibility": "Affected members will see who changed each entry, when it changed, and this reason.",

@@ -95,7 +95,8 @@ export type TimeViewActions = {
   deleteEntry: (entryId: string) => void;
   /** Moves an entry to another day, keeping its clock time and length. */
   moveEntry: (entry: Pick<TimeGridEntry, "id" | "localDate">, localDate: string) => void;
-  continueEntry: (entry: Pick<TimeGridEntry, "projectId" | "description">) => void;
+  continueEntry: (entry: Pick<TimeGridEntry, "projectId" | "description" | "billable">) => void;
+  setEntryBillable: (entryId: string, billable: boolean) => void;
   stopTimer: () => void;
   run: (action: () => Promise<TimeTrackingActionState>) => void;
   notifyResult: (result: TimeTrackingActionState) => void;
@@ -333,10 +334,18 @@ function TimePageContent({ data }: { data: TimePageData }) {
   }
 
   /** ▷ on a row: a timer with that entry's project and description, replacing a running one. */
-  function continueEntry(entry: Pick<TimeGridEntry, "projectId" | "description">) {
+  function continueEntry(entry: Pick<TimeGridEntry, "projectId" | "description" | "billable">) {
     run(() =>
-      switchRunningTimerAction({ projectId: entry.projectId, description: entry.description }),
+      switchRunningTimerAction({
+        projectId: entry.projectId,
+        description: entry.description,
+        billable: entry.billable,
+      }),
     );
+  }
+
+  function setEntryBillable(entryId: string, billable: boolean) {
+    run(() => updateTimeEntryAction({ timeEntryId: entryId, billable }));
   }
 
   function stopTimer() {
@@ -355,6 +364,7 @@ function TimePageContent({ data }: { data: TimePageData }) {
     deleteEntry,
     moveEntry,
     continueEntry,
+    setEntryBillable,
     stopTimer,
     run,
     notifyResult,
@@ -366,6 +376,7 @@ function TimePageContent({ data }: { data: TimePageData }) {
       deleteEntry,
       moveEntry,
       continueEntry,
+      setEntryBillable,
       stopTimer,
       run,
       notifyResult,
@@ -379,6 +390,7 @@ function TimePageContent({ data }: { data: TimePageData }) {
       deleteEntry: (entryId) => latest.current.deleteEntry(entryId),
       moveEntry: (entry, localDate) => latest.current.moveEntry(entry, localDate),
       continueEntry: (entry) => latest.current.continueEntry(entry),
+      setEntryBillable: (entryId, billable) => latest.current.setEntryBillable(entryId, billable),
       stopTimer: () => latest.current.stopTimer(),
       run: (action) => latest.current.run(action),
       notifyResult: (result) => latest.current.notifyResult(result),
@@ -600,6 +612,7 @@ function TimePageContent({ data }: { data: TimePageData }) {
               durationMinutes: 60,
               durationText: draft.payload.durationText,
               description: draft.payload.description,
+              billable: draft.payload.billable,
               timingMode: draft.payload.timingMode,
               startTime: draft.payload.startTime,
               endTime: draft.payload.endTime,

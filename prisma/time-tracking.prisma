@@ -9,6 +9,9 @@ model TimeEntry {
   endedAt                     DateTime?   @map("ended_at") @db.Timestamptz(6)
   durationMinutes             Int         @map("duration_minutes")
   description                 String      @default("")
+  /// Whether the client pays for this time. Never affects worked hours or the contractor's pay; an
+  /// internal project overrides it (`src/lib/billable.ts`).
+  billable                    Boolean     @default(true)
   source                      EntrySource
   lockedByTimesheetRevisionId String?     @map("locked_by_timesheet_revision_id") @db.Uuid
   createdAt                   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -81,6 +84,8 @@ model RunningTimer {
   projectId           String   @map("project_id") @db.Uuid
   projectAssignmentId String   @map("project_assignment_id") @db.Uuid
   description         String   @default("")
+  /// Copied onto the entry when the timer stops.
+  billable            Boolean  @default(true)
   startedAt           DateTime @map("started_at") @db.Timestamptz(6)
   timezone            String
   createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)

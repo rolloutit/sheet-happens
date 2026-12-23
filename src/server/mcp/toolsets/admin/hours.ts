@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { billingFilters } from "@/src/lib/billable";
 import { getTimeEntryReportSnapshot } from "@/src/server/reports";
 import {
   listTimeEntriesAcrossMembers,
@@ -98,7 +99,7 @@ export const reportTool = adminReadTool({
   title: "Report hours and cost",
   description: `Total hours and internal cost for a period, grouped by person or by project: the same figures as the internal report on the Reports page.
 
-At most ${MCP_LIMITS.adminReportRangeDays} days. Amounts are one total per currency and are never converted or added together. \`missingRateEntryCount\` is how many entries had no valid rate, so their cost is missing from the amounts. Declared monthly hours are not part of reports; \`declaredHoursLeftOut\` says how many people and projects that concerns, and the figures are incomplete when it is not zero.`,
+At most ${MCP_LIMITS.adminReportRangeDays} days. Amounts are one total per currency and are never converted or added together. \`missingRateEntryCount\` is how many entries had no valid rate, so their cost is missing from the amounts. Declared monthly hours are not part of reports; \`declaredHoursLeftOut\` says how many people and projects that concerns, and the figures are incomplete when it is not zero. \`nonBillableMinutes\` is the part of the total the client is not billed for. It is still worked and paid time, so the amounts include it.`,
   inputSchema: z
     .object({
       from: isoDate,
@@ -106,6 +107,10 @@ At most ${MCP_LIMITS.adminReportRangeDays} days. Amounts are one total per curre
       groupBy: z.enum(["PERSON", "PROJECT"]).default("PERSON"),
       memberIds,
       projectIds,
+      billing: z
+        .enum(billingFilters)
+        .default("all")
+        .describe("Only time the client is billed for, only the rest, or both."),
     })
     .strict(),
   outputSchema: z
@@ -128,6 +133,7 @@ At most ${MCP_LIMITS.adminReportRangeDays} days. Amounts are one total per curre
       totals: minutesTotal.extend({
         amounts: z.array(currencyTotal),
         missingRateEntryCount: z.number().int(),
+        nonBillableMinutes: z.number().int(),
       }),
       declaredHoursLeftOut: z
         .object({ memberCount: z.number().int(), projectCount: z.number().int() })
@@ -145,6 +151,7 @@ At most ${MCP_LIMITS.adminReportRangeDays} days. Amounts are one total per curre
       view: args.groupBy === "PERSON" ? "USER" : "PROJECT",
       ...(args.memberIds ? { memberIds: args.memberIds } : {}),
       ...(args.projectIds ? { projectIds: args.projectIds } : {}),
+      billing: args.billing,
     });
 
     // Unreachable: the mode is fixed above. The check is what narrows the snapshot's type.
@@ -168,6 +175,7 @@ At most ${MCP_LIMITS.adminReportRangeDays} days. Amounts are one total per curre
         entryCount: snapshot.summary.entryCount,
         amounts: snapshot.summary.currencyTotals,
         missingRateEntryCount: snapshot.summary.missingRateLineCount,
+        nonBillableMinutes: snapshot.summary.nonBillableMinutes,
       },
       declaredHoursLeftOut: snapshot.exclusions.declaredHours,
     };
@@ -179,6 +187,7 @@ At most ${MCP_LIMITS.adminReportRangeDays} days. Amounts are one total per curre
         (group) => `${group.name}  ${group.minutesText}  ${amountText(group.amounts)}`,
       ),
       `Total ${args.from} – ${args.to}: ${structured.totals.minutesText}, ${amountText(structured.totals.amounts)}.`,
+      `Not billable: ${durationText(structured.totals.nonBillableMinutes, actor)}.`,
       `Entries without a rate: ${structured.totals.missingRateEntryCount}. Members whose declared hours are left out: ${structured.declaredHoursLeftOut.memberCount}.`,
     ]);
   },
