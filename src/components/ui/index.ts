@@ -1,3 +1,5 @@
+export { AttentionBadge } from "./AttentionBadge";
+export type { AttentionBadgeProps } from "./AttentionBadge";
 export { Avatar, avatarVariants } from "./Avatar";
 export type { AvatarProps, AvatarSize, AvatarTone } from "./Avatar";
 export { Badge, badgeVariants } from "./Badge";

@@ -29,6 +29,7 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { AttentionBadge } from "@/src/components/ui/AttentionBadge";
 import {
   Drawer,
   DrawerContent,
@@ -51,6 +52,7 @@ import { MobileBottomBar } from "../MobileBottomBar";
 import { NotificationButton } from "../NotificationButton";
 import { RunningTimerPill } from "../RunningTimerPill";
 import { useRunningTimer } from "../RunningTimerProvider";
+import { useShellAttention } from "../ShellAttentionProvider";
 import { ThemeToggle } from "../ThemeToggle";
 import { UserMenu } from "../UserMenu";
 import type { AppShellProps } from "./AppShell.types";
@@ -576,6 +578,8 @@ function NavGroup({
   onNavigate?: (itemId: string) => void;
   t: AppShellTranslator;
 }) {
+  const attention = useShellAttention();
+
   return (
     <div className="grid gap-1">
       {navItems
@@ -588,6 +592,10 @@ function NavGroup({
         )
         .map((item) => {
           const active = item.id === current;
+          const label = t(item.labelKey);
+          const attentionLabel =
+            item.id === "people" && attention.people ? t("nav.peopleAttention") : null;
+          const collapsedLabel = attentionLabel ? `${label}, ${attentionLabel}` : label;
           return (
             <a
               key={item.id}
@@ -612,8 +620,8 @@ function NavGroup({
                 "relative flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium text-subtle-foreground transition hover:bg-secondary hover:text-foreground aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-accent aria-[current=page]:shadow-[inset_0_0_0_1px_var(--accent-line)] dark:aria-[current=page]:[text-shadow:0_0_18px_color-mix(in_srgb,var(--accent)_55%,transparent)]",
                 collapsed && "justify-center px-0",
               )}
-              aria-label={collapsed ? t(item.labelKey) : undefined}
-              title={collapsed ? t(item.labelKey) : undefined}
+              aria-label={collapsed ? collapsedLabel : undefined}
+              title={collapsed ? collapsedLabel : undefined}
             >
               {active ? (
                 // 2px wide rather than 0.5, and lit — at w-0.5 with no glow the rail was a hairline
@@ -623,7 +631,13 @@ function NavGroup({
                 <span className="absolute -left-2 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-full bg-[linear-gradient(180deg,var(--accent),var(--primary))] dark:shadow-[0_0_12px_0_color-mix(in_srgb,var(--accent)_70%,transparent)]" />
               ) : null}
               <item.icon className="size-[19px]" aria-hidden="true" />
-              {!collapsed ? t(item.labelKey) : null}
+              {!collapsed ? label : null}
+              {attentionLabel ? (
+                <AttentionBadge
+                  label={attentionLabel}
+                  className={collapsed ? "absolute right-1 top-1 size-4 text-[10px]" : "ml-auto"}
+                />
+              ) : null}
             </a>
           );
         })}

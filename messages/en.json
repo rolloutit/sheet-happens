@@ -56,6 +56,7 @@
       "reports": "Reports",
       "projects": "Projects",
       "people": "People",
+      "peopleAttention": "inactive members need a decision",
       "rates": "Rates",
       "declaredHours": "Declared hours",
       "audit": "Audit log",
@@ -1454,6 +1455,7 @@
     },
     "inactive": {
       "title": "Inactive members",
+      "attention": "a decision is needed",
       "subtitle": "People who have logged no hours for at least a year and have not signed in or been on leave since. Every admin is notified about them on the first workday of the month.",
       "back": "Back to people",
       "waiting": "Waiting for a decision",

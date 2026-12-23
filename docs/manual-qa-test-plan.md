@@ -5308,3 +5308,6 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
   that asks for the name; an employee the app shows as employed before 2025 is never listed.
 - `Don't ask for a year` on such a member keeps them on the page, with the date and who asked, but out
   of the notification; `Ask again` ends it.
+- While at least one inactive member waits for a decision, an admin sees a round `!` on `People` in the
+  sidebar (open, collapsed and in the mobile menu) and on the `Inactive members` button. Snoozing or
+  archiving the last one removes both; a snoozed member alone shows neither, and a member never sees it.

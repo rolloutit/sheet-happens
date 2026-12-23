@@ -5,10 +5,12 @@ import { getLocale, getMessages } from "next-intl/server";
 
 import "./globals.css";
 import { RunningTimerProvider } from "@/src/components/layout/RunningTimerProvider";
+import { ShellAttentionProvider } from "@/src/components/layout/ShellAttentionProvider";
 import { SheetToaster } from "@/src/components/sheet/Toast";
 import { ThemeProvider } from "@/src/components/layout/ThemeProvider";
 import { resourceSaverCookieName } from "@/src/lib/resource-saver";
 import { getShellRunningTimer } from "@/src/server/time-tracking/shell-timer";
+import { getShellAttention } from "@/src/server/users/shell-attention";
 
 import { stopRunningTimerAction } from "./time/actions";
 
@@ -19,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [locale, messages, runningTimer, cookieStore] = await Promise.all([
+  const [locale, messages, runningTimer, attention, cookieStore] = await Promise.all([
     getLocale(),
     getMessages(),
     /*
@@ -29,6 +31,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       not a signed-in active member, which is what makes it safe above the auth screens too.
     */
     getShellRunningTimer(),
+    getShellAttention(),
     cookies(),
   ]);
   const resourceSaver = cookieStore.get(resourceSaverCookieName)?.value === "1";
@@ -79,7 +82,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <ThemeProvider>
           <NextIntlClientProvider locale={locale} messages={messages}>
             <RunningTimerProvider timer={runningTimer} stopAction={stopRunningTimerAction}>
-              {children}
+              <ShellAttentionProvider attention={attention}>{children}</ShellAttentionProvider>
             </RunningTimerProvider>
             {/* One toaster for the app, here because this is the only node every route shares.
                 Renders nothing until a toast fires; `/time` uses it for the undoable delete. */}

@@ -56,6 +56,7 @@
       "reports": "Riportok",
       "projects": "Projektek",
       "people": "Emberek",
+      "peopleAttention": "inaktív tag vár döntésre",
       "rates": "Óradíjak",
       "declaredHours": "Bevallott órák",
       "audit": "Napló",
@@ -1454,6 +1455,7 @@
     },
     "inactive": {
       "title": "Inaktív tagok",
+      "attention": "döntésre vár",
       "subtitle": "Akik legalább egy éve nem rögzítettek órát, és azóta be sem léptek, szabadságuk sem volt. A hónap első munkanapján minden admin értesítést kap róluk.",
       "back": "Vissza az emberekhez",
       "waiting": "Döntésre vár",

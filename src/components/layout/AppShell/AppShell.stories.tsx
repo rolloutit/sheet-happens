@@ -6,6 +6,7 @@ import { setLocaleAction } from "@/src/i18n/actions";
 import { EmptyState } from "@/src/components/sheet/EmptyState";
 import { StatusPill } from "@/src/components/sheet/StatusPill";
 import { Button } from "@/src/components/ui/Button";
+import { ShellAttentionProvider } from "../ShellAttentionProvider";
 import { AppShell } from ".";
 
 const meta = {
@@ -71,6 +72,20 @@ export const FoundationPageLight: Story = {
     theme: "light",
     locale: "hu",
   },
+};
+
+/** People carries the round "!" while an inactive member waits for a decision. */
+export const PeopleNeedsAttention: Story = {
+  args: {
+    children: null,
+  },
+  render: () => (
+    <ShellAttentionProvider attention={{ people: true }}>
+      <AppShell>
+        <div className="px-4 py-6" />
+      </AppShell>
+    </ShellAttentionProvider>
+  ),
 };
 
 /**

@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({
 
 import en from "@/messages/en.json";
 import hu from "@/messages/hu.json";
+import { ShellAttentionProvider } from "../ShellAttentionProvider";
 import { ThemeProvider } from "../ThemeProvider";
 import { AppShell } from ".";
 import type { AppShellTimer } from ".";
@@ -20,6 +21,7 @@ function renderShell({
   timer,
   onStopTimer,
   onUserAction,
+  peopleAttention = false,
 }: {
   current?: string;
   locale?: "en" | "hu";
@@ -27,22 +29,25 @@ function renderShell({
   timer?: AppShellTimer | null;
   onStopTimer?: () => Promise<{ status: "success"; message: string }>;
   onUserAction?: (actionId: string) => void;
+  peopleAttention?: boolean;
 } = {}) {
   const messages = locale === "hu" ? hu : en;
 
   return render(
     <NextIntlClientProvider locale={locale} messages={messages}>
       <ThemeProvider>
-        <AppShell
-          current={current}
-          role="admin"
-          profile={profile}
-          timer={timer}
-          onStopTimer={onStopTimer}
-          onUserAction={onUserAction}
-        >
-          <p>content</p>
-        </AppShell>
+        <ShellAttentionProvider attention={{ people: peopleAttention }}>
+          <AppShell
+            current={current}
+            role="admin"
+            profile={profile}
+            timer={timer}
+            onStopTimer={onStopTimer}
+            onUserAction={onUserAction}
+          >
+            <p>content</p>
+          </AppShell>
+        </ShellAttentionProvider>
       </ThemeProvider>
     </NextIntlClientProvider>,
   );
@@ -158,6 +163,27 @@ describe("AppShell account menu", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(onUserAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("AppShell attention badge", () => {
+  it("marks only People, in the open and in the collapsed sidebar", async () => {
+    const user = userEvent.setup();
+    renderShell({ peopleAttention: true });
+
+    const nav = screen.getByRole("navigation", { name: "Primary navigation" });
+    const name = /^People\s*, inactive members need a decision$/;
+    expect(within(nav).getByRole("link", { name })).toHaveTextContent("!");
+    expect(within(nav).getAllByText("!")).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    expect(within(nav).getByRole("link", { name })).toHaveTextContent("!");
+  });
+
+  it("shows nothing when nobody waits", () => {
+    renderShell();
+    expect(screen.getAllByRole("link", { name: "People" })).not.toHaveLength(0);
+    expect(screen.queryByText("!")).not.toBeInTheDocument();
   });
 });
 

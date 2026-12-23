@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { AttentionBadge } from "@/src/components/ui/AttentionBadge";
 import { Button } from "@/src/components/ui/Button";
 import { SectionHead } from "@/src/components/ui/SectionHead";
 import { getMemberPreferenceOptions } from "@/src/lib/member-preferences";
@@ -13,6 +14,7 @@ import {
 } from "@/src/server/auth/app-access";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import { listPeopleForAdmin, type PeopleListSearchParams } from "@/src/server/users";
+import { getShellAttention } from "@/src/server/users/shell-attention";
 import { AdminPeopleTable } from "./AdminPeopleTable";
 import { InviteMemberButton } from "./InviteMemberButton";
 
@@ -26,7 +28,10 @@ export default async function AdminPeoplePage({ searchParams }: AdminPeoplePageP
   const { member: admin } = await requireAdminAppMember("/admin/people");
   const t = await getTranslations("AdminPeople");
   const resolvedSearchParams = (await searchParams) ?? {};
-  const people = await listPeopleForAdmin(resolvedSearchParams);
+  const [people, attention] = await Promise.all([
+    listPeopleForAdmin(resolvedSearchParams),
+    getShellAttention(),
+  ]);
   const preferenceOptions = getMemberPreferenceOptions();
   // The admin's own calendar day: a UTC date is yesterday in Budapest until 1–2 a.m., and it seeds
   // the first working day of an invited employee.
@@ -65,7 +70,10 @@ export default async function AdminPeoplePage({ searchParams }: AdminPeoplePageP
                 </div>
               </div>
               <Button asChild variant="soft" icon={UserX}>
-                <Link href="/admin/people/inactive">{t("inactive.title")}</Link>
+                <Link href="/admin/people/inactive">
+                  {t("inactive.title")}
+                  {attention.people ? <AttentionBadge label={t("inactive.attention")} /> : null}
+                </Link>
               </Button>
               <InviteMemberButton />
             </>
