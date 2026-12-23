@@ -264,8 +264,9 @@ function SettingsPanel({
 function ProfilePanel({ member }: { member: SettingsWorkspaceProps["member"] }) {
   const t = useTranslations("Settings.profile");
   return (
-    <div className="grid gap-5">
-      <div className="flex items-center justify-between gap-4">
+    /* `grid-cols-1` is `minmax(0, 1fr)`: an auto track would grow to the untruncated e-mail. */
+    <div className="grid grid-cols-1 gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar name={member.name} initials={member.initials} src={member.avatarSrc} size="lg" />
           <div className="min-w-0">
@@ -299,9 +300,9 @@ function ProfilePanel({ member }: { member: SettingsWorkspaceProps["member"] }) 
 
 function ProfileRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(6rem,0.4fr)_minmax(0,1fr)] items-center gap-4 py-3">
+    <div className="grid grid-cols-[minmax(4.5rem,0.4fr)_minmax(0,1fr)] items-center gap-4 py-3">
       <dt className="text-xs font-semibold uppercase text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-right text-sm font-semibold">{value}</dd>
+      <dd className="min-w-0 text-right text-sm font-semibold [overflow-wrap:anywhere]">{value}</dd>
     </div>
   );
 }

@@ -246,7 +246,9 @@ function MonthSelector({
 }) {
   return (
     <Card density="sm" className="overflow-hidden">
-      <div className="flex gap-2 overflow-x-auto p-2">
+      {/* `relative`: the links' `sr-only` text is absolutely positioned, and a scroll container only
+          clips it when it is also the containing block. Otherwise it widens the page. */}
+      <div className="relative flex gap-2 overflow-x-auto p-2">
         {preview.months.map((month) => {
           const active = month.month === preview.selectedMonth;
 
