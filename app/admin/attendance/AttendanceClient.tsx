@@ -47,6 +47,7 @@ import type { SchedulePeriod, TransferredDay } from "@/src/lib/work-schedules";
 import { acknowledgeAttendanceMonthAction } from "./actions";
 import { AttendanceDayCell, type RecordLeaveRequest } from "./AttendanceDayCell";
 import { AttendanceExportLog, type AttendanceExportView } from "./AttendanceExportLog";
+import { AttendanceTableFrame, MemberLink } from "./AttendanceTableFrame";
 import { SendToAccountantDialog, type AttendanceSendDraft } from "./SendToAccountantDialog";
 import { TransferredWorkdays } from "./TransferredWorkdays";
 
@@ -311,7 +312,7 @@ function MonthSection({
       {month.members.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("table.empty", { month: monthLabel })}</p>
       ) : (
-        <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-border bg-card">
+        <AttendanceTableFrame names={month.members.map(memberName)}>
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">{t("table.caption", { month: monthLabel })}</caption>
             <thead className="bg-secondary/60 text-left text-xs text-muted-foreground">
@@ -322,20 +323,11 @@ function MonthSection({
                 >
                   {t("table.date")}
                 </th>
-                {month.members.map((member) => {
-                  const name = `${member.lastName} ${member.firstName}`.trim();
-                  return (
-                    <th key={member.memberId} scope="col" className="min-w-36 px-3 py-2">
-                      <a
-                        href={`/admin/people?q=${encodeURIComponent(name)}`}
-                        title={t("table.openMember", { name })}
-                        className="font-medium text-foreground underline-offset-2 hover:underline"
-                      >
-                        {name}
-                      </a>
-                    </th>
-                  );
-                })}
+                {month.members.map((member) => (
+                  <th key={member.memberId} scope="col" className="min-w-36 px-3 py-2">
+                    <MemberLink name={memberName(member)} />
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -373,7 +365,7 @@ function MonthSection({
                         key={member.memberId}
                         cell={cell}
                         memberId={member.memberId}
-                        name={`${member.lastName} ${member.firstName}`.trim()}
+                        name={memberName(member)}
                         date={day.date}
                         valueLabel={describe(cell)}
                         style={leaveBackground(cell)}
@@ -413,7 +405,7 @@ function MonthSection({
               </FooterRow>
               <FooterRow label={t("table.logged")}>
                 {month.members.map((member) => {
-                  const name = `${member.lastName} ${member.firstName}`.trim();
+                  const name = memberName(member);
                   return (
                     <td key={member.memberId} className="px-1.5 py-1 font-medium tabular-nums">
                       <LoggedHoursCell
@@ -442,10 +434,14 @@ function MonthSection({
               </FooterRow>
             </tfoot>
           </table>
-        </div>
+        </AttendanceTableFrame>
       )}
     </section>
   );
+}
+
+function memberName(member: { firstName: string; lastName: string }): string {
+  return `${member.lastName} ${member.firstName}`.trim();
 }
 
 function FooterRow({ label, children }: { label: string; children: ReactNode }) {

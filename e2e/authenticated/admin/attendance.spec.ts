@@ -40,6 +40,49 @@ test("shows the frozen month as the record will print it", async ({ page }) => {
   await expect(table).toMatchAriaSnapshot({ name: "attendance-frozen-month.aria.yml" });
 });
 
+test("keeps the names on screen while the page scrolls past them", async ({ page }) => {
+  // Narrow enough that the table also scrolls sideways.
+  await page.setViewportSize({ width: 480, height: 600 });
+  await visit(page, FROZEN_URL);
+
+  const table = page.getByRole("table", { name: "Attendance record, March 2025" });
+  const sticky = page.getByTestId("attendance-sticky-header");
+  await expect(table).toBeVisible();
+  await expect(sticky).toHaveCount(0);
+
+  const lastDay = table.getByRole("row", { name: /^Mar 31 Mon/ });
+  await expect(async () => {
+    await lastDay.evaluate((row) => row.scrollIntoView({ block: "center" }));
+    await expect(sticky).toBeInViewport({ timeout: 2_000 });
+  }).toPass({ timeout: 60_000 });
+
+  // Every name sits over its own column, before and after scrolling sideways.
+  const misalignment = () =>
+    table.evaluate((element) => {
+      const lefts = (links: NodeListOf<Element>) =>
+        Array.from(links, (link) => link.getBoundingClientRect().left);
+      const real = lefts(element.querySelectorAll("thead a"));
+      const copy = lefts(document.querySelectorAll('[data-testid="attendance-sticky-header"] a'));
+      if (real.length === 0 || real.length !== copy.length) return Infinity;
+      return Math.max(...real.map((left, index) => Math.abs(left - copy[index]!)));
+    });
+  await expect.poll(misalignment).toBeLessThan(1);
+  const scrolledBy = await table.evaluate((element) => {
+    const scroller = element.parentElement!;
+    scroller.scrollLeft = 120;
+    return scroller.scrollLeft;
+  });
+  // Zero here means the table widened the page instead of scrolling in its own box.
+  expect(scrolledBy).toBeGreaterThan(0);
+  await expect.poll(misalignment).toBeLessThan(1);
+
+  // The copy is for the eye only: the real header stays the table's one header.
+  await expect(page.getByRole("columnheader", { name: "Date", exact: true })).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Mar", exact: true }).scrollIntoViewIfNeeded();
+  await expect(sticky).toHaveCount(0);
+});
+
 test("lists what changed since the month was last seen", async ({ page }) => {
   test.setTimeout(90_000);
   await withE2eDatabase((database) =>
