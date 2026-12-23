@@ -1,6 +1,7 @@
 # Universal Search (`⌘K`)
 
-Date: 2026-12-23 · Status: **step 1 implemented** (pages and functions), the rest is agreed design
+Date: 2026-12-23 · Status: **steps 1 and 2 implemented** (pages, functions and data), the
+rest is agreed design
 
 One field, on every page, that finds a person, an assignment, a project, a payslip, a timesheet or an
 invoice, and also runs a function ("invite member", "start timer").
@@ -140,14 +141,21 @@ directly: those stay on their page, with their confirmation.
 ```ts
 type SearchProvider = {
   type: SearchResultType;
-  isAvailable: (viewer: Viewer) => boolean;
-  load: (viewer: Viewer, db: SearchDb) => Promise<SearchDocument[]>;
+  isAvailable: (viewer: SearchViewer) => boolean;
+  load: (context: SearchContext, db: SearchDb) => Promise<SearchDocument[]>;
+  moreHref?: (matches: SearchDocument[], query: string) => string | null;
 };
-// SearchDocument: type, id, title, subtitle, words[], href, rank date
+// SearchContext: viewer, locale, translator
+// SearchDocument: id, title, subtitle, badge, href, words[], notes[], dormant, date
 ```
 
 - Providers read narrow `select`s. One shared, pure function folds, matches and ranks. A new entity is
-  one provider file and one line in the registry.
+  one provider and one line in the registry.
+- `moreHref` is the "Open all … in the list" row. It is offered only when a filter of that list holds
+  every match: the lists' own text filters take a phrase literally, so "lena december" would open an
+  empty one. The heading says "first 5 of 23" either way.
+- `isAdmin` means the admin pages' own check, authenticator app included. An admin without one finds
+  only their own data.
 - **Two ways to match, one result.** Short lists (people, projects, groups, assignments, payslips,
   timesheets, invoices, leave) are read live and matched in Node with `rankMatches`
   (`src/lib/search-match.ts`), the matcher step 1 already uses. What grows without limit (everyone's time entries, file text) is matched in Postgres.
@@ -235,9 +243,9 @@ Each step is one PR into `develop` and useful alone.
 
 1. **Working palette everywhere (M).** Done. Rebuild on cmdk, shell mount, `/time` moved over, pages,
    settings sections and actions. The pill comes alive, phone entry added. No server work.
-2. **Data search (L).** `src/server/search`, the endpoint, the new links; people, projects, groups,
+2. **Data search (L).** Done. `src/server/search`, the endpoint, the new links; people, projects, groups,
    assignments, payslips, timesheets, invoices, leave with own notes. Non-admins get their own share of
-   these in the same step.
+   these in the same step. An archived project opens its drawer read-only.
 3. **Everyone's texts (M).** The migration; time entries, own for members and all for admins, with
    grouping; the remaining notes and reasons.
 4. **File contents (L).** `document_texts`, the background job, the backfill, `/admin/system` counts,

@@ -5094,8 +5094,8 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
 
 ## Jump Anywhere (`⌘K`)
 
-Plan: `docs/universal-search.md`, step 1. Pages and functions only; people, projects and documents
-come later. Run as an admin and as a contractor, in Hungarian and English.
+Plan: `docs/universal-search.md`, steps 1 and 2. Pages, functions and data; time entries and file
+contents come later. Run as an admin, an employee and a contractor, in Hungarian and English.
 
 ### Opening
 
@@ -5113,7 +5113,7 @@ come later. Run as an admin and as a contractor, in Hungarian and English.
 5. Type `oradij`, `rates`, `projektet`, `szabi`: each finds its page or function, without accents, in
    either language and with a Hungarian ending. `invite member` and `member invite` give the same row.
 6. Type `payslips` as an admin who is an employee: two rows, one marked `Admin`.
-7. Type nonsense: the list says that no page or function matches. Reopen: the field is empty.
+7. Type nonsense: the list says that nothing matches. Reopen: the field is empty.
 8. As a contractor search for `invite`, `people`, `audit`, `accountant`: nothing admin-only appears.
 
 ### Running
@@ -5128,6 +5128,35 @@ come later. Run as an admin and as a contractor, in Hungarian and English.
     scrolls to the section.
 13. `Light theme`, `Dark theme`, `System theme` and the language switch act at once. `Sign out` asks
     first.
+
+### Data, as an admin
+
+14. Type a name without accents: the person, their assignments, rates, payslips or timesheets, and
+    leave come in groups **below** the pages and functions, and no row already on screen moves.
+15. Add a month in either language (`lena december`, `lena bérjegyzék nov`): only that month is left.
+    Try an invoice number, a payslip's file name and a status (`kifizetve`, `rejected`).
+16. Open one row of each group: a person opens the edit drawer, a project its details, a group its
+    members, rates that person's drawer, a payslip the **filtered list and not the PDF**, a timesheet
+    and an invoice the review page, a leave the filtered leave list. Close a drawer and reload: it
+    stays closed.
+17. An inactive person and an archived project are found, last in their group, with a label. The
+    archived project's drawer has nothing to edit, assign or end. An archived person is not found.
+18. With more than five hits the heading says how many there are. `Open all … in the list`, where it is
+    offered, opens a list that holds all of them.
+19. Search for a word from a leave note: the row says `found in the note` and does not quote it. No row
+    ever shows an amount or says that a leave is sick leave.
+20. The last row searches the audit log for what was typed.
+21. As an admin **without** an authenticator app (where one is required): only your own data is found.
+
+### Data, as everyone else
+
+22. As an employee: your own leave by note, month and `szabadság` / `betegszabadság` (opens its
+    details), and your own payslips by month.
+23. As a contractor: your own timesheets and invoices by month, number, status and rejection reason.
+24. As either, search for a colleague's name, a project, and a word from a colleague's leave note:
+    nothing is found.
+25. Turn the network off and type: pages and functions still work, and one line says that the data
+    search failed.
 
 ## Billable Time
 

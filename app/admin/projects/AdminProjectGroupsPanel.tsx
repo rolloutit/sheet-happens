@@ -25,6 +25,7 @@ import { Select } from "@/src/components/ui/Select";
 import type { TableSort } from "@/src/components/ui/Table";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
 import { formatTimestamp } from "@/src/lib/formatting/dates";
+import { useHistoryParam } from "@/src/lib/use-history-param";
 import { useOverlayParam } from "@/src/lib/use-overlay-param";
 import type { AdminProjectGroupRow, AdminProjectOptionRow } from "@/src/server/projects";
 import {
@@ -35,7 +36,11 @@ import {
   updateProjectGroupAction,
 } from "./actions";
 import type { ProjectGroupActionState, ProjectGroupProjectActionState } from "./actions.types";
-import { PROJECT_GROUP_OVERLAY_VALUE, PROJECT_OVERLAY_PARAM } from "./project-overlays";
+import {
+  PROJECT_GROUP_MANAGE_PARAM,
+  PROJECT_GROUP_OVERLAY_VALUE,
+  PROJECT_OVERLAY_PARAM,
+} from "./project-overlays";
 import { ProjectGroupArchiveDialog } from "./ProjectGroupArchiveDialog";
 import { ProjectGroupCreateButton } from "./ProjectGroupCreateButton";
 import { ProjectGroupFormDrawer } from "./ProjectGroupFormDrawer";
@@ -85,7 +90,7 @@ export function AdminProjectGroupsPanel({ groups, projects }: AdminProjectGroups
   // Ids rather than snapshots: `groups` refetches after every `router.refresh()`, so deriving
   // from the latest array below keeps an open drawer showing live membership instead of a stale
   // copy from the moment it opened.
-  const [manageGroupId, setManageGroupId] = useState<string | null>(null);
+  const [manageGroupId, setManageGroupId] = useHistoryParam(PROJECT_GROUP_MANAGE_PARAM);
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
   const [editState, setEditState] = useState<ProjectGroupActionState>(initialGroupState);
   const [archivingGroupId, setArchivingGroupId] = useState<string | null>(null);

@@ -34,11 +34,11 @@
       "label": "Ugrás bárhová...",
       "open": "Keresés megnyitása",
       "title": "Ugrás bárhová",
-      "description": "Oldalak és funkciók keresése. A nyilakkal léphetsz, az Enter megnyitja a kijelölt sort.",
-      "search": "Oldal vagy funkció keresése",
+      "description": "Oldalak, funkciók és adatok keresése. A nyilakkal léphetsz, az Enter megnyitja a kijelölt sort.",
+      "search": "Oldal, funkció vagy adat keresése",
       "results": "Találatok",
       "resultCount": "{count} találat",
-      "empty": "Nincs ilyen oldal vagy funkció.",
+      "empty": "Nincs találat.",
       "close": "Bezárás",
       "hints": {
         "move": "mozgás",
@@ -70,6 +70,37 @@
         "manual": "Súgó: Kézikönyv",
         "connector": "Súgó: Claude connector",
         "api": "Súgó: REST API"
+      },
+      "searching": "Keresés...",
+      "failed": "Az adatok keresése most nem sikerült. Az oldalak és funkciók így is elérhetők.",
+      "firstOf": "{group}: az első {shown}, összesen {total}",
+      "showAll": "Mind a {total} megnyitása listában",
+      "auditLog": "Keresés a naplóban: {query}",
+      "auditLogGroup": "Napló",
+      "dataGroups": {
+        "my-leave": "Saját szabadságok",
+        "my-payslip": "Saját bérjegyzékek",
+        "my-timesheet": "Saját timesheetek",
+        "my-invoice": "Saját számlák",
+        "person": "Emberek",
+        "project": "Projektek",
+        "project-group": "Projektcsoportok",
+        "assignment": "Hozzárendelések",
+        "rate": "Óradíjak",
+        "payslip": "Bérjegyzékek",
+        "timesheet": "Timesheetek",
+        "invoice": "Számlák",
+        "leave": "Szabadságok"
+      },
+      "badges": {
+        "inactive": "inaktív",
+        "archived": "archivált",
+        "invited": "meghívva"
+      },
+      "found": {
+        "note": "találat a megjegyzésben",
+        "description": "találat a leírásban",
+        "rejectionReason": "találat az elutasítás okában"
       }
     },
     "scope": {
@@ -1833,6 +1864,7 @@
     "detail": {
       "eyebrow": "Projekt",
       "inactiveWarning": "Ez a projekt nem aktív. Admin munkához látható marad, de új időbejegyzési választásokhoz nem használható.",
+      "archivedNotice": "Ez a projekt archivált: csak megnézhető, módosítani nem lehet.",
       "assignments": "Hozzárendelések",
       "groups": "Csoportok",
       "updated": "Frissítve",

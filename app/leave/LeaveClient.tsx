@@ -3,7 +3,7 @@
 import { CalendarDays, List, Plus } from "lucide-react";
 import type { Route } from "next";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 
 import { LeaveCalendar } from "@/src/components/sheet/LeaveCalendar";
 import { notify } from "@/src/components/sheet/Toast";
@@ -13,6 +13,7 @@ import { SegmentedControl } from "@/src/components/ui/SegmentedControl";
 import { formatList } from "@/src/lib/formatting";
 import type { SchedulePeriod } from "@/src/lib/work-schedules";
 import type { AllowanceSummary } from "@/src/server/leave/allowance";
+import { useHistoryParam } from "@/src/lib/use-history-param";
 import { useOverlayParam } from "@/src/lib/use-overlay-param";
 import { createLeaveAction } from "./actions";
 import { AllowanceOverview } from "./AllowanceOverview";
@@ -72,7 +73,8 @@ export function LeaveClient({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [createOpen, setCreateOpen] = useOverlayParam("new", "leave");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // In the URL, so that one leave can be linked to.
+  const [selectedId, setSelectedId] = useHistoryParam("leave");
   const calendarLabels = useLeaveCalendarLabels(`${month}-01`);
 
   // The dialog looks its leave up in the latest props, so an uploaded note shows up in place.

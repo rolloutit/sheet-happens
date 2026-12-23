@@ -48,6 +48,7 @@ import { Input } from "@/src/components/ui/Input";
 import { Pager } from "@/src/components/ui/Pager";
 import type { MemberPreferenceOptions } from "@/src/lib/member-preferences";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
+import { useHistoryParam } from "@/src/lib/use-history-param";
 import { deleteSearchParamValue, setSearchParamList } from "@/src/lib/search-params";
 import { cn } from "@/src/lib/utils";
 import type { AdminPersonRow, PeopleListResult } from "@/src/server/users";
@@ -69,10 +70,13 @@ import { AnonymizeMemberDialog } from "./AnonymizeMemberDialog";
 import { ArchiveMemberDialog } from "./ArchiveMemberDialog";
 import { InviteMemberButton } from "./InviteMemberButton";
 import { InviteMemberDrawer } from "./InviteMemberDrawer";
+import { MEMBER_PARAM } from "./invite-overlay";
 import { MemberEditDrawer } from "./MemberEditDrawer";
 
 export type AdminPeopleTableProps = {
   result: PeopleListResult;
+  /** The member `?member=` names, who may be on another page of the list. */
+  linkedMember: AdminPersonRow | null;
   currentMemberId: string;
   preferenceOptions: MemberPreferenceOptions;
   todayDate: string;
@@ -102,6 +106,7 @@ type FilterFormState = {
 
 export function AdminPeopleTable({
   result,
+  linkedMember,
   currentMemberId,
   preferenceOptions,
   todayDate,
@@ -113,7 +118,9 @@ export function AdminPeopleTable({
   const rows = result.rows;
   const [message, setMessage] = useState<AdminPeopleActionState | null>(null);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
-  const [editingMember, setEditingMember] = useState<AdminPersonRow | null>(null);
+  const [pickedMember, setPickedMember] = useState<AdminPersonRow | null>(null);
+  const [linkedMemberId, setLinkedMemberId] = useHistoryParam(MEMBER_PARAM);
+  const editingMember = pickedMember ?? (linkedMember?.id === linkedMemberId ? linkedMember : null);
   const [archivingMember, setArchivingMember] = useState<AdminPersonRow | null>(null);
   const [anonymizingMember, setAnonymizingMember] = useState<AdminPersonRow | null>(null);
   const [resettingTotpMember, setResettingTotpMember] = useState<AdminPersonRow | null>(null);
@@ -273,7 +280,7 @@ export function AdminPeopleTable({
           edit: (row) => t("table.editMember", { name: row.name }),
         }}
         onEdit={(row) => {
-          setEditingMember(getAdminPersonRow(rows, row));
+          setPickedMember(getAdminPersonRow(rows, row));
           setMessage(null);
         }}
         rowActions={(row) => (
@@ -381,7 +388,9 @@ export function AdminPeopleTable({
         preferenceOptions={preferenceOptions}
         todayDate={todayDate}
         onOpenChange={(open) => {
-          if (!open) setEditingMember(null);
+          if (open) return;
+          setPickedMember(null);
+          if (linkedMemberId) setLinkedMemberId(null);
         }}
         onResult={setMessage}
         onSaved={() => router.refresh()}

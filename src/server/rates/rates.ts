@@ -92,9 +92,7 @@ type RateManagementDb = {
   projectAssignment: {
     findMany(args: {
       where: {
-        project: {
-          deletedAt: null;
-        };
+        project: { deletedAt: null } | { id: string; deletedAt: { not: null } };
       };
       orderBy: Array<Record<string, "asc" | "desc">>;
       select: AssignmentRateListSelect;
@@ -419,16 +417,17 @@ export async function listMemberRatesForAdmin(
   return members.map((member) => mapMemberRateRow(member, today));
 }
 
+/** Of every live project, or of the one archived project named. */
 export async function listAssignmentRatesForAdmin(
-  deps: { db?: RateManagementDb; now?: () => Date } = {},
+  deps: { archivedProjectId?: string; db?: RateManagementDb; now?: () => Date } = {},
 ): Promise<AdminAssignmentRateRow[]> {
   const db = deps.db ?? (prisma as unknown as RateManagementDb);
   const today = toDateOnly(deps.now?.() ?? new Date());
   const assignments = await db.projectAssignment.findMany({
     where: {
-      project: {
-        deletedAt: null,
-      },
+      project: deps.archivedProjectId
+        ? { id: deps.archivedProjectId, deletedAt: { not: null } }
+        : { deletedAt: null },
     },
     orderBy: [{ projectId: "asc" }, { memberId: "asc" }],
     select: {

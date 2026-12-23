@@ -421,6 +421,25 @@ export async function listProjectDirectoryForAdmin(
   };
 }
 
+/**
+ * One project by id, whatever page of the directory it is on. Unlike the directory this also finds
+ * an archived one, which is a project with both `ARCHIVED` and `deletedAt` set.
+ */
+export async function getProjectForAdmin(
+  projectId: string,
+  deps: { db?: ProjectManagementDb } = {},
+): Promise<AdminProjectRow | null> {
+  const db = deps.db ?? (prisma as unknown as ProjectManagementDb);
+  const projects = await db.project.findMany({
+    where: { id: projectId, OR: [{ deletedAt: null }, { status: "ARCHIVED" }] },
+    orderBy: [{ name: "asc" }],
+    select: projectListSelect,
+  });
+  const project = (projects as ProjectListRecord[]).at(0);
+
+  return project ? mapProjectToAdminRow(project) : null;
+}
+
 export async function listProjectOptionsForAdmin(
   deps: { db?: ProjectManagementDb } = {},
 ): Promise<AdminProjectOptionRow[]> {

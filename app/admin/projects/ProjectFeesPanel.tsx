@@ -29,11 +29,14 @@ import type { ProjectFeeRow } from "@/src/server/client-billing";
 export function ProjectFeesPanel({
   projectId,
   fixedFee,
+  readOnly = false,
   todayDate,
   currencyOptions,
 }: {
   projectId: string;
   fixedFee: boolean;
+  /** An archived project keeps its instalments on show, and none can change. */
+  readOnly?: boolean;
   todayDate: string;
   currencyOptions: readonly SelectOption[];
 }) {
@@ -129,16 +132,18 @@ export function ProjectFeesPanel({
                       {fee.note ? `${date}, ${fee.note}` : date}
                     </span>
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t("removeFor", { date })}
-                    disabled={pending}
-                    onClick={() => setRemoving(fee)}
-                  >
-                    {t("remove")}
-                  </Button>
+                  {readOnly ? null : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      aria-label={t("removeFor", { date })}
+                      disabled={pending}
+                      onClick={() => setRemoving(fee)}
+                    >
+                      {t("remove")}
+                    </Button>
+                  )}
                 </div>
                 {removing?.id === fee.id ? (
                   <div
@@ -181,7 +186,7 @@ export function ProjectFeesPanel({
           })}
         </ul>
       )}
-      {fixedFee ? (
+      {fixedFee && !readOnly ? (
         <form
           className="grid gap-3"
           noValidate

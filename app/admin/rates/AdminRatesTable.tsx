@@ -25,6 +25,7 @@ import { Input } from "@/src/components/ui/Input";
 import { SegmentedControl } from "@/src/components/ui/SegmentedControl";
 import type { SelectOption } from "@/src/lib/member-preferences";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
+import { useHistoryParam } from "@/src/lib/use-history-param";
 import { cn } from "@/src/lib/utils";
 import type { AdminProjectRow } from "@/src/server/projects";
 import type {
@@ -96,7 +97,8 @@ export function AdminRatesTable({
   // Multi-select: an empty list means "every project", so there is no "all" sentinel value.
   const [projectFilter, setProjectFilter] = useState<string[]>([]);
   const [groupFilter, setGroupFilter] = useState<string[]>([]);
-  const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
+  // In the URL, so that one person's rates can be linked to.
+  const [selectedMemberId, setSelectedMemberId] = useHistoryParam("member");
   const [actionState, setActionState] = useState<RateActionState>(initialActionState);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [, startTransition] = useTransition();

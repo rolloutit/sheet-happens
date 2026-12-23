@@ -34,11 +34,11 @@
       "label": "Jump anywhere...",
       "open": "Open search",
       "title": "Jump anywhere",
-      "description": "Search pages and functions. Move with the arrow keys, Enter opens the selected row.",
-      "search": "Search pages and functions",
+      "description": "Search pages, functions and data. Move with the arrow keys, Enter opens the selected row.",
+      "search": "Search pages, functions and data",
       "results": "Results",
       "resultCount": "{count, plural, one {# result} other {# results}}",
-      "empty": "No page or function matches.",
+      "empty": "Nothing matches.",
       "close": "Close",
       "hints": {
         "move": "move",
@@ -70,6 +70,37 @@
         "manual": "Help: Manual",
         "connector": "Help: Claude connector",
         "api": "Help: REST API"
+      },
+      "searching": "Searching...",
+      "failed": "Data search failed just now. Pages and functions still work.",
+      "firstOf": "{group}: first {shown} of {total}",
+      "showAll": "Open all {total} in the list",
+      "auditLog": "Search the audit log for {query}",
+      "auditLogGroup": "Audit log",
+      "dataGroups": {
+        "my-leave": "My leave",
+        "my-payslip": "My payslips",
+        "my-timesheet": "My timesheets",
+        "my-invoice": "My invoices",
+        "person": "People",
+        "project": "Projects",
+        "project-group": "Project groups",
+        "assignment": "Assignments",
+        "rate": "Rates",
+        "payslip": "Payslips",
+        "timesheet": "Timesheets",
+        "invoice": "Invoices",
+        "leave": "Leave"
+      },
+      "badges": {
+        "inactive": "inactive",
+        "archived": "archived",
+        "invited": "invited"
+      },
+      "found": {
+        "note": "found in the note",
+        "description": "found in the description",
+        "rejectionReason": "found in the rejection reason"
       }
     },
     "scope": {
@@ -1833,6 +1864,7 @@
     "detail": {
       "eyebrow": "Project",
       "inactiveWarning": "This project is not active. It stays visible for admin work, but should not be used for new time-entry choices.",
+      "archivedNotice": "This project is archived: it can be viewed but not changed.",
       "assignments": "Assignments",
       "groups": "Groups",
       "updated": "Updated",

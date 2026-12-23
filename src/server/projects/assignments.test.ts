@@ -209,6 +209,18 @@ describe("project assignment services", () => {
     ]);
   });
 
+  it("lists one archived project's assignments only when that project is named", async () => {
+    const { db } = createAssignmentDb();
+    await listProjectAssignmentsForAdmin({ db });
+    await listProjectAssignmentsForAdmin({ db, archivedProjectId: "project-9" });
+
+    const wheres = vi.mocked(db.projectAssignment.findMany).mock.calls.map(([args]) => args.where);
+    expect(wheres).toEqual([
+      { project: { deletedAt: null } },
+      { project: { id: "project-9", deletedAt: { not: null } } },
+    ]);
+  });
+
   it("assigns invited members and stores ownership plus audit data", async () => {
     const { db, tx } = createAssignmentDb();
 

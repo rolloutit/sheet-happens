@@ -7,16 +7,22 @@ import { AttentionBadge } from "@/src/components/ui/AttentionBadge";
 import { Button } from "@/src/components/ui/Button";
 import { SectionHead } from "@/src/components/ui/SectionHead";
 import { getMemberPreferenceOptions } from "@/src/lib/member-preferences";
+import { idSearchParam } from "@/src/lib/search-params";
 import {
   mapMemberToShellProfile,
   mapMemberToShellUser,
   requireAdminAppMember,
 } from "@/src/server/auth/app-access";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
-import { listPeopleForAdmin, type PeopleListSearchParams } from "@/src/server/users";
+import {
+  getPersonForAdmin,
+  listPeopleForAdmin,
+  type PeopleListSearchParams,
+} from "@/src/server/users";
 import { getShellAttention } from "@/src/server/users/shell-attention";
 import { AdminPeopleTable } from "./AdminPeopleTable";
 import { InviteMemberButton } from "./InviteMemberButton";
+import { MEMBER_PARAM } from "./invite-overlay";
 
 export const dynamic = "force-dynamic";
 
@@ -28,8 +34,10 @@ export default async function AdminPeoplePage({ searchParams }: AdminPeoplePageP
   const { member: admin } = await requireAdminAppMember("/admin/people");
   const t = await getTranslations("AdminPeople");
   const resolvedSearchParams = (await searchParams) ?? {};
-  const [people, attention] = await Promise.all([
+  const linkedMemberId = idSearchParam(resolvedSearchParams[MEMBER_PARAM]);
+  const [people, linkedMember, attention] = await Promise.all([
     listPeopleForAdmin(resolvedSearchParams),
+    linkedMemberId ? getPersonForAdmin(linkedMemberId) : null,
     getShellAttention(),
   ]);
   const preferenceOptions = getMemberPreferenceOptions();
@@ -82,6 +90,7 @@ export default async function AdminPeoplePage({ searchParams }: AdminPeoplePageP
 
         <AdminPeopleTable
           result={people}
+          linkedMember={linkedMember}
           currentMemberId={admin.id}
           preferenceOptions={preferenceOptions}
           todayDate={todayDate}

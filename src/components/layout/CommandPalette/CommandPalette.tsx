@@ -1,7 +1,15 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
 
+import { Badge } from "@/src/components/ui/Badge";
 import {
   Command,
   CommandGroup,
@@ -13,6 +21,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/src/com
 import { rankMatches } from "@/src/lib/search-match";
 import { cn } from "@/src/lib/utils";
 import type { CommandPaletteItem, CommandPaletteProps } from "./CommandPalette.types";
+
+/** Long enough to skip the requests between two keystrokes, short enough not to be waited for. */
+const SEARCH_DELAY_MS = 150;
 
 /**
  * The `⌘K` dialog: one field over a ranked, grouped list.
@@ -55,17 +66,27 @@ export function CommandPalette<T extends CommandPaletteItem>({
 
 function PaletteBody<T extends CommandPaletteItem>({
   items,
+  search,
   labels,
   newTabKeys = "⌘↵",
   close,
   onSelect,
 }: Omit<CommandPaletteProps<T>, "open" | "onOpenChange" | "className"> & { close: () => void }) {
   const [query, setQuery] = useState("");
-  const shown = query.trim() ? rankMatches(items, query) : items.filter((item) => !item.searchOnly);
-  const groups = groupItems(shown);
+  const typed = query.trim();
+  const matches = typed ? rankMatches(items, query) : items.filter((item) => !item.searchOnly);
+  const found = useFoundItems(typed, search);
+  const shown = [...matches, ...found.items];
+  const total = shown.filter((item) => !item.onward).length;
+  const failure = found.failed ? labels.failed : "";
+
+  function isDisabled(item: T) {
+    // Rows of the previous text stay until the next ones arrive, but Enter must not open them.
+    return item.disabled || (found.pending && found.items.includes(item));
+  }
 
   function select(item: T, newTab = false) {
-    if (item.disabled) return;
+    if (isDisabled(item)) return;
     close();
     onSelect(item, { newTab: newTab && Boolean(item.href) });
   }
@@ -102,14 +123,22 @@ function PaletteBody<T extends CommandPaletteItem>({
       <p
         role="status"
         className={cn(
-          shown.length > 0 ? "sr-only" : "px-3 pb-6 pt-8 text-center text-sm text-muted-foreground",
+          total > 0 ? "sr-only" : "px-3 pb-6 pt-8 text-center text-sm text-muted-foreground",
         )}
       >
-        {shown.length > 0 ? labels.resultCount(shown.length) : labels.empty}
+        {total > 0
+          ? `${labels.resultCount(total)} ${failure}`
+          : found.pending
+            ? labels.searching
+            : failure || labels.empty}
       </p>
       <CommandList label={labels.results} className="max-h-[min(26rem,55vh)]">
-        {groups.map(([group, groupedItems]) => (
-          <CommandGroup key={group} heading={group}>
+        {[
+          ...groupItems(matches, "item"),
+          // Keyed by the text they were found for: cmdk only selects a row that has just appeared.
+          ...groupItems(found.items, `found:${found.query}`),
+        ].map(({ key, heading, items: groupedItems }) => (
+          <CommandGroup key={key} heading={heading}>
             {groupedItems.map((item) => {
               const Icon = item.icon;
 
@@ -118,7 +147,7 @@ function PaletteBody<T extends CommandPaletteItem>({
                   key={item.id}
                   value={item.id}
                   data-command-id={item.id}
-                  disabled={item.disabled}
+                  disabled={isDisabled(item)}
                   onClickCapture={(event) => handleClickCapture(event, item)}
                   onSelect={() => select(item)}
                 >
@@ -129,10 +158,11 @@ function PaletteBody<T extends CommandPaletteItem>({
                   )}
                   <span className="min-w-0 truncate font-medium">{item.label}</span>{" "}
                   {item.description ? (
-                    <span className="shrink-0 text-xs text-muted-foreground">
+                    <span className="min-w-0 truncate text-xs text-muted-foreground">
                       {item.description}
                     </span>
-                  ) : null}
+                  ) : null}{" "}
+                  {item.badge ? <Badge className="shrink-0 py-0.5">{item.badge}</Badge> : null}
                   {item.shortcut ? <Keys className="ml-auto">{item.shortcut}</Keys> : null}
                 </CommandItem>
               );
@@ -140,6 +170,12 @@ function PaletteBody<T extends CommandPaletteItem>({
           </CommandGroup>
         ))}
       </CommandList>
+      {/* The status above already says it to a screen reader. */}
+      {total > 0 && (failure || (found.pending && found.items.length === 0)) ? (
+        <p aria-hidden="true" className="px-3 py-2 text-xs text-muted-foreground">
+          {failure || labels.searching}
+        </p>
+      ) : null}
       <div
         aria-hidden="true"
         className="mt-2 hidden gap-4 border-t border-border px-3 pt-3 text-xs text-muted-foreground md:flex"
@@ -171,15 +207,59 @@ function Keys({ className, children }: { className?: string; children: string })
   );
 }
 
+/** What `search` finds for the text, a moment after the typing pauses. */
+function useFoundItems<T extends CommandPaletteItem>(
+  typed: string,
+  search: CommandPaletteProps<T>["search"],
+) {
+  const [found, setFound] = useState<{ query: string; items: readonly T[]; failed: boolean }>({
+    query: "",
+    items: [],
+    failed: false,
+  });
+  // The caller's function is a new one on every render; only new text is a reason to ask again.
+  const runSearch = useEffectEvent((query: string, signal: AbortSignal) => search?.(query, signal));
+
+  useEffect(() => {
+    if (!typed) return;
+
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
+      try {
+        const items = (await runSearch(typed, controller.signal)) ?? [];
+        if (!controller.signal.aborted) setFound({ query: typed, items, failed: false });
+      } catch {
+        if (!controller.signal.aborted) setFound({ query: typed, items: [], failed: true });
+      }
+    }, SEARCH_DELAY_MS);
+
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [typed]);
+
+  if (!search || !typed) return { query: "", items: [], failed: false, pending: false };
+
+  const pending = found.query !== typed;
+  return { ...found, failed: found.failed && !pending, pending };
+}
+
 /** Groups in order of their best item, so the first row on screen is always the best match. */
-function groupItems<T extends CommandPaletteItem>(items: readonly T[]) {
-  const groups = new Map<string, T[]>();
+function groupItems<T extends CommandPaletteItem>(items: readonly T[], keyPrefix: string) {
+  const groups = new Map<string, { key: string; heading: string; items: T[] }>();
 
   for (const item of items) {
     const group = groups.get(item.group);
-    if (group) group.push(item);
-    else groups.set(item.group, [item]);
+    if (group) group.items.push(item);
+    else {
+      groups.set(item.group, {
+        key: `${keyPrefix}:${item.group}`,
+        heading: item.group,
+        items: [item],
+      });
+    }
   }
 
-  return [...groups];
+  return [...groups.values()];
 }

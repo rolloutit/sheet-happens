@@ -4,12 +4,14 @@ import { AppShell } from "@/src/components/layout/AppShell";
 import { FormSection } from "@/src/components/ui/FormSection";
 import { SectionHead } from "@/src/components/ui/SectionHead";
 import { getMemberPreferenceOptions } from "@/src/lib/member-preferences";
+import { idSearchParam } from "@/src/lib/search-params";
 import {
   mapMemberToShellProfile,
   mapMemberToShellUser,
   requireAdminAppMember,
 } from "@/src/server/auth/app-access";
 import {
+  getProjectForAdmin,
   listProjectAssignableMembersForAdmin,
   listProjectAssignmentsForAdmin,
   listProjectDirectoryForAdmin,
@@ -20,6 +22,7 @@ import {
 import { listAssignmentRatesForAdmin } from "@/src/server/rates";
 import { AdminProjectGroupsPanel } from "./AdminProjectGroupsPanel";
 import { AdminProjectsTable } from "./AdminProjectsTable";
+import { PROJECT_DETAIL_PARAM } from "./project-overlays";
 import { ProjectBulkAssignButton } from "./ProjectBulkAssignButton";
 import { ProjectCreateButton } from "./ProjectCreateButton";
 import { ProjectGroupCreateButton } from "./ProjectGroupCreateButton";
@@ -34,7 +37,9 @@ export default async function AdminProjectsPage({ searchParams }: AdminProjectsP
   const { member: admin } = await requireAdminAppMember("/admin/projects");
   const t = await getTranslations("AdminProjects");
   const resolvedSearchParams = (await searchParams) ?? {};
+  const linkedProjectId = idSearchParam(resolvedSearchParams[PROJECT_DETAIL_PARAM]);
   const [
+    linkedProject,
     projectDirectory,
     projectOptions,
     groups,
@@ -42,6 +47,7 @@ export default async function AdminProjectsPage({ searchParams }: AdminProjectsP
     assignmentRates,
     assignableMembers,
   ] = await Promise.all([
+    linkedProjectId ? getProjectForAdmin(linkedProjectId) : null,
     listProjectDirectoryForAdmin(resolvedSearchParams),
     listProjectOptionsForAdmin(),
     listProjectGroupsForAdmin(),
@@ -49,6 +55,14 @@ export default async function AdminProjectsPage({ searchParams }: AdminProjectsP
     listAssignmentRatesForAdmin(),
     listProjectAssignableMembersForAdmin(),
   ]);
+  // The lists leave archived projects out; the one the link names still shows who worked on it.
+  const archivedProjectId = linkedProject?.status === "ARCHIVED" ? linkedProject.id : undefined;
+  const [archivedAssignments, archivedRates] = archivedProjectId
+    ? await Promise.all([
+        listProjectAssignmentsForAdmin({ archivedProjectId }),
+        listAssignmentRatesForAdmin({ archivedProjectId }),
+      ])
+    : [[], []];
   const activeProjects = projectDirectory.stats.activeProjects;
   const internalProjects = projectDirectory.stats.internalProjects;
   const totalProjects = projectDirectory.stats.totalProjects;
@@ -108,10 +122,11 @@ export default async function AdminProjectsPage({ searchParams }: AdminProjectsP
           >
             <AdminProjectsTable
               result={projectDirectory}
+              linkedProject={linkedProject}
               projectOptions={projectOptions}
               groups={groups}
-              assignments={assignments}
-              assignmentRates={assignmentRates}
+              assignments={[...assignments, ...archivedAssignments]}
+              assignmentRates={[...assignmentRates, ...archivedRates]}
               assignableMembers={assignableMembers}
               todayDate={todayDate}
               currencyOptions={getMemberPreferenceOptions().currencies}
