@@ -5094,7 +5094,7 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
 
 ## Jump Anywhere (`⌘K`)
 
-Plan: `docs/universal-search.md`, steps 1 to 5. Pages, functions, data, time entries, notes, the
+Plan: `docs/universal-search.md`, steps 1 to 6. Pages, functions, data, time entries, notes, the
 content of files, the manual, stepping into a person or project, and recent items. Run as an admin, an employee and a contractor, in Hungarian and English.
 
 ### Opening
@@ -5226,6 +5226,22 @@ content of files, the manual, stepping into a person or project, and recent item
     `Manual`, below the data. `Enter` opens the Help page at that chapter, from the Help page as well.
 49. As an employee and as a contractor, search for `audit` and `people and access`: no admin chapter is
     found, and neither profile finds the chapter written for the other.
+
+### Logging time in one line
+
+50. On the dashboard type `2h30`, the beginning of one of your projects and a description: a row under
+    `Log time` shows the description, 2.5 h, the project and today. `Enter` saves it and a message says
+    so; `/time` has the entry. Do it again on `/time` itself: the day shows it at once.
+51. Press `Undo` in the message: the entry is gone.
+52. Type only the first word of a name that two of your projects share: each has a row, and `Enter`
+    saves the selected one.
+53. Add `tegnap`, `hétfő` or a date such as `12.21` beside the time or at the end: the row shows that day.
+    In the middle of the description such a word stays part of it.
+54. Leave out the description, then the project: a grey row says what is missing and `Enter` does
+    nothing. The same for a day on leave, in a submitted month or in a closed week, with the reason.
+55. Type a project you are not assigned to: it is neither offered nor named. A project with declared
+    hours says that it declares monthly.
+56. `8 atlas`, `2026 december` and other searches that start with a number offer nothing to save.
 
 ## Billable Time
 
@@ -5504,6 +5520,8 @@ only: hours, timesheets and pay are the same either way. Design:
   archiving the last one removes both; a snoozed member alone shows neither, and a member never sees it.
 - `⌘K` opens on every signed-in page, finds pages and functions in both languages, and shows a
   non-admin nothing that belongs to admins.
+- A line such as `2h30 atlas code review` in `⌘K` logs time on the member's own project, on any page, and
+  can be undone. A closed, submitted or leave day is refused before `Enter`.
 - `⌘K` finds a file by a word inside it: an admin anybody's, everyone else only their own. No tax id,
   TAJ number or bank account finds a payslip or a sick note.
 - An entry switched off with the `$` stays non-billable through edit, timer stop, copy and undo, its
