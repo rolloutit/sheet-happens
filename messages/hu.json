@@ -1393,7 +1393,7 @@
     "archiveDialog": {
       "title": "Tag archiválása?",
       "titleNamed": "{name} archiválása?",
-      "description": "Ez letiltja a későbbi alkalmazáshozzáférést és visszavonja az aktív munkameneteket, de megtartja a történeti adatokat riportokhoz, számlákhoz, bérjegyzékekhez és audit naplóhoz.",
+      "description": "Ez letiltja a későbbi alkalmazáshozzáférést és visszavonja az aktív munkameneteket, de megtartja a történeti adatokat riportokhoz, számlákhoz, bérjegyzékekhez és audit naplóhoz. A profilkép és a belépési adatok az archiválás után 90 nappal törlődnek.",
       "warning": "Ez nem GDPR-törlés. A személyes adatok törléséhez archiválás után anonimizáld a tagot."
     },
     "anonymizeDialog": {
@@ -2285,7 +2285,8 @@
         "member__anonymized": "Anonimizálva",
         "mcp__admin_read": "Csapatadatok olvasása AI-agenttel",
         "member__inactivity_snoozed": "Inaktivitási kérdés elnémítva",
-        "member__inactivity_snooze_ended": "Inaktivitási kérdés újra bekapcsolva"
+        "member__inactivity_snooze_ended": "Inaktivitási kérdés újra bekapcsolva",
+        "member__access_data_purged": "Belépési adatok és kép törölve"
       },
       "targets": {
         "transferred_workday": "Áthelyezett munkanap",

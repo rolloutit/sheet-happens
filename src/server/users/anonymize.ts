@@ -2,6 +2,7 @@ import { prisma } from "@/src/server/db/client";
 import { Prisma } from "@/src/server/db/generated/client";
 import { getObjectStorage, type ObjectStorage } from "@/src/server/storage/object-storage";
 
+import { CLEARED_ACCESS_FIELDS, deleteAccessData } from "./access-data";
 import { MemberLifecycleError, type MemberLifecycleInput } from "./lifecycle";
 import { buildPseudonym, scrubJson, scrubText, type ScrubTarget } from "./personal-data-scrub";
 
@@ -103,19 +104,14 @@ export async function anonymizeMember(
           lastName: pseudonym.lastName,
           displayName: pseudonym.displayName,
           email: pseudonym.email,
-          authUserId: null,
-          avatarStorageBucket: null,
-          avatarStorageKey: null,
-          avatarContentType: null,
-          avatarByteSize: null,
-          avatarUpdatedAt: null,
+          ...CLEARED_ACCESS_FIELDS,
           lastSignInAt: null,
           anonymizedAt: now,
           anonymousNumber,
         },
       });
 
-      await deleteAccessData(tx, current, target);
+      await deleteAccessData(tx, current, target.emails);
       await deletePersonalRecords(tx, current.id, target);
       const scrubbed = await scrubStoredJson(tx, target);
 
@@ -253,24 +249,6 @@ function distinct(values: string[]) {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))].sort(
     (a, b) => b.length - a.length,
   );
-}
-
-async function deleteAccessData(tx: Client, member: AnonymizableMember, target: ScrubTarget) {
-  await tx.apiToken.deleteMany({ where: { memberId: member.id } });
-  await tx.passwordSignInLockout.deleteMany({ where: { memberId: member.id } });
-  await tx.verification.deleteMany({
-    where: {
-      OR: [
-        // The magic link keeps the address in a JSON value, a password reset the user id.
-        ...target.emails.map((email) => ({
-          value: { contains: `"${email}"`, mode: "insensitive" as const },
-        })),
-        ...(member.authUserId ? [{ value: member.authUserId }] : []),
-      ],
-    },
-  });
-  // Takes the sessions, passwords, passkeys, authenticators and app grants with it.
-  if (member.authUserId) await tx.user.delete({ where: { id: member.authUserId } });
 }
 
 async function deletePersonalRecords(tx: Client, memberId: string, target: ScrubTarget) {

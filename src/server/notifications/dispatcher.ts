@@ -13,6 +13,7 @@ import { refreshStalePublicHolidays } from "@/src/server/leave/holidays";
 import { syncLeavesToExternalChannels } from "@/src/server/leave-sync";
 import { stopRunningTimersPastCutoff } from "@/src/server/time-tracking/time-entries";
 import { getDateCutoff, getTimeLockStartsAt } from "@/src/server/time-tracking/time-lock";
+import { purgeArchivedAccessData } from "@/src/server/users/access-data";
 import {
   getInvoiceReminderOccurrence,
   getMonthEndLeaveReminderOccurrence,
@@ -114,6 +115,10 @@ async function runLockedNotificationDispatcher(now: Date) {
     // Calendar events and Slack posts for recorded leave; never throws.
     const leaveSync = await syncLeavesToExternalChannels({ since, now });
     refreshHolidaysInBackground(now);
+    // Does its work once a day, in the background: slow storage must not hold up notifications.
+    void purgeArchivedAccessData({ now }).catch((error: unknown) => {
+      console.error("[users] Purging archived members' access data failed.", error);
+    });
 
     const result = {
       workflowCount,

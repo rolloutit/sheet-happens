@@ -1393,7 +1393,7 @@
     "archiveDialog": {
       "title": "Archive member?",
       "titleNamed": "Archive {name}?",
-      "description": "This blocks future app access and revokes active sessions, but keeps historical records for reporting, invoices, payslips, and audit history.",
+      "description": "This blocks future app access and revokes active sessions, but keeps historical records for reporting, invoices, payslips, and audit history. The profile picture and sign-in data are deleted 90 days after archiving.",
       "warning": "This is not GDPR erasure. To erase personal data, anonymize the member after archiving."
     },
     "anonymizeDialog": {
@@ -2285,7 +2285,8 @@
         "member__anonymized": "Anonymized",
         "mcp__admin_read": "Team data read by an AI agent",
         "member__inactivity_snoozed": "Inactivity question snoozed",
-        "member__inactivity_snooze_ended": "Inactivity question resumed"
+        "member__inactivity_snooze_ended": "Inactivity question resumed",
+        "member__access_data_purged": "Sign-in data and picture deleted"
       },
       "targets": {
         "transferred_workday": "Transferred workday",

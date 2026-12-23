@@ -757,6 +757,14 @@ Server-side rules must enforce:
     archived or snoozed for a year.
   - `/admin/people/inactive` archives only a member with no open work schedule and no unpaid
     timesheet. The ordinary archive action on `/admin/people` has no such condition.
+- An archived member's sign-in data and profile picture are deleted automatically 90 days after
+  archiving (`src/server/users/access-data.ts`), checked once a day by the notification dispatcher.
+  - Deleted: the auth user with its sessions, passwords, passkeys, authenticators and app grants, API
+    tokens, sign-in lockouts and links, and the picture file. Everything else stays, the name, the
+    email and the date of the last sign-in included.
+  - Restoring the member afterwards makes them `INVITED` and sends a new invitation to their email.
+  - Each member gets a `member.access_data_purged` audit row with no actor. One who fails, for
+    example because object storage is down, keeps everything and is tried again the next day.
 - GDPR erasure is anonymization (`src/server/users/anonymize.ts`): an admin runs it on an archived
   member from `/admin/people`, once, with no way back.
   - The member row stays under a numbered pseudonym ("Volt munkatárs #7"), so hours, timesheets,

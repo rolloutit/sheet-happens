@@ -34,6 +34,7 @@ type MemberLifecycleDb = {
 };
 
 type MemberLifecycleTransaction = {
+  $queryRaw(query: TemplateStringsArray, ...values: unknown[]): Promise<unknown>;
   member: {
     findUnique(args: {
       where: { id: string };
@@ -709,6 +710,8 @@ export async function restoreArchivedMember(
   const tokenHash = hashInvitationToken(token);
 
   const result = await db.$transaction(async (tx) => {
+    // The purge of an archived member's access data may be deleting the auth user this looks at.
+    await tx.$queryRaw`SELECT id FROM members WHERE id = ${input.memberId}::uuid FOR UPDATE`;
     const member = await findMember(tx, input.memberId);
 
     if (!member.deletedAt && member.status !== "DELETED") {

@@ -58,6 +58,7 @@ function createLifecycleDb(
   } = {},
 ) {
   const tx = {
+    $queryRaw: vi.fn().mockResolvedValue([]),
     member: {
       findUnique: vi.fn().mockResolvedValue(overrides.member ?? baseMember),
       count: vi.fn().mockResolvedValue(overrides.activeAdminCount ?? 1),
@@ -240,6 +241,10 @@ describe("member lifecycle services", () => {
       },
     );
 
+    // Locked before it is read: the access data purge may be deleting the auth user right now.
+    expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.member.findUnique.mock.invocationCallOrder[0] ?? 0,
+    );
     expect(tx.member.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: {
