@@ -5079,6 +5079,43 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
   opens without animation.
 - Both languages and both themes, the dialogs and the gift on a phone.
 
+## Jump Anywhere (`⌘K`)
+
+Plan: `docs/universal-search.md`, step 1. Pages and functions only; people, projects and documents
+come later. Run as an admin and as a contractor, in Hungarian and English.
+
+### Opening
+
+1. On any page press `⌘K` (`Ctrl+K` on Windows and Linux): the palette opens with the field focused.
+   It also opens while typing in a filter field. Press it again, or `Esc`: it closes and the focus is
+   back where it was.
+2. The header pill opens it too and shows the key of this machine. On a phone a magnifier button
+   stands in for the pill, and the header still fits with a timer running.
+3. With a drawer or dialog open the shortcut does nothing, so half-typed data is not lost.
+
+### Finding
+
+4. With nothing typed the list is short: functions, then pages. On `/time` that page's own commands
+   come first, with their keys.
+5. Type `oradij`, `rates`, `projektet`, `szabi`: each finds its page or function, without accents, in
+   either language and with a Hungarian ending. `invite member` and `member invite` give the same row.
+6. Type `payslips` as an admin who is an employee: two rows, one marked `Admin`.
+7. Type nonsense: the list says that no page or function matches. Reopen: the field is empty.
+8. As a contractor search for `invite`, `people`, `audit`, `accountant`: nothing admin-only appears.
+
+### Running
+
+9. `↑`/`↓` and `Enter` open a row, a click does the same, and `⌘Enter` or `⌘`-click opens a page in a
+   new tab.
+10. From the dashboard run `New entry`, `Start timer`, `Add leave`, and as an admin `Invite member`,
+    `New project`, `New project group`, `Bulk assign`, `Add leave for someone`: each lands on its page
+    with the form open, and closing the form does not reopen it on reload.
+11. Start a timer: the palette offers `Stop timer` instead, and running it stops the timer in place.
+12. On `/settings` jump to another section: it changes without leaving the page. On a phone the page
+    scrolls to the section.
+13. `Light theme`, `Dark theme`, `System theme` and the language switch act at once. `Sign out` asks
+    first.
+
 ## Regression Checklist For Every Release
 
 - An employee can record vacation and sick leave from yesterday on, a half day only on a single
@@ -5311,3 +5348,5 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
 - While at least one inactive member waits for a decision, an admin sees a round `!` on `People` in the
   sidebar (open, collapsed and in the mobile menu) and on the `Inactive members` button. Snoozing or
   archiving the last one removes both; a snoozed member alone shows neither, and a member never sees it.
+- `⌘K` opens on every signed-in page, finds pages and functions in both languages, and shows a
+  non-admin nothing that belongs to admins.
