@@ -1,0 +1,268 @@
+# Universal Search (`⌘K`)
+
+Date: 2026-12-23 · Status: **step 1 implemented** (pages and functions), the rest is agreed design
+
+One field, on every page, that finds a person, an assignment, a project, a payslip, a timesheet or an
+invoice, and also runs a function ("invite member", "start timer").
+
+## 1. Where it stood before
+
+Before step 1; kept as the reason for the design.
+
+- The header pill ("Ugrás bárhová...") is **disabled** and badged "Hamarosan" on every page:
+  `AppShell` renders it so unless `onCommand` is passed, and no page passes it.
+- `⌘K` works on `/time` only (`app/time/TimeCommandPalette.tsx`): today, view switch, new entry,
+  timer, shortcut sheet. No data, no navigation.
+- `layout/CommandPalette` is a list of buttons: no arrow keys or Enter, no accent folding
+  (`kovacs` misses `Kovács`), and the previous query is still there on reopening. `ui/Command` (cmdk)
+  already solves the first two.
+- No plan existed. Earlier mentions: `time-view-redesign.md` §8 (time commands),
+  `time-entry-suggestions.md` Q1 (quick add from `⌘K`), `database-schema.md` ("trigram or lower-name
+  search can be added later for global search").
+
+## 2. How it behaves
+
+**Opening.** `⌘K` / `Ctrl+K` anywhere inside the signed-in shell, including from a text field; the
+header pill; a search icon in the header on phones, where the pill is hidden. The key hint reads
+`⌘K` or `Ctrl K` by platform.
+
+**Empty field.** Recently opened items (up to 5), then the actions of the current page, then the most
+useful global actions.
+
+**Typing.** Pages and actions match instantly in the browser. Data arrives from the server after a
+short debounce, into its own groups below, so a row never moves under the cursor. At most 5 rows per
+group, with "Show all" leading to the filtered admin list where one exists.
+
+**Keys.** `↑ ↓` move, `Enter` opens, `⌘Enter` opens in a new tab, `Tab` drills into a person or
+project, `Backspace` on an empty field steps back out, `Esc` closes.
+
+**Over an open dialog or drawer `⌘K` does nothing.** Leaving for another page from there would throw
+away whatever was being typed.
+
+**Every word must match, in any order**, against everything known about the item, in both languages:
+
+| Typed                 | Finds                                               |
+| --------------------- | --------------------------------------------------- |
+| `kovacs`              | Kovács Lena, their assignments and recent documents |
+| `lena bérjegyzék nov` | Lena's November payslip                             |
+| `atlas lena`          | Lena's assignment on Atlas                          |
+| `novemberi timesheet` | November timesheets                                 |
+| `INV-2026-014`        | the timesheet that carries that invoice             |
+| `meghívás` / `invite` | the "Invite member" action                          |
+| `szabi` / `vacation`  | "Record leave" and the leave pages                  |
+
+Hungarian endings are tolerated by one small rule: a typed word also matches a known word of at least
+4 letters that it starts with, if at most 3 letters are left over (`novemberi`, `bérjegyzéke`,
+`Lenának`).
+
+**Drill-in.** `Tab` on a person lists what belongs to them: details, assignments, rates, payslips or
+timesheets (by profile), leave, report. Most of these are existing pages with an existing filter, so
+this is cheap and answers "show me everything about Lena" without a new screen.
+
+## 3. What is searchable, and where it leads
+
+**Everyone, own data only.** An admin gets these too, for their own records.
+
+| Item             | Who         | Matches on                                                         | Opens                                           | Link today |
+| ---------------- | ----------- | ------------------------------------------------------------------ | ----------------------------------------------- | ---------- |
+| Time entry       | everyone    | its description, project name, month; a monthly figure by its note | `/time?view=days&day=…` (monthly: `view=weeks`) | yes        |
+| Leave            | employee    | its note, month, "szabadság" / "betegszabadság"                    | `/leave?month=…&leave=<id>`, details dialog     | **new**    |
+| Payslip          | employee    | month                                                              | `/payslips?year=…`                              | yes        |
+| Timesheet        | contractor  | month, status, rejection reason                                    | `/timesheets?month=…`                           | yes        |
+| Invoice          | contractor  | invoice number, month, status, rejection reason                    | `/timesheets?month=…`                           | yes        |
+| Page, function   | by role     | name and synonyms                                                  | the page, or its form                           | yes        |
+| Settings section | by role     | name and synonyms                                                  | `/settings?section=…`                           | yes        |
+| Manual topic     | by audience | title and summary                                                  | `/help?tab=manual#<topic>`                      | **new**    |
+
+A member's own uploaded files and payslips match on their content too (§6).
+
+**Admin only, everyone's data.** An admin can search **every text in the app**, whoever wrote it.
+
+| Item             | Matches on, besides names and months                                                       | Opens                                         | Link today |
+| ---------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------- | ---------- |
+| Person           | email, reopening reasons, profile change reasons                                           | `/admin/people?member=<id>`, edit drawer      | **new**    |
+| Project          | notes                                                                                      | `/admin/projects?project=<id>`, detail drawer | **new**    |
+| Project group    | description                                                                                | `/admin/projects?manageGroup=<id>`            | **new**    |
+| Assignment       | notes                                                                                      | the project drawer                            | **new**    |
+| Rates of someone | rate notes                                                                                 | `/admin/rates?member=<id>`                    | **new**    |
+| Time entry       | description, admin modification reason                                                     | `/admin/reports` for that member and day      | yes        |
+| Declared hours   | note, admin modification reason, content of the proof                                      | `/admin/declared-hours?month=…`               | yes        |
+| Payslip          | file name and content                                                                      | `/admin/payslips?employeeMemberId=…&month=…`  | yes        |
+| Timesheet        | rejection, unlock and correction reasons                                                   | `/admin/timesheets/<id>`                      | yes        |
+| Invoice          | invoice number, rejection reason, file name and content                                    | its timesheet                                 | yes        |
+| Leave            | note, allowance note, file name and content of the sick note                               | `/admin/leave?member=…&month=…&hr=all`        | yes        |
+| Report, export   | title or subject, period, recipients                                                       | the page that lists it                        | to check   |
+| Audit log        | not mixed into the results: a last row "Search the audit log for …" carries the query over | `/admin/audit?q=…`                            | yes        |
+
+**Not searchable by anyone:** deleted records and files; passwords, tokens, passkeys and sessions;
+other people's unsaved drafts and personal notifications. An admin has no page for these either.
+
+**Repeated entries are one row.** The same description on the same project is grouped: "Code review ·
+Atlas · 12× · last on 18 December", opening the latest day. A daily standup must not fill the list.
+
+**A project is not a separate result for non-admins.** They have no project page; typing its name
+finds their own entries on it.
+
+**Left out for non-admins**, on purpose: colleagues and their absences, notes an admin wrote on an
+assignment, project or rate (their pages do not show these either), rate amounts, notifications, and
+the names of API tokens and connected apps.
+
+The **new** links are one search param each, in the shape `?new=member` already uses. The drawer must
+load its record by id, because the lists are paged and the row may not be on the current page.
+
+**Actions**: invite member, new project, new group, bulk assignment, record leave and start timer
+already open from a URL (`?new=…`). New time entry, stop timer, theme, language and sign-out call
+existing handlers. The palette **opens** forms and never approves, deletes, sends or marks paid
+directly: those stay on their page, with their confirmation.
+
+## 4. Privacy rules
+
+1. The server decides the scope from the session, never from the request. A non-admin query is bound
+   to the member's own id in the `where`, as in `queries.ts`. Hiding a row in the UI is not a boundary.
+2. **Non-admins find only their own data.** No colleague, no colleague's absence, although the leave
+   calendar shows those. A field is searchable only if the member's own pages already show it.
+3. Result rows show **no money** (rate, invoice amount) and never say that a leave is **sick leave**.
+   The palette is what gets opened during screen sharing. The page behind the row shows both. A hit in
+   a leave note says "found in the note" and does not quote it.
+4. **Admins search all text, including other people's** entry descriptions, leave notes and file
+   contents (decided 2026-12-23). A hit in a payslip or a sick note says "found in the file" and does
+   not quote it, for the same screen-sharing reason as above.
+5. A payslip result opens the filtered list, not the PDF. Opening the PDF is audited
+   (`payslip.previewed`), and arrowing through search results must not write that.
+6. The query travels in a POST body, not a URL, so names stay out of access logs. It is not stored.
+7. Recent items live in `localStorage` as type + id, keyed by member. Titles are resolved again on
+   the server, so lost access or a rename takes effect at once. Cleared on sign-out.
+
+## 5. Architecture
+
+**Server: `src/server/search`.** A registry of providers, like the MCP toolsets:
+
+```ts
+type SearchProvider = {
+  type: SearchResultType;
+  isAvailable: (viewer: Viewer) => boolean;
+  load: (viewer: Viewer, db: SearchDb) => Promise<SearchDocument[]>;
+};
+// SearchDocument: type, id, title, subtitle, words[], href, rank date
+```
+
+- Providers read narrow `select`s. One shared, pure function folds, matches and ranks. A new entity is
+  one provider file and one line in the registry.
+- **Two ways to match, one result.** Short lists (people, projects, groups, assignments, payslips,
+  timesheets, invoices, leave) are read live and matched in Node with `rankMatches`
+  (`src/lib/search-match.ts`), the matcher step 1 already uses. What grows without limit (everyone's time entries, file text) is matched in Postgres.
+- **Postgres side:** one migration adds the `pg_trgm` and `unaccent` extensions, an immutable
+  `fold_text()` SQL function that must agree with `foldText` (a shared test table checks both), and a
+  GIN trigram index on the folded description. Both extensions ship with PostgreSQL and a database
+  owner may create them, like `citext` and `pgcrypto` today. The Hungarian-ending rule becomes a few
+  shortened variants of the typed word, ranked below exact hits.
+- **Nothing but file text is copied.** Entries, notes and reasons are searched where they live, so an
+  edit, a delete or a lost permission shows at once and no index can drift from the data.
+- No separate search engine: a second service to run, secure and keep in sync, for a volume Postgres
+  handles easily.
+- Ranking: start of word before middle of word, title before other fields, active before inactive or
+  archived, newer month before older.
+
+**Transport: `POST /api/search`.** A route handler rather than a Server Action: Next runs a client's
+Server Actions one after another, and typing needs to cancel the previous request (`AbortController`).
+Guard: `requireActiveAppMemberForAction`; Zod-validated; `Cache-Control: private, no-store`; limited
+per member with the existing sliding-window limiter.
+
+**Client.**
+
+- `CommandPalette` is rebuilt on `ui/Command` with cmdk's own filter off: the server ranks data, the
+  shared function ranks commands.
+- It is mounted once, inside `AppShell`, which already knows role and profile and is absent from the
+  sign-in screens. The nav list moves out of `AppShell.tsx` so the sidebar and the palette share it.
+- Pages are Server Components and cannot pass callbacks to the shell, which is why `/time` has its own
+  palette. `AppShell` therefore provides a context, and a page's client component calls
+  `useRegisterCommands(...)`. `/time` moves to it and `TimeCommandPalette` is deleted, so there is one
+  `⌘K` everywhere.
+
+**i18n.** Labels in `hu.json` and `en.json`. Synonyms (`szabi`, `fizetési papír`, `payslip`) are never
+shown, so they live in one bilingual table in `AppShell/shell-commands.ts`: both languages always match
+whichever is active, and a test checks that every command is found by its name in the other one.
+
+## 6. File contents
+
+**What is read.**
+
+| File                            | Type           | Content indexed                                                     |
+| ------------------------------- | -------------- | ------------------------------------------------------------------- |
+| Payslip                         | PDF            | yes, with identifiers masked (below)                                |
+| Contractor invoice              | PDF            | yes                                                                 |
+| Hours proof                     | PDF            | yes                                                                 |
+| Sick note                       | PDF, PNG, JPEG | only a PDF that has real text; a photo needs OCR                    |
+| Report PDF, attendance workbook | PDF, XLSX      | no: generated from data that is already searchable; title is enough |
+
+**Where it goes.** One table, `document_texts`: document id, status (`READY`, `NO_TEXT`, `FAILED`),
+folded text, extractor version, attempts, error. A GIN trigram index on the text.
+
+**How it is filled.** A background job in the app, beside the notification scheduler but with its own
+loop and advisory lock, so a slow PDF cannot delay reminders:
+
+1. Pick a few live documents that have no `document_texts` row, or one from an older extractor version.
+2. Fetch the file from object storage, extract its text with `unpdf` (already a dependency, already
+   used for payslips) in a worker thread, with limits on time, pages and text length.
+3. Fold, mask, store. After three failed attempts: `FAILED`, counted on `/admin/system`.
+
+One query is therefore the queue, the retry and the **backfill**: files uploaded before the feature are
+simply the first ones without a row. The upload paths do not change and an upload never waits. A new
+file is findable shortly after. Each file is read once; a search never opens a file.
+
+**How it stays correct.**
+
+- A search always joins the live document and its owning record, so a deleted or replaced file, or
+  one the viewer may not open, is out at once. The job then deletes the leftover text.
+- **Anonymizing a member deletes the text of their files**, and the job skips those files from then
+  on. Payslips and invoices outlive anonymization, and a searchable name would undo it
+  (`docs/domain-model.md`).
+
+**Payslips reverse an earlier decision** (agreed 2026-12-23). `leave-allowance-timesheet-export.md`
+says tax id, salary and address are never read out of the parser. Indexing puts a second copy of the
+payslip's text in the database and its backups, so the **tax id, TAJ number and bank account are masked
+before storing**, and nobody can search for them. Salary and address become searchable, by admins and
+by the employee. That document is updated in the same PR as the feature. The leave parser itself does
+not change.
+
+**OCR is a later decision.** Photos and scanned PDFs end as `NO_TEXT` and are still found by person,
+month and file name. Their count tells whether OCR is worth it. If so, it runs on our own server
+(Tesseract, Hungarian + English), not in a cloud service: sick notes are health data.
+
+## 7. Delivery
+
+Each step is one PR into `develop` and useful alone.
+
+1. **Working palette everywhere (M).** Done. Rebuild on cmdk, shell mount, `/time` moved over, pages,
+   settings sections and actions. The pill comes alive, phone entry added. No server work.
+2. **Data search (L).** `src/server/search`, the endpoint, the new links; people, projects, groups,
+   assignments, payslips, timesheets, invoices, leave with own notes. Non-admins get their own share of
+   these in the same step.
+3. **Everyone's texts (M).** The migration; time entries, own for members and all for admins, with
+   grouping; the remaining notes and reasons.
+4. **File contents (L).** `document_texts`, the background job, the backfill, `/admin/system` counts,
+   the anonymization hook.
+5. **Comfort (M).** Drill-in, recent items, manual topics.
+6. **Later, separate decisions.** OCR; quick add (`2h30 atlas code review`,
+   `time-entry-suggestions.md` Q1); a real person page.
+
+**Tests.** Unit: matching, endings, ranking. Per provider: a member never receives another member's
+row or file text, an employee gets no timesheets, a contractor no payslips, rows carry no amount, no
+"sick" and no quote from a leave note, payslip or sick note. Files: scanned, damaged and
+password-protected PDFs, retry limit, deletion, replacement, anonymization, masking.
+Route: 401, 403, 429, bad input. Storybook `play`: keyboard, loading, empty, error, both themes,
+phone. E2E: `⌘K` → frozen-week project → drawer opens, under both roles. Plus HU/EN strings and a
+scenario in `manual-qa-test-plan.md`.
+
+## 8. Decisions
+
+Decided 2026-12-23:
+
+1. A person result opens the **existing edit drawer**. No person page for now.
+2. **Inactive people and archived projects are found**, ranked last, with a badge: old payslips and
+   invoices often belong to them. Deleted ones never appear.
+3. **Non-admins cannot search colleagues**, only their own data, including text they wrote: entry
+   descriptions and leave notes.
+4. Contractors also find their timesheets and invoices by the rejection reason an admin wrote to them.
+5. **Admins search every text**, other people's included, and file contents.
+6. **Payslip contents are indexed with the tax id, TAJ number and bank account masked** (§6).

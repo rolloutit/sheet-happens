@@ -564,7 +564,8 @@ The legend goes. Its three replacements:
 3. **The command palette** (`⌘K`, exists in `layout/CommandPalette`) gains the time commands so
    every action is searchable by name in both locales: Go to today, View: Day / Week / Month, Week
    layout: Agenda / Grid, New entry, Start timer, Stop timer, Duplicate last week, Copy yesterday,
-   Keyboard shortcuts.
+   Keyboard shortcuts. _Since 2026-12-23 there is one palette for the whole app and `/time` registers
+   these commands in it (`app/time/use-time-commands.ts`, `docs/universal-search.md`)._
 
 The map:
 
