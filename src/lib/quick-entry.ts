@@ -41,8 +41,9 @@ const DAYS_AGO: Record<string, number> = {
 
 /** `2 óra 30 perc` is the longest way to write a time. */
 const MAX_DURATION_WORDS = 4;
+/** `2h 30` is a time too, but `2h 3 bugs` is not: apart and without a unit only fives count. */
 const HOURS_AND_MINUTES =
-  /^\d+(?:[.,]\d+)? ?(?:h|hrs?|hours?)(?: ?\d{1,2} ?(?:m|mins?|minutes?)?)?$/;
+  /^\d+(?:[.,]\d+)? ?(?:h|hrs?|hours?)(?: ?\d{1,2} ?(?:m|mins?|minutes?)|\d{1,2}| [0-5][05])?$/;
 const MINUTES = /^\d+ ?(?:m|mins?|minutes?)$/;
 const CLOCK = /^\d{1,2}:\d{2}$/;
 /** Halves, quarters and tenths. `12.21` is a day, and a bare `8` could be the start of any search. */
@@ -116,31 +117,45 @@ export function toDescription(text: string): string {
   return text.replace(/^[\s:,–—-]+/, "").trim();
 }
 
-/** How many of the first typed words name the project: its own words, in its own order. */
+/**
+ * How many of the first typed words name the project. The first may be any word of the name. After it
+ * only the very next word of the name counts, and not by a mere two letters or with an ending:
+ * "atlas in progress" is not Atlas Integration, nor "nimbus app store" Nimbus Mobile App.
+ */
 function countNameWords(typed: readonly string[], name: readonly string[]): number {
   let used = 0;
-  let from = 0;
+  let next: number | null = null;
 
   for (const word of typed) {
     const parts = toSearchWords(word);
-    let next = from;
+    let at: number | null = next;
     const named =
       parts.length > 0 &&
       parts.every((part) => {
-        const index = name.findIndex(
-          // A single letter starts too many names, unless it is one: "Project X".
-          (known, at) =>
-            at >= next && (known === part || (part.length > 1 && matchKeyword(part, [known]))),
-        );
-        next = index + 1;
+        const index: number =
+          at === null
+            ? name.findIndex((known) => startsName(part, known))
+            : continuesName(part, name[at])
+              ? at
+              : -1;
+        at = index + 1;
         return index >= 0;
       });
     if (!named) break;
-    from = next;
+    next = at;
     used += 1;
   }
 
   return used;
+}
+
+/** A single letter starts too many names, unless it is one: "Project X". */
+function startsName(part: string, known: string): boolean {
+  return known === part || (part.length > 1 && matchKeyword(part, [known]) !== null);
+}
+
+function continuesName(part: string, known: string | undefined): boolean {
+  return known === part || (part.length > 2 && known !== undefined && known.startsWith(part));
 }
 
 function readDuration(words: readonly string[], start: number) {

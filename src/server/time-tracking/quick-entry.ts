@@ -131,8 +131,9 @@ export async function findQuickEntries(
     matches = [{ project: only, description: toDescription(line.rest) }];
   }
 
+  // Not the weaker matches either: to them the rest of this project's name is what was done.
+  if (!matches[0]?.description) return answer("DESCRIPTION_MISSING");
   const described = matches.filter(({ description }) => description);
-  if (described.length === 0) return answer("DESCRIPTION_MISSING");
   if (described.every(({ description }) => description.length > DESCRIPTION_MAX_LENGTH)) {
     return answer("DESCRIPTION_TOO_LONG");
   }

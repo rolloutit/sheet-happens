@@ -130,6 +130,8 @@ describe("findQuickEntries", () => {
     ["2h", {}, "PROJECT_MISSING"],
     ["2h something else", {}, "PROJECT_MISSING"],
     ["2h nimbus", {}, "DESCRIPTION_MISSING"],
+    // Not "support" on Atlas Platform.
+    ["2h atlas support", {}, "DESCRIPTION_MISSING"],
     [`2h nimbus ${"x".repeat(1001)}`, {}, "DESCRIPTION_TOO_LONG"],
     ["2h 2027-02-19 nimbus review", {}, "DATE_IN_FUTURE"],
     ["2h nimbus review", { lockedMonth: true }, "PERIOD_LOCKED"],

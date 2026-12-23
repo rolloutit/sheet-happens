@@ -80,6 +80,7 @@ row says what will be saved (description, time, project, day), and the message a
 
 - The order is time, project, description. A time needs a unit, a colon or a decimal (`2h30`, `45m`,
   `2 óra`, `2:30`, `1.5`); a bare `8` stays an ordinary search.
+- `2h 30` is two and a half hours, `2h 3 bugs` two hours: apart and without a unit only fives count.
 - The project is found by the beginning of its words, among the ones the member can log on that day.
   Each project that fits is a row: more words of the name first, then the one used last. Somebody with
   a single project need not name it.

@@ -16,6 +16,8 @@ describe("readQuickEntry", () => {
     ["2 h 30 min atlas review", 150],
     ["2h atlas review", 120],
     ["1.5h atlas review", 90],
+    ["2h 30 atlas review", 150],
+    ["2h5 atlas review", 125],
     ["45m atlas review", 45],
     ["2:30 atlas review", 150],
     ["2,5 atlas review", 150],
@@ -72,6 +74,9 @@ describe("readQuickEntry", () => {
   it.each([
     ["2h atlas monday standup", "atlas monday standup"],
     ["2h atlas release 1.2", "atlas release 1.2"],
+    // A count, not minutes.
+    ["2h 3 bugs fixed", "3 bugs fixed"],
+    ["2h 12 bugs fixed", "12 bugs fixed"],
     // A day beside the time leaves the one at the end alone.
     ["2h ma atlas prepare for monday", "atlas prepare for monday"],
   ])("keeps the description of %j", (text, rest) => {
@@ -112,6 +117,17 @@ describe("matchQuickEntryProjects", () => {
     expect(match("atlas a bug")[0]).toEqual(["Atlas Platform", "a bug"]);
     expect(match("atlas at client")[0]).toEqual(["Atlas Platform", "at client"]);
     expect(match("project x bug")).toEqual([["Project X", "bug"]]);
+  });
+
+  it("leaves words to the description that only resemble the rest of a name", () => {
+    const only = (rest: string, name: string) =>
+      matchQuickEntryProjects(rest, [{ name }])[0]?.description;
+
+    expect(only("nimbus app store release", "Nimbus Mobile App")).toBe("app store release");
+    expect(only("nimbus mobile app release", "Nimbus Mobile App")).toBe("release");
+    expect(only("atlas in progress fixes", "Atlas Integration")).toBe("in progress fixes");
+    expect(only("atlas int fixes", "Atlas Integration")).toBe("fixes");
+    expect(only("atlas supporting docs", "Atlas Support")).toBe("supporting docs");
   });
 
   it("only looks at the beginning", () => {
