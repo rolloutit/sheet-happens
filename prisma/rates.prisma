@@ -33,3 +33,44 @@ model AssignmentRatePeriod {
   @@index([projectAssignmentId, validFrom])
   @@map("assignment_rate_periods")
 }
+
+/// What the client pays for one person's hour on one project. Admin only, and never the member's own
+/// pay: that is `AssignmentRatePeriod`. Only `src/server/client-billing` may read this table.
+model ClientRatePeriod {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectAssignmentId String    @map("project_assignment_id") @db.Uuid
+  validFrom           DateTime  @map("valid_from") @db.Date
+  /// Exclusive, like the other rate periods.
+  validTo             DateTime? @map("valid_to") @db.Date
+  hourlyRate          Decimal   @map("hourly_rate") @db.Decimal(14, 2)
+  currencyCode        String    @map("currency_code") @db.Char(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdByMemberId   String    @map("created_by_member_id") @db.Uuid
+  note                String?
+
+  createdBy         Member            @relation("ClientRateCreatedBy", fields: [createdByMemberId], references: [id], onDelete: Restrict)
+  projectAssignment ProjectAssignment @relation(fields: [projectAssignmentId], references: [id], onDelete: Restrict)
+
+  @@unique([projectAssignmentId, validFrom])
+  @@map("client_rate_periods")
+}
+
+/// One instalment of a fee agreed for the whole project. Admin only, read by
+/// `src/server/client-billing`.
+model ProjectFee {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId         String   @map("project_id") @db.Uuid
+  /// The day the instalment belongs to, which decides the period of the revenue.
+  feeDate           DateTime @map("fee_date") @db.Date
+  amount            Decimal  @db.Decimal(14, 2)
+  currencyCode      String   @map("currency_code") @db.Char(3)
+  note              String?
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdByMemberId String   @map("created_by_member_id") @db.Uuid
+
+  createdBy Member  @relation("ProjectFeeCreatedBy", fields: [createdByMemberId], references: [id], onDelete: Restrict)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, feeDate])
+  @@map("project_fees")
+}

@@ -45,6 +45,13 @@ enum ProjectStatus {
   @@map("project_status")
 }
 
+enum ProjectBillingType {
+  HOURLY    @map("hourly")
+  FIXED_FEE @map("fixed_fee")
+
+  @@map("project_billing_type")
+}
+
 enum EntrySource {
   GRID     @map("grid")
   FORM     @map("form")

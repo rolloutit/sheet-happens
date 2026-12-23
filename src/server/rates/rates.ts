@@ -378,8 +378,20 @@ const assignmentSelect = {
   },
 } satisfies AssignmentSelect;
 
+/** The refusals a form can explain in the admin's own language. */
+export type RateErrorCode =
+  | "contractor_only"
+  | "currency_future_month"
+  | "currency_month_start"
+  | "not_found"
+  | "overlap"
+  | "submitted_month";
+
 export class RateManagementError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly code?: RateErrorCode,
+  ) {
     super(message);
     this.name = "RateManagementError";
   }
@@ -529,6 +541,7 @@ export async function createAssignmentOverrideRate(
     if (assignment.member.currentProfile !== "CONTRACTOR") {
       throw new RateManagementError(
         "Only contractor assignments can have project-specific override rates.",
+        "contractor_only",
       );
     }
 
@@ -741,6 +754,7 @@ export async function replaceAssignmentOverrideRateFromDate(
     if (assignment.member.currentProfile !== "CONTRACTOR") {
       throw new RateManagementError(
         "Only contractor assignments can have project-specific override rates.",
+        "contractor_only",
       );
     }
 
@@ -905,7 +919,7 @@ async function findRateMember(tx: RateManagementTransaction, memberId: string) {
   });
 
   if (!member || member.deletedAt || member.status === "DELETED") {
-    throw new RateManagementError("Member does not exist.");
+    throw new RateManagementError("Member does not exist.", "not_found");
   }
 
   return member;
@@ -920,7 +934,7 @@ async function findRateAssignment(tx: RateManagementTransaction, assignmentId: s
   });
 
   if (!assignment || assignment.project.deletedAt || assignment.member.deletedAt) {
-    throw new RateManagementError("Project assignment does not exist.");
+    throw new RateManagementError("Project assignment does not exist.", "not_found");
   }
 
   return assignment;
@@ -930,7 +944,7 @@ function findRatePeriodForReplacement(existingRates: RatePeriodRecord[], ratePer
   const rate = existingRates.find((existingRate) => existingRate.id === ratePeriodId);
 
   if (!rate) {
-    throw new RateManagementError("Rate period does not exist.");
+    throw new RateManagementError("Rate period does not exist.", "not_found");
   }
 
   return rate;
@@ -984,6 +998,7 @@ function assertReplacementCurrencyBoundary(
   if (replacementRate.validFrom.getUTCDate() !== 1) {
     throw new RateManagementError(
       "Currency-changing replacements must start on the first day of a month.",
+      "currency_month_start",
     );
   }
 }
@@ -1005,6 +1020,7 @@ async function assertRatePeriodCanBeReplaced(
   if (usedSnapshotLineCount > 0) {
     throw new RateManagementError(
       "This rate period is already used by submitted timesheets from the replacement date.",
+      "submitted_month",
     );
   }
 }
@@ -1013,7 +1029,10 @@ function assertNoRateOverlap(existingRates: RatePeriodRecord[], nextRate: Normal
   const overlappingRate = existingRates.find((rate) => ratePeriodsOverlap(nextRate, rate));
 
   if (overlappingRate) {
-    throw new RateManagementError("A rate period already exists in the selected date range.");
+    throw new RateManagementError(
+      "A rate period already exists in the selected date range.",
+      "overlap",
+    );
   }
 }
 
@@ -1072,6 +1091,7 @@ function assertCurrencyChangeAllowed(
   if (nextRate.validFrom.getUTCDate() !== 1 || nextRate.validFrom < earliestAllowedDate) {
     throw new RateManagementError(
       "Currency-changing rates must start on the first day of a future month.",
+      "currency_future_month",
     );
   }
 }

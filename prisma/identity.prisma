@@ -43,6 +43,8 @@ model Member {
   apiTokens                         ApiToken[]
   auditLogs                         AuditLog[]                  @relation("AuditActor")
   assignmentRatePeriods             AssignmentRatePeriod[]      @relation("AssignmentRateCreatedBy")
+  clientRatesCreated                ClientRatePeriod[]          @relation("ClientRateCreatedBy")
+  projectFeesCreated                ProjectFee[]                @relation("ProjectFeeCreatedBy")
   contractorInvoices                ContractorInvoice[]         @relation("ContractorInvoiceUploadedBy")
   createdDefaultRates               MemberDefaultRatePeriod[]   @relation("MemberDefaultRateCreatedBy")
   defaultRatePeriods                MemberDefaultRatePeriod[]   @relation("MemberDefaultRateOwner")
