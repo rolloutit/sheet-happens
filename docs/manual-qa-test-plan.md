@@ -5570,4 +5570,9 @@ only: hours, timesheets and pay are the same either way. Design:
 - The amendment is in Hungarian only, with the family name first, the old and the new salary, the new one
   also in words, and the first day. Clauses can be added and removed, except those with an amount or a date.
 - Under `Manage` a mistyped salary can be removed; the one before it runs on.
+- After a finished amendment, enter a raise from before its first day: the list says that the amendment
+  states another earlier salary, and the offer after the save opens it for a new version.
+- An employee who becomes a contractor has no salary from that day. Hired again, their next salary says
+  `Not needed`.
+- Anonymizing an employee counts the finished amendments among the files that keep the name.
 - No salary, TAJ or tax identifier appears for a member anywhere, nor in the audit log's details.
