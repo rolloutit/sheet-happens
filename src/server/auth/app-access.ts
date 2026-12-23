@@ -391,6 +391,7 @@ export function mapMemberToShellProfile(member: Pick<AppMember, "currentProfile"
 export function mapMemberToShellUser(
   member: Pick<
     AppMember,
+    | "id"
     | "displayName"
     | "firstName"
     | "lastName"
@@ -406,6 +407,7 @@ export function mapMemberToShellUser(
     member.email;
 
   return {
+    id: member.id,
     name,
     email: member.email,
     role: member.role === "ADMIN" ? "Admin" : "Member",

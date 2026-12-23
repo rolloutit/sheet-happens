@@ -18,6 +18,8 @@ export type CommandPaletteItem = {
   searchOnly?: boolean;
   /** Set when the item is a place rather than a function: it can be opened in a new tab. */
   href?: string;
+  /** Has more behind it: `Tab` lists that with `openInside`. */
+  hasInside?: boolean;
   /** A way onward rather than a match, e.g. "Open all in the list". Not counted as a result. */
   onward?: boolean;
 };
@@ -34,7 +36,13 @@ export type CommandPaletteLabels = {
   searching: string;
   failed: string;
   close: string;
-  hints: { move: string; open: string; newTab: string };
+  /** Heading of the `recent` rows. */
+  recent: string;
+  /** Inside an item: the field's placeholder, the way back out, and a list that did not load. */
+  searchInside: string;
+  back: (name: string) => string;
+  insideFailed: string;
+  hints: { move: string; open: string; newTab: string; inside: string; back: string };
 };
 
 export type CommandPaletteProps<T extends CommandPaletteItem = CommandPaletteItem> = {
@@ -46,6 +54,13 @@ export type CommandPaletteProps<T extends CommandPaletteItem = CommandPaletteIte
    * aborts as soon as the text changes or the palette closes.
    */
   search?: (query: string, signal: AbortSignal) => Promise<readonly T[]>;
+  /**
+   * What was opened lately, on top of the untyped list. Loaded on every opening; `count` rows are held
+   * for it until then, so the list does not jump. Left out without a word when it fails.
+   */
+  recent?: { count: number; load: (signal: AbortSignal) => Promise<readonly T[]> };
+  /** Lists what belongs to an item with `hasInside`. Typing filters that list. Rejects on failure. */
+  openInside?: (item: T, signal: AbortSignal) => Promise<readonly T[]>;
   open: boolean;
   labels: CommandPaletteLabels;
   /** How `⌘Enter` is written on this machine. */

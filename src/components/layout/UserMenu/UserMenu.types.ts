@@ -3,6 +3,8 @@ import type { LucideIcon } from "lucide-react";
 import type { DropdownContentProps } from "@/src/components/ui/Dropdown";
 
 export type UserMenuUser = {
+  /** The member's own id: the shell keeps what they opened lately under it. */
+  id?: string;
   name: string;
   email?: string;
   role?: string;

@@ -22,9 +22,20 @@ export const SEARCH_RESULT_TYPES = [
   "report-export",
   "attendance-export",
   "time-entry",
+  "manual-topic",
 ] as const;
 
 export type SearchResultType = (typeof SEARCH_RESULT_TYPES)[number];
+
+/** A result that can be asked for again. Time entries are grouped by their text and have no id. */
+export type SearchRecord = {
+  type: Exclude<SearchResultType, "my-time-entry" | "time-entry">;
+  id: string;
+};
+
+/** What the palette can step into. */
+export const OPENABLE_TYPES = ["person", "project"] as const;
+export type OpenableRecord = { type: (typeof OPENABLE_TYPES)[number]; id: string };
 
 /** Who is searching. Built from the session by the route, never from the request. */
 export type SearchViewer = {
@@ -93,6 +104,8 @@ type SearchProviderBase = {
   isAvailable: (viewer: SearchViewer) => boolean;
   /** A list page, filtered as far as it can be, that holds all of these; `null` when none does. */
   moreHref?: (matches: readonly SearchDocument[], query: string) => string | null;
+  /** Listed below everything else, however well it matches. */
+  last?: boolean;
 };
 
 /** A short list, read whole and matched by `rankDocuments`. */
@@ -126,3 +139,14 @@ export type SearchResultGroup = {
   items: SearchResultItem[];
   moreHref: string | null;
 };
+
+/** A result asked for by its id, so the row has to say what it is. */
+export type FoundRecord = SearchResultItem & { type: SearchRecord["type"] };
+
+/** The pages that show one person or one project. */
+export type InsideLink = {
+  kind: "details" | "rates" | "payslips" | "timesheets" | "leave" | "report";
+  href: string;
+};
+
+export type InsideRecord = { links: InsideLink[]; groups: SearchResultGroup[] };

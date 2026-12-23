@@ -61,6 +61,70 @@ test("opens a person and their rates, from a name typed without accents", async 
   await expect(page.getByRole("dialog")).toContainText("Dóra Kovács");
 });
 
+test("steps into a person, on into a project, and back out again", async ({
+  page,
+  makeAxeBuilder,
+}) => {
+  await visit(page, "/dashboard");
+  const { palette, field, options } = await openPalette(page);
+
+  await field.fill("dora kovacs");
+  await expect(options.first()).toHaveAccessibleName(/^Dóra Kovács/);
+  await expect(options.first()).toHaveAttribute("aria-selected", "true");
+  await field.press("Tab");
+
+  const pages = palette.getByRole("group", { name: "Dóra Kovács" }).getByRole("option");
+  // An employee: payslips and leave, no timesheets.
+  await expect(pages).toHaveText(["Details", "Rates", "Payslips", "Leave", "This month's report"]);
+  await expect(field).toBeFocused();
+  const { violations } = await makeAxeBuilder().include('[role="dialog"]').analyze();
+  expect(violations).toEqual([]);
+
+  // Her projects are listed as well, and each can be stepped into the same way.
+  const project = palette.getByRole("group", { name: "Projects" }).getByRole("option").first();
+  await expect(project).toBeVisible();
+  await project.hover();
+  await field.press("Tab");
+  await expect(
+    palette.getByRole("group", { name: "People" }).getByRole("option", { name: /^Dóra Kovács/ }),
+  ).toBeVisible();
+
+  await field.press("Backspace");
+  await expect(pages).toHaveCount(5);
+  await field.press("Backspace");
+  await expect(field).toHaveValue("dora kovacs");
+
+  await expect(options.first()).toHaveAccessibleName(/^Dóra Kovács/);
+  await field.press("Tab");
+  await pages.filter({ hasText: "Payslips" }).click();
+  await expect(page).toHaveURL(/\/admin\/payslips\?employeeMemberId=[0-9a-f-]{36}$/);
+  await expect(page.getByRole("main")).toContainText("Dóra Kovács");
+});
+
+test("offers what was opened last on the empty field", async ({ page }) => {
+  await visit(page, "/dashboard");
+  let { palette, field, options } = await openPalette(page);
+  await expect(palette.getByRole("group", { name: "Recently opened" })).toHaveCount(0);
+
+  await field.fill("dora kovacs");
+  await expect(options.first()).toHaveAccessibleName(/^Dóra Kovács/);
+  await field.press("Enter");
+  await expect(page).toHaveURL(/\/admin\/people\?member=/);
+  // Only a type and an id stay in the browser.
+  const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+  expect(stored).toMatch(/sheet-happens:recent:/);
+  expect(stored).not.toMatch(/dora|kovács/i);
+
+  await visit(page, "/dashboard");
+  ({ palette, field, options } = await openPalette(page));
+  const recent = palette.getByRole("group", { name: "Recently opened" }).getByRole("option");
+  await expect(recent).toHaveCount(1);
+  await expect(recent).toHaveAccessibleName(/^Dóra Kovács People · /);
+  await expect(recent).toHaveAttribute("aria-selected", "true");
+  await field.press("Enter");
+  await expect(page).toHaveURL(/\/admin\/people\?member=/);
+});
+
 test("opens a project group", async ({ page }) => {
   await visit(page, "/admin/projects");
   const { palette, field } = await openPalette(page);

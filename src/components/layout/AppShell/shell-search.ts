@@ -1,5 +1,6 @@
 import {
   BadgeDollarSign,
+  BookOpen,
   CalendarCheck,
   CalendarDays,
   ChartColumn,
@@ -9,6 +10,7 @@ import {
   Folder,
   FolderKanban,
   History,
+  IdCard,
   List,
   ReceiptText,
   Send,
@@ -17,10 +19,23 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import type { SearchResultGroup, SearchResultType } from "@/src/server/search";
+import type {
+  FoundRecord,
+  InsideLink,
+  InsideRecord,
+  SearchRecord,
+  SearchResultGroup,
+  SearchResultItem,
+  SearchResultType,
+} from "@/src/server/search";
 import type { CommandPaletteItem } from "../CommandPalette";
 
-export type FoundItem = CommandPaletteItem & { href: string; action?: undefined };
+export type FoundItem = CommandPaletteItem & {
+  href: string;
+  action?: undefined;
+  /** What to remember when it is opened. */
+  record?: SearchRecord;
+};
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
@@ -45,6 +60,16 @@ const icons: Record<SearchResultType, LucideIcon> = {
   "report-export": ChartColumn,
   "attendance-export": Send,
   "time-entry": Clock,
+  "manual-topic": BookOpen,
+};
+
+const insideIcons: Record<InsideLink["kind"], LucideIcon> = {
+  details: IdCard,
+  rates: BadgeDollarSign,
+  payslips: ReceiptText,
+  timesheets: ClipboardCheck,
+  leave: CalendarDays,
+  report: ChartColumn,
 };
 
 /** A single letter matches nearly everything; the server refuses it too. */
@@ -69,16 +94,10 @@ export async function searchShellData({
 }): Promise<FoundItem[]> {
   if (query.length < MIN_QUERY_LENGTH) return [];
 
-  // In the body rather than the URL, so that nobody's name ends up in an access log.
-  const response = await fetch("/api/search", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query: query.slice(0, MAX_QUERY_LENGTH) }),
+  const { groups } = await post<{ groups: SearchResultGroup[] }>(
+    { query: query.slice(0, MAX_QUERY_LENGTH) },
     signal,
-  });
-  if (!response.ok) throw new Error(`Search failed with ${response.status}`);
-
-  const { groups } = (await response.json()) as { groups: SearchResultGroup[] };
+  );
   const items = groups.flatMap((group) => toItems(group, t));
 
   if (isAdmin) {
@@ -95,11 +114,60 @@ export async function searchShellData({
   return items;
 }
 
-function toItems({ type, total, items, moreHref }: SearchResultGroup, t: Translate): FoundItem[] {
-  const name = t(`command.dataGroups.${type}`);
-  const group =
-    total > items.length ? t("command.firstOf", { group: name, shown: items.length, total }) : name;
-  const rows: FoundItem[] = items.map((item) => ({
+/** The rows of what was opened before. The server leaves out what is no longer the viewer's to see. */
+export async function loadRecentItems(
+  records: readonly SearchRecord[],
+  t: Translate,
+  signal: AbortSignal,
+): Promise<FoundItem[]> {
+  const found = await post<{ records: FoundRecord[] }>({ records }, signal);
+  const group = t("command.recent");
+
+  return found.records.map((record) => {
+    const item = toItem(record.type, record, group);
+    // Of every kind together, so each says which it is.
+    const kind = t(`command.dataGroups.${record.type}`);
+    return { ...item, description: [kind, item.description].filter(Boolean).join(" · ") };
+  });
+}
+
+/** What belongs to a person or a project: the pages about them, then who works on what. */
+export async function loadInside(
+  item: Pick<FoundItem, "label" | "record">,
+  t: Translate,
+  signal: AbortSignal,
+): Promise<FoundItem[]> {
+  const { record } = item;
+  if (!record) return [];
+  const { links, groups } = await post<InsideRecord>({ inside: record }, signal);
+
+  return [
+    ...links.map(({ kind, href }) => ({
+      id: `inside:${kind}`,
+      label: t(`command.inside.${kind}`),
+      group: item.label,
+      icon: insideIcons[kind],
+      href,
+      record,
+    })),
+    ...groups.flatMap((group) => toItems(group, t)),
+  ];
+}
+
+/** In the body rather than the URL, so that nobody's name ends up in an access log. */
+async function post<Result>(body: unknown, signal: AbortSignal): Promise<Result> {
+  const response = await fetch("/api/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!response.ok) throw new Error(`Search failed with ${response.status}`);
+  return (await response.json()) as Result;
+}
+
+function toItem(type: SearchResultType, item: SearchResultItem, group: string): FoundItem {
+  return {
     id: `data:${type}:${item.id}`,
     label: item.title,
     description: [item.subtitle, item.hint].filter(Boolean).join(" · ") || undefined,
@@ -107,7 +175,17 @@ function toItems({ type, total, items, moreHref }: SearchResultGroup, t: Transla
     group,
     icon: icons[type],
     href: item.href,
-  }));
+    hasInside: type === "person" || type === "project",
+    // A time entry's id holds what somebody wrote, and nothing could look it up again.
+    record: type === "my-time-entry" || type === "time-entry" ? undefined : { type, id: item.id },
+  };
+}
+
+function toItems({ type, total, items, moreHref }: SearchResultGroup, t: Translate): FoundItem[] {
+  const name = t(`command.dataGroups.${type}`);
+  const group =
+    total > items.length ? t("command.firstOf", { group: name, shown: items.length, total }) : name;
+  const rows = items.map((item) => toItem(type, item, group));
 
   if (moreHref) {
     rows.push({

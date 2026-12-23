@@ -82,6 +82,28 @@ test("scrolls to a settings section on a phone, every time it is asked for", asy
   }
 });
 
+test("opens a chapter of the manual, also from the help page itself", async ({ page }) => {
+  await visit(page, "/dashboard");
+
+  for (const [query, id] of [
+    ["security settings", "settings"],
+    ["időkövetés napi", "time-tracking"],
+  ]) {
+    const { palette, field } = await openPalette(page);
+    await field.fill(query!);
+    await palette.getByRole("group", { name: "Manual" }).getByRole("option").first().click();
+    await expect(page).toHaveURL(new RegExp(`/help\\?tab=manual#${id}$`));
+
+    // Its heading is on the screen, below the header that stays on top.
+    const chapter = page.locator(`#${id}`);
+    await expect(chapter).toBeInViewport();
+    await expect
+      .poll(async () => Math.round((await chapter.boundingBox())?.y ?? -1))
+      .toBeGreaterThanOrEqual(64);
+    expect((await chapter.boundingBox())!.y).toBeLessThan(200);
+  }
+});
+
 test("offers admin functions to admins only", async ({ page }, testInfo) => {
   await visit(page, "/dashboard");
   const { palette, field, options } = await openPalette(page);

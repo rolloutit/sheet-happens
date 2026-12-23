@@ -35,6 +35,7 @@
       "open": "Keresés megnyitása",
       "title": "Ugrás bárhová",
       "description": "Oldalak, funkciók és adatok keresése. A nyilakkal léphetsz, az Enter megnyitja a kijelölt sort.",
+      "descriptionInside": "A Tab megmutatja, mi tartozik a kijelölt emberhez vagy projekthez, az üres mezőben a Backspace visszalép.",
       "search": "Oldal, funkció vagy adat keresése",
       "results": "Találatok",
       "resultCount": "{count} találat",
@@ -43,7 +44,9 @@
       "hints": {
         "move": "mozgás",
         "open": "megnyitás",
-        "newTab": "megnyitás új lapon"
+        "newTab": "megnyitás új lapon",
+        "inside": "belépés",
+        "back": "visszalépés"
       },
       "groups": {
         "actions": "Funkciók",
@@ -97,7 +100,8 @@
         "declared-hours": "Bevallott órák",
         "report-export": "Exportált riportok",
         "attendance-export": "Könyvelőnek küldött nyilvántartások",
-        "time-entry": "Időbejegyzések"
+        "time-entry": "Időbejegyzések",
+        "manual-topic": "Kézikönyv"
       },
       "badges": {
         "inactive": "inaktív",
@@ -115,7 +119,19 @@
         "file": "találat a fájlban"
       },
       "lastOn": "utoljára: {date}",
-      "noDescription": "Leírás nélkül"
+      "noDescription": "Leírás nélkül",
+      "recent": "Legutóbb megnyitva",
+      "searchInside": "Szűrés ebben a listában",
+      "insideFailed": "Ezt a listát most nem sikerült betölteni.",
+      "back": "Vissza innen: {name}",
+      "inside": {
+        "details": "Adatlap",
+        "rates": "Óradíjak",
+        "payslips": "Bérjegyzékek",
+        "timesheets": "Timesheetek",
+        "leave": "Szabadságok",
+        "report": "E havi riport"
+      }
     },
     "scope": {
       "all": "Mindenki",
