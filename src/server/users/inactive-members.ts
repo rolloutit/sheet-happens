@@ -10,15 +10,20 @@ import { MemberLifecycleError, softDeleteMember, type MemberLifecycleInput } fro
  * archives, or snoozes the question for a year.
  *
  * A sign of life is any of: hours, a running timer, a sign-in, an action of theirs in the audit log
- * or on a timesheet, an API token used, or leave, whoever recorded it. Being added, invited,
+ * or on a timesheet, an API token used, or leave, whoever recorded it. Being invited,
  * restored or reactivated within the year counts too, or a member brought back would be on the next
- * list. Archived members are not listed; deactivated and never activated ones are.
+ * list; so does being added, for someone who has not logged any hours yet. Archived members are not listed; deactivated and never activated ones are.
  */
 
 export const INACTIVE_AFTER_MONTHS = 12;
 export const INACTIVITY_SNOOZE_MONTHS = 12;
 
-const BROUGHT_BACK_ACTIONS = ["member.restored", "member.reactivated"];
+const BROUGHT_BACK_ACTIONS = [
+  "member.restored",
+  "member.reactivated",
+  // Renews the old invitation, so its own date does not show it.
+  "member.invitation_resent",
+];
 
 export type InactiveMember = {
   id: string;
@@ -129,7 +134,6 @@ export async function listInactiveMembers(input: {
 function noSignOfLifeSince(since: Date): Prisma.MemberWhereInput {
   return {
     deletedAt: null,
-    createdAt: { lt: since },
     runningTimer: { is: null },
     timeEntries: { none: { deletedAt: null, localDate: { gte: since } } },
     leaves: { none: { deletedAt: null, endDate: { gte: since } } },
@@ -138,6 +142,8 @@ function noSignOfLifeSince(since: Date): Prisma.MemberWhereInput {
     apiTokens: { none: { lastUsedAt: { gte: since } } },
     invitations: { none: { createdAt: { gte: since } } },
     AND: [
+      // A new member has had no time to log hours. One added with older hours already has some.
+      { OR: [{ createdAt: { lt: since } }, { timeEntries: { some: { deletedAt: null } } }] },
       { OR: [{ activatedAt: null }, { activatedAt: { lt: since } }] },
       { OR: [{ lastSignInAt: null }, { lastSignInAt: { lt: since } }] },
       // A session kept alive for months has an old sign-in and a recent refresh.

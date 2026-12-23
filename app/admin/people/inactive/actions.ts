@@ -6,12 +6,10 @@ import { z } from "zod";
 
 import { formatDateLabel } from "@/src/lib/formatting";
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
-import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking/dates";
 import {
   archiveInactiveMember,
   InactiveMemberError,
-  MemberLifecycleError,
   setInactivitySnooze,
 } from "@/src/server/users";
 import type { AdminPeopleActionState } from "../actions.types";
@@ -71,13 +69,6 @@ async function runInactiveMemberAction(
   } catch (error) {
     if (error instanceof InactiveMemberError) {
       return { status: "error", message: t(`inactive.${error.code}`) };
-    }
-    if (
-      error instanceof MemberLifecycleError ||
-      error instanceof AuthenticationError ||
-      error instanceof AuthorizationError
-    ) {
-      return { status: "error", message: error.message };
     }
     return { status: "error", message: t("errors.memberActionFailed") };
   }
