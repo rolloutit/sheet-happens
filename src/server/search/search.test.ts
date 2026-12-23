@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { Prisma } from "@/src/server/db/generated/client";
 import en from "@/messages/en.json";
 import { rankDocuments } from "./rank";
 import { searchData } from "./search";
@@ -10,19 +11,28 @@ const month = (value: string) => new Date(`${value}-01T00:00:00.000Z`);
 const day = (value: string) => new Date(`${value}T00:00:00.000Z`);
 
 /** Translates from the real English file, so a key that does not exist fails the test. */
-function t(key: string) {
+function t(key: string, values: Record<string, string | number> = {}) {
   const text = key
     .split(".")
     .reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], en);
   if (typeof text !== "string") throw new Error(`Missing message: ${key}`);
-  return text;
+  return text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]));
 }
 
 const lena = { displayName: "Lena Varga", email: "lena@example.com", status: "ACTIVE" };
 
 const rows = {
   member: [
-    { id: "m-lena", firstName: "Lena", lastName: "Varga", ...lena },
+    {
+      id: "m-lena",
+      firstName: "Lena",
+      lastName: "Varga",
+      ...lena,
+      timeReopenings: [{ reason: "Forgot the offsite" }],
+      profilePeriods: [{ reason: "Moved to a contract" }],
+      defaultRatePeriods: [{ note: "Yearly raise" }],
+      projectAssignments: [{ overrideRates: [{ note: "Premium support" }] }],
+    },
     {
       id: "m-old",
       firstName: "Lenard",
@@ -30,6 +40,10 @@ const rows = {
       displayName: "Lenard Old",
       email: "old@example.com",
       status: "INACTIVE",
+      timeReopenings: [],
+      profilePeriods: [],
+      defaultRatePeriods: [],
+      projectAssignments: [],
     },
   ],
   project: [
@@ -79,6 +93,7 @@ const rows = {
       status: "REJECTED",
       contractor: lena,
       currentRevision: { rejectionReason: "Two days missing" },
+      events: [{ reason: "Two days missing" }, { reason: "Client asked for a split" }],
     },
   ],
   contractorInvoice: [
@@ -103,11 +118,74 @@ const rows = {
       member: lena,
     },
   ],
+  leaveAllowance: [
+    { id: "al-1", memberId: "m-lena", year: 2025, note: "Two carried over", member: lena },
+  ],
+  monthlyHourDeclaration: [
+    {
+      id: "d-1",
+      memberId: "m-lena",
+      periodStart: month("2025-03"),
+      note: "Hours per the client's portal",
+      adminModificationReason: "Typo fixed",
+      member: lena,
+      project: { name: "Vega", slug: "vega" },
+    },
+  ],
+  reportExport: [
+    {
+      id: "re-1",
+      title: "Atlas quarterly",
+      view: "PROJECT",
+      filters: {
+        period: "custom",
+        anchor: "2025-01-01",
+        periodStart: "2025-01-01",
+        periodEnd: "2025-03-31",
+        projectIds: ["p-atlas"],
+        projectGroupIds: [],
+        memberIds: [],
+        billing: "all",
+      },
+      createdAt: day("2025-04-02"),
+    },
+    {
+      id: "re-2",
+      title: "Atlas unreadable",
+      view: "USER",
+      filters: {},
+      createdAt: day("2025-04-02"),
+    },
+  ],
+  attendanceExport: [
+    {
+      id: "ae-1",
+      year: 2025,
+      months: [2, 3],
+      subject: "Working time record",
+      recipients: ["office@accountant.example"],
+      cc: [],
+      createdAt: day("2025-04-02"),
+    },
+  ],
 };
 
-function fakeDb() {
-  const calls: Record<string, { where: unknown; select: unknown }[]> = {};
-  const db = Object.fromEntries(
+/** What the database answers for a time entry search; its SQL is tested by `pnpm test:db`. */
+const entryRow = {
+  member_id: "m-lena",
+  project_id: "p-atlas",
+  description: "Code review",
+  count: 12,
+  last_date: day("2025-03-18"),
+  score: 0.8,
+  in_reason: false,
+  total: 1,
+};
+
+function fakeDb(entryRows: (typeof entryRow)[] = []) {
+  const calls: Record<string, { where: unknown; select?: unknown }[]> = {};
+  const entryQueries: Prisma.Sql[] = [];
+  const db: Record<string, unknown> = Object.fromEntries(
     Object.entries(rows).map(([model, records]) => [
       model,
       {
@@ -119,25 +197,60 @@ function fakeDb() {
     ]),
   );
 
-  return { db: db as unknown as SearchDb, calls };
+  db.timeEntry = {
+    aggregate: async (args: { where: unknown }) => {
+      (calls.timeEntry ??= []).push(args);
+      return { _min: { localDate: day("2025-03-03") }, _max: { localDate: day("2025-03-18") } };
+    },
+  };
+  db.$queryRaw = async (text: TemplateStringsArray, ...values: unknown[]) => {
+    entryQueries.push(Prisma.sql(text, ...values));
+    return entryRows;
+  };
+
+  return { db: db as unknown as SearchDb, calls, entryQueries };
 }
 
 const admin: SearchViewer = { memberId: "m-admin", isAdmin: true, profile: "EMPLOYEE" };
 const employee: SearchViewer = { memberId: "m-emp", isAdmin: false, profile: "EMPLOYEE" };
 const contractor: SearchViewer = { memberId: "m-con", isAdmin: false, profile: "CONTRACTOR" };
 
-async function search(viewer: SearchViewer, query: string) {
-  const { db, calls } = fakeDb();
+async function search(viewer: SearchViewer, query: string, entryRows?: (typeof entryRow)[]) {
+  const { db, calls, entryQueries } = fakeDb(entryRows);
   const groups = await searchData({ viewer, query, locale: "en", t }, { db });
-  return { groups, calls, types: groups.map(({ type }) => type) };
+  return { groups, calls, entryQueries, types: groups.map(({ type }) => type) };
 }
 
 describe("what a viewer may find", () => {
-  it("reads an employee's own leave and payslips, and nothing else", async () => {
-    const { calls, types } = await search(employee, "march");
+  /** What every member's own hours are read with, and nothing wider. */
+  function expectOwnHours(
+    { calls, entryQueries }: Awaited<ReturnType<typeof search>>,
+    memberId: string,
+  ) {
+    const own = { memberId, deletedAt: null, source: { not: "DECLARED" } };
+    expect(calls.monthlyHourDeclaration?.map(({ where }) => where)).toEqual([{ memberId }]);
+    expect(calls.timeEntry?.map(({ where }) => where)).toEqual([own]);
+    expect(calls.project?.map(({ where }) => where)).toEqual([{ timeEntries: { some: own } }]);
+    expect(entryQueries).toHaveLength(1);
+    expect(entryQueries[0]!.sql).toMatch(/deleted_at IS NULL .* AND member_id = \?::uuid/);
+    expect(entryQueries[0]!.values).toContain(memberId);
+    // An admin's reason for a correction is no way to find an entry for anybody else.
+    expect(entryQueries[0]!.sql).not.toContain("fold_text(admin_modification_reason)");
+  }
 
-    expect(types.sort()).toEqual(["my-leave", "my-payslip"]);
-    expect(Object.keys(calls).sort()).toEqual(["leave", "payslip"]);
+  it("reads an employee's own leave, payslips and hours, and nothing else", async () => {
+    const result = await search(employee, "march");
+    const { calls, types } = result;
+
+    expect(types.sort()).toEqual(["my-declared-hours", "my-leave", "my-payslip"]);
+    expect(Object.keys(calls).sort()).toEqual([
+      "leave",
+      "monthlyHourDeclaration",
+      "payslip",
+      "project",
+      "timeEntry",
+    ]);
+    expectOwnHours(result, "m-emp");
     expect(calls.leave).toEqual([
       expect.objectContaining({ where: { memberId: "m-emp", deletedAt: null } }),
     ]);
@@ -151,11 +264,19 @@ describe("what a viewer may find", () => {
     ]);
   });
 
-  it("reads a contractor's own timesheets and invoices, and nothing else", async () => {
-    const { calls, types } = await search(contractor, "march");
+  it("reads a contractor's own timesheets, invoices and hours, and nothing else", async () => {
+    const result = await search(contractor, "march");
+    const { calls, types } = result;
 
-    expect(types.sort()).toEqual(["my-invoice", "my-timesheet"]);
-    expect(Object.keys(calls).sort()).toEqual(["contractorInvoice", "timesheet"]);
+    expect(types.sort()).toEqual(["my-declared-hours", "my-invoice", "my-timesheet"]);
+    expect(Object.keys(calls).sort()).toEqual([
+      "contractorInvoice",
+      "monthlyHourDeclaration",
+      "project",
+      "timeEntry",
+      "timesheet",
+    ]);
+    expectOwnHours(result, "m-con");
     expect(calls.timesheet?.[0]?.where).toEqual({ contractorMemberId: "m-con" });
     expect(calls.contractorInvoice?.[0]?.where).toEqual({
       timesheet: { contractorMemberId: "m-con" },
@@ -164,16 +285,25 @@ describe("what a viewer may find", () => {
   });
 
   it("gives an admin everyone's records beside their own", async () => {
-    const { types } = await search(admin, "march");
+    const { types, entryQueries } = await search(admin, "march", [entryRow]);
 
     expect(types.sort()).toEqual([
+      "attendance-export",
+      "declared-hours",
       "invoice",
       "leave",
+      "my-declared-hours",
       "my-leave",
       "my-payslip",
+      "my-time-entry",
       "payslip",
+      "report-export",
+      "time-entry",
       "timesheet",
     ]);
+    const everyone = entryQueries.find(({ sql }) => sql.includes("member_id = ANY"));
+    expect(everyone?.sql).toContain("fold_text(admin_modification_reason)");
+    expect(everyone?.values).toContainEqual(["m-lena", "m-old"]);
   });
 
   it("asks the database for nothing until two characters are typed", async () => {
@@ -221,6 +351,59 @@ describe("what a row says", () => {
     expect(name.groups[0]?.items[0]?.hint).toBeUndefined();
   });
 
+  it.each([
+    ["offsite", "person", "found in the reopening reason"],
+    ["contract moved", "person", "found in the profile change reason"],
+    ["raise", "rate", "found in the note"],
+    ["premium", "rate", "found in the note"],
+    ["split", "timesheet", "found in a reason in its history"],
+    ["carried", "allowance", "found in the note"],
+    ["portal", "declared-hours", "found in the note"],
+    ["typo", "declared-hours", "found in the correction reason"],
+  ])("lets an admin, and nobody else, find %s in a %s", async (query, type, hint) => {
+    const { groups } = await search(admin, query);
+    const group = groups.find((candidate) => candidate.type === type);
+    expect(group?.items[0]).toMatchObject({ title: "Lena Varga", hint });
+    expect(JSON.stringify(group).toLowerCase()).not.toContain(query);
+
+    for (const viewer of [employee, contractor]) {
+      expect((await search(viewer, query)).types).not.toContain(type);
+    }
+  });
+
+  it("does not let a member find their hours by an admin's reason", async () => {
+    expect((await search(contractor, "typo")).groups).toEqual([]);
+    expect((await search(contractor, "portal")).types).toEqual(["my-declared-hours"]);
+  });
+
+  it("shows a repeated entry once, with how often and when last", async () => {
+    const mine = await search(contractor, "review", [entryRow]);
+    expect(mine.groups).toEqual([
+      {
+        type: "my-time-entry",
+        total: 1,
+        moreHref: null,
+        items: [
+          expect.objectContaining({
+            title: "Code review",
+            subtitle: "Atlas · 12× · last on Mar 18, 2025",
+            href: "/time?view=days&day=2025-03-18",
+            hint: undefined,
+          }),
+        ],
+      },
+    ]);
+
+    const row = { ...entryRow, count: 1, description: "", in_reason: true };
+    const { groups } = await search(admin, "review", [row]);
+    expect(groups.find(({ type }) => type === "time-entry")?.items[0]).toMatchObject({
+      title: "No description",
+      subtitle: "Lena Varga · Atlas · Mar 18, 2025",
+      href: "/admin/reports?period=day&anchor=2025-03-18&member=m-lena",
+      hint: "found in the correction reason",
+    });
+  });
+
   it("links each kind to its own record", async () => {
     const hrefs = async (viewer: SearchViewer, query: string) =>
       Object.fromEntries(
@@ -240,11 +423,22 @@ describe("what a row says", () => {
       project: "/admin/projects?project=p-atlas",
       "project-group": "/admin/projects?manageGroup=g-1",
     });
+    expect(await hrefs(admin, "2025")).toMatchObject({
+      allowance: "/admin/leave?member=m-lena&year=2025&hr=all",
+      "declared-hours": "/admin/declared-hours?month=2025-03-01",
+      "attendance-export": "/admin/attendance?year=2025&months=2%2C3",
+      "report-export":
+        "/admin/reports?period=custom&view=PROJECT&anchor=2025-01-01&start=2025-01-01" +
+        "&end=2025-03-31&billing=all&project=p-atlas",
+    });
+    expect(await hrefs(admin, "office accountant")).toHaveProperty("attendance-export");
     expect(await hrefs(employee, "2025")).toEqual({
+      "my-declared-hours": "/time?view=weeks&day=2025-03-01",
       "my-leave": "/leave?month=2025-03&leave=l-1",
       "my-payslip": "/payslips?year=2025",
     });
     expect(await hrefs(contractor, "2025")).toEqual({
+      "my-declared-hours": "/time?view=weeks&day=2025-03-01",
       "my-timesheet": "/timesheets?month=2025-03",
       "my-invoice": "/timesheets?month=2025-03",
     });

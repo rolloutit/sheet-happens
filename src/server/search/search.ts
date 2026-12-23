@@ -4,6 +4,7 @@ import { prisma } from "@/src/server/db/client";
 import { rankDocuments } from "./rank";
 import { searchProviders } from "./registry";
 import type {
+  RankedDocument,
   SearchContext,
   SearchDb,
   SearchProvider,
@@ -18,8 +19,9 @@ export const SEARCH_MIN_LENGTH = 2;
 /**
  * The data half of the `⌘K` palette (`docs/universal-search.md`).
  *
- * The lists are short, so they are read live and matched here by the rules the commands are matched
- * by in the browser. What a viewer may find is decided by the providers, from the session's member.
+ * Short lists are read live and matched here by the rules the commands are matched by in the browser;
+ * time entries are matched by the same rules in the database. What a viewer may find is decided by
+ * the providers, from the session's member.
  */
 export async function searchData(
   { query, ...context }: SearchContext & { query: string },
@@ -33,14 +35,14 @@ export async function searchData(
   );
   const groups = await Promise.all(
     available.map(async (provider) => {
-      const ranked = rankDocuments(await provider.load(context, db), query);
+      const { total, ranked } = await findMatches(provider, { ...context, query }, db);
       const matches = ranked.map(({ document }) => document);
 
       return {
         best: Math.max(0, ...ranked.map(({ score }) => score)),
         group: {
           type: provider.type,
-          total: ranked.length,
+          total,
           items: ranked.slice(0, SEARCH_GROUP_SIZE).map(({ document, hint }): SearchResultItem => ({
             id: document.id,
             title: document.title,
@@ -50,9 +52,7 @@ export async function searchData(
             hint,
           })),
           moreHref:
-            ranked.length > SEARCH_GROUP_SIZE
-              ? (provider.moreHref?.(matches, query) ?? null)
-              : null,
+            total > SEARCH_GROUP_SIZE ? (provider.moreHref?.(matches, query) ?? null) : null,
         } satisfies SearchResultGroup,
       };
     }),
@@ -62,4 +62,15 @@ export async function searchData(
     .filter(({ group }) => group.total > 0)
     .sort((a, b) => b.best - a.best)
     .map(({ group }) => group);
+}
+
+async function findMatches(
+  provider: SearchProvider,
+  { query, ...context }: SearchContext & { query: string },
+  db: SearchDb,
+): Promise<{ total: number; ranked: RankedDocument[] }> {
+  if ("find" in provider) return provider.find({ ...context, query, limit: SEARCH_GROUP_SIZE }, db);
+
+  const ranked = rankDocuments(await provider.load(context, db), query);
+  return { total: ranked.length, ranked };
 }

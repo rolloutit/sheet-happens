@@ -31,6 +31,9 @@ export const people: SearchProvider = {
         lastName: true,
         email: true,
         status: true,
+        // The ones a rejected timesheet opened repeat its reason, which finds the timesheet.
+        timeReopenings: { where: { source: "ADMIN" }, select: { reason: true } },
+        profilePeriods: { where: { reason: { not: null } }, select: { reason: true } },
       },
     });
 
@@ -42,6 +45,16 @@ export const people: SearchProvider = {
       dormant: member.status === "INACTIVE",
       href: withParams("/admin/people", { member: member.id }),
       words: [member.firstName, member.lastName],
+      notes: [
+        ...member.timeReopenings.map(({ reason }) => ({
+          text: reason,
+          hint: t("AppShell.command.found.reopeningReason"),
+        })),
+        ...member.profilePeriods.map(({ reason }) => ({
+          text: reason,
+          hint: t("AppShell.command.found.profileChangeReason"),
+        })),
+      ],
     }));
   },
   moreHref: (matches, query) =>
@@ -145,6 +158,8 @@ export const assignments: SearchProvider = {
   },
 };
 
+const rateNote = { where: { note: { not: null } }, select: { note: true } } as const;
+
 /** One row per person, and no amount on it. */
 export const rates: SearchProvider = {
   type: "rate",
@@ -152,7 +167,14 @@ export const rates: SearchProvider = {
   async load({ t }, db) {
     const members = await db.member.findMany({
       where: liveMember,
-      select: { id: true, displayName: true, email: true, status: true },
+      select: {
+        id: true,
+        displayName: true,
+        email: true,
+        status: true,
+        defaultRatePeriods: rateNote,
+        projectAssignments: { select: { overrideRates: rateNote } },
+      },
     });
 
     return members.map((member) => ({
@@ -162,6 +184,10 @@ export const rates: SearchProvider = {
       dormant: member.status === "INACTIVE",
       href: withParams("/admin/rates", { member: member.id }),
       words: [member.email, typeWords.rate],
+      notes: [
+        ...member.defaultRatePeriods,
+        ...member.projectAssignments.flatMap(({ overrideRates }) => overrideRates),
+      ].map(({ note }) => ({ text: note, hint: t("AppShell.command.found.note") })),
     }));
   },
 };

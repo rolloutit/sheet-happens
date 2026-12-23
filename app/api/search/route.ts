@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     const groups = await searchData({
       query: body.data.query,
       locale,
-      t: (key) => t(key),
+      t: (key, values) => t(key, values),
       viewer: {
         memberId: access.member.id,
         isAdmin: hasAdminAccess(access),

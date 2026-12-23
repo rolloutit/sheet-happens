@@ -74,6 +74,8 @@ export const timesheets: SearchProvider = {
         status: true,
         contractor: memberSelect,
         currentRevision: { select: { rejectionReason: true } },
+        // Everything that takes a reason (rejecting, unlocking, correcting) also writes an event.
+        events: { where: { reason: { not: null } }, select: { reason: true } },
       },
     });
 
@@ -99,6 +101,10 @@ export const timesheets: SearchProvider = {
             text: timesheet.currentRevision?.rejectionReason,
             hint: t("AppShell.command.found.rejectionReason"),
           },
+          ...timesheet.events.map(({ reason }) => ({
+            text: reason,
+            hint: t("AppShell.command.found.history"),
+          })),
         ],
         date,
         memberId: timesheet.contractorMemberId,
@@ -218,5 +224,32 @@ export const leave: SearchProvider = {
       filter &&
       withParams("/admin/leave", { member: filter.member, month: filter.month, hr: "all" })
     );
+  },
+};
+
+/** The yearly vacation allowance: found by person, year and the note on it. */
+export const allowances: SearchProvider = {
+  type: "allowance",
+  isAvailable: adminOnly,
+  async load({ t }, db) {
+    const thisYear = new Date().getUTCFullYear();
+    const records = await db.leaveAllowance.findMany({
+      where: {
+        member: { ...liveMember, currentProfile: "EMPLOYEE" },
+        // The years its table on the leave page can show.
+        year: { gte: thisYear - 1, lte: thisYear + 1 },
+      },
+      select: { id: true, memberId: true, year: true, note: true, member: memberSelect },
+    });
+
+    return records.map(({ id, memberId, year, note, member }) => ({
+      id,
+      title: member.displayName,
+      subtitle: String(year),
+      href: withParams("/admin/leave", { member: memberId, year: String(year), hr: "all" }),
+      words: [member.email, typeWords.allowance],
+      notes: [{ text: note, hint: t("AppShell.command.found.note") }],
+      date: `${year}-01-01`,
+    }));
   },
 };

@@ -1,13 +1,17 @@
 import {
   BadgeDollarSign,
+  CalendarCheck,
   CalendarDays,
+  ChartColumn,
   ClipboardCheck,
+  Clock,
   FileText,
   Folder,
   FolderKanban,
   History,
   List,
   ReceiptText,
+  Send,
   User,
   UserCheck,
   type LucideIcon,
@@ -25,6 +29,8 @@ const icons: Record<SearchResultType, LucideIcon> = {
   "my-payslip": ReceiptText,
   "my-timesheet": ClipboardCheck,
   "my-invoice": FileText,
+  "my-declared-hours": CalendarCheck,
+  "my-time-entry": Clock,
   person: User,
   project: FolderKanban,
   "project-group": Folder,
@@ -34,6 +40,11 @@ const icons: Record<SearchResultType, LucideIcon> = {
   timesheet: ClipboardCheck,
   invoice: FileText,
   leave: CalendarDays,
+  allowance: CalendarDays,
+  "declared-hours": CalendarCheck,
+  "report-export": ChartColumn,
+  "attendance-export": Send,
+  "time-entry": Clock,
 };
 
 /** A single letter matches nearly everything; the server refuses it too. */
