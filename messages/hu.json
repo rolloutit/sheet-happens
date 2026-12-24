@@ -17,7 +17,9 @@
     "previousMonth": "Előző hónap",
     "nextMonth": "Következő hónap",
     "previousYear": "Előző év",
-    "nextYear": "Következő év"
+    "nextYear": "Következő év",
+    "year": "Év",
+    "month": "Hónap"
   },
   "AppShell": {
     "brand": {

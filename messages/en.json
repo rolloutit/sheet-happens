@@ -17,7 +17,9 @@
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "previousYear": "Previous year",
-    "nextYear": "Next year"
+    "nextYear": "Next year",
+    "year": "Year",
+    "month": "Month"
   },
   "AppShell": {
     "brand": {

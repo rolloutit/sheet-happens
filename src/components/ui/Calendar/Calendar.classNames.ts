@@ -12,6 +12,7 @@ import type { ClassNames } from "react-day-picker";
  * `years_dropdown`) are deliberately absent: they are only reachable via
  * `captionLayout="dropdown"`, which renders native `<select>` elements — the exact control
  * this whole change exists to remove. Their absence is the reminder.
+ * Year and month selects come from `CalendarYearNavigation` instead.
  */
 export const calendarClassNames: Partial<ClassNames> = {
   root: "font-ui text-sm text-popover-foreground",

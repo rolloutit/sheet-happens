@@ -1,3 +1,5 @@
+import type { ComboboxLabels } from "../Combobox";
+
 export type CalendarLabels = {
   /** Accessible name of the previous-month button. Defaults to `"Previous month"`. */
   previousMonth?: string;
@@ -5,7 +7,19 @@ export type CalendarLabels = {
   nextMonth?: string;
   /** Accessible name of the month grid. Defaults to `"Calendar"`. */
   monthGrid?: string;
+  /** Accessible name of the year select under `navigation="years"`. Defaults to `"Year"`. */
+  year?: string;
+  /** Accessible name of the month select under `navigation="years"`. Defaults to `"Month"`. */
+  month?: string;
+  /** Strings of the year select's search field. */
+  yearSearch?: ComboboxLabels;
 };
+
+/**
+ * How far a click moves. `"months"` (the default) steps with the arrows. `"years"` adds a year
+ * and a month select above the grid, for dates that can be decades away, such as a birth date.
+ */
+export type CalendarNavigation = "months" | "years";
 
 export type CalendarRangeValue = {
   from?: string;
@@ -31,6 +45,7 @@ export type CalendarSingleProps = CalendarBaseProps & {
   /** `YYYY-MM-DD`. */
   value?: string;
   onValueChange?: (value: string | undefined) => void;
+  navigation?: CalendarNavigation;
 };
 
 export type CalendarRangeProps = CalendarBaseProps & {

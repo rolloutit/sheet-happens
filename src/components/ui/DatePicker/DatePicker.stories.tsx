@@ -29,6 +29,7 @@ function ControlledPicker({
   min?: string;
   max?: string;
   required?: boolean;
+  navigation?: "months" | "years";
 }) {
   const [value, setValue] = useState<string | undefined>(initial);
 
@@ -153,6 +154,28 @@ export const BoundsDisableDays: Story = {
 
     await expect(screen.getByRole("button", { name: /Tuesday, June 23, 2026/i })).toBeEnabled();
     await expect(screen.getByRole("button", { name: /Sunday, June 28, 2026/i })).toBeDisabled();
+  },
+};
+
+/** For a date decades away, such as a birth date: type the year instead of paging to it. */
+export const YearNavigation: Story = {
+  render: () => <ControlledPicker initial="" max="2026-12-24" navigation="years" />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /entry date/i }));
+    const year = await screen.findByRole("combobox", { name: /^Year/ });
+    await waitFor(() => expect(year).toHaveFocus());
+
+    await userEvent.click(year);
+    await userEvent.type(await screen.findByRole("combobox", { name: "Search" }), "1990{Enter}");
+    await userEvent.click(await screen.findByRole("combobox", { name: /^Month/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "May" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Saturday, May 12, 1990/ }));
+    await expect(canvas.getByTestId("value")).toHaveTextContent("1990-05-12");
+
+    // Left open on the chosen month, so the selects can be seen.
+    await waitFor(() => expect(canvas.getByRole("button", { name: /entry date/i })).toHaveFocus());
+    await userEvent.click(canvas.getByRole("button", { name: /entry date/i }));
+    await expect(await screen.findByRole("combobox", { name: /^Year/ })).toHaveTextContent("1990");
   },
 };
 
