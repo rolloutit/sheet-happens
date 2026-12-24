@@ -154,7 +154,7 @@ version, blocks per language, status, author. Statuses: draft → downloaded →
 As built for orders:
 
 - The documents live in `src/server/contracts`; the admin pages in `app/admin/contracts` and the
-  `Orders` section of `/admin/rates`. The module never reads `src/server/client-billing`.
+  `Orders` tab of `/admin/rates` (`?tab=orders`). The module never reads `src/server/client-billing`.
 - An order belongs to an assignment and the first day of a pay. A pay that changes under a draft
   updates the locked values; if that pay is gone, the draft is marked and cannot be finished.
 - `Finish` freezes the text, and only a finished order can be downloaded. Files are made on request
@@ -168,8 +168,8 @@ As built for amendments:
 
 - Same module, page and life as an order; what differs is in `KindRules` (`src/server/contracts/kind.ts`).
   The salaries are in `src/server/salaries`.
-- `Base salaries and amendments` on `/admin/rates` lists every employee, also the ones whose salary
-  nobody has entered. The first salary on record shows as "not needed": there is nothing to amend.
+- The `Base salaries and amendments` tab of `/admin/rates` (`?tab=salaries`) lists every employee, also
+  the ones whose salary nobody has entered. The first salary on record shows as "not needed": there is nothing to amend.
 - `Change pay` asks for the earlier salary only while nothing is known from before the chosen day. It
   can also be added later, and a mistyped salary removed, under `Manage`.
 - TAJ and tax identifier are checked by their check digit on entry and masked once saved.

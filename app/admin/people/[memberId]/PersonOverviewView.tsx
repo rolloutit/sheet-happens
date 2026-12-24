@@ -23,6 +23,7 @@ import {
 } from "@/src/lib/formatting";
 import { personLinks } from "@/src/lib/person-links";
 import { projectColorValues } from "@/src/lib/project-colors";
+import { ratesHref } from "@/src/lib/rates-tabs";
 import { cn } from "@/src/lib/utils";
 import type {
   PersonAttention,
@@ -240,14 +241,14 @@ function useAttention(memberId: string) {
       case "orders":
         return {
           text: t("orders", { count: item.count }),
-          href: "/admin/rates#orders" as Route,
+          href: ratesHref("orders"),
         };
       case "amendment":
         return {
           text: t(`amendment.${item.problem}`, {
             date: formatDateLabel(item.effectiveFrom, locale),
           }),
-          href: "/admin/rates#amendments" as Route,
+          href: ratesHref("salaries"),
         };
     }
   };

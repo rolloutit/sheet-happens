@@ -42,7 +42,7 @@ const report: MarginReportData = {
   ],
   fixedFeeLeftOut: false,
   unlogged: null,
-  missing: { clientRateMinutes: 0, pay: [], contributionMonths: [] },
+  missing: { clientRateMinutes: 0, rates: [], salaries: [], contributionMonths: [] },
   exchangeRates: [{ month: "2026-10", currencyCode: "EUR", hufRate: "400" }],
 };
 
@@ -52,7 +52,7 @@ const meta = {
   args: {
     report,
     durationDisplayFormat: "DECIMAL_HOURS",
-    clientRatesHref: "/admin/rates?clientRates=missing",
+    clientRatesHref: "/admin/rates?tab=client-rates&clientRates=missing",
     settingsHref: "#margin-settings",
   },
 } satisfies Meta<typeof MarginReport>;
@@ -89,7 +89,8 @@ export const Incomplete: Story = {
       unlogged: { cost: null, people: 2 },
       missing: {
         clientRateMinutes: 750,
-        ...{ pay: ["Anna Example", "Bence Example"], contributionMonths: ["2026-10"] },
+        ...{ rates: ["Bence Example"], salaries: ["Anna Example"] },
+        contributionMonths: ["2026-10"],
       },
       exchangeRates: [{ month: "2026-11", currencyCode: "EUR", hufRate: null }],
     },
@@ -98,7 +99,7 @@ export const Incomplete: Story = {
     const canvas = within(canvasElement);
     const projects = within(canvas.getByRole("table", { name: "Margin by project" }));
     await expect(projects.getAllByText("Incomplete")).toHaveLength(1);
-    await expect(canvas.getAllByRole("listitem")).toHaveLength(4);
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(5);
     await expect(
       canvas.getByText(/No exchange rate is entered for: EUR \(November 2026\)/),
     ).toBeVisible();

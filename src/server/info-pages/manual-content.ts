@@ -564,6 +564,8 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
 
         Rates resolve the monetary value of tracked time for timesheets and internal reporting. Incorrect rates can block submission or create mixed-currency months.
 
+        The **Rates and pay** page has four tabs: **Hourly rates**, **Client rates**, **Orders**, and **Base salaries and amendments**. The address names the open tab, so a link leads straight to it.
+
         ### Central rates
 
         - A central rate belongs to a member and date period.
@@ -580,7 +582,7 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
 
         ### Client rates
 
-        - The **Client rates** list on this page shows what the client pays per hour, by person and project. Only administrators see it; the person it is about never does.
+        - The **Client rates** tab shows what the client pays per hour, by person and project. Only administrators see it; the person it is about never does.
         - The filters show the assignments with no client rate and those unchanged for a year.
         - **History** lists the past and planned rates, and a wrong entry can be removed there.
         - A client rate is optional. Hours on an hourly project without one are counted on the administrator dashboard.
@@ -1305,6 +1307,8 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
 
         Az óradíjak határozzák meg a rögzített idő pénzbeli értékét timesheethez és belső riporthoz. Rossz óradíj blokkolhatja a beküldést vagy vegyes pénznemű hónapot okozhat.
 
+        A **Díjak és bérek** oldalon négy fül van: **Óradíjak**, **Ügyféldíjak**, **Megrendelők**, valamint **Alapbérek és szerződésmódosítások**. A cím mutatja, melyik van nyitva, így a link egyenesen oda vezet.
+
         ### Központi óradíjak
 
         - A központi díj egy taghoz és dátumidőszakhoz tartozik.
@@ -1321,7 +1325,7 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
 
         ### Ügyféldíjak
 
-        - Az oldal **Ügyféldíjak** listája mutatja, mennyit fizet az ügyfél óránként, személyenként és projektenként. Csak adminok látják, az érintett soha.
+        - Az **Ügyféldíjak** fül mutatja, mennyit fizet az ügyfél óránként, személyenként és projektenként. Csak adminok látják, az érintett soha.
         - A szűrők megmutatják, hol nincs ügyféldíj, és hol nem változott egy éve.
         - Az **Előzmények** a korábbi és a tervezett díjakat sorolja fel, a hibás bejegyzés ott törölhető.
         - Az ügyféldíj nem kötelező. Az óradíjas projekten díj nélkül rögzített órák az admin irányítópulton látszanak.

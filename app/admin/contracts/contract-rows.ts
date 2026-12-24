@@ -1,6 +1,5 @@
-import type { Route } from "next";
-
 import type { ContractKind } from "@/src/lib/contracts";
+import { ratesHref } from "@/src/lib/rates-tabs";
 import type { AmendmentStatusRow, ContractSummary, OrderStatusRow } from "@/src/server/contracts";
 
 /** Whose details a document needs: with an assignment it is an order, without one an amendment. */
@@ -72,4 +71,4 @@ export function subjectName({
 
 /** Where the list is that a document is on. */
 export const listRoute = (kind: ContractKind) =>
-  `/admin/rates#${kind === "order" ? "orders" : "amendments"}` as Route;
+  ratesHref(kind === "order" ? "orders" : "salaries");

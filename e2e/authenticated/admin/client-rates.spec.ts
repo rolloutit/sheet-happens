@@ -19,7 +19,7 @@ async function openUntilVisible(button: Locator, dialog: Locator) {
 }
 
 test("plans a client rate change and takes it back", async ({ page }) => {
-  await visit(page, "/admin/rates");
+  await visit(page, "/admin/rates?tab=client-rates");
   const table = page.getByRole("table", { name: "Client rates by person and project" });
   const row = table.getByRole("row").filter({ hasText: "7,777.77 EUR/h" });
   await expect(row).toHaveCount(1);
@@ -49,7 +49,7 @@ test(
   "has no WCAG 2.2 AA violations in the pay-change dialog",
   { tag: "@a11y" },
   async ({ page, makeAxeBuilder }, testInfo) => {
-    await visit(page, "/admin/rates");
+    await visit(page, "/admin/rates?tab=client-rates");
     await openUntilVisible(
       page.getByRole("button", { name: /^Change pay for/ }).first(),
       page.getByRole("dialog"),

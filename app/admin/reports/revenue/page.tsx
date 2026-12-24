@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { AppShell } from "@/src/components/layout/AppShell";
 import { RevenueReport } from "@/src/components/sheet/RevenueReport";
 import { SectionHead } from "@/src/components/ui/SectionHead";
+import { ratesHref } from "@/src/lib/rates-tabs";
 import {
   mapMemberToShellProfile,
   mapMemberToShellUser,
@@ -53,7 +54,10 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
         <RevenueReport
           report={report}
           durationDisplayFormat={admin.durationDisplayFormat}
-          ratesHref={`/admin/rates?clientRates=missing&since=${filters.from}#client-rates`}
+          ratesHref={ratesHref("client-rates", {
+            clientRates: "missing",
+            since: filters.from,
+          })}
         />
       </section>
     </AppShell>

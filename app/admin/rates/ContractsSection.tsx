@@ -170,7 +170,7 @@ export function ContractsSection({
   }
 
   return (
-    <div id={kind === "order" ? "orders" : "amendments"} className="scroll-mt-24">
+    <div>
       <FormSection title={t("title", { kind })} description={t("description", { kind })}>
         <div className="grid gap-3">
           {message ? (

@@ -126,9 +126,9 @@ How the two combine:
 
 - `/admin/projects`: optional client rate when assigning someone, with "valid from"; billing type and
   fees on the project.
-- `/admin/rates`: a "Client rates" section listing every active assignment with its current rate,
-  the next planned change, and the history. A change can be entered ahead of time, which replaces the
-  calendar.
+- `/admin/rates?tab=client-rates`: the "Client rates" tab, listing every active assignment with its
+  current rate, the next planned change, and the history. A change can be entered ahead of time, which
+  replaces the calendar.
 - Filters there: missing rate, and unchanged for more than 12 months.
 - Admin dashboard: hours last month on hourly projects with no client rate.
 - A re-created assignment starts without a rate, so the form offers the person's last client rate on

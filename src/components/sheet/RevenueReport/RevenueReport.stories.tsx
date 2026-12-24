@@ -91,7 +91,7 @@ const meta = {
   args: {
     report,
     durationDisplayFormat: "DECIMAL_HOURS",
-    ratesHref: "/admin/rates?clientRates=missing",
+    ratesHref: "/admin/rates?tab=client-rates&clientRates=missing",
   },
 } satisfies Meta<typeof RevenueReport>;
 

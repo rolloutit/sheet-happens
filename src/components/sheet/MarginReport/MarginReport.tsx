@@ -12,6 +12,7 @@ import {
   formatMonthLabel,
   formatPercent,
 } from "@/src/lib/formatting";
+import { ratesHref } from "@/src/lib/rates-tabs";
 import type { MarginFigures } from "@/src/server/margin";
 import { ResultBanner } from "../../ui/ResultBanner";
 import { SegmentedControl } from "../../ui/SegmentedControl";
@@ -110,11 +111,18 @@ export function MarginReport({
       ...{ href: clientRatesHref, action: t("missing.enterClientRates") },
     });
   }
-  if (missing.pay.length > 0) {
+  if (missing.rates.length > 0) {
     gaps.push({
-      id: "pay",
-      text: t("missing.pay", { names: formatList(missing.pay, locale) }),
-      ...{ href: "/admin/rates", action: t("missing.enterPay") },
+      id: "rates",
+      text: t("missing.rates", { names: formatList(missing.rates, locale) }),
+      ...{ href: ratesHref("hourly-rates"), action: t("missing.enterRates") },
+    });
+  }
+  if (missing.salaries.length > 0) {
+    gaps.push({
+      id: "salaries",
+      text: t("missing.salaries", { names: formatList(missing.salaries, locale) }),
+      ...{ href: ratesHref("salaries"), action: t("missing.enterSalaries") },
     });
   }
   if (missing.contributionMonths.length > 0) {
