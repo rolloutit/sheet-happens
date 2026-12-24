@@ -59,7 +59,10 @@ export default async function MarginPage({ searchParams }: MarginPageProps) {
         />
         <MarginSettings
           // The fields keep what is typed, so another period has to build them again.
-          key={report.exchangeRates.map((rate) => rate.month + rate.currencyCode).join()}
+          key={[
+            ...[filters.from, filters.to],
+            ...report.exchangeRates.map((rate) => rate.month + rate.currencyCode),
+          ].join()}
           contributions={contributions}
           exchangeRates={report.exchangeRates}
           defaultMonth={filters.from}

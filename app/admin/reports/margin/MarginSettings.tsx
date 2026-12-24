@@ -198,16 +198,17 @@ function ExchangeRates({ rates }: { rates: MarginSettingsProps["exchangeRates"] 
   const t = useTranslations("MarginReport.settings.exchange");
   const locale = useLocale();
   const { result, pending, run } = useMarginAction();
-  const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(rates.map((rate) => [keyOf(rate), rate.hufRate ?? ""])),
-  );
+  /** Only what was typed: saving the rest too would undo what another admin saved in the meantime. */
+  const [edits, setEdits] = useState<Record<string, string>>({});
   const [invalid, setInvalid] = useState<readonly string[]>([]);
 
   function save() {
-    const inputs = rates.map((rate) => ({
-      ...{ month: rate.month, currencyCode: rate.currencyCode },
-      hufRate: normalizeAmountInput(values[keyOf(rate)] ?? ""),
-    }));
+    const inputs = rates.flatMap((rate) => {
+      const typed = edits[keyOf(rate)];
+      if (typed === undefined) return [];
+      const { month, currencyCode } = rate;
+      return [{ month, currencyCode, hufRate: normalizeAmountInput(typed) }];
+    });
     const wrong = inputs
       .filter(
         ({ hufRate }) =>
@@ -215,7 +216,12 @@ function ExchangeRates({ rates }: { rates: MarginSettingsProps["exchangeRates"] 
       )
       .map(keyOf);
     setInvalid(wrong);
-    if (wrong.length === 0) run(() => saveExchangeRatesAction(inputs));
+    if (wrong.length === 0) {
+      run(
+        () => saveExchangeRatesAction(inputs),
+        () => setEdits({}),
+      );
+    }
   }
 
   return (
@@ -248,10 +254,10 @@ function ExchangeRates({ rates }: { rates: MarginSettingsProps["exchangeRates"] 
                       id={id}
                       inputMode="decimal"
                       autoComplete="off"
-                      value={values[key] ?? ""}
+                      value={edits[key] ?? rate.hufRate ?? ""}
                       aria-describedby={describedBy}
                       invalid={marked}
-                      onChange={(event) => setValues({ ...values, [key]: event.target.value })}
+                      onChange={(event) => setEdits({ ...edits, [key]: event.target.value })}
                     />
                   )}
                 </Field>
