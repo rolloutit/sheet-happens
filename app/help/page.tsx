@@ -256,7 +256,12 @@ async function ConnectorPanel({ resourceUrl }: { resourceUrl: string }) {
         <CardContent className="gap-4">
           <p className="text-sm leading-6 text-muted-foreground">{t("ownership.disconnect")}</p>
           <div>
-            <Button asChild variant="soft" icon={Plug}>
+            <Button
+              asChild
+              variant="soft"
+              icon={Plug}
+              className="h-auto min-h-10 whitespace-normal py-2"
+            >
               <Link href={"/settings?section=connectedApps" as Route}>
                 {t("ownership.openConnectedApps")}
               </Link>

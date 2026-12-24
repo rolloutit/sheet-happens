@@ -124,7 +124,7 @@ export function ReportFiltersBar({
       <input type="hidden" name="view" value={view} />
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-[var(--radius-pill)] bg-secondary p-1">
+        <div className="inline-flex max-w-full flex-wrap rounded-[1.375rem] bg-secondary p-1">
           {periodModes.map((mode) => (
             <Link
               key={mode}
@@ -178,7 +178,7 @@ export function ReportFiltersBar({
           options={billingFilters.map((value) => ({ value, label: t(`filters.billing_${value}`) }))}
         />
 
-        <div className="ml-auto inline-flex rounded-[var(--radius-pill)] border border-border bg-secondary p-1">
+        <div className="ml-auto inline-flex max-w-full flex-wrap rounded-[1.375rem] border border-border bg-secondary p-1">
           <ViewLink
             href={viewHrefs.USER}
             active={view === "USER"}

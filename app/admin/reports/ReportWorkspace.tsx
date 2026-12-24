@@ -340,7 +340,7 @@ export function ReportWorkspace({
         <>
           {workingSnapshot.lines.length > 0 ? (
             <>
-              <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(24rem,1fr)]">
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(24rem,1fr)]">
                 <div className="rounded-[var(--radius-lg)] border border-border bg-card px-5 py-5 shadow-soft">
                   <div className="mb-4 font-display text-[15px] font-semibold text-foreground">
                     {t("charts.time")}
@@ -609,7 +609,7 @@ function HorizontalBreakdown({
       {rows.map((row, index) => (
         <div
           key={row.key}
-          className="grid grid-cols-[minmax(8rem,10rem)_1fr_6rem] items-center gap-3 py-1.5"
+          className="grid grid-cols-[minmax(6rem,10rem)_1fr_6rem] items-center gap-3 py-1.5"
         >
           <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-foreground">
             {dimension === "PROJECT" ? (

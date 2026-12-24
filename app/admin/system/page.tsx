@@ -135,13 +135,13 @@ function SystemCheckCard({ check, t }: { check: SystemCheckResult; t: AdminSyste
       </div>
 
       {check.missingEnv?.length ? (
-        <div className="mt-4 rounded-[var(--radius-md)] border border-destructive/25 bg-destructive-soft px-3 py-2 text-sm text-destructive">
+        <div className="mt-4 rounded-[var(--radius-md)] border border-destructive/25 bg-destructive-soft px-3 py-2 text-sm text-destructive [overflow-wrap:anywhere]">
           {t("missingEnv", { names: check.missingEnv.join(", ") })}
         </div>
       ) : null}
 
       {check.error ? (
-        <div className="mt-4 rounded-[var(--radius-md)] border border-border bg-background/55 px-3 py-2 font-mono text-xs leading-5 text-muted-foreground">
+        <div className="mt-4 rounded-[var(--radius-md)] border border-border bg-background/55 px-3 py-2 font-mono text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
           {check.error}
         </div>
       ) : null}
@@ -152,10 +152,12 @@ function SystemCheckCard({ check, t }: { check: SystemCheckResult; t: AdminSyste
             key={`${check.id}-${detail.label}`}
             className="rounded-[var(--radius-md)] border border-border bg-background/45 px-3 py-2"
           >
-            <dt className="font-ui text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            <dt className="font-ui text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground [overflow-wrap:anywhere]">
               {getDetailLabel(detail.label, t)}
             </dt>
-            <dd className="mt-1 break-words text-sm font-medium text-foreground">{detail.value}</dd>
+            <dd className="mt-1 text-sm font-medium text-foreground [overflow-wrap:anywhere]">
+              {detail.value}
+            </dd>
           </div>
         ))}
       </dl>
