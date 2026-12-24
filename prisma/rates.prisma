@@ -94,3 +94,36 @@ model BaseSalaryPeriod {
   @@unique([memberId, validFrom])
   @@map("base_salary_periods")
 }
+
+/// What the employer pays on top of a gross salary, in percent, from a month on. Holds until the next
+/// one. Read by `src/server/margin`.
+model EmployerContributionRate {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// The first of a month.
+  validFrom         DateTime @unique @map("valid_from") @db.Date
+  percent           Decimal  @db.Decimal(5, 2)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdByMemberId String   @map("created_by_member_id") @db.Uuid
+
+  createdBy Member @relation("EmployerContributionCreatedBy", fields: [createdByMemberId], references: [id], onDelete: Restrict)
+
+  @@map("employer_contribution_rates")
+}
+
+/// How many forints one unit of a currency is worth in a month, for the margin report only. Nothing that
+/// is paid or invoiced is converted with it.
+model MonthlyExchangeRate {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// The first of the month.
+  month             DateTime @db.Date
+  currencyCode      String   @map("currency_code") @db.Char(3)
+  hufRate           Decimal  @map("huf_rate") @db.Decimal(12, 4)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedByMemberId String   @map("updated_by_member_id") @db.Uuid
+
+  updatedBy Member @relation("ExchangeRateUpdatedBy", fields: [updatedByMemberId], references: [id], onDelete: Restrict)
+
+  @@unique([month, currencyCode])
+  @@map("monthly_exchange_rates")
+}

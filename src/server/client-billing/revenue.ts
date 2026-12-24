@@ -79,15 +79,67 @@ export async function getRevenueReport(
   filters: RevenueFilters,
   deps: { db?: RevenueDb } = {},
 ): Promise<RevenueReport> {
-  const db = deps.db ?? prisma;
-  const { from, to, projectIds = [], projectGroupIds = [], memberIds = [] } = filters;
-  const range = { gte: parseDay(`${from}-01`), lt: parseDay(firstOfNextMonth(to)) };
-  const projectWhere = {
+  const { days, assignments, fees } = await load(filters, deps.db ?? prisma);
+  return buildReport(filters, days, assignments, fees);
+}
+
+/** The same revenue in small parts, for the margin: a project's month, and whose work it was. */
+export type RevenueItem = {
+  month: string;
+  projectId: string;
+  /** Null for a project fee, which belongs to nobody. */
+  memberId: string | null;
+  cents: number;
+  currencyCode: string;
+};
+
+export async function getRevenueItems(
+  filters: RevenueFilters,
+  deps: { db?: RevenueDb } = {},
+): Promise<{
+  items: RevenueItem[];
+  missing: (Omit<RevenueItem, "cents" | "currencyCode"> & { minutes: number })[];
+}> {
+  const { days, assignments, fees } = await load(filters, deps.db ?? prisma);
+  const { time, priced } = priceTime(days, assignments);
+  const work = priced.map(({ assignment, month, rate, cents }) => ({
+    ...{ month, cents, currencyCode: rate.currencyCode },
+    ...{ projectId: assignment.project.id, memberId: assignment.memberId },
+  }));
+  const paid = (filters.memberIds ?? []).length > 0 ? [] : fees;
+
+  return {
+    items: [
+      ...work,
+      ...paid.map(({ month, cents, currencyCode, project }) => ({
+        ...{ month, cents, currencyCode, projectId: project.id, memberId: null },
+      })),
+    ],
+    missing: time
+      .filter(({ kind }) => kind === "missingRate")
+      .map(({ assignment, month, minutes }) => ({
+        ...{ month, minutes, projectId: assignment.project.id, memberId: assignment.memberId },
+      })),
+  };
+}
+
+/** The projects a report is limited to. */
+export function reportProjectWhere({
+  projectIds = [],
+  projectGroupIds = [],
+}: Pick<RevenueFilters, "projectIds" | "projectGroupIds">) {
+  return {
     ...(projectIds.length > 0 ? { id: { in: [...projectIds] } } : {}),
     ...(projectGroupIds.length > 0
       ? { groupProjects: { some: { projectGroupId: { in: [...projectGroupIds] } } } }
       : {}),
   } satisfies Prisma.ProjectWhereInput;
+}
+
+async function load(filters: RevenueFilters, db: RevenueDb) {
+  const { from, to, memberIds = [] } = filters;
+  const range = { gte: parseDay(`${from}-01`), lt: parseDay(firstOfNextMonth(to)) };
+  const projectWhere = reportProjectWhere(filters);
 
   const [days, fees] = await Promise.all([
     db.timeEntry.groupBy({
@@ -120,16 +172,15 @@ export async function getRevenueReport(
     },
   });
 
-  return buildReport(
-    filters,
-    days.map((day) => ({
+  return {
+    days: days.map((day) => ({
       assignmentId: day.projectAssignmentId,
       day: toIsoDay(day.localDate),
       declared: day.source === "DECLARED",
       billable: day.billable,
       minutes: day._sum.durationMinutes ?? 0,
     })),
-    new Map(
+    assignments: new Map(
       assignments.map((assignment) => [
         assignment.id,
         {
@@ -147,13 +198,13 @@ export async function getRevenueReport(
         },
       ]),
     ),
-    fees.map((fee) => ({
+    fees: fees.map((fee) => ({
       month: toIsoDay(fee.feeDate).slice(0, 7),
       cents: toCents(fee.amount.toString()),
       currencyCode: fee.currencyCode,
       project: fee.project,
     })),
-  );
+  };
 }
 
 const projectSelect = {
@@ -178,6 +229,55 @@ type Day = {
 };
 type Fee = { month: string; cents: number; currencyCode: string; project: Project };
 
+type TimeKind = "billable" | "nonBillable" | "missingRate";
+
+/** What the client pays for each day of work, and which of it nobody has a rate for. */
+function priceTime(days: Day[], assignments: Map<string, Assignment>) {
+  const time: { assignment: Assignment; month: string; kind: TimeKind; minutes: number }[] = [];
+  /** What one invoice line would hold: a person's month on a project at one rate. */
+  const priced = new Map<
+    string,
+    { assignment: Assignment; month: string; rate: Rate; minutes: number }
+  >();
+  const declaredRateChanges: RevenueReport["declaredRateChanges"] = [];
+
+  for (const { assignmentId, day, declared, billable, minutes } of days) {
+    const assignment = assignments.get(assignmentId);
+    if (!assignment || minutes === 0) continue;
+    const { project, rates, firstDay } = assignment;
+    const month = day.slice(0, 7);
+
+    if (!isEffectivelyBillable({ billable }, project)) {
+      time.push({ assignment, month, kind: "nonBillable", minutes });
+      continue;
+    }
+    // A declared month sits on its 1st even when the person joined later in it.
+    const rate = findPeriodOn(rates, declared && day < firstDay ? firstDay : day);
+    const optional = project.billingType === "FIXED_FEE";
+    time.push({ assignment, month, kind: rate || optional ? "billable" : "missingRate", minutes });
+    if (!rate) continue;
+
+    if (declared && rate.validTo !== null && rate.validTo < firstOfNextMonth(month)) {
+      const { memberName } = assignment;
+      declaredRateChanges.push({ memberName, projectName: project.name, month });
+    }
+    const key = `${assignmentId}:${month}:${rate.id}`;
+    const known = priced.get(key);
+    if (known) known.minutes += minutes;
+    else priced.set(key, { assignment, month, rate, minutes });
+  }
+
+  return {
+    time,
+    // Rounded once, here, so every table adds up to the same total.
+    priced: [...priced.values()].map((line) => ({
+      ...line,
+      cents: Math.round((toCents(line.rate.hourlyRate) * line.minutes) / 60),
+    })),
+    declaredRateChanges,
+  };
+}
+
 function buildReport(
   { from, to, memberIds = [] }: RevenueFilters,
   days: Day[],
@@ -190,12 +290,7 @@ function buildReport(
   const projects = new Tallies<Project>();
   const months = new Tallies<string>();
   const lines = new Tallies<Assignment>();
-  /** What one invoice line would hold: a person's month on a project at one rate. */
-  const priced = new Map<
-    string,
-    { assignment: Assignment; month: string; rate: Rate; minutes: number }
-  >();
-  const declaredRateChanges: RevenueReport["declaredRateChanges"] = [];
+  const { time, priced, declaredRateChanges } = priceTime(days, assignments);
 
   const talliesFor = (assignment: Assignment, month: string) => [
     total,
@@ -205,40 +300,16 @@ function buildReport(
     lines.of(lineKey(assignment), assignment),
   ];
 
-  for (const { assignmentId, day, declared, billable, minutes } of days) {
-    const assignment = assignments.get(assignmentId);
-    if (!assignment || minutes === 0) continue;
-    const { project, rates, firstDay } = assignment;
-    const month = day.slice(0, 7);
-    const tallies = talliesFor(assignment, month);
-
-    if (!isEffectivelyBillable({ billable }, project)) {
-      for (const tally of tallies) tally.nonBillableMinutes += minutes;
-      continue;
+  for (const { assignment, month, kind, minutes } of time) {
+    for (const tally of talliesFor(assignment, month)) {
+      if (kind === "nonBillable") tally.nonBillableMinutes += minutes;
+      else tally.billableMinutes += minutes;
+      if (kind === "missingRate") tally.missingRateMinutes += minutes;
     }
-    for (const tally of tallies) tally.billableMinutes += minutes;
-
-    // A declared month sits on its 1st even when the person joined later in it.
-    const rate = findPeriodOn(rates, declared && day < firstDay ? firstDay : day);
-    if (!rate) {
-      if (project.billingType === "FIXED_FEE") continue;
-      for (const tally of tallies) tally.missingRateMinutes += minutes;
-      continue;
-    }
-    if (declared && rate.validTo !== null && rate.validTo < firstOfNextMonth(month)) {
-      const { memberName } = assignment;
-      declaredRateChanges.push({ memberName, projectName: project.name, month });
-    }
-    const key = `${assignmentId}:${month}:${rate.id}`;
-    const known = priced.get(key);
-    if (known) known.minutes += minutes;
-    else priced.set(key, { assignment, month, rate, minutes });
   }
 
   const usedRates = new Map<string, Map<string, { rate: Rate; minutes: number }>>();
-  for (const { assignment, month, rate, minutes } of priced.values()) {
-    // Rounded once, here, so every table adds up to the same total.
-    const cents = Math.round((toCents(rate.hourlyRate) * minutes) / 60);
+  for (const { assignment, month, rate, minutes, cents } of priced) {
     for (const tally of talliesFor(assignment, month)) tally.add(cents, rate.currencyCode);
 
     const used = usedRates.get(lineKey(assignment)) ?? new Map();

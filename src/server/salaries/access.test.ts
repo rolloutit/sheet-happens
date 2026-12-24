@@ -76,6 +76,8 @@ describe("who can reach salaries and identifiers", () => {
       "app/admin/rates/client-billing-errors.ts",
       "src/server/client-billing/pay-change.ts",
       "src/server/contracts/amendments.ts",
+      // Adds them up into a cost, and has an access test of its own.
+      "src/server/margin/margin.ts",
       // Only ends a salary, and gives nothing back.
       "src/server/users/profile-transition.ts",
     ]);
