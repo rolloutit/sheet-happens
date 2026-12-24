@@ -236,12 +236,23 @@ describe("PersonOverviewView", () => {
           { kind: "schedule-review" },
           { kind: "rate-missing" },
           { kind: "orders", count: 1 },
+          ...(["missing", "draft", "unsigned", "differs"] as const).map((problem) => ({
+            ...{ kind: "amendment" as const, effectiveFrom: "2027-04-01", problem },
+          })),
         ],
       },
       locale,
     );
     const attention = region(locale === "en" ? "Needs attention" : "Teendők");
-    expect(attention.getAllByRole("listitem")).toHaveLength(12);
+    expect(attention.getAllByRole("listitem")).toHaveLength(16);
+    expect(
+      attention.getByRole("link", {
+        name:
+          locale === "en"
+            ? "New base salary from Apr 1, 2027: no contract amendment is uploaded"
+            : "2027. ápr. 1. naptól új alapbér: nincs feltöltött szerződésmódosítás",
+      }),
+    ).toHaveAttribute("href", "/admin/rates#amendments");
   });
 });
 

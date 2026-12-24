@@ -5377,6 +5377,10 @@ Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light 
 - `Needs attention` names what is waiting (a submitted timesheet, a missing payslip, an unsigned order,
   a missing sick note), and each line opens the place to deal with it. Deal with one and return: the
   line is gone. With nothing to do it says so.
+- Change an employee's base salary on `/admin/rates` without making an amendment: their page says from
+  which day the new salary has none, and the line opens the list of amendments. Start a draft, download
+  it, then upload the signed copy: the line changes each time and is gone at the end. The amount is
+  never on the page, and somebody with only a first salary has no such line.
 - An inactive person's page opens and asks for nothing new. It still lists a timesheet that waits.
 - Filter `/admin/people` to archived and open one: a large notice on top says "Archived person" and since
   when. There is no `Edit details`, and no link to rates or leave. The hours are of the last months with

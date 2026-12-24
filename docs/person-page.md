@@ -53,26 +53,29 @@ Somebody who changed profile sees both kinds of paperwork, as in the palette.
 Each item follows a rule an admin page or reminder already has, and links to where it is solved. Nothing
 is stored; the list is worked out on every view.
 
-| Item                                                     | Asked of                                                       |
-| -------------------------------------------------------- | -------------------------------------------------------------- |
-| a timesheet to approve, an invoice to review, one to pay | everybody, inactive and archived too                           |
-| last month's timesheet is missing                        | active contractors with hours in that month                    |
-| last month's payslip is missing                          | active employees who were employed in that month               |
-| last week has a project without hours                    | whoever the weekly reminder would write to                     |
-| a sick note is missing                                   | leave that ended since the start of last month                 |
-| leave not processed yet                                  | employees                                                      |
-| the work schedule needs a review                         | active employees                                               |
-| no vacation allowance for the year                       | active employees, from 2027, when the allowance starts to bind |
-| no internal rate                                         | active people, unless every current project has its own        |
-| an order is missing, unsigned or shows another rate      | active contractors                                             |
+| Item                                                                        | Asked of                                                       |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| a timesheet to approve, an invoice to review, one to pay                    | everybody, inactive and archived too                           |
+| last month's timesheet is missing                                           | active contractors with hours in that month                    |
+| last month's payslip is missing                                             | active employees who were employed in that month               |
+| last week has a project without hours                                       | whoever the weekly reminder would write to                     |
+| a sick note is missing                                                      | leave that ended since the start of last month                 |
+| leave not processed yet                                                     | employees                                                      |
+| the work schedule needs a review                                            | active employees                                               |
+| no vacation allowance for the year                                          | active employees, from 2027, when the allowance starts to bind |
+| no internal rate                                                            | active people, unless every current project has its own        |
+| an order is missing, unsigned or shows another rate                         | active contractors                                             |
+| a contract amendment is missing, a draft, unsigned or states another amount | active employees, one line for each current or planned salary  |
 
 ## 4. What it leaves out, and why
 
 - **Client rates and project fees.** They are what the client pays, not what the member is paid, and only
   `src/server/client-billing` reads them.
-- **Base salaries and contract amendments.** Since #84 an employee also has a gross monthly salary, apart
-  from the internal hourly rate shown here. It is on `/admin/rates`, and a missing amendment is **not**
-  among the items of §3. Whether it should be is decision 6.
+- **Base salaries.** Since #84 an employee also has a gross monthly salary, apart from the internal hourly
+  rate shown here. The amount is only on `/admin/rates`. A contract amendment that is not in order is
+  among the items of §3, by the rule of that page: the app compares the salaries entered in it with the
+  amendments made in or uploaded to it, so one that exists only on paper counts as missing. The first
+  salary on record needs none.
 - **Notes on rates.** Leave notes are shown: the leave page shows them to an admin as well.
 - **Forms.** The edit drawer stays at `/admin/people?member=<id>`; `Back` returns from it to the page.
 - **Sessions, tokens, audit log.** These concern the account, not the work.
@@ -104,5 +107,5 @@ No migration, no new dependency.
 4. A missing timesheet is mentioned only when the month has hours. The dashboard also counts an
    assignment without any.
 5. A contractor who used to be an employee has no Leave section, as they are not on the leave page.
-6. An employee's base salary, and a contract amendment that is missing or unsigned, are only on the
-   rates page. The page could show both.
+6. An employee's base salary is only on the rates page. **Decided 2026-12-24**: a contract amendment that
+   is not in order is named here as well, without the amount.

@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   getAllowances: vi.fn(),
   getSchedule: vi.fn(),
   listOrders: vi.fn(),
+  listAmendments: vi.fn(),
   getWeek: vi.fn(),
 }));
 
@@ -45,7 +46,10 @@ vi.mock("@/src/server/leave", () => ({
   listLeaveForAdmin: mocks.listLeave,
 }));
 vi.mock("@/src/server/attendance/schedules", () => ({ getSchedulePeriods: mocks.getSchedule }));
-vi.mock("@/src/server/contracts", () => ({ listOrderStatusForAdmin: mocks.listOrders }));
+vi.mock("@/src/server/contracts", () => ({
+  listAmendmentStatusForAdmin: mocks.listAmendments,
+  listOrderStatusForAdmin: mocks.listOrders,
+}));
 vi.mock("@/src/server/notifications/week-status", () => ({
   getLastClosedWeekMissing: mocks.getWeek,
 }));
@@ -111,6 +115,12 @@ const timesheet = (id: string, periodStart: string, status: string) => ({
   currencyCode: "EUR",
 });
 
+const amendment = (effectiveFrom: string | null, state: string, overrides: object = {}) => ({
+  ...{ effectiveFrom, state, ended: false, amountDiffers: false, previousDiffers: false },
+  salary: { amount: "987654", currencyCode: "HUF" },
+  ...overrides,
+});
+
 function givenTimesheets(rows: ReturnType<typeof timesheet>[]) {
   mocks.listTimesheets.mockImplementation(async ({ status }: { status?: string[] }) => {
     const matching = status ? rows.filter((row) => status.includes(row.status)) : rows.slice(0, 6);
@@ -147,6 +157,7 @@ beforeEach(() => {
     { id: "s", preset: "FULL_40", validFrom: "2026-01-01", validTo: null, needsReview: false },
   ]);
   mocks.listOrders.mockResolvedValue([]);
+  mocks.listAmendments.mockResolvedValue([]);
   mocks.getWeek.mockResolvedValue(null);
 });
 
@@ -350,6 +361,7 @@ describe("an archived member", () => {
 
   it("is asked for nothing but to close an open timesheet", async () => {
     mocks.listMemberRates.mockResolvedValue([{ ratePeriods: [] }]);
+    mocks.listAmendments.mockResolvedValue([amendment("2027-01-01", "missing")]);
     mocks.listPayslips.mockResolvedValue({ rows: [], totalItems: 0 });
     mocks.listLeave.mockResolvedValue({
       pendingCount: 1,
@@ -485,6 +497,48 @@ describe("what needs attention", () => {
 
     mocks.findAssignments.mockResolvedValue([assignment("Atlas"), assignment("Vega")]);
     expect(await kinds()).toEqual(["rate-missing", "orders"]);
+  });
+
+  it("names each salary whose amendment is not in order, and never the amount", async () => {
+    mocks.listAmendments.mockResolvedValue([
+      amendment("2027-01-01", "missing"),
+      amendment("2027-02-01", "draft"),
+      amendment("2027-03-01", "unsigned"),
+      amendment("2027-04-01", "signed", { amountDiffers: true }),
+      // A wrong paper should not be signed.
+      amendment("2027-05-01", "unsigned", { previousDiffers: true }),
+      amendment("2027-06-01", "signed"),
+    ]);
+    const overview = await load();
+    expect(overview.attention).toEqual([
+      { kind: "amendment", effectiveFrom: "2027-01-01", problem: "missing" },
+      { kind: "amendment", effectiveFrom: "2027-02-01", problem: "draft" },
+      { kind: "amendment", effectiveFrom: "2027-03-01", problem: "unsigned" },
+      { kind: "amendment", effectiveFrom: "2027-04-01", problem: "differs" },
+      { kind: "amendment", effectiveFrom: "2027-05-01", problem: "differs" },
+    ]);
+    expect(JSON.stringify(overview)).not.toContain("987654");
+    expect(mocks.listAmendments).toHaveBeenCalledWith(today, { memberId: ID });
+  });
+
+  it("asks for no amendment of a first salary, an unknown one, or one that has ended", async () => {
+    mocks.listAmendments.mockResolvedValue([
+      amendment("2027-01-01", "original"),
+      amendment(null, "unknown"),
+      amendment("2026-01-01", "unsigned", { ended: true }),
+    ]);
+    expect(await kinds()).toEqual([]);
+  });
+
+  it("asks for amendments of active employees only", async () => {
+    mocks.listAmendments.mockResolvedValue([amendment("2027-01-01", "missing")]);
+    mocks.getPersonForAdmin.mockResolvedValue(person({ state: "inactive" }));
+    expect(await kinds()).toEqual([]);
+
+    mocks.listAmendments.mockClear();
+    mocks.getPersonForAdmin.mockResolvedValue(person({ profileValue: "CONTRACTOR" }));
+    expect(await kinds()).toEqual([]);
+    expect(mocks.listAmendments).not.toHaveBeenCalled();
   });
 
   it("asks nothing of somebody inactive but to close what is open", async () => {

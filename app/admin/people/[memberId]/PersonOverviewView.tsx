@@ -242,6 +242,13 @@ function useAttention(memberId: string) {
           text: t("orders", { count: item.count }),
           href: "/admin/rates#orders" as Route,
         };
+      case "amendment":
+        return {
+          text: t(`amendment.${item.problem}`, {
+            date: formatDateLabel(item.effectiveFrom, locale),
+          }),
+          href: "/admin/rates#amendments" as Route,
+        };
     }
   };
 }

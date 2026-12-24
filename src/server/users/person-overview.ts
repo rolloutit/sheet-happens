@@ -9,7 +9,11 @@ import {
 } from "@/src/lib/work-schedules";
 import { getSchedulePeriods, type SchedulePeriodRow } from "@/src/server/attendance/schedules";
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
-import { listOrderStatusForAdmin } from "@/src/server/contracts";
+import {
+  listAmendmentStatusForAdmin,
+  listOrderStatusForAdmin,
+  type AmendmentStatusRow,
+} from "@/src/server/contracts";
 import { prisma } from "@/src/server/db/client";
 import {
   ALLOWANCE_FIRST_YEAR,
@@ -42,8 +46,9 @@ import { getPersonForAdmin, type AdminPersonRow } from "./people";
  *
  * Read-only: nothing here writes, an audit entry included, so a payslip is a month here and never a
  * link to its PDF. A timesheet shows the hours and the amount its revision stored. Client rates are
- * left out: they are not what the member is paid. So are an employee's base salary and its amendments,
- * which the rates page shows; `pay` is the internal hourly rate (docs/person-page.md).
+ * left out: they are not what the member is paid. An employee's base salary stays on the rates page,
+ * and only a contract amendment it still needs is named here; `pay` is the internal hourly rate
+ * (docs/person-page.md).
  */
 
 const PAPERWORK_SHOWN = 6;
@@ -109,7 +114,11 @@ export type PersonAttention =
   | { kind: "allowance-unset"; year: number }
   | { kind: "schedule-review" }
   | { kind: "rate-missing" }
-  | { kind: "orders"; count: number };
+  | { kind: "orders"; count: number }
+  | { kind: "amendment"; effectiveFrom: string; problem: AmendmentProblem };
+
+/** What is wrong with the contract amendment of a base salary. */
+export type AmendmentProblem = "missing" | "draft" | "unsigned" | "differs";
 
 export type PersonOverview = {
   person: AdminPersonRow;
@@ -159,6 +168,7 @@ export async function getPersonOverviewForAdmin(
     leave,
     periods,
     orders,
+    amendments,
     week,
   ] = await Promise.all([
     listPersonProjects(id, today),
@@ -174,6 +184,7 @@ export async function getPersonOverviewForAdmin(
     isEmployee ? loadLeave(id, today) : null,
     isEmployee && !isArchived ? getSchedulePeriods(id) : [],
     isEmployee || isArchived ? [] : listOrderStatusForAdmin(today, { memberId: id }),
+    isEmployee && !isArchived ? listAmendmentStatusForAdmin(today, { memberId: id }) : [],
     isArchived ? null : getLastClosedWeekMissing(),
   ]);
 
@@ -225,6 +236,7 @@ export async function getPersonOverviewForAdmin(
           !order.ended &&
           (order.state !== "signed" || order.amountDiffers || order.previousDiffers),
       ).length,
+      amendments,
       weekMissing: week && {
         weekStart: week.weekStart,
         weekEnd: week.weekEnd,
@@ -265,6 +277,7 @@ export function listAttention(input: {
   leave: { allowance: AllowanceSummary | null; pendingCount: number; missingNotes: number } | null;
   periods: readonly SchedulePeriodRow[];
   ordersOpen: number;
+  amendments: readonly AmendmentStatusRow[];
   weekMissing: { weekStart: string; weekEnd: string; projectNames: string[] } | null;
 }): PersonAttention[] {
   const { leave, lastMonth, periods, today, weekMissing } = input;
@@ -325,6 +338,12 @@ export function listAttention(input: {
     items.push({ kind: "rate-missing" });
   }
   if (input.ordersOpen > 0) items.push({ kind: "orders", count: input.ordersOpen });
+  for (const row of input.amendments) {
+    const problem = amendmentProblem(row);
+    if (problem && row.effectiveFrom) {
+      items.push({ kind: "amendment", effectiveFrom: row.effectiveFrom, problem });
+    }
+  }
 
   return items;
 }
@@ -335,6 +354,14 @@ const WAITING_STEPS: Partial<Record<AdminTimesheetRow["status"], "approve" | "in
   INVOICED: "invoice",
   ACCEPTED: "pay",
 };
+
+/** The states of the list on the rates page. A first salary, or none on record, needs no amendment. */
+function amendmentProblem(row: AmendmentStatusRow): AmendmentProblem | null {
+  if (row.ended || row.state === "original" || row.state === "unknown") return null;
+  // Before "unsigned": a paper with the wrong amount should not be signed.
+  if (row.amountDiffers || row.previousDiffers) return "differs";
+  return row.state === "signed" ? null : row.state;
+}
 
 function isEmployedInMonth(periods: readonly SchedulePeriodRow[], month: string) {
   const end = formatDateOnly(getMonthEnd(parseDateOnly(month)));
