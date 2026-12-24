@@ -5766,3 +5766,6 @@ védelmét.`, with no English text on it.
 - On a desktop the tab bar of `Rates and pay` spans the page with a line under it, and the open tab is
   marked on that line. Scroll down: the bar stays under the header. Pick another tab from there: the new
   list starts at its top, right under the bar. On a phone the bar scrolls away with the page.
+- Open `Client rates` from the dashboard link to the missing ones, scroll down and pick `Client rates` in
+  the bar: the filter is back on `All` and the list starts at its top. Move between the tabs with the
+  keyboard while the bar sticks: the focus ring is whole on every side.
