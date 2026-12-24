@@ -1322,7 +1322,7 @@
           "clear": "Everything the check looks for is on the invoice.",
           "incomplete": "No problem found, but not everything could be checked."
         },
-        "noText": "No text could be read from this PDF, for example because it has a password or is a poor scan. You need to check the parties, the invoice number and the amount yourself.",
+        "noText": "No text could be read from this PDF, for example because it has a password or is a poor scan. You need to check the invoice yourself.",
         "groups": {
           "buyer": "Buyer (our company)",
           "seller": "Issuer (the contractor)",
@@ -1333,6 +1333,11 @@
           "address": "Address",
           "taxNumber": "Tax number",
           "invoiceNumber": "Invoice number as entered",
+          "issueDate": "Date of issue",
+          "performanceDate": "Date of the work, if it differs",
+          "service": "Name of the service",
+          "hours": "Timesheet hours, in total or by project",
+          "hourlyRate": "Hourly rate",
           "amount": "Timesheet amount (net)",
           "unique": "New invoice number"
         },
@@ -1341,11 +1346,12 @@
           "missing": "check this",
           "unknown": "nothing to compare with"
         },
+        "lumpSum": "In place of the hours, this invoice has 1 unit and one total. Ask for an invoice that shows the timesheet hours and the hourly rate.",
         "usedBySame": "{name} already used this invoice number: <link>{month}</link>.",
         "usedByOther": "{name} also used an invoice number like this: <link>{month}</link>. With two different issuers this can be a coincidence.",
         "limits": "This looks for the details in the text of the PDF. It does not tell whether they stand in the right place, or whether the invoice meets every legal requirement.",
         "pictures": {
-          "read": "All or part of this invoice is a picture, so it was read by text recognition. That can get a digit wrong, so look at the amount and the invoice number yourself too.",
+          "read": "All or part of this invoice is a picture, so it was read by text recognition. That can get a digit wrong, so look at the amount, the hours and the invoice number yourself too.",
           "unread": "Part of this invoice is a picture that could not be read. Whatever stands there shows up as missing here."
         },
         "unconfirmed": {

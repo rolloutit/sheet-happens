@@ -15,6 +15,7 @@ import { formatDateOnly } from "@/src/server/time-tracking";
 
 import { checkInvoiceText, type InvoiceTextChecks } from "./invoice-checks";
 import { invoiceNumberKey } from "./invoice-number";
+import { NEXT_READING } from "./invoice-text";
 
 export type InvoiceWithSameNumber = {
   timesheetId: string;
@@ -59,13 +60,21 @@ export async function getInvoiceChecksForAdmin(
     select: {
       invoiceNumber: true,
       document: { select: { id: true, storageBucket: true, storageKey: true, deletedAt: true } },
-      timesheet: { select: { contractorMemberId: true } },
-      timesheetRevision: { select: { totalAmount: true, currencyCode: true } },
+      timesheet: { select: { contractorMemberId: true, periodStart: true, periodEnd: true } },
+      timesheetRevision: {
+        select: {
+          totalAmount: true,
+          totalMinutes: true,
+          currencyCode: true,
+          snapshotLines: { select: { projectId: true, durationMinutes: true, hourlyRate: true } },
+        },
+      },
     },
   });
   if (!invoice || invoice.document.deletedAt) return null;
 
-  const memberId = invoice.timesheet.contractorMemberId;
+  const { timesheet, timesheetRevision: revision } = invoice;
+  const memberId = timesheet.contractorMemberId;
   const [file, { sellerIsUnconfirmed, ...parties }, sameNumber] = await Promise.all([
     readFile(invoice.document, { storage, extract }),
     getInvoiceParties(memberId, db),
@@ -76,8 +85,18 @@ export async function getInvoiceChecksForAdmin(
       ? checkInvoiceText(text, {
           ...parties,
           invoiceNumber: invoice.invoiceNumber,
-          amount: invoice.timesheetRevision.totalAmount?.toString() ?? null,
-          currencyCode: invoice.timesheetRevision.currencyCode,
+          amount: revision.totalAmount?.toString() ?? null,
+          currencyCode: revision.currencyCode,
+          period: {
+            start: formatDateOnly(timesheet.periodStart),
+            end: formatDateOnly(timesheet.periodEnd),
+          },
+          totalMinutes: revision.totalMinutes,
+          hours: revision.snapshotLines.map((line) => ({
+            projectId: line.projectId,
+            minutes: line.durationMinutes,
+            hourlyRate: line.hourlyRate.toString(),
+          })),
         })
       : null;
 
@@ -88,7 +107,7 @@ export async function getInvoiceChecksForAdmin(
     let all = file.text;
     for (const layout of ["form", "any"] as const) {
       const seen = await readPictures(invoice.document.id, file, layout, ocr);
-      all += `\n${seen.text}`;
+      all += `${NEXT_READING}${seen.text}`;
       text = check(all);
       pictures = seen.failed ? "unread" : "read";
       if (seen.failed || (text && isComplete(text))) break;
@@ -103,10 +122,8 @@ export async function getInvoiceChecksForAdmin(
   };
 }
 
-function isComplete({ buyer, seller, invoiceNumber, amount }: InvoiceTextChecks) {
-  return ![...Object.values(buyer), ...Object.values(seller), invoiceNumber, amount].includes(
-    "missing",
-  );
+function isComplete({ buyer, seller, ...facts }: InvoiceTextChecks) {
+  return ![buyer, seller, facts].some((group) => Object.values(group).includes("missing"));
 }
 
 type InvoiceFile = { bytes: Uint8Array; text: string; scannedPages: number[] };

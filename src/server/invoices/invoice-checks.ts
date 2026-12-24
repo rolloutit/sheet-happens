@@ -1,6 +1,7 @@
-import { UNSURE_NUMBER } from "@/src/server/search/files/ocr";
-
+import { checkInvoiceDates } from "./invoice-dates";
+import { checkInvoiceItems, type InvoicedHours } from "./invoice-items";
 import { normalizeTypography } from "./invoice-number";
+import { fold, hasAmount, plainLetters } from "./invoice-text";
 
 /** `unknown`: the app has nothing to compare with, which is not the same as a fault on the invoice. */
 export type InvoiceFactStatus = "found" | "missing" | "unknown";
@@ -18,6 +19,14 @@ export type InvoiceTextChecks = {
   seller: InvoicePartyChecks;
   invoiceNumber: InvoiceFactStatus;
   amount: InvoiceFactStatus;
+  issueDate: InvoiceFactStatus;
+  /** Also `found` when the invoice was issued in the month of the work, and needs no other date. */
+  performanceDate: InvoiceFactStatus;
+  service: InvoiceFactStatus;
+  hours: InvoiceFactStatus;
+  hourlyRate: InvoiceFactStatus;
+  /** The hours are not there, only one unit and the total. */
+  isLumpSum: boolean;
 };
 
 /**
@@ -34,21 +43,23 @@ export function checkInvoiceText(
     /** The timesheet's total: what the invoice says before VAT. */
     amount: string | null;
     currencyCode: string | null;
+    /** The month of the timesheet, as `2026-10-01` and `2026-10-31`. */
+    period: { start: string; end: string };
+    totalMinutes: number | null;
+    /** The hours of the timesheet by project and rate. */
+    hours: InvoicedHours[];
   },
 ): InvoiceTextChecks {
   const text = normalizeTypography(rawText);
+  const plain = plainLetters(rawText);
 
   return {
     buyer: checkParty(text, expected.buyer),
     seller: checkParty(text, expected.seller),
     invoiceNumber: hasInvoiceNumber(text, expected.invoiceNumber) ? "found" : "missing",
-    amount: check(
-      expected.amount,
-      (amount) =>
-        hasAmount(text, amount) ||
-        // An invoice in forints is often rounded to whole ones.
-        (expected.currencyCode === "HUF" && hasAmount(text, Number(amount).toFixed(0))),
-    ),
+    amount: check(expected.amount, (amount) => hasAmount(text, amount, expected.currencyCode)),
+    ...checkInvoiceDates(plain, expected),
+    ...checkInvoiceItems(plain, expected),
   };
 }
 
@@ -66,17 +77,6 @@ function check(expected: string | null, isThere: (value: string) => boolean): In
   const value = expected?.trim();
   if (!value) return "unknown";
   return isThere(value) ? "found" : "missing";
-}
-
-/** ` runios it kft `: lower case, no accents, single spaces, and one at both ends. */
-function fold(text: string) {
-  const plain = text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-  return ` ${plain} `;
 }
 
 const LEGAL_FORM =
@@ -145,25 +145,5 @@ function hasInvoiceNumber(text: string, invoiceNumber: string) {
   return new RegExp(
     `(?<![\\p{L}\\p{N}]|[\\p{L}\\p{N}][-/])${pattern}(?![\\p{L}\\p{N}]|[-/][\\p{L}\\p{N}])`,
     "iu",
-  ).test(text);
-}
-
-/**
- * `700000`, `700 000`, `700.000,00` and `700,000.00` are one amount. A number right before or after
- * it could be a part of it (`1 700 000`), so that place does not count. Neither does one beside a
- * number that a scan was not read surely at.
- */
-function hasAmount(text: string, amount: string) {
-  const [whole = "", decimals = ""] = amount.replace(/^-/, "").split(".");
-  const integer = whole.replace(/^0+(?=\d)/, "");
-  const cents = decimals.padEnd(2, "0").slice(0, 2);
-  const grouped = integer.replace(/\B(?=(?:\d{3})+(?!\d))/g, "[ .,']?");
-  const fraction =
-    cents === "00" ? "(?:[.,]00?)?" : cents.endsWith("0") ? `[.,]${cents[0]}0?` : `[.,]${cents}`;
-
-  const number = `[\\d${UNSURE_NUMBER}]`;
-  return new RegExp(
-    `(?<!${number}|${number}[ .,']|${number}[.,'] )${grouped}${fraction}` +
-      `(?!${number}|[.,']${number}| \\d{3}(?!\\d)| ${UNSURE_NUMBER})`,
   ).test(text);
 }

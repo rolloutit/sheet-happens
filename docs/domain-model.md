@@ -389,7 +389,12 @@ Admin invoice review:
 - Side-by-side timesheet snapshot and PDF preview.
 - `getInvoiceChecksForAdmin` reads the text of the PDF and says whether it holds our company's and
   the contractor's name, address and tax number (from the details saved for the orders), the invoice
-  number as it was entered, and the timesheet's total. It advises: the admin decides, nothing is
+  number as it was entered, and the timesheet's total. It also looks for the date of issue, the time
+  of the work (needed only when the invoice was issued after the month), the name of the service, the
+  hourly rate, and the timesheet's hours, in total or by project. One unit and one total in place of
+  the hours counts as a fault, and the admin is told so. The words for these are known in some twenty
+  languages (`invoice-words.ts`), because it is the foreign invoices that go wrong. VAT, reverse
+  charge and exemptions are left out on purpose. It advises: the admin decides, nothing is
   accepted or refused by it, nothing is stored, and no file leaves the app. It finds a value
   anywhere on the invoice and does not judge whether the invoice is lawful. A scan is read with OCR
   (`ocr.md`) when the PDF's own text does not answer everything, and the admin is told so.

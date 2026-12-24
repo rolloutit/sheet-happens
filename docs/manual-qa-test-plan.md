@@ -1325,8 +1325,8 @@ Expected result:
 
 Set up: as `{ADMIN_EMAIL}`, fill in `https://{DOMAIN_NAME}/settings?section=company`.
 
-1. As `{CONTRACTOR_EMAIL}`, upload an invoice made out to our company, with a new number and the
-   timesheet's net amount on it.
+1. As `{CONTRACTOR_EMAIL}`, upload an invoice made out to our company, with a new number, the date of
+   issue, the month of the work, the timesheet's hours, hourly rate and net amount on it.
 2. As `{ADMIN_EMAIL}`, open the invoiced timesheet and read `Automatic check`.
 3. Repeat with an invoice made out to another company.
 4. Repeat with an invoice whose PDF shows another net amount than the timesheet, leaving the amount
@@ -1335,6 +1335,10 @@ Set up: as `{ADMIN_EMAIL}`, fill in `https://{DOMAIN_NAME}/settings?section=comp
 6. As the contractor, upload an invoice in another month with a number that was used before, then
    the same number in lower case.
 7. Upload an invoice with a number another contractor already used.
+8. Upload invoices in English and in another language, with the hours of the timesheet on them: once
+   as one total, once by project.
+9. Upload an invoice with `1 pc` and the total in place of the hours.
+10. Upload an invoice that was issued in the next month and does not say when the work was done.
 
 Expected result:
 
@@ -1344,6 +1348,10 @@ Expected result:
 - Step 5: the same as step 2, with a note that the invoice was read by text recognition.
 - Step 6: both uploads are refused with a message about the used number. The timesheet stays approved.
 - Step 7: the upload works, and the admin sees who used the number, with a link to that month.
+- Step 8: the date of issue, the service, the hours and the hourly rate say OK on each.
+- Step 9: the hours and the rate say `check this`, and a sentence tells the admin to ask for an
+  invoice with the hours on it.
+- Step 10: the date of the work says `check this`.
 - Where our company's details are not filled in, the line says there is nothing to compare with, and
   the panel links to the settings.
 - Accepting and rejecting stay possible whatever the check says.

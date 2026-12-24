@@ -1322,7 +1322,7 @@
           "clear": "Minden keresett adat szerepel a számlán.",
           "incomplete": "Nem találtam hibát, de nem mindent tudtam ellenőrizni."
         },
-        "noText": "Ebből a PDF-ből nem sikerült szöveget kiolvasni, például mert jelszó védi, vagy rossz minőségű a szkennelés. A felek adatait, a számlaszámot és az összeget neked kell megnézned.",
+        "noText": "Ebből a PDF-ből nem sikerült szöveget kiolvasni, például mert jelszó védi, vagy rossz minőségű a szkennelés. A számlát neked kell átnézned.",
         "groups": {
           "buyer": "Vevő (a mi cégünk)",
           "seller": "Kiállító (a kontraktor)",
@@ -1333,6 +1333,11 @@
           "address": "Cím",
           "taxNumber": "Adószám",
           "invoiceNumber": "Megadott számlaszám",
+          "issueDate": "Kiállítás kelte",
+          "performanceDate": "Teljesítés ideje, ha eltér a kelttől",
+          "service": "Szolgáltatás megnevezése",
+          "hours": "Timesheet órái, összesen vagy projektenként",
+          "hourlyRate": "Óradíj",
           "amount": "Timesheet összege (nettó)",
           "unique": "Új számlaszám"
         },
@@ -1341,11 +1346,12 @@
           "missing": "ellenőrizd",
           "unknown": "nincs mihez hasonlítani"
         },
+        "lumpSum": "A számlán az órák helyett 1 egység és egy végösszeg áll. Kérj olyan számlát, amelyen a timesheet órái és az óradíj is szerepel.",
         "usedBySame": "{name} ezt a számlaszámot már használta: <link>{month}</link>.",
         "usedByOther": "{name} is használt ilyen számlaszámot: <link>{month}</link>. Két külön kiállítónál ez lehet véletlen egyezés.",
         "limits": "Azt nézi, hogy az adatok szerepelnek-e a PDF szövegében. Azt nem, hogy a megfelelő helyen állnak-e, és hogy a számla minden jogszabálynak megfelel-e.",
         "pictures": {
-          "read": "A számla vagy egy része kép, ezért gépi felismerés olvasta el. Ez félreolvashat egy-egy számjegyet, ezért az összeget és a számlaszámot nézd meg te is.",
+          "read": "A számla vagy egy része kép, ezért gépi felismerés olvasta el. Ez félreolvashat egy-egy számjegyet, ezért az összeget, az órákat és a számlaszámot nézd meg te is.",
           "unread": "A számla egy része kép, és azt nem sikerült elolvasni. Ami ott áll, az itt hiányzónak látszik."
         },
         "unconfirmed": {
