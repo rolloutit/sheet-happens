@@ -14,6 +14,9 @@ describe("matchInvoiceAmount", () => {
     expect(matchInvoiceAmount(huf("1500000"), huf("1905000"))).toBe("gross");
     // 640 035 + 27% is 812 844.45, which the invoice rounds to whole forints.
     expect(matchInvoiceAmount(huf("640035"), huf("812844"))).toBe("gross");
+    // 1 000.50 is invoiced as 1 001, and 1 001 + 27% is 1 271.27.
+    expect(matchInvoiceAmount(huf("1000.50"), huf("1271"))).toBe("gross");
+    expect(matchInvoiceAmount(huf("1000.50"), huf("1272"))).toBe("gross");
     expect(matchInvoiceAmount(eur("1234.55"), eur("1567.88"))).toBe("gross");
   });
 

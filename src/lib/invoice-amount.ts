@@ -18,9 +18,10 @@ export function matchInvoiceAmount(
   const typed = toCents(invoice.amount);
   if (typed === net) return "net";
 
-  // An invoice in forints rounds VAT to whole forints, any other to cents.
+  // An invoice in forints rounds the net amount and the VAT to whole forints, any other to cents.
   const rounding = timesheet.currencyCode === "HUF" ? 100 : 1;
-  const gross = (net * (100 + INVOICE_VAT_PERCENT)) / 100;
+  const invoicedNet = Math.round(net / rounding) * rounding;
+  const gross = (invoicedNet * (100 + INVOICE_VAT_PERCENT)) / 100;
   return net > 0 && Math.abs(typed - gross) < rounding ? "gross" : "different";
 }
 
