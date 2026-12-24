@@ -1,6 +1,7 @@
 /**
  * What the client pays, from a project's drawer. The second test changes a seeded project's billing
- * type and puts it back through the same dialog.
+ * type and puts it back through the same dialog. Specs run side by side, so it takes a project that no
+ * other spec reads: while the fee is fixed, the project has no rows among the client rates.
  */
 import type { Page } from "@playwright/test";
 
@@ -35,9 +36,9 @@ test("empties the client rate when another person is picked", async ({ page }) =
 });
 
 test("shows a new billing type in the drawer that is already open", async ({ page }) => {
-  const drawer = await openProject(page, "Horizon Redesign");
+  const drawer = await openProject(page, "Fenix Data Pipeline");
   const fees = drawer.getByRole("region", { name: "Project fee" });
-  const dialog = page.getByRole("dialog", { name: "Edit Horizon Redesign" });
+  const dialog = page.getByRole("dialog", { name: "Edit Fenix Data Pipeline" });
   const billing = dialog.getByRole("combobox", { name: "How the client pays" });
   await expect(fees).toBeHidden();
 
