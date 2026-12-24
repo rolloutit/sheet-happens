@@ -79,6 +79,8 @@ describe("who can reach salaries and identifiers", () => {
       // Only ends a salary, and gives nothing back.
       "src/server/users/profile-transition.ts",
     ]);
+    // `invoice-parties` is the exception: a contractor fills in what is missing of their own
+    // business name, address and tax number before an upload, and only an admin gets them back.
     expect(importing("contracts")).toEqual([
       "app/admin/contracts/[documentId]/file/route.ts",
       "app/admin/contracts/[documentId]/page.tsx",
@@ -86,6 +88,14 @@ describe("who can reach salaries and identifiers", () => {
       "app/admin/contracts/actions.ts",
       "app/admin/contracts/route-helpers.ts",
       "app/admin/rates/page.tsx",
+      "app/admin/timesheets/actions.ts",
+      "app/settings/actions.ts",
+      "app/settings/page.tsx",
+      "app/timesheets/actions.ts",
+      "app/timesheets/page.tsx",
+      "src/server/invoices/contractor-invoices.ts",
+      // Only the two companies' names, addresses and tax numbers, for the admin's invoice review.
+      "src/server/invoices/invoice-review.ts",
       // Checks for an admin first, and gives back only how many orders are open.
       "src/server/users/person-overview.ts",
     ]);

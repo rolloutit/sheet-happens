@@ -224,6 +224,8 @@ describe("POST /api/v1/timesheets/{month}/invoice", () => {
   it.each([
     ["Timesheet must be approved before invoice upload.", 409, "TIMESHEET_NOT_APPROVED"],
     ["Invoice already uploaded for this timesheet.", 409, "INVOICE_ALREADY_UPLOADED"],
+    ["Invoice number was already used.", 409, "INVOICE_NUMBER_USED"],
+    ["Contractor business details are missing.", 409, "BUSINESS_DETAILS_MISSING"],
     ["Cancellation invoice is required before replacement invoice.", 409, "INVOICE_STEP_MISMATCH"],
     ["Invoice must be a PDF.", 415, "UNSUPPORTED_MEDIA_TYPE"],
     ["Invoice currency must match the approved timesheet currency.", 400, "VALIDATION"],

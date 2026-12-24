@@ -213,7 +213,7 @@ async function writeGroup(
   return { type: "project_order_terms", id: projectId };
 }
 
-function normalizeField(key: ContractFieldKey, raw: string): string | null {
+export function normalizeField(key: ContractFieldKey, raw: string): string | null {
   const { kind, required } = contractField(key);
   const value = raw
     .replace(/\r\n?/g, "\n")

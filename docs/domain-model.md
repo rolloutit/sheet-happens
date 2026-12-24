@@ -383,7 +383,23 @@ Invoice roles:
 Admin invoice review:
 
 - Side-by-side timesheet snapshot and PDF preview.
-- No automatic match detection in v1.
+- `getInvoiceChecksForAdmin` reads the text of the PDF and says whether it holds our company's and
+  the contractor's name, address and tax number (from the details saved for the orders), the invoice
+  number as it was entered, and the timesheet's total. It advises: the admin decides, nothing is
+  accepted or refused by it, nothing is stored, and no file leaves the app. It finds a value
+  anywhere on the invoice and does not judge whether the invoice is lawful. A scan is read with OCR
+  (`ocr.md`) when the PDF's own text does not answer everything, and the admin is told so.
+- Our company's name, address and tax number are set by an admin on `/settings` (`company_profile`).
+  Without a saved name, the employer's of the attendance record is used.
+- A contractor cannot upload an invoice until their own business name, address and tax number are
+  known. They are asked once, in place of the upload form, and only for what is missing. They can
+  never change a detail that is there: it could be made to fit any invoice, and the orders print it.
+  Until an admin confirms or changes what a contractor entered, the review page says so
+  (`contractor_profiles.updated_by_member_id` is the contractor).
+- An invoice number can be used once by one contractor, whatever became of the earlier invoice
+  unless it was deleted. An upload with a used number is refused; case, spaces and the kind of dash
+  do not make it another number. The same number from **another** contractor is only shown to the
+  admin, because two issuers can both have a `2026/1`.
 - Admin can accept invoice set, reject invoice set with mandatory reason, or leave without status
   change.
 - Rejection reason is visible to the contractor.
