@@ -5396,6 +5396,22 @@ Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light 
 - As an admin, open `/admin/people/nonsense`, a made-up id, and the address of an
   anonymized person: "Person not found", without a name or an email.
 
+## Page Titles
+
+The sticky header names the page; the page itself does not say it again.
+
+- Open every item of the menu, then Settings, Help, My rates and the notifications page, in Hungarian and
+  in English. The name and the scope (`Admin`, `Everyone`, …) are in the header only. The page starts with
+  one short description, with its figures and buttons in the same row on a wide screen and below it on
+  a phone.
+- `/notifications` says `Notifications` in the header, not `Dashboard`.
+- `Revenue` and `Margin` are named by the open tab under `Reports`.
+- A page about one thing keeps its own title: a person, a submitted timesheet, an order or a contract
+  amendment (with the type of the document above the name), and `Inactive members`. The header then shows
+  the section it belongs to.
+- On a phone a long name, such as `Munkaidő-nyilvántartás`, wraps in the header and is not cut off.
+- With a screen reader, every page has exactly one heading of level 1, and no level is skipped.
+
 ## Regression Checklist For Every Release
 
 - A person found with `⌘K` opens their page, with `Edit details` leading to the edit drawer; nobody but an
