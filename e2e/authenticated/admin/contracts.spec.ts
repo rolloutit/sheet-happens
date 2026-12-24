@@ -66,7 +66,7 @@ test("makes an order, edits it, finishes it and takes it back", async ({
   makeAxeBuilder,
 }, testInfo) => {
   test.slow();
-  await visit(page, "/admin/rates");
+  await visit(page, "/admin/rates?tab=orders");
   const row = orderRow(page);
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("Missing");
@@ -126,12 +126,12 @@ test("makes an order, edits it, finishes it and takes it back", async ({
   await page.getByRole("button", { name: "Make void" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Make void" }).click();
   await expect(page.getByText("This order is void.")).toBeVisible();
-  await visit(page, "/admin/rates");
+  await visit(page, "/admin/rates?tab=orders");
   await expect(orderRow(page)).toContainText("Missing");
 });
 
 test("asks to confirm the amount before it takes a signed PDF", async ({ page }) => {
-  await visit(page, "/admin/rates");
+  await visit(page, "/admin/rates?tab=orders");
   const dialog = page.getByRole("dialog");
   await openUntilVisible(orderRow(page).getByRole("button", { name: /^Manage/ }), dialog);
   await dialog.getByRole("button", { name: "Upload an order made elsewhere" }).click();
@@ -170,7 +170,7 @@ test("makes an amendment for a raise, in Hungarian only", async ({
   makeAxeBuilder,
 }, testInfo) => {
   test.slow();
-  await visit(page, "/admin/rates");
+  await visit(page, "/admin/rates?tab=salaries");
   const row = salaryRow(page, /575,000.HUF\/month/);
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("Missing");
@@ -218,12 +218,12 @@ test("makes an amendment for a raise, in Hungarian only", async ({
   await page.getByRole("button", { name: "Make void" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Make void" }).click();
   await expect(page.getByText("This amendment is void.")).toBeVisible();
-  await visit(page, "/admin/rates");
+  await visit(page, "/admin/rates?tab=salaries");
   await expect(salaryRow(page, /575,000.HUF\/month/)).toContainText("Missing");
 });
 
 test("asks for the salary before the first change, and offers the amendment", async ({ page }) => {
-  await visit(page, "/admin/rates");
+  await visit(page, "/admin/rates?tab=salaries");
   const row = salaryRow(page, "Bence");
   await expect(row).toContainText("No salary");
   const dialog = page.getByRole("dialog");

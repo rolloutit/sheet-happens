@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/src/components/ui/Button";
 import { Skeleton } from "@/src/components/ui/Skeleton";
+import { ratesHref } from "@/src/lib/rates-tabs";
 import {
   getInvoiceChecksForAdmin,
   type InvoiceFactStatus,
@@ -162,7 +163,7 @@ export async function InvoiceChecks({
       ) : null}
       {isUnknown(text?.seller) ? (
         <p className="text-xs leading-5 text-muted-foreground">
-          {t.rich("fillInSeller", { link: linkTo("/admin/rates") })}
+          {t.rich("fillInSeller", { link: linkTo(ratesHref("orders")) })}
         </p>
       ) : null}
       <p className="text-xs leading-5 text-muted-foreground">{t("limits")}</p>

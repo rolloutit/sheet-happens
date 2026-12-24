@@ -25,7 +25,7 @@ const ADMIN_DESTINATIONS = [
   "Reports",
   "Projects",
   "People",
-  "Rates",
+  "Rates and pay",
   "Declared hours",
   "Audit log",
   "System",

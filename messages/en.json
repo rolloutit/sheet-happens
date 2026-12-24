@@ -171,7 +171,7 @@
       "projects": "Projects",
       "people": "People",
       "peopleAttention": "inactive members need a decision",
-      "rates": "Rates",
+      "rates": "Rates and pay",
       "declaredHours": "Declared hours",
       "audit": "Audit log",
       "system": "System",
@@ -1355,11 +1355,11 @@
           "unread": "Part of this invoice is a picture that could not be read. Whatever stands there shows up as missing here."
         },
         "unconfirmed": {
-          "text": "The contractor entered their own business details, and nobody has looked at them yet. If they are wrong, you can correct them on the Rates page.",
+          "text": "The contractor entered their own business details, and nobody has looked at them yet. If they are wrong, you can correct them on the Rates and pay page, under Orders.",
           "confirm": "Looks right"
         },
         "fillInBuyer": "Our own company's details are missing, so this part cannot be checked. Add them here: <link>Settings, Company details</link>.",
-        "fillInSeller": "You can add the contractor's missing details on the <link>Rates</link> page, at their order: Manage, then Edit details."
+        "fillInSeller": "You can add the contractor's missing details on the <link>Rates and pay</link> page, at their order: Manage, then Edit details."
       },
       "openPdf": "Open PDF",
       "pdfTitle": "Uploaded invoice PDF: {filename}",
@@ -2054,7 +2054,7 @@
       "newAssignments": "New assignments",
       "duplicates": "Duplicates",
       "selectedPairs": "Selected pairs",
-      "rateHint": "Contractors assigned here use their central rate until a project override is added on the Rates screen.",
+      "rateHint": "Contractors assigned here use their central rate until a project override is added on the Rates and pay page.",
       "allDuplicates": "Every selected pair already overlaps an existing assignment for this date range."
     },
     "detail": {
@@ -2213,8 +2213,16 @@
   },
   "AdminRates": {
     "eyebrow": "Admin",
-    "title": "Rates",
-    "subtitle": "Manage internal hourly rates by person, period, and contractor project override.",
+    "title": "Rates and pay",
+    "subtitle": "What people are paid, what clients pay, and the signed papers behind it.",
+    "tabs": {
+      "label": "Rates and pay",
+      "hourly-rates": "Hourly rates"
+    },
+    "internal": {
+      "title": "Internal rates",
+      "description": "Manage internal hourly rates by person, period, and contractor project override."
+    },
     "stats": {
       "withRate": "With rate",
       "missingRate": "Missing rate",
@@ -2672,7 +2680,7 @@
     "editor": {
       "eyebrow": "{kind, select, amendment {Employment contract amendment} other {Order}}",
       "title": "{subject}",
-      "back": "Back to rates",
+      "back": "Back to rates and pay",
       "intro": "Click into the text and change it. Locked amounts and dates come from the {kind, select, amendment {salary} other {rate}} and cannot be changed here.",
       "introFinished": "This {kind, select, amendment {amendment} other {order}} is finished and its text no longer changes. To change something, create a new version of it.",
       "introVoid": "This {kind, select, amendment {amendment} other {order}} is void. You can only read its text.",
@@ -2694,7 +2702,7 @@
         "en": "The Hungarian text has changed. Check that the English one still says the same."
       },
       "checked": "I checked it",
-      "stale": "{kind, select, amendment {The salary no longer changes on this day.} other {No new rate starts on this day any more.}} Delete this draft and create a new one on the rates page.",
+      "stale": "{kind, select, amendment {The salary no longer changes on this day.} other {No new rate starts on this day any more.}} Delete this draft and create a new one on the Rates and pay page.",
       "keepTerms": "Remember the project's text",
       "keepTermsHint": "The next orders of this project will start with this text.",
       "finish": "Finish and download",
@@ -4413,8 +4421,10 @@
       "title": "Something is missing, so some margins cannot be shown yet:",
       "clientRates": "{hours} of billable time has no client rate.",
       "enterClientRates": "Enter the client rates",
-      "pay": "The pay is not known for: {names}.",
-      "enterPay": "Enter the pay",
+      "rates": "The hourly rate is not known for: {names}.",
+      "enterRates": "Enter the hourly rates",
+      "salaries": "The base salary is not known for: {names}.",
+      "enterSalaries": "Enter the salaries",
       "contribution": "No employer contribution is entered for: {months}.",
       "exchange": "No exchange rate is entered for: {rates}.",
       "exchangeRate": "{currency} ({month})",

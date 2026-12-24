@@ -64,7 +64,7 @@ Visual baseline workflow:
 
 Implemented coverage:
 
-- UI primitives: AttentionBadge, Avatar, Badge, BulkBar, Button, Calendar, Card, Checkbox, ChipButton, CodeInput, Combobox, Command, DataTable, DatePicker, DateRangePicker, Dialog, Drawer, Dropdown, Dropzone, ErrorState, Field, FormMessage, FormSection, IconButton, Input, ListRow, LockedState, MonthPicker, Pager, PasswordInput, Popover, ProjectColorSwatch, ResultBanner, SectionHead, SegmentedControl, Select, ShortcutChip, Skeleton, StrengthMeter, Switch, Tabs, Textarea, TimeInput, Tooltip.
+- UI primitives: AttentionBadge, Avatar, Badge, BulkBar, Button, Calendar, Card, Checkbox, ChipButton, CodeInput, Combobox, Command, DataTable, DatePicker, DateRangePicker, Dialog, Drawer, Dropdown, Dropzone, ErrorState, Field, FormMessage, FormSection, IconButton, Input, LinkTabs, ListRow, LockedState, MonthPicker, Pager, PasswordInput, Popover, ProjectColorSwatch, ResultBanner, SectionHead, SegmentedControl, Select, ShortcutChip, Skeleton, StrengthMeter, Switch, Tabs, Textarea, TimeInput, Tooltip.
 
 Form control conventions:
 

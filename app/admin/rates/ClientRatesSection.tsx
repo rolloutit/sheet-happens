@@ -72,7 +72,7 @@ export function ClientRatesSection({
   const count = (label: string, value: number) => (value > 0 ? `${label} (${value})` : label);
 
   return (
-    <div id="client-rates" className="scroll-mt-24">
+    <div>
       <FormSection title={t("title")} description={t("description")}>
         <div className="grid gap-3">
           {message ? (

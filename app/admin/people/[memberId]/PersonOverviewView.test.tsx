@@ -252,7 +252,7 @@ describe("PersonOverviewView", () => {
             ? "New base salary from Apr 1, 2027: no contract amendment is uploaded"
             : "2027. ápr. 1. naptól új alapbér: nincs feltöltött szerződésmódosítás",
       }),
-    ).toHaveAttribute("href", "/admin/rates#amendments");
+    ).toHaveAttribute("href", "/admin/rates?tab=salaries");
   });
 });
 

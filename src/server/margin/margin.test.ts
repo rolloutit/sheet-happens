@@ -284,10 +284,10 @@ describe("getMarginReport", () => {
     const joined: Person = { ...employee, salaries: [["2026-10-22", null, "620000"]] };
     const world: World = { people: [joined], work, clientRates: { "Anna:atlas": open } };
     const result = await report(world);
-    expect(result.missing.pay).toEqual([]);
+    expect(result.missing.salaries).toEqual([]);
     expect(result.totals).toMatchObject({ cost: "220000.00", margin: "-20000.00" });
     const never = await report({ ...world, people: [{ ...employee, salaries: [] }] });
-    expect(never.missing.pay).toEqual(["Anna"]);
+    expect(never.missing.salaries).toEqual(["Anna"]);
   });
 
   it("takes hours from before the first profile for what somebody started as", async () => {
@@ -388,7 +388,7 @@ describe("getMarginReport", () => {
       clientRates: { "Bence:atlas": open, "Anna:atlas": open, "Cili:nova": open },
     });
     expect(result.missing).toEqual({
-      ...{ clientRateMinutes: 60, pay: ["Anna", "Bence"], contributionMonths: [] },
+      ...{ clientRateMinutes: 60, rates: ["Bence"], salaries: ["Anna"], contributionMonths: [] },
     });
     expect(result.projects.map((row) => [row.projectId, row.margin])).toEqual([
       ["atlas", null],

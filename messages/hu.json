@@ -171,7 +171,7 @@
       "projects": "Projektek",
       "people": "Emberek",
       "peopleAttention": "inaktív tag vár döntésre",
-      "rates": "Óradíjak",
+      "rates": "Díjak és bérek",
       "declaredHours": "Bevallott órák",
       "audit": "Napló",
       "system": "Rendszer",
@@ -1355,11 +1355,11 @@
           "unread": "A számla egy része kép, és azt nem sikerült elolvasni. Ami ott áll, az itt hiányzónak látszik."
         },
         "unconfirmed": {
-          "text": "A saját cégadatait a kontraktor adta meg, és még senki nem nézte át. Ha hibás, az Óradíjak oldalon javíthatod.",
+          "text": "A saját cégadatait a kontraktor adta meg, és még senki nem nézte át. Ha hibás, a Díjak és bérek oldalon, a Megrendelők fülön javíthatod.",
           "confirm": "Átnéztem, rendben"
         },
         "fillInBuyer": "A saját cégünk adatai hiányoznak, ezért ez a rész nem ellenőrizhető. Add meg őket itt: <link>Beállítások, Cégadatok</link>.",
-        "fillInSeller": "A kontraktor hiányzó adatait az <link>Óradíjak</link> oldalon, a megrendelőjénél adhatod meg: Kezelés, majd Adatok szerkesztése."
+        "fillInSeller": "A kontraktor hiányzó adatait a <link>Díjak és bérek</link> oldalon, a megrendelőjénél adhatod meg: Kezelés, majd Adatok szerkesztése."
       },
       "openPdf": "PDF megnyitása",
       "pdfTitle": "Feltöltött számla PDF: {filename}",
@@ -2054,7 +2054,7 @@
       "newAssignments": "Új hozzárendelések",
       "duplicates": "Duplikációk",
       "selectedPairs": "Kiválasztott párok",
-      "rateHint": "Az itt hozzárendelt kontraktorok a központi óradíjukat használják, amíg nincs projektfelülírás az Óradíjak képernyőn.",
+      "rateHint": "Az itt hozzárendelt kontraktorok a központi óradíjukat használják, amíg nincs projektfelülírás a Díjak és bérek oldalon.",
       "allDuplicates": "Minden kiválasztott pár átfed egy meglévő hozzárendeléssel ebben a dátumtartományban."
     },
     "detail": {
@@ -2213,8 +2213,16 @@
   },
   "AdminRates": {
     "eyebrow": "Admin",
-    "title": "Óradíjak",
-    "subtitle": "Kezeld a belső óradíjakat személyenként, időszakonként és kontraktor projektfelülírásként.",
+    "title": "Díjak és bérek",
+    "subtitle": "Mennyit kapnak az emberek, mennyit fizet az ügyfél, és milyen aláírt papír van róla.",
+    "tabs": {
+      "label": "Díjak és bérek",
+      "hourly-rates": "Óradíjak"
+    },
+    "internal": {
+      "title": "Belső óradíjak",
+      "description": "Kezeld a belső óradíjakat személyenként, időszakonként és kontraktor projektfelülírásként."
+    },
     "stats": {
       "withRate": "Van díja",
       "missingRate": "Nincs díja",
@@ -2672,7 +2680,7 @@
     "editor": {
       "eyebrow": "{kind, select, amendment {Munkaszerződés-módosítás} other {Megrendelő}}",
       "title": "{subject}",
-      "back": "Vissza az óradíjakhoz",
+      "back": "Vissza a díjakhoz és bérekhez",
       "intro": "Kattints a szövegbe, és írd át. A zárolt összegek és dátumok {kind, select, amendment {az alapbérből} other {az óradíjból}} jönnek, azokat itt nem lehet átírni.",
       "introFinished": "{kind, select, amendment {Ez a szerződésmódosítás} other {Ez a megrendelő}} kész, a szövege már nem változik. Ha módosítani kell, készíts belőle új változatot.",
       "introVoid": "{kind, select, amendment {Ez a szerződésmódosítás} other {Ez a megrendelő}} érvénytelen, csak a szövege olvasható.",
@@ -2694,7 +2702,7 @@
         "en": "A magyar szöveg változott. Nézd át, hogy az angol is ugyanazt mondja-e."
       },
       "checked": "Átnéztem",
-      "stale": "{kind, select, amendment {Ezen a napon már nem változik az alapbér.} other {Ezen a napon már nem kezdődik új óradíj.}} Töröld ezt a vázlatot, és készíts újat az óradíjak oldalon.",
+      "stale": "{kind, select, amendment {Ezen a napon már nem változik az alapbér.} other {Ezen a napon már nem kezdődik új óradíj.}} Töröld ezt a vázlatot, és készíts újat a Díjak és bérek oldalon.",
       "keepTerms": "A projekt szövegének megjegyzése",
       "keepTermsHint": "A projekt következő megrendelői ezzel a szöveggel indulnak.",
       "finish": "Véglegesítés és letöltés",
@@ -4413,8 +4421,10 @@
       "title": "Hiányzik valami, ezért néhány árrés még nem látható:",
       "clientRates": "{hours} számlázható időhöz nincs ügyféldíj.",
       "enterClientRates": "Ügyféldíjak beírása",
-      "pay": "Nem ismert a díja vagy a bére: {names}.",
-      "enterPay": "Díjak és bérek beírása",
+      "rates": "Nem ismert az óradíja: {names}.",
+      "enterRates": "Óradíjak beírása",
+      "salaries": "Nem ismert az alapbére: {names}.",
+      "enterSalaries": "Alapbérek beírása",
       "contribution": "Nincs megadva munkáltatói járulék: {months}.",
       "exchange": "Nincs megadva árfolyam: {rates}.",
       "exchangeRate": "{currency} ({month})",

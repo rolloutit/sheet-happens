@@ -2150,7 +2150,7 @@ Run these tests as `{ADMIN_EMAIL}` with TOTP enabled and verified.
 
 Expected result:
 
-- The Rates admin page opens without errors.
+- The `Rates and pay` admin page opens without errors.
 - Members are listed with profile, status, current central rate, and override count.
 - The page remains usable on laptop width without horizontal page overflow.
 
@@ -5642,7 +5642,7 @@ Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light 
 - `Change pay` opens from `/admin/rates`, a project's member list and the People row menu. A change to
   the internal and the client rate is saved together, each from its own date; when one is refused, the
   message appears beside it and neither is saved.
-- `Client rates` on `/admin/rates` lists the current rate and the next planned change per person and
+- `Client rates` on `/admin/rates?tab=client-rates` lists the current rate and the next planned change per person and
   project; the filters show the missing and the year-old ones, and a wrong entry can be removed from
   the history.
 - A member sees no client rate, billing type or project fee on any page, not even about themself.
@@ -5654,7 +5654,7 @@ Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light 
 - While assigning people from a project's drawer, the client rate empties when another person is
   picked. Switching the project to a fixed fee from the open drawer shows the instalments at once.
 - In a low browser window the `Edit project` dialog scrolls, and `Save changes` can be reached.
-- `Orders` on `/admin/rates` lists every contractor pay with its order: missing, draft, not signed or
+- `Orders` on `/admin/rates?tab=orders` lists every contractor pay with its order: missing, draft, not signed or
   signed. After a contractor's internal rate changes, the app offers an order for each affected project.
 - `Create order` asks only for the details nobody has given yet, and asks for none the next time. What
   is left blank shows as a dashed gap in the text; clicking it opens the form at that field.
@@ -5674,7 +5674,7 @@ Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light 
 - `Change pay` for an employee starts with the gross monthly base salary. The first time it also asks
   what the salary was until then and since when; the next change does not. The hourly rate stays as it was.
 - After a salary change the app offers a contract amendment. `Base salaries and amendments` on
-  `/admin/rates` shows who has no salary entered and whose amendment is missing, a draft, not signed or
+  `/admin/rates?tab=salaries` shows who has no salary entered and whose amendment is missing, a draft, not signed or
   signed. The first salary on record says `Not needed`.
 - The first amendment asks for birth data, mother's name, TAJ, tax identifier and the date of the
   contract; the next one asks for none. A mistyped TAJ or tax identifier is refused, and a saved one is
@@ -5719,3 +5719,10 @@ Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light 
   October's stays.
 - With a member filter, fixed-fee projects are left out and the page says so.
 - A member who opens `/admin/reports/margin` is turned away.
+- The menu item `Rates and pay` (`Díjak és bérek`) opens `/admin/rates`, which has four tabs:
+  `Hourly rates`, `Client rates`, `Orders`, and `Base salaries and amendments`. Each shows one list, the
+  address names the open one (`?tab=`), and reload, Back and a copied link open the same tab. On a phone
+  the tabs wrap and all four are visible.
+- Every link to missing data opens its own tab: client rates from the dashboard, `Revenue` and `Margin`,
+  orders from a person's page and an invoice check, and `Margin` names missing hourly rates and missing
+  base salaries separately. `Back` on an order or amendment returns to its tab.

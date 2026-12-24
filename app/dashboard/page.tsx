@@ -29,6 +29,7 @@ import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import { DataTable } from "@/src/components/ui/Table";
 import { formatHoursWithUnit, formatMoney, type DurationDisplayFormat } from "@/src/lib/formatting";
+import { ratesHref } from "@/src/lib/rates-tabs";
 import { cn } from "@/src/lib/utils";
 import {
   mapMemberToShellProfile,
@@ -382,7 +383,7 @@ function MissingClientRatesPanel({
         </p>
       </div>
       <Button variant="soft" size="sm" asChild>
-        <Link href="/admin/rates?clientRates=missing#client-rates">
+        <Link href={ratesHref("client-rates", { clientRates: "missing" })}>
           <Coins className="size-4" aria-hidden="true" />
           {t("admin.missingClientRates.action")}
         </Link>

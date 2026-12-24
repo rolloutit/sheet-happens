@@ -21,7 +21,7 @@ type ContractPageProps = { params: Promise<{ documentId: string }> };
 
 export default async function ContractPage({ params }: ContractPageProps) {
   const { documentId } = await params;
-  const { member: admin } = await requireAdminAppMember("/admin/rates");
+  const { member: admin } = await requireAdminAppMember(`/admin/contracts/${documentId}`);
   if (!z.uuid().safeParse(documentId).success) notFound();
 
   const t = await getTranslations("Contracts");

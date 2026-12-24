@@ -161,6 +161,8 @@ export { IconButton, iconButtonVariants } from "./IconButton";
 export type { IconButtonProps } from "./IconButton";
 export { Input } from "./Input";
 export type { InputProps } from "./Input";
+export { LinkTabs } from "./LinkTabs";
+export type { LinkTabsItem, LinkTabsProps } from "./LinkTabs";
 export { ListRow } from "./ListRow";
 export type { ListRowProps } from "./ListRow";
 export { LockedState } from "./LockedState";

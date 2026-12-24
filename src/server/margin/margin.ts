@@ -56,8 +56,10 @@ export type MarginReport = {
   missing: {
     /** Billable time without a client rate. */
     clientRateMinutes: number;
-    /** People whose pay is not known for some of their time. */
-    pay: string[];
+    /** Contractors whose hourly rate is not known for some of their time. */
+    rates: string[];
+    /** Employees whose salary is not known for some of their time. */
+    salaries: string[];
     /** Months without an employer contribution. */
     contributionMonths: string[];
   };
@@ -242,7 +244,8 @@ export async function getMarginReport(
     for (const tally of tallies) tally.incomplete = true;
   }
 
-  const unknownPay = new Set<string>();
+  const unknownRates = new Set<string>();
+  const unknownSalaries = new Set<string>();
   const contributionMonths = new Set<string>();
 
   /** Hours of each employee, by month and project. */
@@ -279,7 +282,7 @@ export async function getMarginReport(
       findPeriodOn(overrides.get(entry.projectAssignmentId) ?? [], day) ??
       findPeriodOn(member.rates, day);
     if (!rate) {
-      unknownPay.add(member.name);
+      unknownRates.add(member.name);
       for (const tally of tallies) tally.incomplete = true;
       continue;
     }
@@ -340,7 +343,7 @@ export async function getMarginReport(
       const share = Math.round((cost * minutesSoFar) / allMinutes) - costSoFar;
       costSoFar += share;
       const tallies = talliesFor(projectId, month, memberId);
-      if (unpaidDay && tallies.length > 0) unknownPay.add(member.name);
+      if (unpaidDay && tallies.length > 0) unknownSalaries.add(member.name);
       for (const tally of tallies) {
         tally.addCost(share);
         if (!known || unpaidDay) tally.incomplete = true;
@@ -397,7 +400,8 @@ export async function getMarginReport(
         : null,
     missing: {
       clientRateMinutes,
-      pay: [...unknownPay].sort((left, right) => left.localeCompare(right, "hu")),
+      rates: sortNames(unknownRates),
+      salaries: sortNames(unknownSalaries),
       contributionMonths: [...contributionMonths].sort(),
     },
     exchangeRates: money.needed(),
@@ -521,6 +525,8 @@ function daysOf(month: string) {
   );
 }
 
+const sortNames = (names: Set<string>) =>
+  [...names].sort((left, right) => left.localeCompare(right, "hu"));
 const nextMonth = (month: string) => addMonthsToDay(`${month}-01`, 1).slice(0, 7);
 const toCents = (amount: { toString(): string }) => Math.round(Number(amount.toString()) * 100);
 const fromCents = (cents: number) => (cents / 100).toFixed(2);

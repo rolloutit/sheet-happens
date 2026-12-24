@@ -93,7 +93,8 @@ const keywords: Record<string, string> = {
   "page:reports": "riportok reports jelentés kimutatás export pdf",
   "page:projects": "projektek projects csoportok groups hozzárendelések assignments",
   "page:people": "emberek people tagok members felhasználók users munkatársak kollégák staff",
-  "page:rates": "óradíjak rates hourly díjak költség cost",
+  "page:rates":
+    "díjak és bérek rates and pay óradíjak hourly ügyféldíjak client megrendelők orders alapbér salary költség cost",
   "page:declared-hours": "bevallott órák declared hours igazolás proof havi monthly",
   "page:payslips-admin": "bérjegyzékek payslips bérpapír fizetési papír feltöltés upload salary",
   "page:leave-admin":

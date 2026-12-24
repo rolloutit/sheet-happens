@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { AppShell } from "@/src/components/layout/AppShell";
 import { MarginReport } from "@/src/components/sheet/MarginReport";
 import { SectionHead } from "@/src/components/ui/SectionHead";
+import { ratesHref } from "@/src/lib/rates-tabs";
 import {
   mapMemberToShellProfile,
   mapMemberToShellUser,
@@ -54,7 +55,10 @@ export default async function MarginPage({ searchParams }: MarginPageProps) {
         <MarginReport
           report={report}
           durationDisplayFormat={admin.durationDisplayFormat}
-          clientRatesHref={`/admin/rates?clientRates=missing&since=${filters.from}#client-rates`}
+          clientRatesHref={ratesHref("client-rates", {
+            clientRates: "missing",
+            since: filters.from,
+          })}
           settingsHref="#margin-settings"
         />
         <MarginSettings

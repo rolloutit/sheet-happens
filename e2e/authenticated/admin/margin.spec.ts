@@ -32,7 +32,7 @@ test("shows what is left of a contractor's revenue, and what is missing", async 
   await expect(contractor).toContainText("502,400");
   await expect(contractor).toContainText("24,808,864");
   await expect(people.getByRole("row").filter({ hasText: "Incomplete" })).toHaveCount(1);
-  await expect(page.getByText(/The pay is not known for:/)).toBeVisible();
+  await expect(page.getByText(/The base salary is not known for:/)).toBeVisible();
 });
 
 test("enters an exchange rate and takes it out again", async ({ page }) => {

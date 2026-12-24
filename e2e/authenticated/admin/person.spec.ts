@@ -62,7 +62,7 @@ test("names a raise without a signed contract amendment, and leads to it", async
     .getByRole("region", { name: "Needs attention" })
     .getByRole("link", { name: /^New base salary from .+ contract amendment/ })
     .click();
-  await expect(page).toHaveURL(/\/admin\/rates#amendments$/);
+  await expect(page).toHaveURL(/\/admin\/rates\?tab=salaries$/);
   await expect(
     page.getByRole("table", { name: "Base salaries and amendments by person" }),
   ).toBeInViewport();
