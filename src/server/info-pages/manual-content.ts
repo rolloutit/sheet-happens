@@ -694,6 +694,15 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - A project fee counts in the month of its date. For fixed-fee projects the page also shows how much one hour brought in.
         - Each currency has its own total. They are never converted or added together.
 
+        ### Margin
+
+        - The **Margin** tab shows what is left of the revenue after the people are paid, in forints. Only administrators see it.
+        - A contractor costs what their submitted timesheet says, or their internal rate until it is submitted.
+        - An employee costs their base salary and the employer contribution, divided over their projects by the hours of the month. Paid leave is included.
+        - Enter the employer contribution and the monthly exchange rates at the bottom of the page.
+        - A row says **Incomplete** until every rate, salary and exchange rate it needs is entered. The page lists what is missing.
+        - Bonuses, benefits and overhead are not included.
+
         ### Exports
 
         - Cost-free exports hide hourly rates and calculated amounts.
@@ -1425,6 +1434,15 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Az óradíjas projekten ügyféldíj nélkül rögzített órák külön látszanak, és hiányoznak a bevételből.
         - A projektdíj a dátuma szerinti hónapban számít. Projektdíjas projektnél az is látszik, mennyi bevétel jutott egy órára.
         - Minden pénznemnek külön összege van. Nem váltjuk át és nem adjuk össze őket.
+
+        ### Árrés
+
+        - Az **Árrés** fül azt mutatja, mennyi marad a bevételből az emberek kifizetése után, forintban. Csak adminok látják.
+        - Egy alvállalkozó költsége a beadott timesheetje, a beadásig pedig a belső óradíja szerint számított összeg.
+        - Egy alkalmazott költsége az alapbére és a munkáltatói járulék, a hónap órái szerint szétosztva a projektjei között. A fizetett szabadság is benne van.
+        - A munkáltatói járulékot és a havi árfolyamokat az oldal alján lehet megadni.
+        - Egy sor addig **Hiányos**, amíg minden szükséges díj, bér és árfolyam nincs megadva. Az oldal felsorolja, mi hiányzik.
+        - A bónusz, a béren kívüli juttatás és a rezsi nincs benne.
 
         ### Exportok
 

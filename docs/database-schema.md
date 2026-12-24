@@ -422,6 +422,27 @@ An employee's gross monthly base salary over time. Admin only, read by `src/serv
 
 Constraint: unique `(member_id, valid_from)`. Periods of one member never overlap.
 
+### employer_contribution_rates
+
+What the employer pays on top of a gross salary. Admin only, read by `src/server/margin`.
+
+- `id uuid primary key`
+- `valid_from date not null unique`: the first of a month, holds until the next row
+- `percent numeric(5,2) not null`, from 0 to 100
+- `created_by_member_id`, `created_at`
+
+### monthly_exchange_rates
+
+Forints for one unit of a currency in a month, for the margin report only.
+
+- `id uuid primary key`
+- `month date not null`: the first of the month
+- `currency_code char(3) not null`
+- `huf_rate numeric(12,4) not null`, above 0
+- `updated_by_member_id`, `created_at`, `updated_at`
+
+Constraint: unique `(month, currency_code)`.
+
 ### project_fees
 
 Instalments of a fixed-fee project. Admin only.
