@@ -1014,6 +1014,7 @@
       "invoiceFileTooLarge": "A PDF számla túl nagy.",
       "invoicePdfRequired": "Csak PDF számla tölthető fel.",
       "invoiceNumberRequired": "Add meg a számlaszámot.",
+      "invoiceNumberUsed": "Ezt a számlaszámot már használtad egy korábbi számlán. Minden számlának saját sorszáma kell legyen.",
       "invoiceAmountInvalid": "Adj meg érvényes pozitív számlaösszeget.",
       "invoiceCancellationAmountInvalid": "A sztornó számla összege az elutasított számla negatív összege kell legyen.",
       "invoiceCancellationCurrencyInvalid": "A sztornó számla pénznemének egyeznie kell az elutasított számla pénznemével.",
@@ -1022,7 +1023,11 @@
       "contractorRequired": "Számlát csak kontraktor tölthet fel.",
       "notAllowed": "Nincs jogosultságod feltölteni ezt a számlát.",
       "databaseUnavailable": "Az adatbázis nem elérhető. Próbáld újra később.",
-      "invoiceFailed": "A számlát nem sikerült feltölteni."
+      "invoiceFailed": "A számlát nem sikerült feltölteni.",
+      "businessDetailsSaved": "A cégadataid elmentve. Most már feltöltheted a számlát.",
+      "businessDetailsMissing": "A számla feltöltése előtt add meg a céged adatait.",
+      "businessDetailsInvalid": "Ellenőrizd a cégadatokat: mindegyik kötelező, és az adószámot teljes egészében add meg.",
+      "businessDetailsFailed": "A cégadatokat nem sikerült menteni. Próbáld újra."
     },
     "breakdown": {
       "title": "Projekt bontás",
@@ -1106,6 +1111,16 @@
         "cancelled": "Sztornózva",
         "deleted": "Törölve"
       }
+    },
+    "businessDetails": {
+      "title": "Előbb add meg a céged adatait",
+      "description": "Úgy írd be, ahogy a számláidon szerepel. Csak egyszer kérjük, és a számláid ellenőrzéséhez meg a megrendelőidhez használjuk. Később egy admin tudja módosítani.",
+      "fields": {
+        "name": "Vállalkozás neve",
+        "address": "Székhely",
+        "taxNumber": "Adószám"
+      },
+      "save": "Mentés és tovább a feltöltéshez"
     }
   },
   "TimesheetActions": {
@@ -1136,6 +1151,7 @@
       "invoiceFileTooLarge": "A PDF számla túl nagy.",
       "invoicePdfRequired": "Csak PDF számla tölthető fel.",
       "invoiceNumberRequired": "Add meg a számlaszámot.",
+      "invoiceNumberUsed": "Ezt a számlaszámot már használtad egy korábbi számlán. Minden számlának saját sorszáma kell legyen.",
       "invoiceAmountInvalid": "Adj meg pozitív számlaösszeget.",
       "invoiceCurrencyInvalid": "A számla pénzneme nem támogatott.",
       "invoiceStorageMissing": "Ebben a környezetben nincs beállítva a számlatárolás.",
@@ -1297,6 +1313,47 @@
       "fileSize": "Fájlméret",
       "rejectionReason": "Elutasítás oka",
       "compareHint": "Elfogadás előtt manuálisan ellenőrizd a PDF-et. Az elfogadás csak azt rögzíti, hogy a feltöltött számlát ellenőrizték.",
+      "checks": {
+        "title": "Automatikus ellenőrzés",
+        "loading": "A számla beolvasása folyamatban",
+        "summary": {
+          "problems": "{count, plural, other {# dolgot}} érdemes megnézned a számlán.",
+          "clear": "Minden keresett adat szerepel a számlán.",
+          "incomplete": "Nem találtam hibát, de nem mindent tudtam ellenőrizni."
+        },
+        "noText": "Ebből a PDF-ből nem sikerült szöveget kiolvasni, például mert jelszó védi, vagy rossz minőségű a szkennelés. A felek adatait, a számlaszámot és az összeget neked kell megnézned.",
+        "groups": {
+          "buyer": "Vevő (a mi cégünk)",
+          "seller": "Kiállító (a kontraktor)",
+          "invoice": "Számla"
+        },
+        "facts": {
+          "name": "Név",
+          "address": "Cím",
+          "taxNumber": "Adószám",
+          "invoiceNumber": "Megadott számlaszám",
+          "amount": "Timesheet összege (nettó)",
+          "unique": "Új számlaszám"
+        },
+        "status": {
+          "found": "rendben",
+          "missing": "ellenőrizd",
+          "unknown": "nincs mihez hasonlítani"
+        },
+        "usedBySame": "{name} ezt a számlaszámot már használta: <link>{month}</link>.",
+        "usedByOther": "{name} is használt ilyen számlaszámot: <link>{month}</link>. Két külön kiállítónál ez lehet véletlen egyezés.",
+        "limits": "Azt nézi, hogy az adatok szerepelnek-e a PDF szövegében. Azt nem, hogy a megfelelő helyen állnak-e, és hogy a számla minden jogszabálynak megfelel-e.",
+        "pictures": {
+          "read": "A számla vagy egy része kép, ezért gépi felismerés olvasta el. Ez félreolvashat egy-egy számjegyet, ezért az összeget és a számlaszámot nézd meg te is.",
+          "unread": "A számla egy része kép, és azt nem sikerült elolvasni. Ami ott áll, az itt hiányzónak látszik."
+        },
+        "unconfirmed": {
+          "text": "A saját cégadatait a kontraktor adta meg, és még senki nem nézte át. Ha hibás, az Óradíjak oldalon javíthatod.",
+          "confirm": "Átnéztem, rendben"
+        },
+        "fillInBuyer": "A saját cégünk adatai hiányoznak, ezért ez a rész nem ellenőrizhető. Add meg őket itt: <link>Beállítások, Cégadatok</link>.",
+        "fillInSeller": "A kontraktor hiányzó adatait az <link>Óradíjak</link> oldalon, a megrendelőjénél adhatod meg: Kezelés, majd Adatok szerkesztése."
+      },
       "openPdf": "PDF megnyitása",
       "pdfTitle": "Feltöltött számla PDF: {filename}",
       "accept": "Számla elfogadása",
@@ -1347,7 +1404,8 @@
       "invoiceRevisionChanged": "A számla nem az aktuális timesheet revízióhoz tartozik.",
       "notAllowed": "Nincs jogosultságod ellenőrizni ezt a timesheetet.",
       "databaseUnavailable": "Az adatbázis nem elérhető. Próbáld újra később.",
-      "failed": "A timesheet ellenőrzési művelet sikertelen."
+      "failed": "A timesheet ellenőrzési művelet sikertelen.",
+      "contractorDetailsConfirmed": "A kontraktor cégadatai átnézve."
     }
   },
   "DashboardCards": {
@@ -3564,7 +3622,8 @@
       "apiTokens": "API-tokenek",
       "preferences": "Beállítások",
       "notifications": "Értesítések",
-      "payroll": "Könyvelő"
+      "payroll": "Könyvelő",
+      "company": "Cégadatok"
     },
     "profile": {
       "title": "Profil",
@@ -4017,6 +4076,16 @@
           "zip": "Az összes igazolás egyetlen tömörített mellékletben, sok igazolásnál áttekinthetőbb."
         }
       }
+    },
+    "company": {
+      "title": "Cégadatok",
+      "description": "A mi cégünk adatai. Ezek kerülnek a megrendelőkre, és ezekkel vetjük össze, hogy a kontraktorok számlája nekünk szól-e.",
+      "fields": {
+        "name": "Cégnév",
+        "address": "Székhely",
+        "taxNumber": "Adószám"
+      },
+      "save": "Mentés"
     }
   },
   "AdminReports": {
@@ -4295,7 +4364,8 @@
       "apiTokenRevoked": "API-token visszavonva.",
       "leaveSlackChannelUpdated": "A szabadságok mostantól a #{channel} csatornába kerülnek ki.",
       "leaveSlackChannelCleared": "A szabadságok már nem kerülnek ki a Slackre.",
-      "payrollSettingsUpdated": "A könyvelő beállításai elmentve."
+      "payrollSettingsUpdated": "A könyvelő beállításai elmentve.",
+      "companyDetailsUpdated": "A cégadatok elmentve."
     },
     "errors": {
       "avatarRequired": "Válassz profilképet.",
@@ -4358,7 +4428,9 @@
           "sickNoteAttachmentMode": "Orvosi igazolások: csatolás"
         },
         "INVALID_ATTACHMENT_MODE": "Válaszd ki, hogyan menjenek az igazolások: külön fájlokként vagy egy zip-fájlban."
-      }
+      },
+      "companyDetailsInvalid": "Ellenőrizd a cégadatokat: mindegyik kötelező, és az adószámot teljes egészében add meg.",
+      "companyDetailsUpdateFailed": "A cégadatokat nem sikerült menteni."
     }
   },
   "Payslips": {
