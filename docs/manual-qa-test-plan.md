@@ -5638,3 +5638,15 @@ Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light 
   names the person, the project and the month.
 - EUR and HUF revenue stay two separate totals.
 - A member who opens `/admin/reports/revenue` is turned away.
+- `/admin/reports` has a third tab, `Margin`: revenue, cost and margin in forints by project, person and
+  month, with the same months and filters as `Revenue`.
+- For a submitted month the cost of a contractor matches their timesheet, also after their rate changes.
+- For an employee with hours on two projects, the two costs add up to the monthly gross salary and the
+  employer contribution. An internal project shows a cost and a negative margin.
+- Remove an exchange rate or the contribution at the bottom of the page: the rows it affects say
+  `Incomplete`, and the page names what is missing with a link to enter it. Enter it again and the margin
+  is back.
+- An exchange rate of 0, letters, or a contribution above 100 is refused with a message at the field.
+- An employee who logged nothing in a month is mentioned under the totals with their cost.
+- With a member filter, fixed-fee projects are left out and the page says so.
+- A member who opens `/admin/reports/margin` is turned away.
