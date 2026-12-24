@@ -14,6 +14,7 @@ import {
   maskIdentifier,
   type ContractFieldKey,
 } from "@/src/lib/contracts";
+import { todayDateValue } from "@/src/lib/date-values";
 import type { ContractDetailsForm, ContractDetailsInput } from "@/src/server/contracts";
 import { Button } from "../../ui/Button";
 import { DatePicker } from "../../ui/DatePicker";
@@ -232,6 +233,9 @@ function DetailField({
                 placeholder={t("details.choose")}
                 locale={locale}
                 value={value}
+                // A birth date or an old contract is years away, too far for the month arrows.
+                navigation="years"
+                max={field === "employee.birthDate" ? todayDateValue() : undefined}
                 labels={pickerLabels.date}
                 onValueChange={(day) => onChange(day ?? "")}
               />

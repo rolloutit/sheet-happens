@@ -5712,6 +5712,10 @@ védelmét.`, with no English text on it.
 - The first amendment asks for birth data, mother's name, TAJ, tax identifier and the date of the
   contract; the next one asks for none. A mistyped TAJ or tax identifier is refused, and a saved one is
   masked until `Show` is clicked.
+- The date fields of that form have a year and a month select above the calendar. Choose a birth date in
+  1990: open the year, type `1990`, press Enter, choose the month, click the day. A birth date cannot be
+  in the future. The arrows still step month by month and the selects follow. Repeat at 390 px and with
+  the keyboard only.
 - The amendment is in Hungarian only, with the family name first, the old and the new salary, the new one
   also in words, and the first day. Clauses can be added and removed, except those with an amount or a date.
 - Under `Manage` a mistyped salary can be removed; the one before it runs on.

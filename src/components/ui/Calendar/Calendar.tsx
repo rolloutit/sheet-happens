@@ -1,13 +1,24 @@
 "use client";
 
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
+import { useState } from "react";
 import { DayPicker, type ChevronProps, type Matcher } from "react-day-picker";
 
-import { parseDateValue, startOfUtcMonth, toDateValue } from "@/src/lib/date-values";
+import {
+  clampDateValue,
+  dateValueToMonthValue,
+  monthValueToDateValue,
+  parseDateValue,
+  startOfUtcMonth,
+  toDateValue,
+  todayDateValue,
+  toMonthValue,
+} from "@/src/lib/date-values";
 import { formatDateLabel, formatMonthLabel, formatWeekdayLabel } from "@/src/lib/formatting";
 import { cn } from "@/src/lib/utils";
 import { calendarClassNames } from "./Calendar.classNames";
 import type { CalendarProps } from "./Calendar.types";
+import { CalendarYearNavigation } from "./CalendarYearNavigation";
 import { useCalendarMonthCount } from "./useCalendarMonthCount";
 
 function CalendarChevron({ orientation, className }: ChevronProps) {
@@ -49,6 +60,12 @@ export function Calendar({
   ...props
 }: CalendarProps) {
   const months = useCalendarMonthCount(numberOfMonths);
+  /** The month on screen as `YYYY-MM`. Only `navigation="years"` reads it. */
+  const [shownMonth, setShownMonth] = useState(() =>
+    dateValueToMonthValue(
+      (props.mode !== "range" && props.value) || clampDateValue(todayDateValue(), min, max),
+    ),
+  );
   const minDate = min ? parseDateValue(min) : undefined;
   const maxDate = max ? parseDateValue(max) : undefined;
 
@@ -66,6 +83,7 @@ export function Calendar({
     timeZone: "UTC",
     weekStartsOn: 1,
     // Never "dropdown": that renders native <select> elements for month and year.
+    // `navigation="years"` puts our own selects above the grid instead.
     captionLayout: "label",
     numberOfMonths: months,
     autoFocus,
@@ -126,15 +144,36 @@ export function Calendar({
     );
   }
 
-  const selected = props.value ? parseDateValue(props.value) : undefined;
+  const { value, onValueChange, navigation = "months" } = props;
+  const selected = value ? parseDateValue(value) : undefined;
+  const single = {
+    ...shared,
+    mode: "single",
+    selected,
+    onSelect: (day: Date | undefined) => onValueChange?.(day ? toDateValue(day) : undefined),
+  } as const;
 
-  return (
-    <DayPicker
-      {...shared}
-      mode="single"
-      selected={selected}
-      defaultMonth={selected ?? minDate}
-      onSelect={(day) => props.onValueChange?.(day ? toDateValue(day) : undefined)}
-    />
-  );
+  if (navigation === "years") {
+    return (
+      <div className="grid gap-3">
+        <CalendarYearNavigation
+          month={shownMonth}
+          onMonthChange={setShownMonth}
+          locale={locale}
+          min={min}
+          max={max}
+          labels={labels}
+        />
+        <DayPicker
+          {...single}
+          // Nothing chosen yet: the year is the first question, so the grid leaves the focus alone.
+          autoFocus={autoFocus && Boolean(selected)}
+          month={parseDateValue(monthValueToDateValue(shownMonth))}
+          onMonthChange={(month) => setShownMonth(toMonthValue(month))}
+        />
+      </div>
+    );
+  }
+
+  return <DayPicker {...single} defaultMonth={selected ?? minDate} />;
 }

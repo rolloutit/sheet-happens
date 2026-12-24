@@ -34,6 +34,7 @@ export function DatePicker({
   min,
   max,
   disabledDates,
+  navigation,
   labels,
   disabled,
   required,
@@ -84,13 +85,23 @@ export function DatePicker({
             </span>
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" className={cn("w-auto p-3", contentClassName)}>
+        <PopoverContent
+          align="start"
+          className={cn(
+            "w-auto p-3",
+            // The selects make the panel taller than some phones have room for.
+            navigation === "years" &&
+              "max-h-[var(--radix-popover-content-available-height)] overflow-y-auto",
+            contentClassName,
+          )}
+        >
           <Calendar
             locale={locale}
             value={currentValue || undefined}
             min={min}
             max={max}
             disabledDates={disabledDates}
+            navigation={navigation}
             labels={labels}
             autoFocus
             onValueChange={(next) => {

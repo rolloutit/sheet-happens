@@ -126,6 +126,32 @@ export const Amendment: Story = {
     );
   },
 };
+/** A birth date is decades away: the year is typed, not paged to. */
+export const BirthDate: Story = {
+  args: {
+    ...{ kind: "amendment", subject: "Example Employee" },
+    state: {
+      status: "ready",
+      form: {
+        fields: [...contractFieldKeys("amendment")],
+        details: Object.fromEntries(contractFieldKeys("amendment").map((key) => [key, null])),
+        missing: ["employee.birthDate"],
+        suggestions: {},
+      },
+    },
+  },
+  play: async ({ args }) => {
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("button", { name: /^Date of birth/ }));
+    await userEvent.click(await screen.findByRole("combobox", { name: /^Year/ }));
+    await userEvent.type(await screen.findByRole("combobox", { name: "Search" }), "1990{Enter}");
+    await userEvent.click(await screen.findByRole("combobox", { name: /^Month/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "May" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Saturday, May 12, 1990/ }));
+    await userEvent.click(dialog.getByRole("button", { name: "Save details" }));
+    await expect(args.onSubmit).toHaveBeenCalledWith({ "employee.birthDate": "1990-05-12" });
+  },
+};
 export const Loading: Story = { args: { state: { status: "loading" } } };
 export const LoadFailed: Story = {
   args: { state: { status: "error", message: "That did not work. Try again." } },
