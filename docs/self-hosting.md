@@ -39,8 +39,8 @@ decide it before inviting people.
 
 The repository ships a `Dockerfile` (multi-stage: dependencies, build, Typst, runtime). The image runs
 `pnpm start`, which starts the Next.js standalone server on port 3000 (`PORT` overrides it), and
-exposes `GET /api/health` for health checks. The image contains the app, the Prisma CLI and Typst, so
-the same image runs migrations and the bootstrap script.
+exposes `GET /api/health` for health checks. The image contains the app, the Prisma CLI, Typst,
+Tesseract and Poppler, so the same image runs migrations and the bootstrap script.
 
 ### 2.1 Build the image
 
@@ -226,13 +226,14 @@ docker compose run --rm app pnpm railway:bootstrap-admin
 
 Check it is up: `curl -fsS https://sheet.example.com/api/health` returns `{"ok":true}`. After you
 sign in, the admin **System** page (`/admin/system`) runs live checks for configuration, database,
-object storage, e-mail, Google sign-in, Typst and the notification dispatcher. Use it as your
+object storage, e-mail, Google sign-in, Typst, the notification dispatcher and the reading of files. Use it as your
 post-deploy checklist.
 
 ### 2.4 Without Docker
 
 Possible but not the supported path: Node 24 (`.nvmrc`), pnpm 11 (`packageManager` in `package.json`),
-Typst 0.15.1 on `PATH` or in `TYPST_BIN`, then `pnpm install --frozen-lockfile`, `pnpm build` (with the
+Typst 0.15.1 on `PATH` or in `TYPST_BIN`, optionally Tesseract with Hungarian and English and Poppler
+(`pdftoppm`) on `PATH` to make scans and photos searchable, then `pnpm install --frozen-lockfile`, `pnpm build` (with the
 three `*_URL` variables set), `pnpm db:migrate:deploy`, `pnpm start`. `pnpm build` copies the static
 assets into `.next/standalone` (`scripts/copy-standalone-assets.mjs`) and `pnpm start` runs from
 there, so run both from the repository root.
@@ -296,6 +297,7 @@ production rules apply to every container.
 | `PORT`                            | no       | `3000`                  | Port the standalone server listens on (set by the image; platforms such as Railway override it). `HOSTNAME` is `0.0.0.0` in the image.                                             |
 | `NOTIFICATION_SCHEDULER_DISABLED` | no       | `false`                 | `true` turns off the in-process notification scheduler (15-second polling) in this instance. Several instances are safe regardless: the dispatcher takes a Postgres advisory lock. |
 | `FILE_INDEX_DISABLED`             | no       | `false`                 | `true` turns off the background reader that makes uploaded files searchable by their content in this instance. Several instances are safe regardless.                              |
+| `OCR_DISABLED`                    | no       | `false`                 | `true` leaves scans and photos out of that search. It does the same by itself without Tesseract and Poppler.                                                                       |
 
 ### Auth
 
@@ -489,7 +491,7 @@ go to stdout/stderr (collect them with your platform), `GET /api/health` is the 
 
 Not read by a production deployment: `AUTH_SECURITY_SETUP_MODE`, `AUTH_EMAIL_FILE`, the `file` mail
 mode, `E2E_PORT` (Playwright server port), `RUN_TYPST_SMOKE` and `REPORT_PDF_SMOKE_DIR` (`pnpm
-test:pdf`), `UPDATE_MCP_CONTRACT` (refresh the MCP contract snapshot test), and `CI`, `NODE_ENV`,
+test:pdf`), `RUN_OCR_TESTS` (`pnpm test:ocr`), `UPDATE_MCP_CONTRACT` (refresh the MCP contract snapshot test), and `CI`, `NODE_ENV`,
 `NEXT_PHASE`, `NEXT_RUNTIME`, which the tooling sets itself.
 
 ## 6. First run
@@ -589,5 +591,6 @@ Timesheet revisions are immutable financial snapshots; treat the database as the
 | Passkeys stopped working after a domain change                      | The relying-party ID is the hostname; passkeys must be re-registered.                                                                           |
 | Downloads of invoices/payslips fail or point at `minio:9000`        | `S3_ENDPOINT` is not a URL the browser can reach.                                                                                               |
 | PDF export fails                                                    | Typst missing or the wrong version (`TYPST_BIN`); check `/admin/system`.                                                                        |
+| Scans and photos are not found by their text                        | Tesseract, its Hungarian data or Poppler is missing; check `/admin/system`. Poor photos and handwriting cannot be read.                         |
 | `429` on sign-in                                                    | Rate limit hit (5 magic links per 15 minutes per IP); wait, and check that the proxy forwards the client IP.                                    |
 | 502 on Railway                                                      | The domain is pinned to port 3000; route it to 8080.                                                                                            |
