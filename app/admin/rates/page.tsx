@@ -31,14 +31,15 @@ type RatesSearchParams = {
 type AdminRatesPageProps = { searchParams?: Promise<RatesSearchParams> };
 
 export default async function AdminRatesPage({ searchParams }: AdminRatesPageProps) {
-  const { member: admin } = await requireAdminAppMember("/admin/rates");
+  const params = (await searchParams) ?? {};
+  const tab = readRatesTab(params.tab);
+  // With the tab, so that a link to one still opens it after signing in.
+  const { member: admin } = await requireAdminAppMember(ratesHref(tab));
   const [t, tClientRates, tContracts] = await Promise.all([
     getTranslations("AdminRates"),
     getTranslations("ClientBilling.rates"),
     getTranslations("Contracts.list"),
   ]);
-  const params = (await searchParams) ?? {};
-  const tab = readRatesTab(params.tab);
   const labels: Record<RatesTab, string> = {
     "hourly-rates": t("tabs.hourly-rates"),
     "client-rates": tClientRates("title"),
