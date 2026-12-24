@@ -5726,3 +5726,6 @@ Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light 
 - Every link to missing data opens its own tab: client rates from the dashboard, `Revenue` and `Margin`,
   orders from a person's page and an invoice check, and `Margin` names missing hourly rates and missing
   base salaries separately. `Back` on an order or amendment returns to its tab.
+- On a desktop the tab bar of `Rates and pay` spans the page with a line under it, and the open tab is
+  marked on that line. Scroll down: the bar stays under the header. Pick another tab from there: the new
+  list starts at its top, right under the bar. On a phone the bar scrolls away with the page.

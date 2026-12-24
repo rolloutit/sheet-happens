@@ -3,7 +3,6 @@ import { getTranslations } from "next-intl/server";
 import { amendmentRow, orderRow } from "@/app/admin/contracts/contract-rows";
 import { AppShell } from "@/src/components/layout/AppShell";
 import { FormSection } from "@/src/components/ui/FormSection";
-import { LinkTabs } from "@/src/components/ui/LinkTabs";
 import { getMemberPreferenceOptions } from "@/src/lib/member-preferences";
 import { ratesHref, ratesTabs, readRatesTab, type RatesTab } from "@/src/lib/rates-tabs";
 import {
@@ -20,6 +19,7 @@ import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import { AdminRatesTable } from "./AdminRatesTable";
 import { ClientRatesSection, type ClientRateFilter } from "./ClientRatesSection";
 import { ContractsSection } from "./ContractsSection";
+import { RatesTabBar } from "./RatesTabBar";
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +54,7 @@ export default async function AdminRatesPage({ searchParams }: AdminRatesPagePro
       profile={mapMemberToShellProfile(admin)}
       user={mapMemberToShellUser(admin)}
     >
-      <section className="mx-auto grid w-full max-w-[58.5rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <section className="mx-auto grid w-full max-w-[58.5rem] gap-6 px-4 pb-4 pt-8 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-2">
           <p className="font-ui text-sm font-medium uppercase tracking-[0.18em] text-accent">
             {t("eyebrow")}
@@ -62,13 +62,17 @@ export default async function AdminRatesPage({ searchParams }: AdminRatesPagePro
           <h1 className="text-4xl font-semibold tracking-normal text-foreground">{t("title")}</h1>
           <p className="max-w-2xl text-base leading-7 text-muted-foreground">{t("subtitle")}</p>
         </div>
+      </section>
 
-        <LinkTabs
-          label={t("tabs.label")}
-          items={ratesTabs.map((id) => ({ id, label: labels[id], href: ratesHref(id) }))}
-          current={tab}
-        />
+      {/* Outside the sections, so that it spans the page and sticks to the very end of the list. */}
+      <RatesTabBar
+        label={t("tabs.label")}
+        items={ratesTabs.map((id) => ({ id, label: labels[id], href: ratesHref(id) }))}
+        current={tab}
+      />
 
+      {/* The scroll margin keeps a control that gets the focus clear of the header and the tab bar. */}
+      <section className="mx-auto grid w-full max-w-[58.5rem] gap-6 px-4 pb-8 pt-6 sm:px-6 lg:px-8 lg:[&_:is(a,button,input,[tabindex])]:scroll-mt-32">
         <RatesTabContent tab={tab} params={params} admin={admin} />
       </section>
     </AppShell>

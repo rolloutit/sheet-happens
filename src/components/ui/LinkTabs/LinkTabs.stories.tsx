@@ -35,3 +35,27 @@ export const Default: Story = {
 export const Light: Story = { globals: { theme: "light" } };
 /** The tabs wrap, so all of them stay in view. */
 export const Phone: Story = { parameters: { viewport: { defaultViewport: "mobile1" } } };
+
+const barOnItsLine: Story = {
+  args: { variant: "bar", className: "-mb-px" },
+  render: (args) => (
+    <div className="border-b border-border">
+      <LinkTabs {...args} />
+    </div>
+  ),
+};
+
+/** The main tabs of a page, on the bottom line of the box around them. */
+export const Bar: Story = {
+  ...barOnItsLine,
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("link")).toHaveLength(4);
+    await expect(canvas.getByRole("link", { current: "page" })).toHaveTextContent("Client rates");
+  },
+};
+export const BarLight: Story = { ...barOnItsLine, globals: { theme: "light" } };
+/** Two columns, and a line under each row. */
+export const BarPhone: Story = {
+  ...barOnItsLine,
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+};
