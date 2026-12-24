@@ -1624,9 +1624,15 @@
   "PersonPage": {
     "back": "Back to people",
     "edit": "Edit details",
+    "archived": {
+      "title": "Archived person",
+      "since": "Archived on {date}",
+      "body": "Their records are kept: they can be viewed here, but not changed.",
+      "restore": "Restore from the list of archived people"
+    },
     "notFound": {
       "title": "Person not found",
-      "body": "There is nobody at this address, or they have been archived.",
+      "body": "There is nobody at this address, or they have been anonymized.",
       "back": "Back to people"
     },
     "attention": {

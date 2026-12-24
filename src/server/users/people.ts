@@ -2,6 +2,7 @@ import { firstSearchParam, listSearchParam } from "@/src/lib/search-params";
 import { anyOf } from "@/src/server/db/any-of";
 import { prisma } from "@/src/server/db/client";
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
+import { getTodayIsoInTimezone } from "@/src/server/time-tracking/dates";
 import type { Prisma } from "@/src/server/db/generated/client";
 import type { PersonRowState, PersonTableRow } from "@/src/components/sheet/PeopleTable";
 import type { TrackingMode } from "@/src/server/time-tracking";
@@ -64,6 +65,8 @@ export type AdminPersonRow = PersonTableRow & {
   weeklyTargetMinutes: number | null;
   /** Personal data erased: a pseudonym that cannot be restored. */
   anonymized: boolean;
+  /** The day they were archived in Budapest, `YYYY-MM-DD`; only on somebody who is. */
+  archivedOn?: string;
 };
 
 export type PeopleStats = {
@@ -128,11 +131,20 @@ export async function listPeopleForAdmin(
   };
 }
 
-/** One member as the list shows them, whatever page they are on. `null` for an archived one. */
-export async function getPersonForAdmin(memberId: string): Promise<AdminPersonRow | null> {
+/**
+ * One member as the list shows them, whatever page they are on. `null` for an archived one unless
+ * asked for: they can be looked at, not edited.
+ */
+export async function getPersonForAdmin(
+  memberId: string,
+  { includeArchived = false }: { includeArchived?: boolean } = {},
+): Promise<AdminPersonRow | null> {
   await requireAdminAppMemberForAction();
   const member = await prisma.member.findFirst({
-    where: { id: memberId, deletedAt: null, status: { not: "DELETED" } },
+    where: {
+      id: memberId,
+      ...(includeArchived ? {} : { deletedAt: null, status: { not: "DELETED" } }),
+    },
     select: buildPersonSelect(getTodayDateOnly()),
   });
 
@@ -261,6 +273,9 @@ export function mapMemberToPersonRow(member: PeopleMemberRow): AdminPersonRow {
     defaultTrackingMode: member.defaultTrackingMode,
     weeklyTargetMinutes: member.weeklyTargetMinutes,
     anonymized: Boolean(member.anonymizedAt),
+    ...(member.deletedAt
+      ? { archivedOn: getTodayIsoInTimezone("Europe/Budapest", member.deletedAt) }
+      : {}),
     hasAuthUser: Boolean(member.authUserId),
   };
 }

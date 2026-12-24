@@ -1624,9 +1624,15 @@
   "PersonPage": {
     "back": "Vissza az emberekhez",
     "edit": "Adatok szerkesztése",
+    "archived": {
+      "title": "Archivált ember",
+      "since": "Archiválva: {date}",
+      "body": "Az adatai megmaradtak: itt megnézhetők, de nem módosíthatók.",
+      "restore": "Visszaállítás az archivált emberek listájából"
+    },
     "notFound": {
       "title": "Nincs ilyen személy",
-      "body": "Ezen a címen nincs senki, vagy már archiválták.",
+      "body": "Ezen a címen nincs senki, vagy már anonimizálták.",
       "back": "Vissza az emberekhez"
     },
     "attention": {

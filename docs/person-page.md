@@ -13,9 +13,18 @@ Admins only. `requireAdminAppMember` runs before the id is looked at, and `getPe
 checks again on its own. Anybody else gets the same redirect to `/account-status` for a colleague's id,
 for their own and for one that does not exist, so the answer does not tell which ids are real.
 
-For an admin, a malformed or unknown id, an archived member and an anonymized one all give the same
-404 page, which says nothing about who was there. An inactive member has a page: old payslips and
-invoices often belong to them. An archived one has none, as they have no edit drawer either.
+For an admin, a malformed or unknown id and an anonymized member give the same 404 page, which says
+nothing about who was there. An inactive member has a page: old payslips and invoices often belong to
+them.
+
+**An archived member has one too**, with a large notice on top that says so and since when. It shows
+them as they left:
+
+- Hours are those of the last month with any, and of the one before.
+- Every project counts as ended, and there is no work schedule. The last internal rates stay.
+- Only a timesheet that still waits is listed under "Needs attention"; with none, that part is left out.
+- There is no link to the edit drawer, the rates or the leave page, which do not list an archived member.
+  The notice leads to the archived people on `/admin/people`, where they can be restored.
 
 ## 2. What it shows
 
@@ -28,7 +37,7 @@ invoices often belong to them. An archived one has none, as they have no edit dr
 | Internal rate           | today's central rate and the next planned one; for a contractor also the rates of projects with their own | everybody                        | the person's rates                    |
 | Timesheets and invoices | the latest 6: stored hours, stored amount, status, newest invoice                                         | contractors, and whoever has any | the review page, the filtered list    |
 | Payslips                | the latest 6 months                                                                                       | employees, and whoever has any   | the list filtered to person and month |
-| Leave                   | this year's balance, current and upcoming leave, the last 5                                               | employees, like the leave page   | the filtered leave list               |
+| Leave                   | this year's balance, current and upcoming leave, the last 5, with notes                                   | employees, like the leave page   | the filtered leave list               |
 
 Somebody who changed profile sees both kinds of paperwork, as in the palette.
 
@@ -46,7 +55,7 @@ is stored; the list is worked out on every view.
 
 | Item                                                     | Asked of                                                       |
 | -------------------------------------------------------- | -------------------------------------------------------------- |
-| a timesheet to approve, an invoice to review, one to pay | everybody, inactive people included                            |
+| a timesheet to approve, an invoice to review, one to pay | everybody, inactive and archived too                           |
 | last month's timesheet is missing                        | active contractors with hours in that month                    |
 | last month's payslip is missing                          | active employees who were employed in that month               |
 | last week has a project without hours                    | whoever the weekly reminder would write to                     |
@@ -64,7 +73,7 @@ is stored; the list is worked out on every view.
 - **Base salaries and contract amendments.** Since #84 an employee also has a gross monthly salary, apart
   from the internal hourly rate shown here. It is on `/admin/rates`, and a missing amendment is **not**
   among the items of §3. Whether it should be is decision 6.
-- **Notes**, on leave and on rates. Leave notes may hold health details, and are one click away.
+- **Notes on rates.** Leave notes are shown: the leave page shows them to an admin as well.
 - **Forms.** The edit drawer stays at `/admin/people?member=<id>`; `Back` returns from it to the page.
 - **Sessions, tokens, audit log.** These concern the account, not the work.
 
@@ -72,7 +81,8 @@ is stored; the list is worked out on every view.
 
 - `⌘K`: `Enter` on a person opens the page. `Tab` lists `Overview` and `Edit details` first, then the
   filtered lists (`universal-search.md` §2).
-- `/admin/people`: the name is a link. The pencil still opens the drawer. An archived row has no link.
+- `/admin/people`: the name is a link. The pencil still opens the drawer. An
+  anonymized row has no link.
 
 ## 6. In the code
 
@@ -87,8 +97,9 @@ No migration, no new dependency.
 ## 7. Decisions to confirm
 
 1. The person row in the search opens this page instead of the edit drawer.
-2. An archived member has no page.
-3. Leave notes are left out.
+2. ~~An archived member has no page.~~ **Decided 2026-12-24:** they have one, marked on top (§1).
+3. ~~Leave notes are left out.~~ **Decided 2026-12-24:** an admin sees them here. The member reads their own on
+   `/leave`; this page stays for admins only.
 4. A missing timesheet is mentioned only when the month has hours. The dashboard also counts an
    assignment without any.
 5. A contractor who used to be an employee has no Leave section, as they are not on the leave page.

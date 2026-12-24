@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   getPersonForAdmin: vi.fn(),
   findAssignments: vi.fn(),
   findInvoices: vi.fn(),
+  findEntry: vi.fn(),
+  findDeclaration: vi.fn(),
   getMonth: vi.fn(),
   listMemberRates: vi.fn(),
   listAssignmentRates: vi.fn(),
@@ -20,11 +22,13 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/src/server/auth/app-access", () => ({
   requireAdminAppMemberForAction: mocks.requireAdmin,
 }));
-// Reads only, and only these two: any other access to the database fails the test.
+// Reads only, and only these: any other access to the database fails the test.
 vi.mock("@/src/server/db/client", () => ({
   prisma: {
     projectAssignment: { findMany: mocks.findAssignments },
     contractorInvoice: { findMany: mocks.findInvoices },
+    timeEntry: { findFirst: mocks.findEntry },
+    monthlyHourDeclaration: { findFirst: mocks.findDeclaration },
   },
 }));
 vi.mock("./people", () => ({ getPersonForAdmin: mocks.getPersonForAdmin }));
@@ -172,9 +176,8 @@ describe("who can see a person", () => {
   );
 
   it.each([
-    // What `getPersonForAdmin` answers for an unknown and for an archived member.
-    ["unknown or archived", null],
-    ["anonymized", person({ anonymized: true, name: "Volt munkatárs #3" })],
+    ["unknown", null],
+    ["anonymized", person({ anonymized: true, state: "locked", name: "Volt munkatárs #3" })],
   ])("finds nobody when the member is %s", async (_, found) => {
     mocks.getPersonForAdmin.mockResolvedValue(found);
     expect(await getPersonOverviewForAdmin(ID, { today })).toBeNull();
@@ -281,7 +284,7 @@ describe("what is shown", () => {
     ]);
   });
 
-  it("splits leave by today, and leaves its note out", async () => {
+  it("splits leave by today, with its note", async () => {
     mocks.listLeave.mockResolvedValue({
       pendingCount: 0,
       rows: [
@@ -293,7 +296,76 @@ describe("what is shown", () => {
     const { leave: found } = await load();
     expect(found!.upcoming.map(({ id }) => id)).toEqual(["running", "later"]);
     expect(found!.past.map(({ id }) => id)).toEqual([8, 7, 6, 5, 4].map((n) => `past-${n}`));
-    expect(JSON.stringify(found)).not.toContain("private note");
+    expect(found!.past[0]!.note).toBe("a private note");
+  });
+});
+
+describe("an archived member", () => {
+  beforeEach(() => {
+    mocks.getPersonForAdmin.mockResolvedValue(person({ state: "locked" }));
+  });
+
+  it("is asked for by name, with their leave", async () => {
+    mocks.listLeave.mockResolvedValue({
+      pendingCount: 0,
+      rows: [leave("old", "2026-05-01", "2026-05-02")],
+    });
+    expect((await load()).leave!.past.map(({ id }) => id)).toEqual(["old"]);
+    expect(mocks.getPersonForAdmin).toHaveBeenCalledWith(ID, { includeArchived: true });
+    expect(mocks.listLeave.mock.lastCall![1]).toMatchObject({ includeArchived: true });
+  });
+
+  it("shows the last months with hours, not the empty current ones", async () => {
+    const months = async () => (await load()).months.map(({ month }) => month);
+    expect(await months()).toEqual(["2027-03-01", "2027-02-01"]);
+
+    mocks.findEntry.mockResolvedValue({ localDate: day("2026-05-20") });
+    expect(await months()).toEqual(["2026-05-01", "2026-04-01"]);
+
+    mocks.findDeclaration.mockResolvedValue({ periodStart: day("2026-06-01") });
+    expect(await months()).toEqual(["2026-06-01", "2026-05-01"]);
+  });
+
+  it("has no current project or schedule, but keeps the last rates", async () => {
+    mocks.findAssignments.mockResolvedValue([
+      assignment("Atlas"),
+      assignment("Old", { active: false }),
+    ]);
+    mocks.getPersonForAdmin.mockResolvedValue(
+      person({ state: "locked", profileValue: "CONTRACTOR" }),
+    );
+    mocks.listAssignmentRates.mockResolvedValue(
+      ["Atlas", "Old"].map((id) => ({
+        assignmentId: id,
+        projectName: id,
+        overrideRatePeriods: [rate("2026-01-01", null, "50")],
+      })),
+    );
+    const { projects, schedule, pay } = await load();
+    expect(projects.map(({ state }) => state)).toEqual(["ended", "ended"]);
+    expect(schedule).toBeNull();
+    expect(pay.current?.hourlyRate).toBe("20");
+    expect(pay.projects.map(({ name }) => name)).toEqual(["Atlas"]);
+  });
+
+  it("is asked for nothing but to close an open timesheet", async () => {
+    mocks.listMemberRates.mockResolvedValue([{ ratePeriods: [] }]);
+    mocks.listPayslips.mockResolvedValue({ rows: [], totalItems: 0 });
+    mocks.listLeave.mockResolvedValue({
+      pendingCount: 1,
+      rows: [leave("sick", "2027-02-01", "2027-02-01", { kind: "sick" })],
+    });
+    expect(await kinds()).toEqual([]);
+
+    givenTimesheets([timesheet("a", "2027-01-01", "ACCEPTED")]);
+    expect(await kinds()).toEqual(["timesheet"]);
+    expect(mocks.getWeek).not.toHaveBeenCalled();
+  });
+
+  it("shows a vacation balance only if one was set", async () => {
+    expect((await load()).leave!.allowance).not.toBeNull();
+    mocks.getAllowances.mockResolvedValue([{ year: 2027, allowanceHalfDays: null }]);
+    expect((await load()).leave!.allowance).toBeNull();
   });
 });
 

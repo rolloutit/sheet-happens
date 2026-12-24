@@ -84,7 +84,7 @@ type RateManagementDb = {
     findMany(args: {
       where: {
         id?: string;
-        deletedAt: null;
+        deletedAt?: null;
       };
       orderBy: Array<Record<string, "asc" | "desc">>;
       select: MemberRateListSelect;
@@ -397,7 +397,7 @@ export class RateManagementError extends Error {
   }
 }
 
-/** Of everybody, or of the one member named. */
+/** Of everybody but the archived, or of the one member named, who may be archived. */
 export async function listMemberRatesForAdmin(
   deps: { memberId?: string; db?: RateManagementDb; now?: () => Date } = {},
 ): Promise<AdminMemberRateRow[]> {
@@ -405,8 +405,7 @@ export async function listMemberRatesForAdmin(
   const today = toDateOnly(deps.now?.() ?? new Date());
   const members = await db.member.findMany({
     where: {
-      ...(deps.memberId ? { id: deps.memberId } : {}),
-      deletedAt: null,
+      ...(deps.memberId ? { id: deps.memberId } : { deletedAt: null }),
     },
     orderBy: [{ displayName: "asc" }, { email: "asc" }],
     select: {

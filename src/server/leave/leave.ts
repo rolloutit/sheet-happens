@@ -1032,11 +1032,16 @@ export function normalizeAdminLeaveFilters(raw: {
 /**
  * The admin's list. The calendar view raises `pageSize`, since it needs a whole month at once, and
  * passes `range` for the grid's Monday-to-Sunday span: leave that only touches the neighbouring
- * months' days in the first and last row would otherwise be missing from the drawing.
+ * months' days in the first and last row would otherwise be missing from the drawing. The person page
+ * asks for the leave of somebody archived too.
  */
 export async function listLeaveForAdmin(
   filters: AdminLeaveFilters,
-  options: { pageSize?: number; range?: { from: string; to: string } } = {},
+  options: {
+    pageSize?: number;
+    range?: { from: string; to: string };
+    includeArchived?: boolean;
+  } = {},
 ) {
   const pageSize = options.pageSize ?? ADMIN_PAGE_SIZE;
   const monthWhere = options.range
@@ -1052,7 +1057,7 @@ export async function listLeaveForAdmin(
       : {};
   const scope = {
     deletedAt: null,
-    member: liveEmployee,
+    member: options.includeArchived ? { currentProfile: "EMPLOYEE" as const } : liveEmployee,
     ...monthWhere,
     ...(filters.memberIds.length ? { memberId: { in: filters.memberIds } } : {}),
     ...(filters.types.length ? { type: { in: filters.types } } : {}),
