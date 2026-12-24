@@ -58,6 +58,11 @@ export async function InvoiceChecks({
         ...(text
           ? [
               { label: t("facts.invoiceNumber"), status: text.invoiceNumber },
+              { label: t("facts.issueDate"), status: text.issueDate },
+              { label: t("facts.performanceDate"), status: text.performanceDate },
+              { label: t("facts.service"), status: text.service },
+              { label: t("facts.hours"), status: text.hours },
+              { label: t("facts.hourlyRate"), status: text.hourlyRate },
               { label: t("facts.amount"), status: text.amount },
             ]
           : []),
@@ -85,6 +90,8 @@ export async function InvoiceChecks({
       {text && pictures !== "none" ? (
         <p className="text-sm text-warning">{t(`pictures.${pictures}`)}</p>
       ) : null}
+
+      {text?.isLumpSum ? <p className="text-sm text-warning">{t("lumpSum")}</p> : null}
 
       <div className="grid gap-4 md:grid-cols-3">
         {groups.map((group) => (
