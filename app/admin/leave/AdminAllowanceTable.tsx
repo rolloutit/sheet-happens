@@ -81,7 +81,8 @@ export function AdminAllowanceTable({
       {holidaysUnknown ? (
         <p className="text-xs text-muted-foreground">{t("allowance.holidaysUnknown")}</p>
       ) : null}
-      <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-border">
+      {/* `relative` keeps the sr-only header, which is absolutely positioned, inside the scroll box. */}
+      <div className="relative overflow-x-auto rounded-[var(--radius-lg)] border border-border">
         <table className="w-full text-sm">
           <thead className="bg-secondary/60 text-left font-ui text-xs text-muted-foreground">
             <tr>

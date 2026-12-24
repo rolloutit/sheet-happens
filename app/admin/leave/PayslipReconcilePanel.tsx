@@ -32,7 +32,14 @@ export function PayslipReconcilePanel() {
     <div className="grid gap-3 rounded-[var(--radius-lg)] border border-border bg-card px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-prose text-sm text-muted-foreground">{t("payslipReconcile.hint")}</p>
-        <Button type="button" variant="soft" icon={FileSearch} loading={pending} onClick={run}>
+        <Button
+          type="button"
+          variant="soft"
+          icon={FileSearch}
+          loading={pending}
+          className="h-auto min-h-10 whitespace-normal py-2"
+          onClick={run}
+        >
           {t("payslipReconcile.action")}
         </Button>
       </div>

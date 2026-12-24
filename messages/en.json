@@ -3904,6 +3904,7 @@
       "memberHint": "Use the passkey or authenticator-app controls below to satisfy this requirement."
     },
     "states": {
+      "set": "Set",
       "connected": "Connected",
       "enabled": "Enabled",
       "available": "Available",
@@ -3920,6 +3921,12 @@
       "remove": "Remove",
       "save": "Save",
       "continue": "Continue"
+    },
+    "methodList": {
+      "title": "Security",
+      "protected": "Protected",
+      "sectionTitle": "Sign-in methods",
+      "description": "Manage sign-in methods and account protection."
     },
     "methods": {
       "magicLink": {

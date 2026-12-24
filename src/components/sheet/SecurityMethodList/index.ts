@@ -1,8 +1,4 @@
-export {
-  SecurityMethodList,
-  securityMethodStateLabels,
-  securityMethodStateTone,
-} from "./SecurityMethodList";
+export { SecurityMethodList, securityMethodStateTone } from "./SecurityMethodList";
 export type {
   SecurityMethod,
   SecurityMethodListProps,
