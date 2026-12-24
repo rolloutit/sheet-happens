@@ -188,11 +188,7 @@ export type {
 } from "./ReviewQueueTable";
 export { SettingsPanels } from "./SettingsPanels";
 export type { SettingsPanelsProps, SettingsSection } from "./SettingsPanels";
-export {
-  SecurityMethodList,
-  securityMethodStateLabels,
-  securityMethodStateTone,
-} from "./SecurityMethodList";
+export { SecurityMethodList, securityMethodStateTone } from "./SecurityMethodList";
 export type {
   SecurityMethod,
   SecurityMethodListProps,

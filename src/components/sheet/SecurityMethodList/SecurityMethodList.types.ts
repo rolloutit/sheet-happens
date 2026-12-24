@@ -15,7 +15,9 @@ export type SecurityMethod = {
 };
 
 export type SecurityMethodListProps = {
+  /** Defaults to the localized "Security" title. */
   title?: string;
+  /** Defaults to the localized description of the sign-in methods. */
   description?: ReactNode;
   methods: SecurityMethod[];
   onMethodAction?: (method: SecurityMethod) => void;

@@ -3904,6 +3904,7 @@
       "memberHint": "Az alábbi passkey vagy authenticator alkalmazásos vezérlőkkel teljesítheted ezt a követelményt."
     },
     "states": {
+      "set": "Beállítva",
       "connected": "Kapcsolva",
       "enabled": "Bekapcsolva",
       "available": "Elérhető",
@@ -3920,6 +3921,12 @@
       "remove": "Eltávolítás",
       "save": "Mentés",
       "continue": "Folytatás"
+    },
+    "methodList": {
+      "title": "Biztonság",
+      "protected": "Védett",
+      "sectionTitle": "Bejelentkezési módok",
+      "description": "Kezeld a bejelentkezési módokat és a fiókod védelmét."
     },
     "methods": {
       "magicLink": {

@@ -1,6 +1,7 @@
 "use client";
 
 import { ShieldCheck } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
@@ -16,28 +17,34 @@ const stateTone: Record<SecurityMethodState, BadgeProps["tone"]> = {
   recommended: "info",
 };
 
-const stateLabels: Record<SecurityMethodState, string> = {
-  set: "Set",
-  connected: "Connected",
-  not_enabled: "Not enabled",
-  recommended: "Recommended",
-};
+/** Keys under `Settings.states`. */
+const stateLabelKeys = {
+  set: "set",
+  connected: "connected",
+  not_enabled: "notEnabled",
+  recommended: "recommended",
+} as const satisfies Record<SecurityMethodState, string>;
 
 export function SecurityMethodList({
-  title = "Security",
-  description = "Manage sign-in methods and account protection.",
+  title,
+  description,
   methods,
   onMethodAction,
   className,
 }: SecurityMethodListProps) {
+  const t = useTranslations("Settings");
+
   return (
     <Card variant="elevated" className={className}>
       <CardHeader>
-        <CardTitle headingLevel={2}>{title}</CardTitle>
-        <Badge tone="success">Protected</Badge>
+        <CardTitle headingLevel={2}>{title ?? t("methodList.title")}</CardTitle>
+        <Badge tone="success">{t("methodList.protected")}</Badge>
       </CardHeader>
       <CardContent>
-        <FormSection title="Sign-in methods" description={description}>
+        <FormSection
+          title={t("methodList.sectionTitle")}
+          description={description ?? t("methodList.description")}
+        >
           <div className="grid gap-3 md:grid-cols-2">
             {methods.map((method) => {
               const Icon = method.icon ?? ShieldCheck;
@@ -55,7 +62,7 @@ export function SecurityMethodList({
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <Badge tone={stateTone[method.state]}>
-                      {method.stateLabel ?? stateLabels[method.state]}
+                      {method.stateLabel ?? t(`states.${stateLabelKeys[method.state]}`)}
                     </Badge>
                     {onMethodAction && method.actionLabel ? (
                       <Button
@@ -79,4 +86,4 @@ export function SecurityMethodList({
   );
 }
 
-export { stateLabels as securityMethodStateLabels, stateTone as securityMethodStateTone };
+export { stateTone as securityMethodStateTone };
