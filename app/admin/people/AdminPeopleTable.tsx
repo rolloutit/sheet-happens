@@ -48,6 +48,7 @@ import { Input } from "@/src/components/ui/Input";
 import { Pager } from "@/src/components/ui/Pager";
 import type { MemberPreferenceOptions } from "@/src/lib/member-preferences";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
+import { personHref } from "@/src/lib/person-links";
 import { useHistoryParam } from "@/src/lib/use-history-param";
 import { deleteSearchParamValue, setSearchParamList } from "@/src/lib/search-params";
 import { cn } from "@/src/lib/utils";
@@ -238,6 +239,7 @@ export function AdminPeopleTable({
       />
       <PeopleTable
         rows={rows}
+        personHref={(row) => (row.state === "locked" ? null : personHref(row.id))}
         labels={{
           caption: t("table.caption"),
           ariaLabel: t("table.ariaLabel"),
