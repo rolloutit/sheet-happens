@@ -11,4 +11,6 @@ export * from "./errors";
 export * from "./missing-rates";
 export * from "./pay-change";
 export * from "./project-fees";
+export * from "./revenue";
+export * from "./revenue-params";
 export type { ActorContext } from "./values";
