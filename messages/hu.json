@@ -488,8 +488,6 @@
     }
   },
   "Help": {
-    "eyebrow": "Súgó",
-    "title": "Súgó és kézikönyv",
     "subtitle": "Admin által karbantartott üdvözlő szöveg és forráskódban karbantartott termékkézikönyv.",
     "tabs": {
       "label": "Súgó tartalom",
@@ -598,8 +596,6 @@
     }
   },
   "AdminInfo": {
-    "eyebrow": "Admin",
-    "title": "Információs oldal",
     "subtitle": "A Súgóban megjelenő admin által karbantartott üdvözlő tartalom szerkesztése. A Kézikönyv fül forráskódban karbantartott.",
     "actions": {
       "openHelp": "Súgó megnyitása"
@@ -637,8 +633,6 @@
     }
   },
   "Dashboard": {
-    "eyebrow": "Mindenki",
-    "title": "Irányítópult",
     "greeting": "Szia, {name}!",
     "member": {
       "subtitle": "{status} · {month} · {week}",
@@ -953,8 +947,6 @@
     }
   },
   "Timesheets": {
-    "eyebrow": "Kontraktori folyamat",
-    "title": "Timesheetek",
     "subtitle": "Havi kontraktori timesheet előnézet a rögzített idő alapján.",
     "revision": "{number}. revízió",
     "summary": {
@@ -1161,8 +1153,6 @@
     }
   },
   "AdminTimesheets": {
-    "eyebrow": "Admin",
-    "title": "Timesheet jóváhagyás",
     "subtitle": "Beküldött kontraktori timesheetek ellenőrzése havi snapshot alapján.",
     "revision": "{number}. revízió",
     "summary": {
@@ -1460,8 +1450,6 @@
     }
   },
   "AdminPeople": {
-    "eyebrow": "Admin",
-    "title": "Emberek",
     "subtitle": "Hívj meg kontraktorokat és alkalmazottakat, kezeld a hozzáférést, és tartsd karban az időkövetéshez szükséges profildataikat.",
     "stats": {
       "members": "Tagok",
@@ -1851,8 +1839,6 @@
     }
   },
   "AdminProjects": {
-    "eyebrow": "Admin",
-    "title": "Projektek",
     "subtitle": "Hozz létre munkacélokat, kezeld az aktív állapotukat, és őrizd meg az archivált projekteket a történeti riportokhoz.",
     "stats": {
       "projects": "Projektek",
@@ -2212,8 +2198,6 @@
     }
   },
   "AdminRates": {
-    "eyebrow": "Admin",
-    "title": "Díjak és bérek",
     "subtitle": "Mennyit kapnak az emberek, mennyit fizet az ügyfél, és milyen aláírt papír van róla.",
     "tabs": {
       "label": "Díjak és bérek",
@@ -2793,8 +2777,6 @@
     }
   },
   "AdminDeclaredHours": {
-    "eyebrow": "Admin",
-    "title": "Bevallott órák",
     "subtitle": "Havonta bevallott órák minden munkatársra. Itt nézhető át, ki mit vallott be, és innen javítható egy szám a munkatárs helyett — indoklással.",
     "months": {
       "previous": "Előző hónap",
@@ -2894,8 +2876,6 @@
     }
   },
   "AdminAudit": {
-    "eyebrow": "Admin",
-    "title": "Napló",
     "subtitle": "Tekintsd át a biztonsági, tag-, projekt-, óradíj- és időkövetési változásokat az append-only audit naplóból.",
     "stats": {
       "matching": "Találat",
@@ -3134,8 +3114,6 @@
     }
   },
   "AdminSystem": {
-    "eyebrow": "Admin",
-    "title": "Rendszerellenőrzés",
     "subtitle": "Deployment konfiguráció és külső szolgáltatások ellenőrzése manuális tesztelés előtt.",
     "actions": {
       "refresh": "Frissítés",
@@ -3598,8 +3576,6 @@
     }
   },
   "MyRates": {
-    "eyebrow": "Profil",
-    "title": "Saját óradíjaim",
     "subtitle": {
       "employee": "A saját belső óradíjad időszakonként. Csak a saját óradíjadat látod.",
       "contractor": "A központi és projektenkénti óradíjaid időszakonként. Csak a saját óradíjaidat látod."
@@ -3631,8 +3607,6 @@
     "privacy": "Ez az oldal csak a saját óradíjaidat mutatja. Mások óradíjai nem láthatók."
   },
   "NotificationsPage": {
-    "eyebrow": "Fiók",
-    "title": "Értesítések",
     "subtitle": "A fiókodhoz kapcsolódó munkafolyamatok, emlékeztetők és teendők.",
     "all": "Összes",
     "unread": "Olvasatlan",
@@ -3645,8 +3619,6 @@
   },
   "Settings": {
     "page": {
-      "eyebrow": "Profil",
-      "title": "Profil és beállítások",
       "subtitle": "Kezeld a fiókodat, a bejelentkezés biztonságát, a megjelenést és az időzónát."
     },
     "sections": {
@@ -4124,8 +4096,6 @@
     }
   },
   "AdminReports": {
-    "eyebrow": "Admin",
-    "title": "Riportok és export",
     "subtitle": "Szűrd a rögzített időt, ellenőrizd az összesítőket, és készíts elő megosztható riport exportot.",
     "export": {
       "action": "PDF export",
@@ -4307,8 +4277,6 @@
     }
   },
   "RevenueReport": {
-    "eyebrow": "Admin",
-    "title": "Bevétel",
     "subtitle": "Mennyit fizetnek az ügyfelek egy időszak óráiért, az ügyféldíjak és a projektdíjak alapján. Csak adminok látják.",
     "tabs": {
       "label": "Riportok",
@@ -4386,8 +4354,6 @@
     }
   },
   "MarginReport": {
-    "eyebrow": "Admin",
-    "title": "Árrés",
     "subtitle": "Mennyi marad a bevételből, miután kifizettük azokat, akik dolgoztak érte. Minden forintban. Csak adminok látják.",
     "stats": {
       "revenue": "Bevétel",
@@ -4580,8 +4546,6 @@
       "clear": "Szűrők törlése"
     },
     "employee": {
-      "eyebrow": "Alkalmazotti dokumentumok",
-      "title": "Bérjegyzékeim",
       "subtitle": "A havi bérjegyzékeid, a legfrissebbtől visszafelé.",
       "latest": "Legfrissebb",
       "history": "Korábbi hónapok",
@@ -4607,8 +4571,6 @@
       "title": "{filename} előnézete"
     },
     "admin": {
-      "eyebrow": "Admin",
-      "title": "Bérjegyzékek",
       "subtitle": "Havi bérjegyzékek feltöltése és kezelése alkalmazottanként. A Sheet Happens nem számol bért.",
       "filters": {
         "employee": "Alkalmazott",
@@ -4694,7 +4656,6 @@
       "AFTERNOON": "Délután"
     },
     "page": {
-      "title": "Szabadság",
       "subtitle": "Itt rögzítheted a szabadságodat és a betegszabidat, és láthatod, ki mikor van távol a csapatból."
     },
     "views": {
@@ -4826,7 +4787,6 @@
       "sickNoteRequired": "A már lezárult betegszabadsághoz töltsd fel az orvosi igazolást."
     },
     "admin": {
-      "title": "Szabadságok",
       "subtitle": "Az alkalmazottak távollétei. Pipáld ki, amit már feldolgoztál.",
       "pending": "{count, plural, one {# szabadság vár feldolgozásra} other {# szabadság vár feldolgozásra}}",
       "allProcessed": "Minden szabadság feldolgozva.",
@@ -5089,7 +5049,6 @@
     }
   },
   "Attendance": {
-    "title": "Munkaidő-nyilvántartás",
     "subtitle": "A könyvelőnek szóló havi nyilvántartás a munkarendekből, a szabadságokból és a munkaszüneti napokból.",
     "year": "Év",
     "months": "Hónapok",

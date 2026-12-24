@@ -21,7 +21,10 @@ async function waitUntilInteractive(page: Page) {
 
 test("shows what is left of a contractor's revenue, and what is missing", async ({ page }) => {
   await visit(page, "/admin/reports/margin?from=2025-03&to=2025-03");
-  await expect(page.getByRole("heading", { level: 2, name: "Margin", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Margin", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 
   const people = page.getByRole("table", { name: "Margin by person" });
   await expect(async () => {

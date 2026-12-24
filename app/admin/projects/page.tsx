@@ -1,8 +1,8 @@
 import { getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { FormSection } from "@/src/components/ui/FormSection";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { getMemberPreferenceOptions } from "@/src/lib/member-preferences";
 import { idSearchParam } from "@/src/lib/search-params";
 import {
@@ -76,10 +76,8 @@ export default async function AdminProjectsPage({ searchParams }: AdminProjectsP
       user={mapMemberToShellUser(admin)}
     >
       <section className="mx-auto grid w-full max-w-[92rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <SectionHead
-          eyebrow={t("eyebrow")}
-          title={t("title")}
-          subtitle={t("subtitle")}
+        <PageIntro
+          description={t("subtitle")}
           actions={
             <>
               {/* Opaque, not `bg-card/70` — a translucent panel samples whatever the canvas
@@ -117,6 +115,7 @@ export default async function AdminProjectsPage({ searchParams }: AdminProjectsP
         <div className="grid gap-10">
           <FormSection
             title={t("directory.title")}
+            headingLevel={2}
             description={t("directory.description")}
             actions={<ProjectBulkAssignButton />}
           >
@@ -135,6 +134,7 @@ export default async function AdminProjectsPage({ searchParams }: AdminProjectsP
 
           <FormSection
             title={t("groups.title")}
+            headingLevel={2}
             description={t("groups.description")}
             actions={<ProjectGroupCreateButton />}
           >

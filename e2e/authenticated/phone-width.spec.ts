@@ -52,7 +52,7 @@ for (const route of ROUTES) {
       await visit(page, route);
       await expect(page).toHaveURL(new RegExp(`${route}$`));
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
-      // The page's own heading, not the title in the shell's top bar.
+      // A heading in the page's body, not the title in the shell's top bar.
       await expect(page.getByRole("main").getByRole("heading").first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
 

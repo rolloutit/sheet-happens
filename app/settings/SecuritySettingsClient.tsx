@@ -554,7 +554,7 @@ export function SecuritySettingsClient({ user, passkeys, twoFactor }: SecuritySe
 
         <Card variant="elevated">
           <CardHeader className="block">
-            <CardTitle>{t("posture.title")}</CardTitle>
+            <CardTitle headingLevel={2}>{t("posture.title")}</CardTitle>
             <CardDescription>{t("posture.description")}</CardDescription>
           </CardHeader>
           <CardContent>
@@ -602,7 +602,7 @@ export function SecuritySettingsClient({ user, passkeys, twoFactor }: SecuritySe
 
       <Card id="password-management" density="lg">
         <CardHeader className="block">
-          <CardTitle>{t("password.title")}</CardTitle>
+          <CardTitle headingLevel={2}>{t("password.title")}</CardTitle>
           <CardDescription>{t("password.description")}</CardDescription>
         </CardHeader>
         <CardContent className="gap-4">
@@ -652,7 +652,7 @@ export function SecuritySettingsClient({ user, passkeys, twoFactor }: SecuritySe
 
       <Card id="passkey-management" density="lg">
         <CardHeader className="block">
-          <CardTitle>{t("passkeys.title")}</CardTitle>
+          <CardTitle headingLevel={2}>{t("passkeys.title")}</CardTitle>
           <CardDescription>{t("passkeys.description")}</CardDescription>
         </CardHeader>
         <CardContent className="gap-6">
@@ -772,7 +772,7 @@ export function SecuritySettingsClient({ user, passkeys, twoFactor }: SecuritySe
 
       <Card density="lg">
         <CardHeader className="block">
-          <CardTitle>{t("totp.title")}</CardTitle>
+          <CardTitle headingLevel={2}>{t("totp.title")}</CardTitle>
           <CardDescription>{t("totp.description")}</CardDescription>
         </CardHeader>
         <CardContent className="gap-6">

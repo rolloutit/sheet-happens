@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
-import { SectionHead } from "@/src/components/ui/SectionHead";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import {
   mapMemberToShellProfile,
   mapMemberToShellUser,
@@ -53,7 +53,7 @@ export default async function AdminDeclaredHoursPage({
       user={mapMemberToShellUser(admin)}
     >
       <section className="mx-auto grid w-full max-w-[92rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <SectionHead eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} />
+        <PageIntro description={t("subtitle")} />
 
         <AdminDeclaredHoursTable
           month={month}

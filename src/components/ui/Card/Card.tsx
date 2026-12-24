@@ -22,8 +22,11 @@ export function CardFooter({ className, ...props }: CardSectionProps) {
   return <div className={cn("mt-5 flex items-center justify-end gap-2", className)} {...props} />;
 }
 
-export function CardTitle({ className, ...props }: CardHeadingProps) {
-  return <h3 className={cn("text-base font-semibold text-foreground", className)} {...props} />;
+export function CardTitle({ headingLevel = 3, className, ...props }: CardHeadingProps) {
+  const Heading = `h${headingLevel}` as const;
+  return (
+    <Heading className={cn("text-base font-semibold text-foreground", className)} {...props} />
+  );
 }
 
 export function CardDescription({ className, ...props }: CardTextProps) {

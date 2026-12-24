@@ -13,6 +13,7 @@ import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { StatusPill } from "@/src/components/sheet/StatusPill";
 import { TimesheetStepper } from "@/src/components/sheet/TimesheetStepper";
 import { Badge } from "@/src/components/ui/Badge";
@@ -27,7 +28,6 @@ import {
 import { Field } from "@/src/components/ui/Field";
 import { Input } from "@/src/components/ui/Input";
 import { LockedState } from "@/src/components/ui/LockedState";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import {
   formatCount,
   formatDecimalHours,
@@ -101,7 +101,7 @@ export default async function TimesheetsPage({ searchParams }: TimesheetsPagePro
       user={mapMemberToShellUser(member)}
     >
       <section className="mx-auto grid w-full max-w-[73.75rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <SectionHead eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} />
+        <PageIntro description={t("subtitle")} />
 
         <MonthSelector preview={preview} locale={locale} t={t} />
 

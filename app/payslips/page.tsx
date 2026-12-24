@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
-import { SectionHead } from "@/src/components/ui/SectionHead";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import {
   mapMemberToShellProfile,
   mapMemberToShellRole,
@@ -51,11 +51,7 @@ export default async function PayslipsPage({ searchParams }: PayslipsPageProps) 
       user={mapMemberToShellUser(member)}
     >
       <section className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <SectionHead
-          eyebrow={t("employee.eyebrow")}
-          title={t("employee.title")}
-          subtitle={t("employee.subtitle")}
-        />
+        <PageIntro description={t("employee.subtitle")} />
         <EmployeePayslipList
           latest={
             payslips.latest

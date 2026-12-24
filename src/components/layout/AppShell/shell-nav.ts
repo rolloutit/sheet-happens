@@ -111,6 +111,10 @@ export const navItems = [
   { id: "info", labelKey: "nav.info", icon: BookOpen, group: "admin", href: "/admin/info" },
 ] as const;
 
+/** Every page the shell can be on: those of the navigation, and those opened from elsewhere. */
+export type ShellPageId =
+  (typeof navItems)[number]["id"] | "help" | "settings" | "my-rates" | "notifications";
+
 export function isNavItemVisibleForAccess(
   item: (typeof navItems)[number],
   access: {

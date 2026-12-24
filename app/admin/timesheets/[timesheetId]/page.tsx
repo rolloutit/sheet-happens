@@ -18,6 +18,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { StatusPill } from "@/src/components/sheet/StatusPill";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
@@ -29,7 +30,6 @@ import {
   CardTitle,
 } from "@/src/components/ui/Card";
 import { Field } from "@/src/components/ui/Field";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { Textarea } from "@/src/components/ui/Textarea";
 import { INVOICE_VAT_PERCENT, matchInvoiceAmount } from "@/src/lib/invoice-amount";
 import {
@@ -100,6 +100,7 @@ export default async function AdminTimesheetReviewPage({
   return (
     <AppShell
       current="review"
+      pageHeading="body"
       role="admin"
       profile={mapMemberToShellProfile(admin)}
       user={mapMemberToShellUser(admin)}
@@ -112,10 +113,9 @@ export default async function AdminTimesheetReviewPage({
           </Link>
         </Button>
 
-        <SectionHead
-          eyebrow={t("eyebrow")}
+        <PageIntro
           title={t("detail.title", { name: review.contractorName })}
-          subtitle={t("detail.subtitle", {
+          description={t("detail.subtitle", {
             month: formatMonthLabel(review.periodStart, locale),
           })}
         />

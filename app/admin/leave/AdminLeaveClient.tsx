@@ -14,6 +14,7 @@ import type { Route } from "next";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useOptimistic, useState, useTransition } from "react";
 
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { LeaveCalendar } from "@/src/components/sheet/LeaveCalendar";
 import { LeaveKindBadge } from "@/src/components/sheet/LeaveKindBadge";
 import { notify } from "@/src/components/sheet/Toast";
@@ -22,7 +23,6 @@ import { Button } from "@/src/components/ui/Button";
 import { Checkbox } from "@/src/components/ui/Checkbox";
 import { IconButton } from "@/src/components/ui/IconButton";
 import { Pager } from "@/src/components/ui/Pager";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { SegmentedControl } from "@/src/components/ui/SegmentedControl";
 import { DataTable, type TableColumn } from "@/src/components/ui/Table";
 import { formatDateTime } from "@/src/lib/formatting";
@@ -287,9 +287,8 @@ export function AdminLeaveClient({
 
   return (
     <section className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:px-8">
-      <SectionHead
-        title={t("admin.title")}
-        subtitle={t("admin.subtitle")}
+      <PageIntro
+        description={t("admin.subtitle")}
         actions={
           <Button type="button" icon={Plus} onClick={() => setCreating(true)}>
             {t("actions.add")}

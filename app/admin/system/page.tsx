@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import {
@@ -44,18 +45,10 @@ export default async function AdminSystemPage() {
       user={mapMemberToShellUser(admin)}
     >
       <section className="mx-auto grid w-full max-w-[92rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-2">
-          <p className="font-ui text-sm font-medium uppercase tracking-[0.18em] text-accent">
-            {t("eyebrow")}
-          </p>
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-            <div>
-              <h1 className="text-3xl font-bold text-foreground">{t("title")}</h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                {t("subtitle")}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
+        <PageIntro
+          description={t("subtitle")}
+          actions={
+            <>
               <Button asChild variant="soft" icon={RefreshCw}>
                 <Link href={"/admin/system" as Route}>{t("actions.refresh")}</Link>
               </Button>
@@ -64,9 +57,9 @@ export default async function AdminSystemPage() {
                   {t("actions.openJson")}
                 </Link>
               </Button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        />
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <SummaryTile
@@ -81,7 +74,7 @@ export default async function AdminSystemPage() {
 
         <Card density="lg">
           <CardHeader className="block">
-            <CardTitle>{t("checks.title")}</CardTitle>
+            <CardTitle headingLevel={2}>{t("checks.title")}</CardTitle>
             <CardDescription>
               {t("checks.description", { checkedAt: summary.checkedAt })}
             </CardDescription>

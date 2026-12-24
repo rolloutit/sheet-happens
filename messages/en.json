@@ -488,8 +488,6 @@
     }
   },
   "Help": {
-    "eyebrow": "Help",
-    "title": "Help and manual",
     "subtitle": "Read admin-maintained welcome notes and the source-of-truth product manual.",
     "tabs": {
       "label": "Help content",
@@ -598,8 +596,6 @@
     }
   },
   "AdminInfo": {
-    "eyebrow": "Admin",
-    "title": "Information page",
     "subtitle": "Edit the admin-maintained welcome content shown in Help. The Manual tab is source-controlled.",
     "actions": {
       "openHelp": "Open Help"
@@ -637,8 +633,6 @@
     }
   },
   "Dashboard": {
-    "eyebrow": "Everyone",
-    "title": "Dashboard",
     "greeting": "Hi, {name}!",
     "member": {
       "subtitle": "{status} · {month} · {week}",
@@ -953,8 +947,6 @@
     }
   },
   "Timesheets": {
-    "eyebrow": "Contractor workflow",
-    "title": "Timesheets",
     "subtitle": "Monthly contractor timesheet preview based on tracked time.",
     "revision": "Revision {number}",
     "summary": {
@@ -1161,8 +1153,6 @@
     }
   },
   "AdminTimesheets": {
-    "eyebrow": "Admin",
-    "title": "Timesheet approvals",
     "subtitle": "Review submitted contractor timesheets from immutable monthly snapshots.",
     "revision": "Revision {number}",
     "summary": {
@@ -1460,8 +1450,6 @@
     }
   },
   "AdminPeople": {
-    "eyebrow": "Admin",
-    "title": "People",
     "subtitle": "Invite contractors and employees, manage access, and keep profile details ready for time tracking.",
     "stats": {
       "members": "Members",
@@ -1851,8 +1839,6 @@
     }
   },
   "AdminProjects": {
-    "eyebrow": "Admin",
-    "title": "Projects",
     "subtitle": "Create work targets, control their active state, and keep archived projects available for historical reporting.",
     "stats": {
       "projects": "Projects",
@@ -2212,8 +2198,6 @@
     }
   },
   "AdminRates": {
-    "eyebrow": "Admin",
-    "title": "Rates and pay",
     "subtitle": "What people are paid, what clients pay, and the signed papers behind it.",
     "tabs": {
       "label": "Rates and pay",
@@ -2793,8 +2777,6 @@
     }
   },
   "AdminDeclaredHours": {
-    "eyebrow": "Admin",
-    "title": "Declared hours",
     "subtitle": "Monthly declared hours for everyone. Review what each person declared, and correct a figure on their behalf — with a reason.",
     "months": {
       "previous": "Previous month",
@@ -2894,8 +2876,6 @@
     }
   },
   "AdminAudit": {
-    "eyebrow": "Admin",
-    "title": "Audit log",
     "subtitle": "Review security, member, project, rate, and time-tracking changes from the append-only audit trail.",
     "stats": {
       "matching": "Matching",
@@ -3134,8 +3114,6 @@
     }
   },
   "AdminSystem": {
-    "eyebrow": "Admin",
-    "title": "System check",
     "subtitle": "Verify deployment configuration and external services before manual testing.",
     "actions": {
       "refresh": "Refresh",
@@ -3598,8 +3576,6 @@
     }
   },
   "MyRates": {
-    "eyebrow": "Profile",
-    "title": "My rates",
     "subtitle": {
       "employee": "Your internal hourly rate, by period. You only see your own rate.",
       "contractor": "Your central rate and per-project rates, by period. You only see your own rates."
@@ -3631,8 +3607,6 @@
     "privacy": "This page shows only your rates. Other people’s rates are not visible."
   },
   "NotificationsPage": {
-    "eyebrow": "Account",
-    "title": "Notifications",
     "subtitle": "Workflow updates, reminders, and actions related to your account.",
     "all": "All",
     "unread": "Unread",
@@ -3645,8 +3619,6 @@
   },
   "Settings": {
     "page": {
-      "eyebrow": "Profile",
-      "title": "Profile and settings",
       "subtitle": "Manage your account, sign-in security, appearance, and time zone."
     },
     "sections": {
@@ -4124,8 +4096,6 @@
     }
   },
   "AdminReports": {
-    "eyebrow": "Admin",
-    "title": "Reports & export",
     "subtitle": "Filter tracked time, inspect totals, and prepare shareable report exports.",
     "export": {
       "action": "Export PDF",
@@ -4307,8 +4277,6 @@
     }
   },
   "RevenueReport": {
-    "eyebrow": "Admin",
-    "title": "Revenue",
     "subtitle": "What the clients pay for the hours of a period, from the client rates and project fees. Only admins see it.",
     "tabs": {
       "label": "Reports",
@@ -4386,8 +4354,6 @@
     }
   },
   "MarginReport": {
-    "eyebrow": "Admin",
-    "title": "Margin",
     "subtitle": "What is left of the revenue after the people who did the work are paid. Everything in forints. Only admins see it.",
     "stats": {
       "revenue": "Revenue",
@@ -4580,8 +4546,6 @@
       "clear": "Clear filters"
     },
     "employee": {
-      "eyebrow": "Employee documents",
-      "title": "My payslips",
       "subtitle": "Your monthly payslips, newest first.",
       "latest": "Latest",
       "history": "Earlier months",
@@ -4607,8 +4571,6 @@
       "title": "Preview of {filename}"
     },
     "admin": {
-      "eyebrow": "Admin",
-      "title": "Payslips",
       "subtitle": "Upload and manage monthly payslips by employee. Payroll is not calculated in Sheet Happens.",
       "filters": {
         "employee": "Employee",
@@ -4694,7 +4656,6 @@
       "AFTERNOON": "Afternoon"
     },
     "page": {
-      "title": "Leave",
       "subtitle": "Record your vacation and sick leave, and see who on the team is away when."
     },
     "views": {
@@ -4826,7 +4787,6 @@
       "sickNoteRequired": "Upload the sick note for a sick leave that is already over."
     },
     "admin": {
-      "title": "Leave",
       "subtitle": "Employees' time off. Tick what you have already processed.",
       "pending": "{count, plural, one {# leave waiting to be processed} other {# leaves waiting to be processed}}",
       "allProcessed": "Every leave has been processed.",
@@ -5089,7 +5049,6 @@
     }
   },
   "Attendance": {
-    "title": "Attendance record",
     "subtitle": "The monthly record for the accountant, built from work schedules, leave and public holidays.",
     "year": "Year",
     "months": "Months",

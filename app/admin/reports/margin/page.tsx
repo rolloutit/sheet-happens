@@ -1,8 +1,8 @@
 import { getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { MarginReport } from "@/src/components/sheet/MarginReport";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { ratesHref } from "@/src/lib/rates-tabs";
 import {
   mapMemberToShellProfile,
@@ -44,7 +44,7 @@ export default async function MarginPage({ searchParams }: MarginPageProps) {
       user={mapMemberToShellUser(admin)}
     >
       <section className="mx-auto grid w-full max-w-[73.75rem] gap-4 px-4 py-8 sm:px-6 lg:px-8">
-        <SectionHead eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} />
+        <PageIntro description={t("subtitle")} />
         <ReportTabs current="margin" />
         <RevenueFilters
           path="/admin/reports/margin"

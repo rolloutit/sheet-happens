@@ -15,9 +15,9 @@ export function MarkdownArticle({ markdown, className }: MarkdownArticleProps) {
         "[&_a]:border-b [&_a]:border-accent-line [&_a]:text-accent [&_a]:transition hover:[&_a]:border-accent",
         "[&_blockquote]:mb-4 [&_blockquote]:rounded-r-[var(--radius-md)] [&_blockquote]:border-l-4 [&_blockquote]:border-accent [&_blockquote]:bg-accent-soft [&_blockquote]:px-4 [&_blockquote]:py-3 [&_blockquote]:text-muted-foreground",
         "[&_code]:rounded [&_code]:bg-secondary [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.88em] [&_code]:text-accent",
-        "[&_h1]:mb-5 [&_h1]:font-display [&_h1]:text-3xl [&_h1]:font-semibold [&_h1]:tracking-tight",
-        "[&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:tracking-tight",
-        "[&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:font-display [&_h3]:text-lg [&_h3]:font-semibold",
+        "[&_[data-level='1']]:mb-5 [&_[data-level='1']]:font-display [&_[data-level='1']]:text-3xl [&_[data-level='1']]:font-semibold [&_[data-level='1']]:tracking-tight",
+        "[&_[data-level='2']]:mb-3 [&_[data-level='2']]:mt-8 [&_[data-level='2']]:font-display [&_[data-level='2']]:text-xl [&_[data-level='2']]:font-semibold [&_[data-level='2']]:tracking-tight",
+        "[&_[data-level='3']]:mb-2 [&_[data-level='3']]:mt-6 [&_[data-level='3']]:font-display [&_[data-level='3']]:text-lg [&_[data-level='3']]:font-semibold",
         "[&_hr]:my-7 [&_hr]:border-border",
         "[&_li]:mb-1.5 [&_li]:pl-1 [&_li::marker]:text-accent",
         "[&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6",
@@ -49,8 +49,13 @@ function renderMarkdownBlocks(markdown: string) {
     const headingMatch = /^(#{1,3})\s+(.*)$/.exec(line);
     if (headingMatch) {
       const level = headingMatch[1].length;
-      const Tag = `h${level}` as "h1" | "h2" | "h3";
-      blocks.push(<Tag key={`heading-${key++}`}>{renderInline(headingMatch[2], key)}</Tag>);
+      // An article is part of a page that has its `h1` already, so a `#` only looks like one.
+      const Tag = level === 3 ? "h3" : "h2";
+      blocks.push(
+        <Tag key={`heading-${key++}`} data-level={level}>
+          {renderInline(headingMatch[2], key)}
+        </Tag>,
+      );
       index += 1;
       continue;
     }

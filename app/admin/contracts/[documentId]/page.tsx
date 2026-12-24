@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { Badge } from "@/src/components/ui/Badge";
 import {
   mapMemberToShellProfile,
@@ -33,6 +34,7 @@ export default async function ContractPage({ params }: ContractPageProps) {
   return (
     <AppShell
       current="rates"
+      pageHeading="body"
       role="admin"
       profile={mapMemberToShellProfile(admin)}
       user={mapMemberToShellUser(admin)}
@@ -46,26 +48,26 @@ export default async function ContractPage({ params }: ContractPageProps) {
             <ArrowLeft className="size-4" aria-hidden="true" />
             {t("editor.back")}
           </Link>
-          <p className="font-ui text-sm font-medium uppercase tracking-[0.18em] text-accent">
-            {t("editor.eyebrow", { kind: contract.kind })}
-          </p>
-          <h1 className="text-3xl font-semibold tracking-normal text-foreground">
-            {t("editor.title", { subject: subjectName(contract) })}
-          </h1>
-          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>{contract.reference}</span>
-            <Badge
-              tone={
-                contract.status === "SIGNED"
-                  ? "success"
-                  : contract.status === "DOWNLOADED"
-                    ? "info"
-                    : "neutral"
-              }
-            >
-              {t(`manage.statuses.${contract.status}`)}
-            </Badge>
-          </p>
+          <PageIntro
+            eyebrow={t("editor.eyebrow", { kind: contract.kind })}
+            title={t("editor.title", { subject: subjectName(contract) })}
+            description={
+              <span className="flex flex-wrap items-center gap-2">
+                <span>{contract.reference}</span>
+                <Badge
+                  tone={
+                    contract.status === "SIGNED"
+                      ? "success"
+                      : contract.status === "DOWNLOADED"
+                        ? "info"
+                        : "neutral"
+                  }
+                >
+                  {t(`manage.statuses.${contract.status}`)}
+                </Badge>
+              </span>
+            }
+          />
         </div>
 
         {/* A finished document is another screen: remounted, so nothing of the draft is left in it. */}

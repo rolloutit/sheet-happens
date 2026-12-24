@@ -10,5 +10,8 @@ export type CardProps = HTMLAttributes<HTMLDivElement> & {
 };
 
 export type CardSectionProps = HTMLAttributes<HTMLDivElement>;
-export type CardHeadingProps = HTMLAttributes<HTMLHeadingElement>;
+export type CardHeadingProps = HTMLAttributes<HTMLHeadingElement> & {
+  /** 2 for a card right under the page's `h1`, 3 (the default) for one inside a section. */
+  headingLevel?: 2 | 3;
+};
 export type CardTextProps = HTMLAttributes<HTMLParagraphElement>;

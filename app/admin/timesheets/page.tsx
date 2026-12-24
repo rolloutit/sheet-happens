@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { Button } from "@/src/components/ui/Button";
 import {
   Card,
@@ -11,7 +12,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/src/components/ui/Card";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { firstSearchParam } from "@/src/lib/search-params";
 import {
   mapMemberToShellProfile,
@@ -56,7 +56,7 @@ export default async function AdminTimesheetsPage({ searchParams }: AdminTimeshe
       user={mapMemberToShellUser(admin)}
     >
       <section className="mx-auto grid w-full max-w-[92rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <SectionHead eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} />
+        <PageIntro description={t("subtitle")} />
 
         {actionResultMessage ? (
           <div className="rounded-[var(--radius-lg)] border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-medium text-accent">
@@ -77,7 +77,7 @@ export default async function AdminTimesheetsPage({ searchParams }: AdminTimeshe
 
         <Card density="lg">
           <CardHeader className="block">
-            <CardTitle>{t("list.title")}</CardTitle>
+            <CardTitle headingLevel={2}>{t("list.title")}</CardTitle>
             <CardDescription>
               {t("list.showing", {
                 start: result.pageStart,

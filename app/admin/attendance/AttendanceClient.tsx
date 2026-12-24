@@ -13,12 +13,12 @@ import {
   type ReactNode,
 } from "react";
 
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { notify } from "@/src/components/sheet/Toast";
 import { Button } from "@/src/components/ui/Button";
 import { ChipButton } from "@/src/components/ui/ChipButton";
 import { Popover, PopoverContent, PopoverTrigger } from "@/src/components/ui/Popover";
 import { ProjectColorSwatch } from "@/src/components/ui/ProjectColorSwatch";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { Select } from "@/src/components/ui/Select";
 import {
   formatDateLabel,
@@ -124,9 +124,8 @@ export function AttendanceClient({
 
   return (
     <section className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:px-8">
-      <SectionHead
-        title={t("title")}
-        subtitle={t("subtitle")}
+      <PageIntro
+        description={t("subtitle")}
         actions={
           <div className="flex flex-wrap items-start justify-end gap-2">
             {holidaysMissing ? (

@@ -451,12 +451,9 @@ function DashboardGreeting({
 }) {
   return (
     <header className="mb-2">
-      <p className="mb-3 font-ui text-[12px] font-bold uppercase tracking-[0.18em] text-accent">
-        {t("eyebrow")}
-      </p>
-      <h1 className="font-display text-[34px] font-medium leading-none tracking-[-0.02em] text-foreground sm:text-[38px]">
+      <h2 className="font-display text-[34px] font-medium leading-none tracking-[-0.02em] text-foreground sm:text-[38px]">
         {t("greeting", { name })}
-      </h1>
+      </h2>
       <p className="mt-3 text-base text-muted-foreground">{subtitle}</p>
     </header>
   );
