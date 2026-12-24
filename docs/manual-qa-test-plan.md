@@ -5302,8 +5302,8 @@ Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light 
 ### Getting there
 
 - `⌘K`, a name, `Enter`: the person's page opens, with their name as the title. On `/admin/people` the
-  name leads to the same page, and the pencil still opens the edit drawer. An archived row's name is
-  not a link.
+  name leads to the same page, and the pencil still opens the edit drawer. An anonymized
+  row's name is not a link.
 - `Edit details` opens the edit drawer. The browser's Back returns to the page.
 - An old link to `/admin/people?member=<id>` still opens the drawer.
 
@@ -5317,12 +5317,17 @@ Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light 
 - A contractor's timesheet shows the hours and amount of its review page. Reject one and have the
   contractor change an entry without submitting again: the Hours section moves, the row does not.
 - A planned rate is listed with its first day under the current one.
-- The vacation balance equals the one on `/admin/leave`. No leave note is shown.
+- The vacation balance equals the one on `/admin/leave`. A leave's note is under its
+  days, a long one wrapped.
 - Client rates and project fees appear nowhere.
 - `Needs attention` names what is waiting (a submitted timesheet, a missing payslip, an unsigned order,
   a missing sick note), and each line opens the place to deal with it. Deal with one and return: the
   line is gone. With nothing to do it says so.
 - An inactive person's page opens and asks for nothing new. It still lists a timesheet that waits.
+- Filter `/admin/people` to archived and open one: a large notice on top says "Archived person" and since
+  when. There is no `Edit details`, and no link to rates or leave. The hours are of the last months with
+  any, and every project is ended. The notice leads back to the archived people; restore the person there,
+  and their page is the usual one again.
 - Open and reload the page, then look at `/admin/audit`: there is no new entry.
 - On a phone the sections stand under each other and nothing scrolls sideways.
 
@@ -5330,7 +5335,7 @@ Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light 
 
 - As a member and as a contractor, open a colleague's address, your own, and one with a made-up id: all
   three end on the same "Admin access required" page.
-- As an admin, open `/admin/people/nonsense`, a made-up id, and the address of an archived and of an
+- As an admin, open `/admin/people/nonsense`, a made-up id, and the address of an
   anonymized person: "Person not found", without a name or an email.
 
 ## Regression Checklist For Every Release
