@@ -96,6 +96,22 @@ test("the tab bar stays under the header, and a change starts the next list at i
   expect(await top(heading)).toBeGreaterThan(headerBottom + 48);
 });
 
+test("the tabs fit in one row at the narrowest desktop width, in Hungarian too", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([{ name: "sheet-happens-locale", value: "hu", url: baseURL! }]);
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await visit(page, "/admin/rates");
+  const links = page.getByRole("navigation", { name: "Díjak és bérek" }).getByRole("link");
+  await expect(links).toHaveCount(4);
+  const tops = await links.evaluateAll((all) =>
+    all.map((link) => link.getBoundingClientRect().top),
+  );
+  expect(new Set(tops).size).toBe(1);
+});
+
 for (const { id, table } of TABS) {
   test(
     `has no WCAG 2.2 AA violations on ${id}`,
