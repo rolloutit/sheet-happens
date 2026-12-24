@@ -5648,5 +5648,11 @@ Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light 
   is back.
 - An exchange rate of 0, letters, or a contribution above 100 is refused with a message at the field.
 - An employee who logged nothing in a month is mentioned under the totals with their cost.
+- Without an exchange rate or a contribution for that month, the same note gives no amount.
+- An employee who left and was hired again has no cost for the months between the two work schedules.
+- An employee whose salary starts in the middle of a month and who declares that month as one number is
+  not listed under missing pay.
+- Two admins open the page. One saves October's exchange rate, then the other saves only November's:
+  October's stays.
 - With a member filter, fixed-fee projects are left out and the page says so.
 - A member who opens `/admin/reports/margin` is turned away.
