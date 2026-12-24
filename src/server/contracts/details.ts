@@ -43,6 +43,9 @@ export type ContractDetailsForm = {
   suggestions: ContractDetailsInput;
 };
 
+/** What a contractor may enter themselves, and an invoice has to show. */
+const INVOICE_COLUMNS = ["businessName", "seat", "taxNumber"];
+
 /** Deliberately loose, like the other addresses in the app: the mail server is the real check. */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -187,10 +190,15 @@ async function writeGroup(
     return { type: "company_profile", id };
   }
   if (group === "contractor") {
+    // Who wrote last says whether an admin has seen what the contractor entered about their business
+    // (`getInvoiceParties`), so an admin's change to another field must not look like that.
+    const unseen =
+      !INVOICE_COLUMNS.some((column) => column in data) &&
+      (await tx.contractorProfile.count({ where: { memberId, updatedByMemberId: memberId } })) > 0;
     await tx.contractorProfile.upsert({
       where: { memberId },
       create: { memberId, ...data },
-      update: data,
+      update: unseen ? { ...data, updatedByMemberId: memberId } : data,
     });
     return { type: "contractor_profile", id: memberId };
   }
@@ -213,7 +221,7 @@ async function writeGroup(
   return { type: "project_order_terms", id: projectId };
 }
 
-function normalizeField(key: ContractFieldKey, raw: string): string | null {
+export function normalizeField(key: ContractFieldKey, raw: string): string | null {
   const { kind, required } = contractField(key);
   const value = raw
     .replace(/\r\n?/g, "\n")

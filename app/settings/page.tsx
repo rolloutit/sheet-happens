@@ -33,6 +33,7 @@ import { MCP_SCOPES } from "@/src/server/mcp/scopes";
 import { getNotificationConfiguration } from "@/src/server/notifications";
 import { getLeaveSlackChannelOptions, getLeaveSlackChannelSetting } from "@/src/server/leave-sync";
 import { getPayrollSettings } from "@/src/server/attendance/payroll-settings";
+import { getCompanyInvoiceDetails } from "@/src/server/contracts/invoice-parties";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import type { ConnectedAppView } from "./ConnectedAppsClient";
 import { SettingsWorkspace } from "./SettingsWorkspace";
@@ -81,6 +82,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
           },
         }
       : undefined;
+  const company = member.role === "ADMIN" ? await getCompanyInvoiceDetails() : undefined;
   const hasSecurityMethod = securityState.twoFactorEnabled || securityState.passkeys.length > 0;
   const adminTotpRequired = member.role === "ADMIN" && !securityState.twoFactorEnabled;
   const showSetupBanner =
@@ -97,7 +99,9 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         requestedSection === "preferences" ||
         requestedSection === "connectedApps" ||
         requestedSection === "apiTokens" ||
-        ((requestedSection === "notifications" || requestedSection === "payroll") &&
+        ((requestedSection === "notifications" ||
+          requestedSection === "company" ||
+          requestedSection === "payroll") &&
           member.role === "ADMIN")
       ? requestedSection
       : "profile";
@@ -177,6 +181,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
           }}
           notificationConfiguration={notificationConfiguration}
           leaveSlackChannel={leaveSlackChannel}
+          company={company}
           payroll={payroll}
         />
       </section>

@@ -128,19 +128,19 @@ are audited every time.
 with an optional `details` object (`fields` for validation errors: `{ "fields": { "from": ["Use YYYY-MM-DD."] } }`).
 Messages are English and meant for developers; branch on `code`.
 
-| Status | Codes                                                                                                                                            |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 400    | `VALIDATION`, `RANGE_TOO_LARGE`, `CURSOR_INVALID`                                                                                                |
-| 401    | `UNAUTHORIZED` (no bearer token), `INVALID_TOKEN`, `TOKEN_EXPIRED`, `TOKEN_REVOKED` — with `WWW-Authenticate: Bearer realm="sheet-happens", …`   |
-| 403    | `INSUFFICIENT_SCOPE` (`details.requiredScope`, plus `error="insufficient_scope"` in `WWW-Authenticate`), `ADMIN_REQUIRED`, `CONTRACTOR_REQUIRED` |
-| 404    | `NOT_FOUND` (e.g. an unknown `memberId`)                                                                                                         |
-| 409    | `MONTH_LOCKED`, `MONTH_NOT_OPEN`, `TIMESHEET_ENTRIES_CHANGED`, `TIMESHEET_NOT_APPROVED`, `INVOICE_ALREADY_UPLOADED`, `INVOICE_STEP_MISMATCH`     |
-| 413    | `PAYLOAD_TOO_LARGE`                                                                                                                              |
-| 415    | `UNSUPPORTED_MEDIA_TYPE` (not multipart, or the file is not a PDF)                                                                               |
-| 422    | `TIMESHEET_NOT_SUBMITTABLE` (no entries, missing descriptions/rates/assignments, mixed currency, declared hours without proof)                   |
-| 429    | `RATE_LIMITED`, with `Retry-After` in seconds                                                                                                    |
-| 500    | `INTERNAL` (`details.correlationId` matches the server log line)                                                                                 |
-| 503    | `STORAGE_UNAVAILABLE`, `SERVICE_UNAVAILABLE`                                                                                                     |
+| Status | Codes                                                                                                                                                                                           |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `VALIDATION`, `RANGE_TOO_LARGE`, `CURSOR_INVALID`                                                                                                                                               |
+| 401    | `UNAUTHORIZED` (no bearer token), `INVALID_TOKEN`, `TOKEN_EXPIRED`, `TOKEN_REVOKED` — with `WWW-Authenticate: Bearer realm="sheet-happens", …`                                                  |
+| 403    | `INSUFFICIENT_SCOPE` (`details.requiredScope`, plus `error="insufficient_scope"` in `WWW-Authenticate`), `ADMIN_REQUIRED`, `CONTRACTOR_REQUIRED`                                                |
+| 404    | `NOT_FOUND` (e.g. an unknown `memberId`)                                                                                                                                                        |
+| 409    | `MONTH_LOCKED`, `MONTH_NOT_OPEN`, `TIMESHEET_ENTRIES_CHANGED`, `TIMESHEET_NOT_APPROVED`, `INVOICE_ALREADY_UPLOADED`, `INVOICE_NUMBER_USED`, `BUSINESS_DETAILS_MISSING`, `INVOICE_STEP_MISMATCH` |
+| 413    | `PAYLOAD_TOO_LARGE`                                                                                                                                                                             |
+| 415    | `UNSUPPORTED_MEDIA_TYPE` (not multipart, or the file is not a PDF)                                                                                                                              |
+| 422    | `TIMESHEET_NOT_SUBMITTABLE` (no entries, missing descriptions/rates/assignments, mixed currency, declared hours without proof)                                                                  |
+| 429    | `RATE_LIMITED`, with `Retry-After` in seconds                                                                                                                                                   |
+| 500    | `INTERNAL` (`details.correlationId` matches the server log line)                                                                                                                                |
+| 503    | `STORAGE_UNAVAILABLE`, `SERVICE_UNAVAILABLE`                                                                                                                                                    |
 
 ### Limits
 
@@ -351,7 +351,7 @@ Uploads the contractor invoice PDF for an approved (or invoice-rejected) month t
 | Field            | Required | Description                                                                                                                                                            |
 | ---------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `file`           | yes      | The PDF, at most 10 MB. Must be `application/pdf` (or a `.pdf` name), have a `.pdf` filename and start with `%PDF-`.                                                   |
-| `invoiceNumber`  | yes      | 1–120 characters.                                                                                                                                                      |
+| `invoiceNumber`  | yes      | 1–120 characters. A number this contractor already used is refused (`409 INVOICE_NUMBER_USED`), also when only its case, spaces or kind of dash differ.                |
 | `declaredAmount` | yes      | The net amount, without VAT: a decimal with up to two places, e.g. `8062.00`. Positive, except a cancellation invoice, which must exactly negate the rejected invoice. |
 | `currencyCode`   | yes      | ISO 4217, must match the approved timesheet's currency (case-insensitive).                                                                                             |
 | `invoiceRole`    | no       | `ORIGINAL`, `CANCELLATION` or `REPLACEMENT`. Omitted, the workflow's next step is used; given, it must match it (`409 INVOICE_STEP_MISMATCH` if not).                  |

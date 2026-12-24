@@ -1014,6 +1014,7 @@
       "invoiceFileTooLarge": "The invoice PDF is too large.",
       "invoicePdfRequired": "Only PDF invoices can be uploaded.",
       "invoiceNumberRequired": "Enter the invoice number.",
+      "invoiceNumberUsed": "You already used this invoice number on an earlier invoice. Every invoice needs a number of its own.",
       "invoiceAmountInvalid": "Enter a valid positive invoice amount.",
       "invoiceCancellationAmountInvalid": "The cancellation invoice amount must be the negative amount of the rejected invoice.",
       "invoiceCancellationCurrencyInvalid": "The cancellation invoice currency must match the rejected invoice currency.",
@@ -1022,7 +1023,11 @@
       "contractorRequired": "Only contractors can upload invoices.",
       "notAllowed": "You are not allowed to upload this invoice.",
       "databaseUnavailable": "Database unavailable. Try again later.",
-      "invoiceFailed": "The invoice could not be uploaded."
+      "invoiceFailed": "The invoice could not be uploaded.",
+      "businessDetailsSaved": "Your business details are saved. You can upload the invoice now.",
+      "businessDetailsMissing": "Add your business details before you upload an invoice.",
+      "businessDetailsInvalid": "Check your business details: all of them are required, and the tax number has to be complete.",
+      "businessDetailsFailed": "Your business details could not be saved. Try again."
     },
     "breakdown": {
       "title": "Project breakdown",
@@ -1106,6 +1111,16 @@
         "cancelled": "Cancelled",
         "deleted": "Deleted"
       }
+    },
+    "businessDetails": {
+      "title": "First, add your business details",
+      "description": "Enter them as they appear on your invoices. We ask only once, and use them to check your invoices and for your orders. After that, an admin can change them.",
+      "fields": {
+        "name": "Business name",
+        "address": "Registered office",
+        "taxNumber": "Tax number"
+      },
+      "save": "Save and continue to the upload"
     }
   },
   "TimesheetActions": {
@@ -1136,6 +1151,7 @@
       "invoiceFileTooLarge": "The invoice PDF is too large.",
       "invoicePdfRequired": "Only PDF invoices can be uploaded.",
       "invoiceNumberRequired": "Enter the invoice number.",
+      "invoiceNumberUsed": "You already used this invoice number on an earlier invoice. Every invoice needs a number of its own.",
       "invoiceAmountInvalid": "Enter a positive invoice amount.",
       "invoiceCurrencyInvalid": "The invoice currency is not supported.",
       "invoiceStorageMissing": "Invoice storage is not configured for this environment.",
@@ -1279,7 +1295,7 @@
     },
     "invoice": {
       "title": "Invoice reconciliation",
-      "description": "Compare the uploaded PDF against the approved timesheet total. There is no automatic matching.",
+      "description": "Compare the uploaded PDF against the approved timesheet total. The app only helps you check, the decision is yours.",
       "awaitingDescription": "The contractor can upload the invoice after approval.",
       "empty": "No invoice has been uploaded yet.",
       "systemTotal": "System total (net)",
@@ -1297,6 +1313,47 @@
       "fileSize": "File size",
       "rejectionReason": "Rejection reason",
       "compareHint": "Review the PDF manually before accepting. Acceptance only confirms the uploaded invoice was checked.",
+      "checks": {
+        "title": "Automatic check",
+        "loading": "Reading the invoice",
+        "summary": {
+          "problems": "{count, plural, one {# thing} other {# things}} on this invoice need a look.",
+          "clear": "Everything the check looks for is on the invoice.",
+          "incomplete": "No problem found, but not everything could be checked."
+        },
+        "noText": "No text could be read from this PDF, for example because it has a password or is a poor scan. You need to check the parties, the invoice number and the amount yourself.",
+        "groups": {
+          "buyer": "Buyer (our company)",
+          "seller": "Issuer (the contractor)",
+          "invoice": "Invoice"
+        },
+        "facts": {
+          "name": "Name",
+          "address": "Address",
+          "taxNumber": "Tax number",
+          "invoiceNumber": "Invoice number as entered",
+          "amount": "Timesheet amount (net)",
+          "unique": "New invoice number"
+        },
+        "status": {
+          "found": "OK",
+          "missing": "check this",
+          "unknown": "nothing to compare with"
+        },
+        "usedBySame": "{name} already used this invoice number: <link>{month}</link>.",
+        "usedByOther": "{name} also used an invoice number like this: <link>{month}</link>. With two different issuers this can be a coincidence.",
+        "limits": "This looks for the details in the text of the PDF. It does not tell whether they stand in the right place, or whether the invoice meets every legal requirement.",
+        "pictures": {
+          "read": "All or part of this invoice is a picture, so it was read by text recognition. That can get a digit wrong, so look at the amount and the invoice number yourself too.",
+          "unread": "Part of this invoice is a picture that could not be read. Whatever stands there shows up as missing here."
+        },
+        "unconfirmed": {
+          "text": "The contractor entered their own business details, and nobody has looked at them yet. If they are wrong, you can correct them on the Rates page.",
+          "confirm": "Looks right"
+        },
+        "fillInBuyer": "Our own company's details are missing, so this part cannot be checked. Add them here: <link>Settings, Company details</link>.",
+        "fillInSeller": "You can add the contractor's missing details on the <link>Rates</link> page, at their order: Manage, then Edit details."
+      },
       "openPdf": "Open PDF",
       "pdfTitle": "Uploaded invoice PDF: {filename}",
       "accept": "Accept invoice",
@@ -1347,7 +1404,8 @@
       "invoiceRevisionChanged": "The invoice does not belong to the current timesheet revision.",
       "notAllowed": "You are not allowed to review this timesheet.",
       "databaseUnavailable": "Database unavailable. Try again later.",
-      "failed": "The timesheet review action failed."
+      "failed": "The timesheet review action failed.",
+      "contractorDetailsConfirmed": "The contractor's business details are marked as checked."
     }
   },
   "DashboardCards": {
@@ -3570,7 +3628,8 @@
       "apiTokens": "API tokens",
       "preferences": "Preferences",
       "notifications": "Notifications",
-      "payroll": "Accountant"
+      "payroll": "Accountant",
+      "company": "Company details"
     },
     "profile": {
       "title": "Profile",
@@ -4023,6 +4082,16 @@
           "zip": "All notes in a single compressed attachment, tidier when there are many."
         }
       }
+    },
+    "company": {
+      "title": "Company details",
+      "description": "The details of our own company. They go on the orders, and contractors' invoices are compared with them to see whether they are made out to us.",
+      "fields": {
+        "name": "Company name",
+        "address": "Registered office",
+        "taxNumber": "Tax number"
+      },
+      "save": "Save"
     }
   },
   "AdminReports": {
@@ -4301,7 +4370,8 @@
       "apiTokenRevoked": "API token revoked.",
       "leaveSlackChannelUpdated": "Leave will be posted to #{channel}.",
       "leaveSlackChannelCleared": "Leave is no longer posted to Slack.",
-      "payrollSettingsUpdated": "Accountant settings saved."
+      "payrollSettingsUpdated": "Accountant settings saved.",
+      "companyDetailsUpdated": "Company details saved."
     },
     "errors": {
       "avatarRequired": "Choose a profile image.",
@@ -4364,7 +4434,9 @@
           "sickNoteAttachmentMode": "Sick notes: attachments"
         },
         "INVALID_ATTACHMENT_MODE": "Choose how the notes are attached: as separate files or in one zip file."
-      }
+      },
+      "companyDetailsInvalid": "Check the company details: all of them are required, and the tax number has to be complete.",
+      "companyDetailsUpdateFailed": "The company details could not be saved."
     }
   },
   "Payslips": {

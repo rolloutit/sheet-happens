@@ -1321,6 +1321,49 @@ Expected result:
 - The audit log contains an `invoice.accepted` row.
 - The timesheet event history contains an invoice accepted event.
 
+### Uploaded Invoice Is Checked Against The Parties And Earlier Invoices
+
+Set up: as `{ADMIN_EMAIL}`, fill in `https://{DOMAIN_NAME}/settings?section=company`.
+
+1. As `{CONTRACTOR_EMAIL}`, upload an invoice made out to our company, with a new number and the
+   timesheet's net amount on it.
+2. As `{ADMIN_EMAIL}`, open the invoiced timesheet and read `Automatic check`.
+3. Repeat with an invoice made out to another company.
+4. Repeat with an invoice whose PDF shows another net amount than the timesheet, leaving the amount
+   in the upload form as it was filled in.
+5. Repeat step 1 with a scan of the invoice.
+6. As the contractor, upload an invoice in another month with a number that was used before, then
+   the same number in lower case.
+7. Upload an invoice with a number another contractor already used.
+
+Expected result:
+
+- Step 2: every line says OK, and the summary says everything was found.
+- Step 3: the buyer's lines say `check this`.
+- Step 4: the timesheet amount says `check this`, although the entered amount still matches.
+- Step 5: the same as step 2, with a note that the invoice was read by text recognition.
+- Step 6: both uploads are refused with a message about the used number. The timesheet stays approved.
+- Step 7: the upload works, and the admin sees who used the number, with a link to that month.
+- Where our company's details are not filled in, the line says there is nothing to compare with, and
+  the panel links to the settings.
+- Accepting and rejecting stay possible whatever the check says.
+
+### Contractor Adds Their Business Details Before The First Invoice
+
+1. As a contractor without business details, open an approved month on `https://{DOMAIN_NAME}/timesheets`.
+2. Enter `none` as the tax number and save, then enter the real details and save.
+3. Upload an invoice.
+4. As `{ADMIN_EMAIL}`, open that timesheet, compare the details in `Automatic check` with the invoice
+   and click `Looks right`.
+5. As the contractor, open the next approved month.
+
+Expected result:
+
+- Step 1: the page asks for the business name, registered office and tax number. There is no upload form.
+- Step 2: `none` is refused. After the real details, the upload form appears.
+- Step 4: the panel shows what the contractor entered. After the click the note is gone.
+- Step 5: the upload form is there at once.
+
 ### Admin Can Mark Accepted Invoice As Paid
 
 1. Sign in as `{CONTRACTOR_EMAIL}`.

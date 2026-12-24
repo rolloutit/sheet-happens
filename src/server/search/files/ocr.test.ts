@@ -9,10 +9,21 @@ import { buildSyntheticPdf } from "@/src/server/payslips/synthetic-payslip-pdf";
 
 import { extractPdfText } from "./extract";
 import { toFileWords } from "./file-words";
-import { isOcrAvailable, readTsv, tesseract, type PictureText } from "./ocr";
+import { isOcrAvailable, readTsv, tesseract, UNSURE_NUMBER, type PictureText } from "./ocr";
 import { pictureSize } from "./picture-size";
 
 describe("readTsv", () => {
+  it("marks the place of an unsure number when asked to", () => {
+    const row = (confidence: string, word: string) =>
+      ["5", "1", "1", "1", "1", "1", "0", "0", "9", "9", confidence, word].join("\t");
+    const tsv = ["header", row("34", "1"), row("96", "700"), row("20", "x"), row("91", "|")];
+
+    expect(readTsv(tsv.join("\n"))).toBe("700 |");
+    expect(readTsv(tsv.join("\n"), { markUnsure: true })).toBe(
+      `${UNSURE_NUMBER} 700 ${UNSURE_NUMBER}`,
+    );
+  });
+
   it("keeps the words Tesseract is sure of", () => {
     const row = (confidence: string, word?: string) =>
       [5, 1, 1, 1, 1, 1, 0, 0, 9, 9, confidence, ...(word === undefined ? [] : [word])].join("\t");

@@ -447,7 +447,8 @@ Indexes:
 
 ## Contract Tables
 
-Admin only, read by `src/server/contracts` (`docs/pay-changes-and-contracts.md`). A null detail is one
+Admin only (but a contractor fills in what is missing of their own business name, seat and tax number
+before their first invoice), read by `src/server/contracts` (`docs/pay-changes-and-contracts.md`). A null detail is one
 nobody has filled in yet; an empty string is an optional one left blank on purpose.
 
 ### company_profile

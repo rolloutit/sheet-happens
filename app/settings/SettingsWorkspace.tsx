@@ -2,6 +2,7 @@
 
 import {
   Bell,
+  Building2,
   FileSpreadsheet,
   KeyRound,
   LockKeyhole,
@@ -25,6 +26,7 @@ import {
 import { useHistoryParam } from "@/src/lib/use-history-param";
 import { cn } from "@/src/lib/utils";
 import type { DurationDisplayFormat } from "@/src/lib/formatting";
+import type { InvoiceDetails } from "@/src/lib/invoice-details";
 import type { PayrollSettingsValue } from "@/src/server/attendance/payroll-settings";
 import type { NotificationConfigurationValue } from "@/src/server/notifications";
 import { ApiTokensClient, type ApiTokensClientProps } from "./ApiTokensClient";
@@ -34,6 +36,7 @@ import {
   type LeaveSlackChannelView,
 } from "./LeaveSlackChannelSettingsClient";
 import { NotificationSettingsClient } from "./NotificationSettingsClient";
+import { CompanyDetailsClient } from "./CompanyDetailsClient";
 import { PayrollSettingsClient } from "./PayrollSettingsClient";
 import { ProfilePreferencesClient } from "./ProfilePreferencesClient";
 import { SecuritySettingsClient, type SecuritySettingsClientProps } from "./SecuritySettingsClient";
@@ -45,6 +48,7 @@ export type SettingsSection =
   | "apiTokens"
   | "preferences"
   | "notifications"
+  | "company"
   | "payroll";
 
 export type SettingsWorkspaceProps = {
@@ -64,6 +68,8 @@ export type SettingsWorkspaceProps = {
   apiTokens: ApiTokensClientProps;
   notificationConfiguration?: NotificationConfigurationValue;
   leaveSlackChannel?: LeaveSlackChannelView;
+  /** Admins only: our company as the invoices have to name it. */
+  company?: InvoiceDetails;
   /** Admins only: the accountant section and the month its subject example renders for. */
   payroll?: { value: PayrollSettingsValue; example: { year: number; month: number } };
 };
@@ -77,6 +83,7 @@ export function SettingsWorkspace({
   apiTokens,
   notificationConfiguration,
   leaveSlackChannel,
+  company,
   payroll,
 }: SettingsWorkspaceProps) {
   const t = useTranslations("Settings");
@@ -91,6 +98,7 @@ export function SettingsWorkspace({
     ...(notificationConfiguration
       ? [{ id: "notifications" as const, icon: Bell, label: t("sections.notifications") }]
       : []),
+    ...(company ? [{ id: "company" as const, icon: Building2, label: t("sections.company") }] : []),
     ...(payroll
       ? [{ id: "payroll" as const, icon: FileSpreadsheet, label: t("sections.payroll") }]
       : []),
@@ -157,6 +165,17 @@ export function SettingsWorkspace({
                 <LeaveSlackChannelSettingsClient {...leaveSlackChannel} />
               ) : null}
             </div>
+          </SettingsPanel>
+        ) : null}
+        {company ? (
+          <SettingsPanel
+            id="company"
+            active={activeSection === "company"}
+            title={t("company.title")}
+            description={t("company.description")}
+            compact
+          >
+            <CompanyDetailsClient value={company} />
           </SettingsPanel>
         ) : null}
         {payroll ? (

@@ -24,6 +24,8 @@ import {
 } from "@/src/server/api-tokens";
 import { resourceSaverCookieName, resourceSaverMaxAgeSeconds } from "@/src/lib/resource-saver";
 import { SICK_NOTE_TEMPLATE_TOKENS } from "@/src/lib/sick-note-templates";
+import { ContractError } from "@/src/server/contracts/errors";
+import { saveCompanyInvoiceDetails } from "@/src/server/contracts/invoice-parties";
 import { prisma } from "@/src/server/db/client";
 import { disconnectMcpConnection } from "@/src/server/mcp/connections";
 import {
@@ -219,6 +221,44 @@ export async function updatePayrollSettingsAction(
         error instanceof AuthenticationError || error instanceof AuthorizationError
           ? translateSettingsActionMessage(error.message, t)
           : t("errors.payrollSettingsUpdateFailed"),
+    };
+  }
+}
+
+const companyDetailsFormSchema = z.object({
+  name: z.string(),
+  address: z.string(),
+  taxNumber: z.string(),
+});
+
+/** The "Cégadatok" section: the same details of our company as on the orders. */
+export async function updateCompanyDetailsAction(
+  _state: MemberPreferenceActionState,
+  formData: FormData,
+): Promise<MemberPreferenceActionState> {
+  const t = await getTranslations("SettingsActions");
+
+  try {
+    const { member } = await requireAdminAppMemberForAction();
+    const parsed = companyDetailsFormSchema.safeParse(Object.fromEntries(formData));
+    if (!parsed.success) return { status: "error", message: t("errors.companyDetailsInvalid") };
+
+    await saveCompanyInvoiceDetails(parsed.data, {
+      actorMemberId: member.id,
+      requestMetadata: getRequestMetadata(await headers()),
+    });
+    revalidatePath("/settings");
+    revalidatePath("/admin/rates");
+    return { status: "success", message: t("success.companyDetailsUpdated") };
+  } catch (error) {
+    return {
+      status: "error",
+      message:
+        error instanceof ContractError
+          ? t("errors.companyDetailsInvalid")
+          : error instanceof AuthenticationError || error instanceof AuthorizationError
+            ? translateSettingsActionMessage(error.message, t)
+            : t("errors.companyDetailsUpdateFailed"),
     };
   }
 }

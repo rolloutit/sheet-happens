@@ -29,6 +29,8 @@ export type RestErrorCode =
   | "TIMESHEET_NOT_SUBMITTABLE"
   | "TIMESHEET_NOT_APPROVED"
   | "INVOICE_ALREADY_UPLOADED"
+  | "INVOICE_NUMBER_USED"
+  | "BUSINESS_DETAILS_MISSING"
   | "INVOICE_STEP_MISMATCH"
   | "PAYLOAD_TOO_LARGE"
   | "UNSUPPORTED_MEDIA_TYPE"
@@ -154,6 +156,12 @@ export const INVOICE_UPLOAD_ERRORS: Record<string, DomainMapping> = {
     status: 409,
     code: "INVOICE_ALREADY_UPLOADED",
   },
+  "Invoice number was already used.": {
+    status: 409,
+    code: "INVOICE_NUMBER_USED",
+    field: "invoiceNumber",
+  },
+  "Contractor business details are missing.": { status: 409, code: "BUSINESS_DETAILS_MISSING" },
   "Rejected invoice not found.": { status: 409, code: "INVOICE_STEP_MISMATCH" },
   "Cancellation invoice is required before replacement invoice.": {
     status: 409,

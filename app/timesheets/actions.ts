@@ -10,6 +10,8 @@ import { formatList } from "@/src/lib/formatting";
 import { isSupportedCurrencyCode, normalizeCurrencyCode } from "@/src/lib/member-preferences";
 import { requireActiveAppMemberForAction } from "@/src/server/auth/app-access";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
+import { ContractError } from "@/src/server/contracts/errors";
+import { fillInSellerDetails } from "@/src/server/contracts/invoice-parties";
 import { Prisma } from "@/src/server/db/generated/client";
 import {
   CONTRACTOR_INVOICE_MAX_BYTES,
@@ -65,6 +67,8 @@ const invoiceUploadErrorResults: Record<string, string> = {
   "Timesheet must be approved before invoice upload.": "invoiceApprovedRequired",
   "Timesheet revision changed during upload.": "invoiceRevisionChanged",
   "Invoice already uploaded for this timesheet.": "invoiceAlreadyUploaded",
+  "Invoice number was already used.": "invoiceNumberUsed",
+  "Contractor business details are missing.": "businessDetailsMissing",
   "Rejected invoice not found.": "invoiceRejectedNotFound",
   "Cancellation invoice is required before replacement invoice.": "invoiceCancellationRequired",
   "Replacement invoice is required after the cancellation invoice.": "invoiceReplacementRequired",
@@ -220,6 +224,49 @@ export async function uploadContractorInvoiceAction(formData: FormData): Promise
       result = "databaseUnavailable";
     } else {
       result = "invoiceFailed";
+    }
+  }
+
+  redirectToTimesheetsWithResult(month, result);
+}
+
+const businessDetailsSchema = z.object({
+  name: z.string().optional(),
+  address: z.string().optional(),
+  taxNumber: z.string().optional(),
+});
+
+/** Asked for once, in place of the upload form. What is already known is never overwritten. */
+export async function saveBusinessDetailsAction(formData: FormData): Promise<never> {
+  const month = String(formData.get("periodStart") ?? "").slice(0, 7);
+  const parsed = businessDetailsSchema.safeParse(Object.fromEntries(formData));
+  let result = "businessDetailsSaved";
+
+  if (!parsed.success) redirectToTimesheetsWithResult(month, "businessDetailsInvalid");
+
+  try {
+    const { member } = await requireActiveAppMemberForAction();
+    if (member.currentProfile !== "CONTRACTOR") {
+      throw new AuthorizationError("Contractor profile required.");
+    }
+
+    await fillInSellerDetails(
+      { memberId: member.id, values: parsed.data },
+      { actorMemberId: member.id, requestMetadata: await getTimesheetRequestMetadata() },
+    );
+    revalidatePath("/timesheets");
+    revalidatePath("/admin/rates");
+  } catch (error) {
+    if (error instanceof ContractError) {
+      result = "businessDetailsInvalid";
+    } else if (error instanceof AuthenticationError || error instanceof AuthorizationError) {
+      result = "notAllowed";
+    } else {
+      console.error("[timesheets] saving the business details failed", error);
+      result =
+        error instanceof Prisma.PrismaClientInitializationError
+          ? "databaseUnavailable"
+          : "businessDetailsFailed";
     }
   }
 
