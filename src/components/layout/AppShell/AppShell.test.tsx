@@ -341,7 +341,7 @@ describe("AppShell command palette", () => {
         type: "person",
         total: 1,
         moreHref: null,
-        items: [{ id: "1", title: "Lena Varga", href: "/admin/people?member=1" }],
+        items: [{ id: "1", title: "Lena Varga", href: "/admin/people/1" }],
       },
     ]);
     renderShell();
@@ -350,12 +350,12 @@ describe("AppShell command palette", () => {
     await user.type(await screen.findByRole("combobox"), "varga");
     await user.click(await screen.findByRole("option", { name: "Lena Varga" }));
 
-    expect(push).toHaveBeenCalledWith("/admin/people?member=1");
+    expect(push).toHaveBeenCalledWith("/admin/people/1");
   });
 
   it("offers what was opened before, on top and selected, to that member only", async () => {
     const user = userEvent.setup();
-    const lena = { id: "1", title: "Lena Varga", href: "/admin/people?member=1" };
+    const lena = { id: "1", title: "Lena Varga", href: "/admin/people/1" };
     respondWith([{ type: "person", total: 1, moreHref: null, items: [lena] }]);
     const { unmount } = renderShell({ memberId: "me" });
 

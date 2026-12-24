@@ -201,7 +201,7 @@ const people: CommandPaletteItem[] = [
     badge: "inactive",
     group: "People",
   },
-].map((item) => ({ ...item, icon: User, href: `/admin/people?member=${item.id}` }));
+].map((item) => ({ ...item, icon: User, href: `/admin/people/${item.id}` }));
 
 const findPeople: CommandPaletteProps["search"] = async (query) => [
   ...people.filter(({ label }) => label.toLowerCase().includes(query)),

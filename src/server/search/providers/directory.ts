@@ -1,4 +1,5 @@
 /* People, projects and what connects them. Admins only; a deleted member never appears. */
+import { personHref } from "@/src/lib/person-links";
 import type { Prisma } from "@/src/server/db/generated/client";
 
 import { listFinds, withParams } from "../links";
@@ -7,7 +8,7 @@ import { typeWords } from "../words";
 
 export const adminOnly = (viewer: SearchViewer) => viewer.isAdmin;
 
-/** "Deleted" is what the people page calls archived: such a member has no drawer to open. */
+/** "Deleted" is what the people page calls archived: such a member has no page to open. */
 export const liveMember = {
   deletedAt: null,
   status: { not: "DELETED" },
@@ -43,7 +44,7 @@ export const people: SearchProvider = {
       subtitle: member.email,
       badge: memberBadge(member.status, t),
       dormant: member.status === "INACTIVE",
-      href: withParams("/admin/people", { member: member.id }),
+      href: personHref(member.id),
       words: [member.firstName, member.lastName],
       notes: [
         ...member.timeReopenings.map(({ reason }) => ({

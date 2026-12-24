@@ -145,7 +145,7 @@ export type FoundRecord = SearchResultItem & { type: SearchRecord["type"] };
 
 /** The pages that show one person or one project. */
 export type InsideLink = {
-  kind: "details" | "rates" | "payslips" | "timesheets" | "leave" | "report";
+  kind: "overview" | "edit" | "details" | "rates" | "payslips" | "timesheets" | "leave" | "report";
   href: string;
 };
 
