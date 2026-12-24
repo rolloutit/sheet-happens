@@ -48,6 +48,54 @@ test("a search in one contract list does not follow to the other", async ({ page
   await expect(search).toHaveValue("");
 });
 
+test("the tab bar stays under the header, and a change starts the next list at its top", async ({
+  page,
+}) => {
+  // Low enough for every list to scroll.
+  await page.setViewportSize({ width: 1440, height: 420 });
+  await visit(page, "/admin/rates?tab=orders");
+  const tabs = page.getByRole("navigation", { name: "Rates and pay" });
+  // Before the page is interactive a tab is a plain link, and a full load starts at the top anyway. So
+  // this waits for a change that keeps the document.
+  await expect(async () => {
+    await page.evaluate(() => document.body.setAttribute("data-same-document", ""));
+    await tabs.getByRole("link", { name: "Orders" }).click();
+    await tabs.getByRole("link", { name: "Client rates" }).click();
+    await expect(page).toHaveURL(/tab=client-rates$/);
+    await expect(page.locator("body[data-same-document]")).toHaveCount(1, { timeout: 500 });
+  }).toPass();
+  const list = page.getByRole("table", { name: "Client rates by person and project" });
+  const top = async (target: typeof tabs) => (await target.boundingBox())!.y;
+  const headerBottom = await page
+    .getByRole("banner")
+    .evaluate((header) => Math.round(header.getBoundingClientRect().bottom));
+
+  await expect(list).toBeVisible();
+  expect(await top(tabs)).toBeGreaterThan(headerBottom + 50);
+
+  await list.hover();
+  await page.mouse.wheel(0, 700);
+  await expect.poll(() => top(list)).toBeLessThan(0);
+  expect(Math.abs((await top(tabs)) - headerBottom)).toBeLessThanOrEqual(1);
+
+  // Back up with the keyboard: what has the focus is never behind the bar.
+  const buttons = list.getByRole("button");
+  await buttons.last().focus();
+  for (let step = 0; step < 12; step += 1) {
+    await page.keyboard.press("Shift+Tab");
+    const focused = await page.evaluate(() => document.activeElement!.getBoundingClientRect().top);
+    expect(focused).toBeGreaterThanOrEqual(headerBottom + 48);
+  }
+
+  await page.mouse.wheel(0, 700);
+  await expect.poll(() => top(list)).toBeLessThan(0);
+  await tabs.getByRole("link", { name: "Hourly rates" }).click();
+  const heading = page.getByRole("heading", { name: "Internal rates" });
+  await expect(heading).toBeInViewport();
+  expect(Math.abs((await top(tabs)) - headerBottom)).toBeLessThanOrEqual(1);
+  expect(await top(heading)).toBeGreaterThan(headerBottom + 48);
+});
+
 for (const { id, table } of TABS) {
   test(
     `has no WCAG 2.2 AA violations on ${id}`,
