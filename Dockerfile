@@ -84,13 +84,17 @@ ENV PORT=3000
 ENV TYPST_BIN=/usr/local/bin/typst
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends fonts-dejavu-core \
+  && apt-get install -y --no-install-recommends \
+    fonts-dejavu-core \
+    poppler-utils \
+    tesseract-ocr \
+    tesseract-ocr-hun \
   && rm -rf /var/lib/apt/lists/*
 
 COPY --from=typst /usr/local/bin/typst /usr/local/bin/typst
 COPY --from=builder /app ./
 
-RUN typst --version
+RUN typst --version && pdftoppm -v && tesseract --list-langs
 
 EXPOSE 3000
 
