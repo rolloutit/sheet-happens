@@ -248,7 +248,7 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         ### Invoice upload
 
         - Upload the invoice only after timesheet approval.
-        - Enter invoice metadata, including invoice number, amount, issue date, and currency.
+        - Enter invoice metadata, including invoice number, net amount (without VAT), issue date, and currency.
         - Review the rendered PDF preview before submitting the invoice step.
         - The metadata is helpful, but the PDF remains the legal document.
 
@@ -979,7 +979,7 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         ### Számlafeltöltés
 
         - Számlát csak jóváhagyott timesheet után tölts fel.
-        - Add meg a számla metaadatait, például számlaszámot, összeget, kiállítási dátumot és pénznemet.
+        - Add meg a számla metaadatait, például számlaszámot, nettó (ÁFA nélküli) összeget, kiállítási dátumot és pénznemet.
         - Beküldés előtt ellenőrizd a renderelt PDF előnézetet.
         - A metadata hasznos, de a PDF marad a jogi dokumentum.
 

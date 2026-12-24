@@ -171,7 +171,12 @@ export function buildOpenApiDocument(baseUrl: string) {
                   properties: {
                     file: { type: "string", contentMediaType: "application/pdf" },
                     invoiceNumber: { type: "string", minLength: 1, maxLength: 120 },
-                    declaredAmount: { type: "string", pattern: "^-?\\d+(\\.\\d{1,2})?$" },
+                    declaredAmount: {
+                      type: "string",
+                      pattern: "^-?\\d+(\\.\\d{1,2})?$",
+                      description:
+                        "The net amount, without VAT. A cancellation negates the rejected invoice's amount.",
+                    },
                     currencyCode: { type: "string", minLength: 3, maxLength: 3 },
                     invoiceRole: {
                       type: "string",
