@@ -80,7 +80,8 @@ is stored; the list is worked out on every view.
 ## 5. Where it opens from
 
 - `⌘K`: `Enter` on a person opens the page. `Tab` lists `Overview` and `Edit details` first, then the
-  filtered lists (`universal-search.md` §2).
+  filtered lists (`universal-search.md` §2). An archived person is found too, marked, without the edit
+  drawer and the lists that do not know them.
 - `/admin/people`: the name is a link. The pencil still opens the drawer. An
   anonymized row has no link.
 
