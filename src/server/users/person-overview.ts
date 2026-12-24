@@ -42,7 +42,8 @@ import { getPersonForAdmin, type AdminPersonRow } from "./people";
  *
  * Read-only: nothing here writes, an audit entry included, so a payslip is a month here and never a
  * link to its PDF. A timesheet shows the hours and the amount its revision stored. Client rates are
- * left out: they are not what the member is paid (docs/person-page.md).
+ * left out: they are not what the member is paid. So are an employee's base salary and its amendments,
+ * which the rates page shows; `pay` is the internal hourly rate (docs/person-page.md).
  */
 
 const PAPERWORK_SHOWN = 6;
@@ -213,7 +214,9 @@ export async function getPersonOverviewForAdmin(
       leave,
       periods,
       ordersOpen: orders.filter(
-        (order) => !order.ended && (order.state !== "signed" || order.amountDiffers),
+        (order) =>
+          !order.ended &&
+          (order.state !== "signed" || order.amountDiffers || order.previousDiffers),
       ).length,
       weekMissing: week && {
         weekStart: week.weekStart,

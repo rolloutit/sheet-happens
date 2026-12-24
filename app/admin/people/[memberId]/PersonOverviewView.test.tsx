@@ -124,7 +124,9 @@ describe("PersonOverviewView", () => {
     expect(regions()).toEqual([
       ...["Needs attention", "Hours", "Projects", "Internal rate", "Payslips", "Leave"],
     ]);
-    expect(region("Needs attention").getByText("Nothing is waiting or missing.")).toBeVisible();
+    expect(
+      region("Needs attention").getByText("The checks on this page found nothing to do."),
+    ).toBeVisible();
     expect(region("Hours").getByText("152 h")).toBeVisible();
     expect(region("Hours").getByText("Of this, declared: 2 h")).toBeVisible();
     expect(region("Projects").getByText("Archived project")).toBeVisible();

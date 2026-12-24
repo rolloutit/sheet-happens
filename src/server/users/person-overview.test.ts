@@ -405,10 +405,11 @@ describe("what needs attention", () => {
     mocks.listOrders.mockResolvedValue([
       { ended: false, state: "missing", amountDiffers: false },
       { ended: false, state: "signed", amountDiffers: true },
-      { ended: false, state: "signed", amountDiffers: false },
+      { ended: false, state: "signed", amountDiffers: false, previousDiffers: true },
+      { ended: false, state: "signed", amountDiffers: false, previousDiffers: false },
       { ended: true, state: "draft", amountDiffers: false },
     ]);
-    expect((await load()).attention).toEqual([{ kind: "orders", count: 2 }]);
+    expect((await load()).attention).toEqual([{ kind: "orders", count: 3 }]);
 
     mocks.findAssignments.mockResolvedValue([assignment("Atlas"), assignment("Vega")]);
     expect(await kinds()).toEqual(["rate-missing", "orders"]);

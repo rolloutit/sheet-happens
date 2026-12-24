@@ -54,13 +54,16 @@ is stored; the list is worked out on every view.
 | leave not processed yet                                  | employees                                                      |
 | the work schedule needs a review                         | active employees                                               |
 | no vacation allowance for the year                       | active employees, from 2027, when the allowance starts to bind |
-| no rate                                                  | active people, unless every current project has its own        |
+| no internal rate                                         | active people, unless every current project has its own        |
 | an order is missing, unsigned or shows another rate      | active contractors                                             |
 
 ## 4. What it leaves out, and why
 
 - **Client rates and project fees.** They are what the client pays, not what the member is paid, and only
   `src/server/client-billing` reads them.
+- **Base salaries and contract amendments.** Since #84 an employee also has a gross monthly salary, apart
+  from the internal hourly rate shown here. It is on `/admin/rates`, and a missing amendment is **not**
+  among the items of §3. Whether it should be is decision 6.
 - **Notes**, on leave and on rates. Leave notes may hold health details, and are one click away.
 - **Forms.** The edit drawer stays at `/admin/people?member=<id>`; `Back` returns from it to the page.
 - **Sessions, tokens, audit log.** These concern the account, not the work.
@@ -89,3 +92,5 @@ No migration, no new dependency.
 4. A missing timesheet is mentioned only when the month has hours. The dashboard also counts an
    assignment without any.
 5. A contractor who used to be an employee has no Leave section, as they are not on the leave page.
+6. An employee's base salary, and a contract amendment that is missing or unsigned, are only on the
+   rates page. The page could show both.

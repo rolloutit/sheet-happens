@@ -1627,7 +1627,7 @@
     },
     "attention": {
       "title": "Needs attention",
-      "none": "Nothing is waiting or missing.",
+      "none": "The checks on this page found nothing to do.",
       "timesheet": {
         "approve": "The {month} timesheet is waiting for approval",
         "invoice": "The invoice for {month} is waiting for review",
@@ -1640,7 +1640,7 @@
       "leavePending": "{count, plural, one {# leave is not processed yet} other {# leaves are not processed yet}}",
       "allowanceUnset": "No vacation allowance is set for {year}",
       "scheduleReview": "The work schedule was filled in automatically and needs a check",
-      "rateMissing": "No rate is set",
+      "rateMissing": "No internal rate is set",
       "orders": "{count, plural, one {# order is missing, not signed or shows another rate} other {# orders are missing, not signed or show another rate}}"
     },
     "hours": {

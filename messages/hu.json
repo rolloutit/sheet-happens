@@ -1627,7 +1627,7 @@
     },
     "attention": {
       "title": "Teendők",
-      "none": "Semmi sem vár intézésre, és semmi sem hiányzik.",
+      "none": "Az oldal ellenőrzései nem találtak teendőt.",
       "timesheet": {
         "approve": "{month}: a timesheet jóváhagyásra vár",
         "invoice": "{month}: a számla ellenőrzésre vár",
@@ -1640,7 +1640,7 @@
       "leavePending": "{count, plural, other {# szabadság vár feldolgozásra}}",
       "allowanceUnset": "Nincs megadva szabadságkeret a {year}. évre",
       "scheduleReview": "A munkarendet automatikusan töltöttük ki, ellenőrizni kell",
-      "rateMissing": "Nincs megadva óradíj",
+      "rateMissing": "Nincs megadva belső óradíj",
       "orders": "{count, plural, other {# megrendelő hiányzik, nincs aláírva vagy más óradíjat tartalmaz}}"
     },
     "hours": {
