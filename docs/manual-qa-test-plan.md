@@ -5412,6 +5412,23 @@ The sticky header names the page; the page itself does not say it again.
 - On a phone a long name, such as `Munkaidő-nyilvántartás`, wraps in the header and is not cut off.
 - With a screen reader, every page has exactly one heading of level 1, and no level is skipped.
 
+## Admin Pages On A Phone And The Security Card
+
+At 320px and 375px wide, signed in as an admin who is also an employee, in Hungarian and English:
+
+- `/admin/leave` never scrolls sideways. The payslip reconciliation button breaks into two lines when its
+  label is too long, and the allowance table scrolls inside its own box.
+- In the calendar view of `/admin/leave` and on `/leave`, step to another month: the "This month" button
+  goes below the arrows when it does not fit, and the page still does not scroll sideways.
+- `/admin/reports` never scrolls sideways with any period, by user and by project. The period and view
+  switches wrap, the weekly bars scroll inside their own card, and long names in the lists end in `…`.
+- `/admin/system` never scrolls sideways. Long variable names break inside their box.
+- `/help?tab=connector` never scrolls sideways, in Hungarian either.
+
+In Settings, under `Security and sign-in`, the first card is fully in the chosen language. In Hungarian it
+says `Biztonság`, `Védett`, `Bejelentkezési módok` and `Kezeld a bejelentkezési módokat és a fiókod
+védelmét.`, with no English text on it.
+
 ## Regression Checklist For Every Release
 
 - A person found with `⌘K` opens their page, with `Edit details` leading to the edit drawer; nobody but an
