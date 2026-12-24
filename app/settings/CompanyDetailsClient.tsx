@@ -2,7 +2,7 @@
 
 import { Save } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { Button } from "@/src/components/ui/Button";
 import { Field } from "@/src/components/ui/Field";
@@ -21,6 +21,8 @@ const initialState: MemberPreferenceActionState = { status: "idle", message: "" 
 /** The "Cégadatok" section of /settings: who the contractors' invoices have to be made out to. */
 export function CompanyDetailsClient({ value }: { value: InvoiceDetails }) {
   const t = useTranslations("Settings.company");
+  // Kept here because React empties the form after a refused save too.
+  const [details, setDetails] = useState(value);
   const [state, action, pending] = useActionState(updateCompanyDetailsAction, initialState);
 
   return (
@@ -31,7 +33,11 @@ export function CompanyDetailsClient({ value }: { value: InvoiceDetails }) {
             <Input
               id={id}
               name={field}
-              defaultValue={value[field] ?? ""}
+              value={details[field] ?? ""}
+              onChange={(event) => {
+                const typed = event.target.value;
+                setDetails((current) => ({ ...current, [field]: typed }));
+              }}
               maxLength={INVOICE_DETAIL_MAX_LENGTH}
               aria-describedby={describedBy}
               invalid={invalid}
