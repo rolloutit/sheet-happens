@@ -21,6 +21,7 @@ import {
   type PayChangeContext,
   type ProjectFeeRow,
 } from "@/src/server/client-billing";
+import { removeBaseSalary } from "@/src/server/salaries";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 
 import type {
@@ -44,11 +45,20 @@ const rateChangeSchema = z.object({
   hourlyRate: amountSchema,
   ...moneyShape,
 });
+const salaryChangeSchema = z.object({
+  validFrom: z.string().refine(isDateValue),
+  amount: amountSchema,
+  ...moneyShape,
+  previous: z
+    .object({ validFrom: z.string().refine(isDateValue), amount: amountSchema })
+    .nullable(),
+});
 const changePaySchema = z.object({
   memberId: idSchema,
   projectAssignmentId: idSchema.nullable(),
   internal: rateChangeSchema.nullable(),
   client: rateChangeSchema.nullable(),
+  salary: salaryChangeSchema.nullish(),
   note: noteSchema.nullish(),
 });
 const projectFeeSchema = z.object({
@@ -100,6 +110,10 @@ export async function removeClientRateAction(
   );
 }
 
+export async function removeBaseSalaryAction(periodId: string): Promise<ClientBillingActionState> {
+  return write("salaryRemoved", (actor) => removeBaseSalary(idSchema.parse(periodId), actor));
+}
+
 export async function addProjectFeeAction(
   input: ProjectFeeActionInput,
 ): Promise<ClientBillingActionState> {
@@ -123,7 +137,7 @@ async function read<T>(
 }
 
 async function write(
-  success: "payChanged" | "clientRateRemoved" | "feeAdded" | "feeRemoved",
+  success: "payChanged" | "clientRateRemoved" | "salaryRemoved" | "feeAdded" | "feeRemoved",
   work: (actor: ActorContext) => Promise<unknown>,
 ): Promise<ClientBillingActionState> {
   const t = await getTranslations("ClientBilling");

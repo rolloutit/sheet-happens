@@ -1,16 +1,19 @@
-import { isDateValue } from "@/src/lib/date-values";
 import {
-  missingOrderFields,
-  ORDER_FIELD_KEYS,
-  ORDER_FIELD_MAX_LINES,
-  orderField,
-  orderFieldGroup,
-  orderFieldLimit,
+  CONTRACT_FIELD_GROUPS,
+  CONTRACT_FIELD_MAX_LINES,
+  contractField,
+  contractFieldGroup,
+  contractFieldKeys,
+  contractFieldLimit,
+  isIdentifierKind,
+  isValidIdentifier,
+  normalizeIdentifier,
   splitLines,
-  type OrderDetails,
-  type OrderFieldGroup,
-  type OrderFieldKey,
+  type ContractDetails,
+  type ContractFieldGroup,
+  type ContractFieldKey,
 } from "@/src/lib/contracts";
+import { isDateValue } from "@/src/lib/date-values";
 
 import {
   audit,
@@ -24,69 +27,58 @@ import {
 import { ContractError } from "./errors";
 import { DEFAULT_PROJECT_TERMS } from "./order-content";
 
-/** Whose details: the company is one record, the other two are found through the assignment. */
-export type DetailsScope = { memberId: string; projectId: string };
+/** Whose details: the company is one record, the others belong to the person or the project. */
+export type DetailsScope =
+  { kind: "order"; memberId: string; projectId: string } | { kind: "amendment"; memberId: string };
 
-export type OrderDetailsForm = {
-  details: OrderDetails;
+export type ContractDetailsInput = Partial<Record<ContractFieldKey, string>>;
+
+export type ContractDetailsForm = {
+  /** Every field this kind of document uses, in the order the form shows them. */
+  fields: ContractFieldKey[];
+  details: ContractDetails;
   /** What the form asks for: only the fields nobody has filled in. */
-  missing: OrderFieldKey[];
+  missing: ContractFieldKey[];
   /** What the app already knows about a missing field. Offered in the form, never saved unseen. */
-  suggestions: Partial<Record<OrderFieldKey, string>>;
+  suggestions: ContractDetailsInput;
 };
 
 /** Deliberately loose, like the other addresses in the app: the mail server is the real check. */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export async function loadOrderDetails(
-  tx: ContractTx,
-  { memberId, projectId }: DetailsScope,
-): Promise<OrderDetails> {
-  const [company, contractor, project] = await Promise.all([
-    tx.companyProfile.findUnique({ where: { id: "system" } }),
-    tx.contractorProfile.findUnique({ where: { memberId } }),
-    tx.projectOrderTerms.findUnique({ where: { projectId } }),
-  ]);
-  const records: Record<OrderFieldGroup, Record<string, unknown> | null> = {
-    company,
-    contractor,
-    project,
+export async function loadDetails(tx: ContractTx, scope: DetailsScope): Promise<ContractDetails> {
+  const { memberId } = scope;
+  const records: Partial<Record<ContractFieldGroup, Record<string, unknown> | null>> = {
+    company: await tx.companyProfile.findUnique({ where: { id: "system" } }),
+    ...(scope.kind === "order"
+      ? {
+          contractor: await tx.contractorProfile.findUnique({ where: { memberId } }),
+          project: await tx.projectOrderTerms.findUnique({
+            where: { projectId: scope.projectId },
+          }),
+        }
+      : { employee: await tx.employeeLegalProfile.findUnique({ where: { memberId } }) }),
   };
 
   return Object.fromEntries(
-    ORDER_FIELD_KEYS.map((key) => {
-      const value = records[orderFieldGroup(key)]?.[columnOf(key)] ?? null;
-      return [key, toFieldValue(value)];
-    }),
-  ) as OrderDetails;
+    contractFieldKeys(scope.kind).map((key) => [
+      key,
+      toFieldValue(records[contractFieldGroup(key)]?.[columnOf(key)] ?? null),
+    ]),
+  );
 }
 
-export async function getOrderDetailsForm(
+export async function getDetailsForm(
   tx: ContractTx,
   scope: DetailsScope,
-): Promise<OrderDetailsForm> {
-  const [details, member, project, payroll] = await Promise.all([
-    loadOrderDetails(tx, scope),
-    tx.member.findUniqueOrThrow({
-      where: { id: scope.memberId },
-      select: { displayName: true, email: true, locale: true },
-    }),
-    tx.project.findUniqueOrThrow({ where: { id: scope.projectId }, select: { name: true } }),
-    // Only a saved name: the built-in default of the payroll settings is not this company's.
-    tx.payrollSettings.findUnique({ where: { id: "system" }, select: { employerName: true } }),
-  ]);
-  const known: Partial<Record<OrderFieldKey, string>> = {
-    ...DEFAULT_PROJECT_TERMS,
-    ...(payroll ? { "company.legalName": payroll.employerName } : {}),
-    "contractor.contactName": member.displayName,
-    "contractor.contactEmail": member.email,
-    "contractor.preferredLanguage": member.locale.startsWith("en") ? "en" : "hu",
-    "project.nameHu": project.name,
-    "project.nameEn": project.name,
-  };
-  const missing = missingOrderFields(details);
+): Promise<ContractDetailsForm> {
+  const fields = [...contractFieldKeys(scope.kind)];
+  const details = await loadDetails(tx, scope);
+  const missing = fields.filter((key) => (details[key] ?? null) === null);
+  const known = missing.length > 0 ? await loadSuggestions(tx, scope) : {};
 
   return {
+    fields,
     details,
     missing,
     suggestions: Object.fromEntries(
@@ -95,87 +87,151 @@ export async function getOrderDetailsForm(
   };
 }
 
+async function loadSuggestions(tx: ContractTx, scope: DetailsScope): Promise<ContractDetailsInput> {
+  // Only a saved name: the built-in default of the payroll settings is not this company's.
+  const payroll = await tx.payrollSettings.findUnique({
+    where: { id: "system" },
+    select: { employerName: true },
+  });
+  const member = await tx.member.findUniqueOrThrow({
+    where: { id: scope.memberId },
+    select: {
+      displayName: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      locale: true,
+      employmentSchedules: { orderBy: { validFrom: "asc" }, take: 1, select: { validFrom: true } },
+    },
+  });
+  const company = payroll ? { "company.legalName": payroll.employerName } : {};
+
+  if (scope.kind === "amendment") {
+    const [first] = member.employmentSchedules;
+    return {
+      ...company,
+      // The paper is Hungarian, so the family name comes first, whatever the app shows.
+      "employee.legalName": `${member.lastName} ${member.firstName}`.trim(),
+      ...(first ? { "employee.contractDate": toIsoDay(first.validFrom) } : {}),
+    };
+  }
+  const { name } = await tx.project.findUniqueOrThrow({
+    where: { id: scope.projectId },
+    select: { name: true },
+  });
+  return {
+    ...DEFAULT_PROJECT_TERMS,
+    ...company,
+    "contractor.contactName": member.displayName,
+    "contractor.contactEmail": member.email,
+    "contractor.preferredLanguage": member.locale.startsWith("en") ? "en" : "hu",
+    "project.nameHu": name,
+    "project.nameEn": name,
+  };
+}
+
 /**
  * Saves the fields it is given and leaves the rest alone. A required field left blank stays
  * unanswered and is asked for again; an optional one is remembered as blank on purpose.
  */
-export async function saveOrderDetails(
-  input: DetailsScope & { fields: Partial<Record<OrderFieldKey, string>> },
+export async function saveDetails(
+  scope: DetailsScope,
+  fields: ContractDetailsInput,
   actor: ActorContext,
   deps: ContractDeps = {},
 ) {
-  const values = Object.entries(input.fields).map(
-    ([key, value]) =>
-      [key as OrderFieldKey, normalizeField(key as OrderFieldKey, value ?? "")] as const,
+  const own = contractFieldKeys(scope.kind);
+  const values = (Object.entries(fields) as [ContractFieldKey, string | undefined][]).map(
+    ([key, value]) => {
+      if (!own.includes(key)) throw new ContractError("invalid_field");
+      return [key, normalizeField(key, value ?? "")] as const;
+    },
   );
 
   await inTransaction(deps, async (tx) => {
-    const before = await loadOrderDetails(tx, input);
+    const before = await loadDetails(tx, scope);
     const changed = values.filter(([key, value]) => before[key] !== value);
-    const dataOf = (group: OrderFieldGroup) =>
-      Object.fromEntries(
+
+    for (const group of CONTRACT_FIELD_GROUPS) {
+      const data = Object.fromEntries(
         changed
-          .filter(([key]) => orderFieldGroup(key) === group)
+          .filter(([key]) => contractFieldGroup(key) === group)
           .map(([key, value]) => [columnOf(key), toColumnValue(key, value)]),
       );
-    const updatedByMemberId = actor.actorMemberId;
-    const { memberId, projectId } = input;
-
-    const company = dataOf("company");
-    if (Object.keys(company).length > 0) {
-      const data = { ...company, updatedByMemberId };
-      await tx.companyProfile.upsert({
-        where: { id: "system" },
-        create: { id: "system", ...data },
-        update: data,
+      if (Object.keys(data).length === 0) continue;
+      const target = await writeGroup(tx, group, scope, {
+        ...data,
+        updatedByMemberId: actor.actorMemberId,
       });
-      await auditFields("company_profile", "system", company);
-    }
-    const contractor = dataOf("contractor");
-    if (Object.keys(contractor).length > 0) {
-      const data = { ...contractor, updatedByMemberId };
-      await tx.contractorProfile.upsert({
-        where: { memberId },
-        create: { memberId, ...data },
-        update: data,
-      });
-      await auditFields("contractor_profile", memberId, contractor);
-    }
-    const project = dataOf("project");
-    if (Object.keys(project).length > 0) {
-      const data = { ...project, updatedByMemberId };
-      await tx.projectOrderTerms.upsert({
-        where: { projectId },
-        create: { projectId, ...data },
-        update: data,
-      });
-      await auditFields("project_order_terms", projectId, project);
-    }
-
-    /** Which fields changed, never to what: these are tax numbers and addresses. */
-    function auditFields(targetType: string, targetId: string, data: Record<string, unknown>) {
-      return audit(tx, actor, {
-        action: `${targetType}.updated`,
-        targetType,
-        targetId,
+      // Which fields changed, never to what: these are tax numbers, addresses and identifiers.
+      await audit(tx, actor, {
+        action: `${target.type}.updated`,
+        targetType: target.type,
+        targetId: target.id,
         after: { fields: Object.keys(data) },
       });
     }
   });
 }
 
-function normalizeField(key: OrderFieldKey, raw: string): string | null {
-  const { kind, required } = orderField(key);
+async function writeGroup(
+  tx: ContractTx,
+  group: ContractFieldGroup,
+  scope: DetailsScope,
+  data: Record<string, unknown>,
+): Promise<{ type: string; id: string }> {
+  const { memberId } = scope;
+  if (group === "company") {
+    const id = "system";
+    await tx.companyProfile.upsert({ where: { id }, create: { id, ...data }, update: data });
+    return { type: "company_profile", id };
+  }
+  if (group === "contractor") {
+    await tx.contractorProfile.upsert({
+      where: { memberId },
+      create: { memberId, ...data },
+      update: data,
+    });
+    return { type: "contractor_profile", id: memberId };
+  }
+  if (group === "employee") {
+    await tx.employeeLegalProfile.upsert({
+      where: { memberId },
+      create: { memberId, ...data },
+      update: data,
+    });
+    return { type: "employee_legal_profile", id: memberId };
+  }
+  // Only an order has fields of a project.
+  if (scope.kind !== "order") throw new ContractError("invalid_field");
+  const { projectId } = scope;
+  await tx.projectOrderTerms.upsert({
+    where: { projectId },
+    create: { projectId, ...data },
+    update: data,
+  });
+  return { type: "project_order_terms", id: projectId };
+}
+
+function normalizeField(key: ContractFieldKey, raw: string): string | null {
+  const { kind, required } = contractField(key);
   const value = raw
     .replace(/\r\n?/g, "\n")
     .replace(/[^\P{Cc}\n]+/gu, " ")
     .trim();
   if (!value) return required ? null : "";
-  if (value.length > orderFieldLimit(key) || splitLines(value).length > ORDER_FIELD_MAX_LINES) {
+  if (
+    value.length > contractFieldLimit(key) ||
+    splitLines(value).length > CONTRACT_FIELD_MAX_LINES
+  ) {
     throw new ContractError("invalid_field");
   }
   if (kind === "email" && !EMAIL_PATTERN.test(value)) throw new ContractError("invalid_field");
   if (kind === "date" && !isDateValue(value)) throw new ContractError("invalid_field");
+  if (isIdentifierKind(kind)) {
+    if (!isValidIdentifier(kind, value)) throw new ContractError("invalid_identifier");
+    return normalizeIdentifier(value);
+  }
   if (kind === "yesNo" && value !== "yes" && value !== "no") {
     throw new ContractError("invalid_field");
   }
@@ -185,7 +241,7 @@ function normalizeField(key: OrderFieldKey, raw: string): string | null {
   return kind === "text" ? value.replace(/\s+/g, " ") : value;
 }
 
-function columnOf(key: OrderFieldKey) {
+function columnOf(key: ContractFieldKey) {
   return key.slice(key.indexOf(".") + 1);
 }
 
@@ -196,8 +252,8 @@ function toFieldValue(value: unknown): string | null {
   return String(value);
 }
 
-function toColumnValue(key: OrderFieldKey, value: string | null) {
-  const { kind } = orderField(key);
+function toColumnValue(key: ContractFieldKey, value: string | null) {
+  const { kind } = contractField(key);
   if (value === null) return null;
   if (kind === "yesNo") return value === "yes";
   if (kind === "date") return fromIsoDay(value);

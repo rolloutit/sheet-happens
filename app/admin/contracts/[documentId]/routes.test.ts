@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
-import { ContractError, createOrderFile, createSignedCopyReadUrl } from "@/src/server/contracts";
+import { ContractError, createContractFile, createSignedCopyReadUrl } from "@/src/server/contracts";
 import { GET as getFile } from "./file/route";
 import { GET as getSigned } from "./signed/route";
 
 vi.mock("@/src/server/auth/app-access", () => ({ requireAdminAppMemberForAction: vi.fn() }));
 vi.mock("@/src/server/contracts", async () => ({
   ...(await vi.importActual<object>("@/src/server/contracts/errors")),
-  createOrderFile: vi.fn(),
+  createContractFile: vi.fn(),
   createSignedCopyReadUrl: vi.fn(),
 }));
 
@@ -26,7 +26,7 @@ const signed = (documentId = id) =>
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(requireAdminAppMemberForAction).mockResolvedValue({ member: { id: "a" } } as never);
-  vi.mocked(createOrderFile).mockResolvedValue({
+  vi.mocked(createContractFile).mockResolvedValue({
     filename: "REF-hu.docx",
     contentType: "application/x-word",
     bytes: Buffer.from("word"),
@@ -49,7 +49,7 @@ describe("the addresses of an order's files", () => {
     expect((await file()).status).toBe(404);
     expect((await file("?lang=xx")).status).toBe(404);
     expect((await signed()).status).toBe(404);
-    expect(createOrderFile).not.toHaveBeenCalled();
+    expect(createContractFile).not.toHaveBeenCalled();
     expect(createSignedCopyReadUrl).not.toHaveBeenCalled();
   });
 
@@ -60,7 +60,7 @@ describe("the addresses of an order's files", () => {
   });
 
   it("have nothing for a draft, a wrong language or a wrong id", async () => {
-    vi.mocked(createOrderFile).mockRejectedValue(new ContractError("wrong_status"));
+    vi.mocked(createContractFile).mockRejectedValue(new ContractError("wrong_status"));
     expect((await file()).status).toBe(404);
     expect((await file("?lang=de&format=docx")).status).toBe(404);
     expect((await file(undefined, "nope")).status).toBe(404);
@@ -69,7 +69,7 @@ describe("the addresses of an order's files", () => {
 
   it("say that a PDF could not be made", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    vi.mocked(createOrderFile).mockRejectedValue(new ContractError("render_failed"));
+    vi.mocked(createContractFile).mockRejectedValue(new ContractError("render_failed"));
     expect((await file()).status).toBe(500);
     log.mockRestore();
   });

@@ -1,10 +1,10 @@
 /** Made-up parties for the tests. Every value is unique, so a test can look for any one of them. */
 import { inflateRawSync } from "node:zlib";
 
-import type { ContractValues, OrderDetails } from "@/src/lib/contracts";
+import type { ContractDetails, ContractValues } from "@/src/lib/contracts";
 import { DEFAULT_PROJECT_TERMS } from "./order-content";
 
-export const orderDetails: OrderDetails = {
+export const orderDetails: ContractDetails = {
   "company.legalName": "Példa Fővállalkozó Kft.",
   "company.seat": "1000 Mintaváros, Fő út 1.",
   "company.registrationNumber": "00-00-000001",
@@ -37,6 +37,31 @@ export const orderDetails: OrderDetails = {
 export const orderValues: ContractValues = {
   fee: { amount: "17250.5", currencyCode: "HUF" },
   previousFee: { amount: "35", currencyCode: "EUR" },
+  effectiveFrom: "2027-02-01",
+  issuedOn: "2027-01-15",
+};
+
+/** An employee, with made-up identifiers whose check digits are right. */
+export const amendmentDetails: ContractDetails = {
+  "company.legalName": "Példa Fővállalkozó Kft.",
+  "company.seat": "1000 Mintaváros, Fő út 1.",
+  "company.registrationNumber": "00-00-000001",
+  "company.taxNumber": "00000001-0-00",
+  "company.representativeName": "Őszi Űrhajós",
+  "company.representativeTitleHu": "ügyvezető",
+  "company.signingPlace": "Mintaváros",
+  "employee.legalName": "Kőműves Hajnalka Tünde",
+  "employee.birthPlace": "Próbafalva",
+  "employee.birthDate": "1991-02-03",
+  "employee.motherName": "Árvíztűrő Mirtusz",
+  "employee.socialSecurityNumber": "123456788",
+  "employee.taxIdentifier": "8123456786",
+  "employee.contractDate": "2024-05-06",
+};
+
+export const amendmentValues: ContractValues = {
+  fee: { amount: "345000", currencyCode: "HUF" },
+  previousFee: { amount: "310000", currencyCode: "HUF" },
   effectiveFrom: "2027-02-01",
   issuedOn: "2027-01-15",
 };

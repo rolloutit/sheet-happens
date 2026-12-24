@@ -6,6 +6,7 @@ import {
   Document,
   Footer,
   ImageRun,
+  LevelFormat,
   Packer,
   PageNumber,
   Paragraph,
@@ -29,6 +30,7 @@ const TEXT_WIDTH = PAGE.width - 2 * PAGE.margin;
 const LABEL_WIDTH = 3000;
 const HALF = Math.floor(TEXT_WIDTH / 2);
 const MUTED = "5B6266";
+const CLAUSES = "clauses";
 
 const line = { style: BorderStyle.SINGLE, size: 4, color: "C9C2B6" };
 const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
@@ -60,6 +62,21 @@ export async function renderContractWord(contract: PrintedContract): Promise<Buf
             paragraph: { spacing: { after: 60, line: 264 } },
           },
         },
+      },
+      numbering: {
+        config: [
+          {
+            reference: CLAUSES,
+            levels: [
+              {
+                level: 0,
+                format: LevelFormat.DECIMAL,
+                text: "%1.",
+                style: { paragraph: { indent: { left: 420, hanging: 420 } } },
+              },
+            ],
+          },
+        ],
       },
       sections: [
         {
@@ -137,7 +154,20 @@ function block(item: PrintedBlock): (Paragraph | Table)[] {
         gap(),
       ];
     case "paragraph":
-      return [new Paragraph({ children: runs(item.runs) })];
+      return [new Paragraph({ children: runs(item.runs), spacing: { after: 160 } })];
+    case "numberedList":
+      return [
+        gap(),
+        ...item.items.map(
+          (entry) =>
+            new Paragraph({
+              children: runs(entry.runs),
+              numbering: { reference: CLAUSES, level: 0 },
+              spacing: { after: 140 },
+            }),
+        ),
+        gap(),
+      ];
     case "signatures":
       return [
         gap(700),

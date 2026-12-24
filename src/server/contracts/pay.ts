@@ -1,13 +1,14 @@
 import { findPeriodOn, type DatedPeriod } from "@/src/lib/rate-periods";
 
-export type Pay = { hourlyRate: string; currencyCode: string };
+/** An hour on an order, a month on an amendment. */
+export type Pay = { amount: string; currencyCode: string };
 export type PayPeriod = DatedPeriod & Pay;
 
-/** A stretch of days with one hourly pay on one project. `to` is the first day after it. */
+/** A stretch of days with one pay. `to` is the first day after it. */
 export type PayStretch = Pay & {
   from: string;
   to: string | null;
-  /** The pay right before it, on the same project. */
+  /** The pay right before it. */
   previous: Pay | null;
 };
 
@@ -46,18 +47,16 @@ export function listPayStretches(input: {
       stretches.push({
         from: day,
         to: null,
-        hourlyRate: period.hourlyRate,
+        amount: period.amount,
         currencyCode: period.currencyCode,
         previous: before,
       });
     }
-    before = period ? { hourlyRate: period.hourlyRate, currencyCode: period.currencyCode } : null;
+    before = period ? { amount: period.amount, currencyCode: period.currencyCode } : null;
   }
   return stretches;
 }
 
 export function samePay(left: Pay, right: Pay) {
-  return (
-    left.currencyCode === right.currencyCode && Number(left.hourlyRate) === Number(right.hourlyRate)
-  );
+  return left.currencyCode === right.currencyCode && Number(left.amount) === Number(right.amount);
 }

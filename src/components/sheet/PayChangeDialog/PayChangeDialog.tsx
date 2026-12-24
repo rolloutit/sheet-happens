@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 
+import { usePayLabel } from "@/src/i18n/pay-label";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
 import { formatDateLabel, formatList, formatRate } from "@/src/lib/formatting";
 import type { SelectOption } from "@/src/lib/member-preferences";
@@ -28,7 +29,10 @@ import type { PayChangeDialogProps } from "./PayChangeDialog.types";
 
 const DEFAULT_SCOPE = "default";
 
-/** What we pay and what the client pays, changed in one step: the two usually move together. */
+/**
+ * What we pay and what the client pays, changed in one step: the two usually move together. An
+ * employee also has a monthly base salary, which their contract states.
+ */
 export function PayChangeDialog({
   open,
   memberName,
@@ -80,24 +84,31 @@ export function PayChangeDialog({
   );
 }
 
-type RateDraft = { hourlyRate: string; validFrom: string | undefined; currencyCode: string };
-type RateErrors = { hourlyRate?: string; validFrom?: string };
+type AmountDraft = { amount: string; validFrom: string | undefined; currencyCode: string };
+type AmountErrors = { amount?: string; validFrom?: string };
 
 function PayChangeForm({
   context,
   currencyOptions,
   initialAssignmentId,
+  initialSalaryFrom,
   pending = false,
   result,
   onSubmit,
   onCancel,
 }: Pick<
   PayChangeDialogProps,
-  "currencyOptions" | "initialAssignmentId" | "pending" | "result" | "onSubmit"
+  | "currencyOptions"
+  | "initialAssignmentId"
+  | "initialSalaryFrom"
+  | "pending"
+  | "result"
+  | "onSubmit"
 > & { context: PayChangeContext; onCancel: () => void }) {
   const t = useTranslations("ClientBilling.dialog");
   const locale = useLocale();
   const pickerLabels = usePickerLabels();
+  const payLabel = usePayLabel();
   const findProject = (scope: string) =>
     context.projects.find((project) => project.assignmentId === scope) ?? null;
   const [scope, setScope] = useState(
@@ -110,10 +121,17 @@ function PayChangeForm({
   const project = findProject(scope);
   const [internal, setInternal] = useState(() => draftInternal(context, project));
   const [client, setClient] = useState(() => draftClient(context, project));
+  const [salary, setSalary] = useState(() => draftSalary(context, initialSalaryFrom));
+  const [previous, setPrevious] = useState(() => ({
+    amount: "",
+    validFrom: earlierStart(context, initialSalaryFrom),
+  }));
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<{
-    internal?: RateErrors;
-    client?: RateErrors;
+    internal?: AmountErrors;
+    client?: AmountErrors;
+    salary?: AmountErrors;
+    previous?: AmountErrors;
     form?: string;
   }>({});
 
@@ -136,29 +154,51 @@ function PayChangeForm({
     const nextInternal = hasInternal ? readDraft(internal) : null;
     const nextClient = hasClient ? readDraft(client) : null;
 
-    if (!nextInternal && !nextClient) {
+    const nextPrevious = asksPrevious
+      ? readDraft({ ...previous, currencyCode: salary.currencyCode })
+      : null;
+    // The earlier salary alone changes nothing, so the new one is asked for next to it.
+    const nextSalary = context.salary && (readDraft(salary) ?? (nextPrevious && blank(salary)));
+
+    if (!nextInternal && !nextClient && !nextSalary) {
       setErrors({ form: t("nothing") });
       return;
     }
 
-    const found = { internal: validate(nextInternal), client: validate(nextClient) };
+    const found = {
+      internal: validate(nextInternal),
+      client: validate(nextClient),
+      salary: validate(nextSalary),
+      previous: validate(nextPrevious),
+    };
     setErrors(found);
-    if (found.internal || found.client) return;
+    if (Object.values(found).some(Boolean)) return;
 
     onSubmit({
       memberId: context.memberId,
       projectAssignmentId: project?.assignmentId ?? null,
-      internal: nextInternal,
-      client: nextClient,
+      internal: nextInternal && toRate(nextInternal),
+      client: nextClient && toRate(nextClient),
+      ...(nextSalary
+        ? {
+            salary: {
+              ...nextSalary,
+              previous: nextPrevious && {
+                amount: nextPrevious.amount,
+                validFrom: nextPrevious.validFrom,
+              },
+            },
+          }
+        : {}),
       note: note.trim() || null,
     });
   }
 
-  function validate(draft: ReturnType<typeof readDraft>): RateErrors | undefined {
+  function validate(draft: ReturnType<typeof readDraft>): AmountErrors | undefined {
     if (!draft) return undefined;
-    const hourlyRate = isAmountInput(draft.hourlyRate) ? undefined : t("amountInvalid");
+    const amount = isAmountInput(draft.amount) ? undefined : t("amountInvalid");
     const validFrom = draft.validFrom ? undefined : t("dateRequired");
-    return hourlyRate || validFrom ? { hourlyRate, validFrom } : undefined;
+    return amount || validFrom ? { amount, validFrom } : undefined;
   }
 
   const internalPeriods = project ? project.overridePeriods : context.defaultPeriods;
@@ -171,7 +211,16 @@ function PayChangeForm({
       : null;
   const clientOnDay =
     project && client.validFrom ? findPeriodOn(project.clientPeriods, client.validFrom) : null;
-  const sectionError = (section: "internal" | "client") =>
+  const salaryPeriods = context.salary?.periods ?? [];
+  const salaryOnDay = salary.validFrom ? findPeriodOn(salaryPeriods, salary.validFrom) : null;
+  const nextSalaryPeriod = salary.validFrom
+    ? findNextPeriod(salaryPeriods, salary.validFrom)
+    : null;
+  const asksPrevious = Boolean(
+    context.salary &&
+    isFirstSalary(context.salary, salary.validFrom, initialSalaryFrom !== undefined),
+  );
+  const sectionError = (section: "internal" | "client" | "salary") =>
     result?.status === "error" && result.section === section ? result.message : undefined;
   const generalError =
     errors.form ?? (result?.status === "error" && !result.section ? result.message : undefined);
@@ -187,6 +236,61 @@ function PayChangeForm({
 
   return (
     <form className="grid gap-5" noValidate onSubmit={submit}>
+      {context.salary ? (
+        <AmountSection
+          title={t("salaryTitle")}
+          hint={t("salaryHint")}
+          amountLabel={t("newSalary")}
+          error={sectionError("salary")}
+          draft={salary}
+          errors={errors.salary}
+          currencyOptions={currencyOptions}
+          disabled={pending}
+          onChange={setSalary}
+        >
+          <p className="text-sm text-muted-foreground">
+            {salaryOnDay
+              ? t("currentSalary", { pay: payLabel("amendment", salaryOnDay) })
+              : t("currentSalaryNone")}
+          </p>
+          {nextSalaryPeriod ? (
+            <p className="text-sm text-warning">
+              {t("plannedSalary", {
+                pay: payLabel("amendment", nextSalaryPeriod),
+                date: formatDateLabel(nextSalaryPeriod.validFrom, locale),
+              })}
+            </p>
+          ) : null}
+          {asksPrevious ? (
+            <fieldset className="mt-2 grid gap-3 border-t border-border pt-3">
+              <legend className="sr-only">{t("previousTitle")}</legend>
+              <div>
+                <p aria-hidden="true" className="font-ui text-sm font-semibold text-foreground">
+                  {t("previousTitle")}
+                </p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("previousHint")}</p>
+              </div>
+              <div className="grid items-start gap-3 sm:grid-cols-2">
+                <AmountField
+                  label={t("previousSalary")}
+                  value={previous.amount}
+                  error={errors.previous?.amount}
+                  disabled={pending}
+                  onChange={(amount) => setPrevious({ ...previous, amount })}
+                />
+                <DayField
+                  label={t("previousFrom")}
+                  value={previous.validFrom}
+                  error={errors.previous?.validFrom}
+                  disabled={pending}
+                  onChange={(validFrom) => setPrevious({ ...previous, validFrom })}
+                />
+              </div>
+            </fieldset>
+          ) : null}
+        </AmountSection>
+      ) : null}
+
       <Field label={t("scope")}>
         {({ id }) => (
           <Select
@@ -209,9 +313,10 @@ function PayChangeForm({
         )}
       </Field>
 
-      <RateSection
+      <AmountSection
         title={t("internalTitle")}
         hint={t("internalHint")}
+        amountLabel={t("newRate")}
         error={sectionError("internal")}
         unavailable={
           hasInternal ? null : project?.archived ? t("internalArchived") : t("internalEmployee")
@@ -231,11 +336,12 @@ function PayChangeForm({
         </p>
         {planned(internalPeriods, internal.validFrom)}
         {project ? null : <AffectedProjects context={context} from={internal.validFrom} />}
-      </RateSection>
+      </AmountSection>
 
-      <RateSection
+      <AmountSection
         title={t("clientTitle")}
         hint={t("clientHint")}
+        amountLabel={t("newRate")}
         error={sectionError("client")}
         unavailable={
           hasClient ? null : project ? t("clientInternalProject") : t("clientNeedsProject")
@@ -257,13 +363,16 @@ function PayChangeForm({
               type="button"
               variant="link"
               disabled={pending}
-              onClick={() => setClient({ ...client, ...project.previousClientRate })}
+              onClick={() => {
+                const { hourlyRate, currencyCode } = project.previousClientRate!;
+                setClient({ ...client, amount: hourlyRate, currencyCode });
+              }}
             >
               {t("usePrevious")}
             </Button>
           </p>
         ) : null}
-      </RateSection>
+      </AmountSection>
 
       <Field label={t("note")}>
         {({ id }) => (
@@ -292,11 +401,12 @@ function PayChangeForm({
   );
 }
 
-function RateSection({
+function AmountSection({
   title,
   hint,
+  amountLabel,
   error,
-  unavailable,
+  unavailable = null,
   draft,
   errors,
   currencyOptions,
@@ -306,18 +416,18 @@ function RateSection({
 }: {
   title: string;
   hint: string;
+  amountLabel: string;
   error?: string;
-  /** Why this rate cannot be changed here. Shown in place of the fields. */
-  unavailable: string | null;
-  draft: RateDraft;
-  errors?: RateErrors;
+  /** Why this amount cannot be changed here. Shown in place of the fields. */
+  unavailable?: string | null;
+  draft: AmountDraft;
+  errors?: AmountErrors;
   currencyOptions: readonly SelectOption[];
   disabled: boolean;
-  onChange: (draft: RateDraft) => void;
+  onChange: (draft: AmountDraft) => void;
   children: ReactNode;
 }) {
   const t = useTranslations("ClientBilling.dialog");
-  const locale = useLocale();
   const pickerLabels = usePickerLabels();
   const headingId = useId();
 
@@ -335,20 +445,13 @@ function RateSection({
       {unavailable ? null : (
         <>
           <div className="grid items-start gap-3 sm:grid-cols-3">
-            <Field label={t("newRate")} error={errors?.hourlyRate}>
-              {({ id, describedBy, invalid }) => (
-                <Input
-                  id={id}
-                  inputMode="decimal"
-                  autoComplete="off"
-                  value={draft.hourlyRate}
-                  aria-describedby={describedBy}
-                  invalid={invalid}
-                  disabled={disabled}
-                  onChange={(event) => onChange({ ...draft, hourlyRate: event.target.value })}
-                />
-              )}
-            </Field>
+            <AmountField
+              label={amountLabel}
+              value={draft.amount}
+              error={errors?.amount}
+              disabled={disabled}
+              onChange={(amount) => onChange({ ...draft, amount })}
+            />
             <Field label={t("currency")}>
               {({ id }) => (
                 <Select
@@ -362,28 +465,70 @@ function RateSection({
                 />
               )}
             </Field>
-            <Field label={t("from")} error={errors?.validFrom}>
-              {({ id, describedBy, invalid }) => (
-                <DatePicker
-                  id={id}
-                  label={t("from")}
-                  locale={locale}
-                  value={draft.validFrom ?? ""}
-                  aria-describedby={describedBy}
-                  invalid={invalid}
-                  disabled={disabled}
-                  clearable={false}
-                  labels={pickerLabels.date}
-                  onValueChange={(validFrom) => onChange({ ...draft, validFrom })}
-                />
-              )}
-            </Field>
+            <DayField
+              label={t("from")}
+              value={draft.validFrom}
+              error={errors?.validFrom}
+              disabled={disabled}
+              onChange={(validFrom) => onChange({ ...draft, validFrom })}
+            />
           </div>
           <div className="grid gap-1">{children}</div>
           {error ? <ResultBanner tone="error">{error}</ResultBanner> : null}
         </>
       )}
     </section>
+  );
+}
+
+type EntryProps<Value> = {
+  label: string;
+  value: Value;
+  error?: string;
+  disabled: boolean;
+  onChange: (value: Value) => void;
+};
+
+function AmountField({ label, value, error, disabled, onChange }: EntryProps<string>) {
+  return (
+    <Field label={label} error={error}>
+      {({ id, describedBy, invalid }) => (
+        <Input
+          id={id}
+          inputMode="decimal"
+          autoComplete="off"
+          value={value}
+          aria-describedby={describedBy}
+          invalid={invalid}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+    </Field>
+  );
+}
+
+function DayField({ label, value, error, disabled, onChange }: EntryProps<string | undefined>) {
+  const locale = useLocale();
+  const pickerLabels = usePickerLabels();
+
+  return (
+    <Field label={label} error={error}>
+      {({ id, describedBy, invalid }) => (
+        <DatePicker
+          id={id}
+          label={label}
+          locale={locale}
+          value={value ?? ""}
+          aria-describedby={describedBy}
+          invalid={invalid}
+          disabled={disabled}
+          clearable={false}
+          labels={pickerLabels.date}
+          onValueChange={onChange}
+        />
+      )}
+    </Field>
   );
 }
 
@@ -420,21 +565,21 @@ function AffectedProjects({
 }
 
 /** Changes are agreed for a month start; a rate nobody entered yet has to reach back instead. */
-function draftInternal(context: PayChangeContext, project: PayChangeProject | null): RateDraft {
+function draftInternal(context: PayChangeContext, project: PayChangeProject | null): AmountDraft {
   const periods = project?.overridePeriods.length
     ? project.overridePeriods
     : context.defaultPeriods;
   return {
-    hourlyRate: "",
+    amount: "",
     validFrom: periods.length > 0 ? firstOfNextMonth(context.today) : context.today,
     currencyCode: periods.at(-1)?.currencyCode ?? context.defaultCurrencyCode,
   };
 }
 
-function draftClient(context: PayChangeContext, project: PayChangeProject | null): RateDraft {
+function draftClient(context: PayChangeContext, project: PayChangeProject | null): AmountDraft {
   const periods = project?.clientPeriods ?? [];
   return {
-    hourlyRate: "",
+    amount: "",
     validFrom:
       project && periods.length === 0 ? project.assignedFrom : firstOfNextMonth(context.today),
     currencyCode:
@@ -442,11 +587,48 @@ function draftClient(context: PayChangeContext, project: PayChangeProject | null
   };
 }
 
-function readDraft(draft: RateDraft) {
-  const hourlyRate = normalizeAmountInput(draft.hourlyRate);
-  return hourlyRate
-    ? { hourlyRate, validFrom: draft.validFrom ?? "", currencyCode: draft.currencyCode }
-    : null;
+/** An employee's contract is in forints until somebody says otherwise. */
+function draftSalary(context: PayChangeContext, from: string | undefined): AmountDraft {
+  const periods = context.salary?.periods ?? [];
+  const start = periods.find((period) => period.validFrom === from);
+  return {
+    amount: start?.amount ?? "",
+    validFrom: start?.validFrom ?? firstOfNextMonth(context.today),
+    currencyCode: (start ?? periods.at(-1))?.currencyCode ?? "HUF",
+  };
+}
+
+/**
+ * Nothing is known from before that day, although the person already worked here. Whoever opened the
+ * dialog to give the earlier salary is asked in any case: the first known schedule can be a later one.
+ */
+function isFirstSalary(
+  { periods, employedSince }: NonNullable<PayChangeContext["salary"]>,
+  day: string | undefined,
+  asked: boolean,
+) {
+  return (
+    day !== undefined &&
+    !periods.some((period) => period.validFrom < day) &&
+    (asked || employedSince === null || employedSince < day)
+  );
+}
+
+/** When the earlier salary probably started: with the employment, if that is before the known one. */
+function earlierStart({ salary }: PayChangeContext, knownFrom: string | undefined) {
+  const since = salary?.employedSince ?? undefined;
+  return since && knownFrom && since >= knownFrom ? undefined : since;
+}
+
+const blank = (draft: AmountDraft) => ({ ...draft, validFrom: draft.validFrom ?? "" });
+
+function readDraft(draft: AmountDraft) {
+  const amount = normalizeAmountInput(draft.amount);
+  return amount ? { ...blank(draft), amount } : null;
+}
+
+function toRate({ amount, validFrom, currencyCode }: ReturnType<typeof blank>) {
+  return { hourlyRate: amount, validFrom, currencyCode };
 }
 
 function firstOfNextMonth(day: string) {

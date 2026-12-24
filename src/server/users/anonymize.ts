@@ -12,7 +12,7 @@ import { buildPseudonym, scrubJson, scrubText, type ScrubTarget } from "./person
  * links the number back to a name. Sign-in data, contact data, the picture, sick notes (health
  * data) and personal notes are deleted, and the name is replaced in stored snapshots and logs.
  *
- * Payslips, contractor invoices and finished orders stay, as records, and still show the name inside
+ * Payslips, contractor invoices, finished orders and amendments stay, as records, and still show the name inside
  * the file. `docs/domain-model.md` lists everything this does not reach.
  */
 
@@ -25,15 +25,15 @@ export type AnonymizationPreview = {
   unsentSickNotes: number;
   payslips: number;
   invoices: number;
-  /** Finished and signed subcontractor orders. */
-  orders: number;
+  /** Finished and signed subcontractor orders and employment contract amendments. */
+  contracts: number;
 };
 
 type Client = Prisma.TransactionClient;
 
 export async function getAnonymizationPreview(memberId: string): Promise<AnonymizationPreview> {
   await requireAnonymizable(prisma, memberId);
-  const [notes, payslips, invoices, orders] = await Promise.all([
+  const [notes, payslips, invoices, contracts] = await Promise.all([
     listSickNotes(prisma, memberId),
     prisma.document.count({
       where: { ownerMemberId: memberId, type: "PAYSLIP", deletedAt: null },
@@ -52,7 +52,7 @@ export async function getAnonymizationPreview(memberId: string): Promise<Anonymi
     ),
     payslips,
     invoices,
-    orders,
+    contracts,
   };
 }
 

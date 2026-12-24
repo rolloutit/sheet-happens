@@ -6,53 +6,55 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 
 import {
-  OrderDetailsDialog,
-  type OrderDetailsState,
-} from "@/src/components/sheet/OrderDetailsDialog";
-import { SignedOrderDialog } from "@/src/components/sheet/SignedOrderDialog";
-import type { OrderFieldKey } from "@/src/lib/contracts";
-import { formatDateLabel, formatRate } from "@/src/lib/formatting";
-import type { OrderStatusRow } from "@/src/server/contracts";
+  ContractDetailsDialog,
+  type ContractDetailsState,
+} from "@/src/components/sheet/ContractDetailsDialog";
+import { SignedCopyDialog } from "@/src/components/sheet/SignedCopyDialog";
+import { usePayLabel } from "@/src/i18n/pay-label";
+import { formatDateLabel } from "@/src/lib/formatting";
+import type { ContractDetailsInput } from "@/src/server/contracts";
 import {
-  createOrderAction,
-  getOrderDetailsAction,
-  saveOrderDetailsAction,
-  uploadSignedOrderAction,
+  createContractAction,
+  getContractDetailsAction,
+  saveContractDetailsAction,
+  uploadSignedCopyAction,
 } from "./actions";
+import { subjectName, type ContractRow, type ContractSubject } from "./contract-rows";
 
-export const orderRoute = (documentId: string) => `/admin/contracts/${documentId}` as Route;
+export const contractRoute = (documentId: string) => `/admin/contracts/${documentId}` as Route;
 export const signedCopyHref = (documentId: string) => `/admin/contracts/${documentId}/signed`;
 
-/** One pay on one project, as much of it as making or uploading its order takes. */
-export type OrderSubject = Pick<
-  OrderStatusRow,
-  "assignmentId" | "effectiveFrom" | "memberName" | "projectName" | "hourlyRate" | "currencyCode"
->;
-
 /**
- * "Create order": asks for the details nobody has given yet, then opens the editor. With nothing
- * missing it goes straight there.
+ * "Create order" or "Create amendment": asks for the details nobody has given yet, then opens the
+ * editor. With nothing missing it goes straight there.
  */
-export function OrderStarter({ subject, onClose }: { subject: OrderSubject; onClose: () => void }) {
+export function ContractStarter({
+  subject,
+  onClose,
+}: {
+  subject: ContractSubject;
+  onClose: () => void;
+}) {
   const t = useTranslations("Contracts.details");
   const router = useRouter();
-  const { assignmentId, effectiveFrom } = subject;
-  const [state, setState] = useState<OrderDetailsState>({ status: "loading" });
+  const { memberId, assignmentId } = subject;
+  const { effectiveFrom } = subject.pay;
+  const [state, setState] = useState<ContractDetailsState>({ status: "loading" });
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   /** Opens the editor, or answers with why it could not. */
   const create = useCallback(async () => {
-    const created = await createOrderAction({ assignmentId, effectiveFrom });
+    const created = await createContractAction({ memberId, assignmentId }, effectiveFrom);
     if (created.status === "error") return created.message;
-    router.push(orderRoute(created.data.id));
+    router.push(contractRoute(created.data.id));
     return null;
-  }, [assignmentId, effectiveFrom, router]);
+  }, [memberId, assignmentId, effectiveFrom, router]);
 
   useEffect(() => {
     let active = true;
     void (async () => {
-      const loaded = await getOrderDetailsAction(assignmentId);
+      const loaded = await getContractDetailsAction({ memberId, assignmentId });
       if (!active) return;
       if (loaded.status === "error") setState(loaded);
       else if (loaded.data.missing.length > 0) setState({ status: "ready", form: loaded.data });
@@ -64,22 +66,22 @@ export function OrderStarter({ subject, onClose }: { subject: OrderSubject; onCl
     return () => {
       active = false;
     };
-  }, [assignmentId, create]);
+  }, [memberId, assignmentId, create]);
 
-  function submit(fields: Partial<Record<OrderFieldKey, string>>) {
+  function submit(fields: ContractDetailsInput) {
     setError(null);
     startTransition(async () => {
-      const saved = await saveOrderDetailsAction(assignmentId, fields);
+      const saved = await saveContractDetailsAction({ memberId, assignmentId }, fields);
       setError(saved.status === "error" ? saved.message : await create());
     });
   }
 
   return (
-    <OrderDetailsDialog
+    <ContractDetailsDialog
       open
+      kind={subject.kind}
       mode="missing"
-      memberName={subject.memberName}
-      projectName={subject.projectName}
+      subject={subjectName(subject)}
       state={state}
       submitLabel={t("saveAndContinue")}
       pending={pending}
@@ -90,38 +92,38 @@ export function OrderStarter({ subject, onClose }: { subject: OrderSubject; onCl
   );
 }
 
-/** Everything an order knows about the parties and the project, for a correction. */
-export function OrderDetailsEditor({
-  subject,
+/** Everything the documents know about the parties and the project, for a correction. */
+export function ContractDetailsEditor({
+  row,
   onClose,
   onSaved,
 }: {
-  subject: OrderSubject;
+  row: ContractRow;
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
-  const { assignmentId } = subject;
-  const [state, setState] = useState<OrderDetailsState>({ status: "loading" });
+  const { memberId, assignmentId } = row;
+  const [state, setState] = useState<ContractDetailsState>({ status: "loading" });
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
     let active = true;
-    void getOrderDetailsAction(assignmentId).then((loaded) => {
+    void getContractDetailsAction({ memberId, assignmentId }).then((loaded) => {
       if (!active) return;
       setState(loaded.status === "error" ? loaded : { status: "ready", form: loaded.data });
     });
     return () => {
       active = false;
     };
-  }, [assignmentId]);
+  }, [memberId, assignmentId]);
 
   return (
-    <OrderDetailsDialog
+    <ContractDetailsDialog
       open
+      kind={row.kind}
       mode="all"
-      memberName={subject.memberName}
-      projectName={subject.projectName}
+      subject={subjectName(row)}
       state={state}
       pending={pending}
       error={error}
@@ -129,7 +131,7 @@ export function OrderDetailsEditor({
       onSubmit={(fields) => {
         setError(null);
         startTransition(async () => {
-          const saved = await saveOrderDetailsAction(assignmentId, fields);
+          const saved = await saveContractDetailsAction({ memberId, assignmentId }, fields);
           if (saved.status === "error") {
             setError(saved.message);
             return;
@@ -142,19 +144,20 @@ export function OrderDetailsEditor({
   );
 }
 
-/** The signed PDF of an order made here (`documentId`) or somewhere else. */
-export function SignedOrderUpload({
+/** The signed PDF of a document made here (`documentId`) or somewhere else. */
+export function SignedCopyUpload({
   subject,
   documentId,
   onClose,
   onSaved,
 }: {
-  subject: OrderSubject;
+  subject: ContractSubject;
   documentId?: string;
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
   const locale = useLocale();
+  const payLabel = usePayLabel();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -165,12 +168,13 @@ export function SignedOrderUpload({
     formData.set("amountConfirmed", "on");
     if (documentId) formData.set("documentId", documentId);
     else {
-      formData.set("assignmentId", subject.assignmentId);
-      formData.set("effectiveFrom", subject.effectiveFrom);
+      if (subject.assignmentId) formData.set("assignmentId", subject.assignmentId);
+      else formData.set("memberId", subject.memberId);
+      formData.set("day", subject.pay.effectiveFrom);
     }
     setError(null);
     startTransition(async () => {
-      const saved = await uploadSignedOrderAction(formData);
+      const saved = await uploadSignedCopyAction(formData);
       if (saved.status === "error") {
         setError(saved.message);
         return;
@@ -182,12 +186,12 @@ export function SignedOrderUpload({
   }
 
   return (
-    <SignedOrderDialog
+    <SignedCopyDialog
       open
-      memberName={subject.memberName}
-      projectName={subject.projectName}
-      rate={formatRate(subject.hourlyRate, subject.currencyCode, locale)}
-      date={formatDateLabel(subject.effectiveFrom, locale)}
+      kind={subject.kind}
+      subject={subjectName(subject)}
+      pay={payLabel(subject.kind, subject.pay)}
+      date={formatDateLabel(subject.pay.effectiveFrom, locale)}
       pending={pending}
       error={error}
       onOpenChange={(open) => (open ? undefined : onClose())}

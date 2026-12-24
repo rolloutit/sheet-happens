@@ -6,6 +6,12 @@ import {
   replaceAssignmentOverrideRateFromDate,
   replaceMemberDefaultRateFromDate,
 } from "@/src/server/rates";
+import {
+  getSalaryHistory,
+  setBaseSalary,
+  type SalaryChange,
+  type SalaryPeriod,
+} from "@/src/server/salaries";
 
 import { setClientRate, type ProjectBillingType } from "./client-rates";
 import { ClientBillingError } from "./errors";
@@ -47,6 +53,8 @@ export type PayChangeContext = {
   /** Nothing is paid by default to someone who has left, so the dialog offers their projects only. */
   memberArchived: boolean;
   defaultPeriods: PayPeriod[];
+  /** The base salary, for an employee who still works here. */
+  salary: { periods: SalaryPeriod[]; employedSince: string | null } | null;
   projects: PayChangeProject[];
 };
 
@@ -58,6 +66,8 @@ export type ChangePayInput = {
   projectAssignmentId: string | null;
   internal: RateChange | null;
   client: RateChange | null;
+  /** An employee's gross monthly base salary. It belongs to the person, whatever the project. */
+  salary?: SalaryChange | null;
   note?: string | null;
 };
 
@@ -136,6 +146,10 @@ export async function getPayChangeContext(
     today: input.today,
     memberArchived,
     defaultPeriods: member.defaultRatePeriods.map(mapPeriod),
+    salary:
+      member.currentProfile === "EMPLOYEE" && !memberArchived
+        ? await getSalaryHistory(input.memberId, { db })
+        : null,
     projects: offered.map((assignment) => {
       const previous = member.projectAssignments
         .filter((other) => other.id !== assignment.id && other.projectId === assignment.projectId)
@@ -161,8 +175,9 @@ export async function getPayChangeContext(
 }
 
 /**
- * The internal rate and the client rate in one step: either both are saved or neither. The two may
- * start on different days, since a client rarely agrees to the date the contractor got.
+ * The internal rate, the client rate and an employee's base salary in one step: all that was given is
+ * saved or nothing is. They may start on different days, since a client rarely agrees to the date
+ * the person got.
  */
 export async function changePay(
   input: ChangePayInput,
@@ -170,7 +185,9 @@ export async function changePay(
   deps: { db?: Pick<typeof prisma, "$transaction">; now?: () => Date } = {},
 ) {
   const db = deps.db ?? prisma;
-  if (!input.internal && !input.client) throw new ClientBillingError("nothing_to_change");
+  if (!input.internal && !input.client && !input.salary) {
+    throw new ClientBillingError("nothing_to_change");
+  }
   // What the client pays is agreed per project; there is no such thing as a default client rate.
   if (input.client && !input.projectAssignmentId) throw new ClientBillingError("scope_mismatch");
 
@@ -184,6 +201,11 @@ export async function changePay(
       });
       if (!assignment) throw new ClientBillingError("not_found");
       if (assignment.memberId !== input.memberId) throw new ClientBillingError("scope_mismatch");
+    }
+
+    if (input.salary) {
+      const { memberId, note } = input;
+      await setBaseSalary(tx, { ...input.salary, memberId, note }, actor);
     }
 
     if (input.internal) await changeInternalRate(tx, input, input.internal, actor, deps.now);

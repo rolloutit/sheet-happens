@@ -2,27 +2,25 @@
 /** The life of an order on a real Postgres. Runs with `pnpm test:db` and leaves nothing behind. */
 import { afterAll, describe, expect, it } from "vitest";
 
-import { listGaps, type OrderFieldKey } from "@/src/lib/contracts";
+import { listGaps } from "@/src/lib/contracts";
 import { changePay } from "@/src/server/client-billing";
 import { prisma } from "@/src/server/db/client";
 import type { ObjectStorage } from "@/src/server/storage";
 import { anonymizeContracts } from "@/src/server/users/anonymize-contracts";
 
 import type { ContractTx } from "./db";
-import { getOrderDetailsForm, saveOrderDetails } from "./details";
-import { createOrderFile } from "./files";
+import { getDetailsForm, saveDetails, type ContractDetailsInput } from "./details";
 import {
   createNextVersion,
-  createOrder,
-  finishOrder,
-  getDetailsForAssignment,
-  getOrderForEditing,
+  finishContract,
+  getContractForEditing,
   keepProjectTerms,
-  listOrderStatusForAdmin,
-  saveOrderDraft,
-  withdrawOrder,
-} from "./orders";
-import { createSignedCopyReadUrl, removeSignedCopy, uploadSignedOrder } from "./signed-copies";
+  saveContractDraft,
+  withdrawContract,
+} from "./documents";
+import { createContractFile } from "./files";
+import { createOrder, getDetailsForAssignment, listOrderStatusForAdmin } from "./orders";
+import { createSignedCopyReadUrl, removeSignedCopy, uploadSignedCopy } from "./signed-copies";
 import { orderDetails, wordText } from "./test-support";
 
 const TODAY = "2026-07-01";
@@ -101,22 +99,17 @@ async function createWorld(tx: ContractTx) {
   } as unknown as ObjectStorage;
   const actor = { actorMemberId: admin.id };
   const deps = { tx, storage, now: day(TODAY) };
-  const scope = { memberId: member.id, projectId: project.id };
+  const scope = { kind: "order" as const, memberId: member.id, projectId: project.id };
   const target = { assignmentId: assignment.id, effectiveFrom: "2026-07-01" };
 
   return {
     ...{ tx, actor, deps, scope, target, files, memberId: member.id, assignmentId: assignment.id },
-    fillDetails: () =>
-      saveOrderDetails(
-        { ...scope, fields: orderDetails as Record<OrderFieldKey, string> },
-        actor,
-        deps,
-      ),
+    fillDetails: () => saveDetails(scope, orderDetails as ContractDetailsInput, actor, deps),
     create: (effectiveFrom = target.effectiveFrom) =>
       createOrder({ ...target, effectiveFrom, today: TODAY }, actor, deps),
     finish: async (documentId: string) => {
-      const { revision } = await getOrderForEditing(documentId, deps);
-      await finishOrder({ documentId, revision }, actor, deps);
+      const { revision } = await getContractForEditing(documentId, deps);
+      await finishContract({ documentId, revision }, actor, deps);
     },
     rows: async () =>
       (await listOrderStatusForAdmin(TODAY, deps)).filter((row) => row.memberId === member.id),
@@ -141,22 +134,23 @@ const runs = describe.runIf(process.env.RUN_DB_TESTS === "1");
 runs("subcontractor orders", () => {
   it("ask for each detail once and only once", () =>
     withContractor(async ({ tx, scope, fillDetails, deps, actor }) => {
-      const before = await getOrderDetailsForm(tx, scope);
+      const before = await getDetailsForm(tx, scope);
       expect(before.missing).toContain("contractor.taxNumber");
       expect(before.suggestions["contractor.contactEmail"]).toBe("gyozo.futo@example.com");
 
-      await saveOrderDetails(
-        { ...scope, fields: { "contractor.seat": " Itt ", "contractor.taxNumber": "  " } },
+      await saveDetails(
+        scope,
+        { "contractor.seat": " Itt ", "contractor.taxNumber": "  " },
         actor,
         deps,
       );
-      const partly = await getOrderDetailsForm(tx, scope);
+      const partly = await getDetailsForm(tx, scope);
       expect(partly.details["contractor.seat"]).toBe("Itt");
       // Left blank, so it is still an open question.
       expect(partly.missing).toContain("contractor.taxNumber");
 
       await fillDetails();
-      expect((await getOrderDetailsForm(tx, scope)).missing).toEqual([]);
+      expect((await getDetailsForm(tx, scope)).missing).toEqual([]);
 
       const logged = await tx.auditLog.findMany({
         where: { action: "contractor_profile.updated" },
@@ -172,11 +166,11 @@ runs("subcontractor orders", () => {
       expect(await world.create()).toEqual({ id });
       expect((await world.rows())[0]!.state).toBe("draft");
 
-      const draft = await getOrderForEditing(id, world.deps);
-      expect(listGaps(draft.content.hu).length).toBeGreaterThan(0);
+      const draft = await getContractForEditing(id, world.deps);
+      expect(listGaps(draft.content.hu!).length).toBeGreaterThan(0);
       await expect(world.finish(id)).rejects.toThrow("gaps_left");
       await expect(
-        createOrderFile(
+        createContractFile(
           { documentId: id, language: "hu", format: "docx" },
           world.actor,
           world.deps,
@@ -189,7 +183,7 @@ runs("subcontractor orders", () => {
       expect((await world.rows())[0]!.state).toBe("unsigned");
 
       const upload = (amountConfirmed: boolean, bytes = PDF) =>
-        uploadSignedOrder(
+        uploadSignedCopy(
           { target: { documentId: id }, file: { bytes }, amountConfirmed, today: TODAY },
           world.actor,
           world.deps,
@@ -207,14 +201,14 @@ runs("subcontractor orders", () => {
 
   it("take an order made elsewhere, and let go of it when the file was wrong", () =>
     withContractor(async (world) => {
-      const { id } = await uploadSignedOrder(
+      const { id } = await uploadSignedCopy(
         { target: world.target, file: { bytes: PDF }, amountConfirmed: true, today: TODAY },
         world.actor,
         world.deps,
       );
       const [row] = await world.rows();
       expect(row).toMatchObject({ state: "signed", document: { hasText: false } });
-      await expect(getOrderForEditing(id, world.deps)).rejects.toThrow("not_found");
+      await expect(getContractForEditing(id, world.deps)).rejects.toThrow("not_found");
       await removeSignedCopy(id, world.actor, world.deps);
       expect((await world.rows())[0]!.state).toBe("missing");
     }));
@@ -226,7 +220,7 @@ runs("subcontractor orders", () => {
       await world.finish(id);
 
       for (const language of ["hu", "en"] as const) {
-        const word = await createOrderFile(
+        const word = await createContractFile(
           { documentId: id, language, format: "docx" },
           world.actor,
           world.deps,
@@ -234,7 +228,7 @@ runs("subcontractor orders", () => {
         expect(wordText(word.bytes)).toMatch(/35\s?EUR/);
         expect(wordText(word.bytes)).not.toMatch(/7[\s.,\u00a0\u202f]?777/);
 
-        await createOrderFile({ documentId: id, language, format: "pdf" }, world.actor, {
+        await createContractFile({ documentId: id, language, format: "pdf" }, world.actor, {
           ...world.deps,
           renderPdf: async ({ data }) => {
             expect(JSON.stringify(data)).toMatch(/35\s?EUR/);
@@ -256,13 +250,13 @@ runs("subcontractor orders", () => {
         });
 
       await setPay("36");
-      expect((await getOrderForEditing(id, world.deps)).values).toMatchObject({
+      expect((await getContractForEditing(id, world.deps)).values).toMatchObject({
         fee: { amount: "36" },
         previousFee: { amount: "30" },
       });
       await world.finish(id);
       await setPay("37");
-      expect((await getOrderForEditing(id, world.deps)).values.fee.amount).toBe("36");
+      expect((await getContractForEditing(id, world.deps)).values.fee.amount).toBe("36");
       expect((await world.rows())[0]!.amountDiffers).toBe(true);
 
       // The next version is about the pay of today, and the finished one is void once it is done.
@@ -271,7 +265,7 @@ runs("subcontractor orders", () => {
         world.actor,
         world.deps,
       );
-      expect((await getOrderForEditing(next.id, world.deps)).values.fee.amount).toBe("37");
+      expect((await getContractForEditing(next.id, world.deps)).values.fee.amount).toBe("37");
       await world.finish(next.id);
       const [row] = await world.rows();
       expect(row!.history.map(({ version, status }) => [version, status])).toEqual([
@@ -285,11 +279,11 @@ runs("subcontractor orders", () => {
     withContractor(async (world) => {
       await world.fillDetails();
       const { id } = await world.create();
-      const first = await getOrderForEditing(id, world.deps);
+      const first = await getContractForEditing(id, world.deps);
       const edited = JSON.parse(
         JSON.stringify(first.content.hu).replace("Webes felület fejlesztése", "Kézzel írt feladat"),
       );
-      const { revision } = await saveOrderDraft(
+      const { revision } = await saveContractDraft(
         {
           documentId: id,
           revision: first.revision,
@@ -299,7 +293,7 @@ runs("subcontractor orders", () => {
         },
         world.deps,
       );
-      await finishOrder({ documentId: id, revision }, world.actor, world.deps);
+      await finishContract({ documentId: id, revision }, world.actor, world.deps);
 
       await world.raise("40", "2026-10-01");
       const rows = await world.rows();
@@ -308,7 +302,7 @@ runs("subcontractor orders", () => {
         ["2026-10-01", false, "missing"],
       ]);
       const next = await world.create("2026-10-01");
-      const order = await getOrderForEditing(next.id, world.deps);
+      const order = await getContractForEditing(next.id, world.deps);
       expect(JSON.stringify(order.content.hu)).toContain("Kézzel írt feladat");
       expect(order.values).toMatchObject({
         fee: { amount: "40" },
@@ -322,11 +316,11 @@ runs("subcontractor orders", () => {
     withContractor(async (world) => {
       await world.fillDetails();
       const { id } = await world.create();
-      const { content, revision } = await getOrderForEditing(id, world.deps);
+      const { content, revision } = await getContractForEditing(id, world.deps);
       const hu = JSON.parse(
         JSON.stringify(content.hu).replace("Webes felület fejlesztése", "Átírt feladat"),
       );
-      await saveOrderDraft(
+      await saveContractDraft(
         {
           ...{ documentId: id, revision, issuedOn: TODAY, checkLanguage: null },
           content: { hu, en: content.en },
@@ -342,9 +336,9 @@ runs("subcontractor orders", () => {
   it("refuse a save from an older copy, and one without the linked amount", () =>
     withContractor(async (world) => {
       const { id } = await world.create();
-      const { content, revision } = await getOrderForEditing(id, world.deps);
+      const { content, revision } = await getContractForEditing(id, world.deps);
       const save = (hu: unknown = content.hu) =>
-        saveOrderDraft(
+        saveContractDraft(
           {
             ...{ documentId: id, revision, issuedOn: TODAY, checkLanguage: null },
             content: { hu, en: content.en },
@@ -365,30 +359,31 @@ runs("subcontractor orders", () => {
   it("ask for a reload when the rates give the pay an earlier one, or take it away", () =>
     withContractor(async (world) => {
       const { id } = await world.create();
-      const { content, revision } = await getOrderForEditing(id, world.deps);
+      const { content, revision } = await getContractForEditing(id, world.deps);
       await world.tx.memberDefaultRatePeriod.deleteMany({
         where: { memberId: world.memberId, validFrom: new Date("2026-01-01") },
       });
       const edit = { documentId: id, issuedOn: TODAY, checkLanguage: null };
-      await expect(saveOrderDraft({ ...edit, revision, content }, world.deps)).rejects.toThrow(
+      await expect(saveContractDraft({ ...edit, revision, content }, world.deps)).rejects.toThrow(
         "conflict",
       );
-      const fresh = await getOrderForEditing(id, world.deps);
-      await saveOrderDraft({ ...edit, ...fresh, checkLanguage: null }, world.deps);
+      const fresh = await getContractForEditing(id, world.deps);
+      await saveContractDraft({ ...edit, ...fresh, checkLanguage: null }, world.deps);
     }));
 
   it("take a long list, but none that could not be opened again", () =>
     withContractor(async (world) => {
       const services = (count: number) =>
-        saveOrderDetails(
-          { ...world.scope, fields: { "project.servicesEn": "x\n".repeat(count) } },
+        saveDetails(
+          world.scope,
+          { "project.servicesEn": "x\n".repeat(count) },
           world.actor,
           world.deps,
         );
       await expect(services(101)).rejects.toThrow("invalid_field");
       await services(100);
       const { id } = await world.create();
-      await getOrderForEditing(id, world.deps);
+      await getContractForEditing(id, world.deps);
     }));
 
   it("stay within reach when the work is over", () =>
@@ -401,8 +396,8 @@ runs("subcontractor orders", () => {
 
       const [row, ...others] = await world.rows();
       expect(others).toEqual([]);
-      expect(row).toMatchObject({ ended: true, state: "unsigned", hourlyRate: "35" });
-      await uploadSignedOrder(
+      expect(row).toMatchObject({ ended: true, state: "unsigned", amount: "35" });
+      await uploadSignedCopy(
         { target: { documentId: id }, file: { bytes: PDF }, amountConfirmed: true, today: TODAY },
         world.actor,
         world.deps,
@@ -429,12 +424,12 @@ runs("subcontractor orders", () => {
     withContractor(async (world) => {
       await world.fillDetails();
       const draft = await world.create();
-      expect(await withdrawOrder(draft.id, world.actor, world.deps)).toEqual({ removed: true });
+      expect(await withdrawContract(draft.id, world.actor, world.deps)).toEqual({ removed: true });
       const { id } = await world.create();
       await world.finish(id);
-      expect(await withdrawOrder(id, world.actor, world.deps)).toEqual({ removed: false });
+      expect(await withdrawContract(id, world.actor, world.deps)).toEqual({ removed: false });
       expect((await world.rows())[0]!.state).toBe("missing");
-      await expect(withdrawOrder(id, world.actor, world.deps)).rejects.toThrow("wrong_status");
+      await expect(withdrawContract(id, world.actor, world.deps)).rejects.toThrow("wrong_status");
     }));
 
   it("lose the drafts and the business data on anonymization, and keep the finished ones", () =>

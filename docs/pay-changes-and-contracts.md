@@ -1,7 +1,7 @@
 # Pay Changes And Contract Documents
 
-Date: 2026-12-23 · Status: steps 1 (the dialog) and 2 (the order)
-built, the employment amendment is planned · Companion to
+Date: 2026-12-23 · Status: steps 1 (the dialog), 2 (the order) and 3 (the
+amendment) built · Companion to
 [client rates and billable hours](client-rates-and-billable-hours.md)
 
 ## Why
@@ -44,8 +44,8 @@ only. It is separate from the employee's internal hourly rate, which that employ
 `/rates` and which this does not change by itself. It also supplies the employee cost that the margin
 report was missing.
 
-Built so far: the dialog, and after a contractor's internal change an offer listing each project whose
-order is missing (create, upload or not now).
+After a change the app offers the missing documents (create, upload or not now): an order for each
+affected project of a contractor, the amendment of an employee.
 
 ## Data the documents need
 
@@ -163,6 +163,17 @@ As built for orders:
   that one is finished.
 - Removing a wrong signed copy returns the order to "not signed", or to "missing" when there was no
   generated text behind it.
+
+As built for amendments:
+
+- Same module, page and life as an order; what differs is in `KindRules` (`src/server/contracts/kind.ts`).
+  The salaries are in `src/server/salaries`.
+- `Base salaries and amendments` on `/admin/rates` lists every employee, also the ones whose salary
+  nobody has entered. The first salary on record shows as "not needed": there is nothing to amend.
+- `Change pay` asks for the earlier salary only while nothing is known from before the chosen day. It
+  can also be added later, and a mistyped salary removed, under `Manage`.
+- TAJ and tax identifier are checked by their check digit on entry and masked once saved.
+- The employee's name is offered with the family name first, because the paper is Hungarian.
 
 Not included: electronic signing, sending documents by email, showing them to the member, other
 contract types, and reading data out of uploaded files.

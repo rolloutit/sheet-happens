@@ -77,7 +77,7 @@ export function AnonymizeMemberDialog({
               {t("anonymizeDialog.documents", {
                 payslips: preview?.payslips ?? 0,
                 invoices: preview?.invoices ?? 0,
-                orders: preview?.orders ?? 0,
+                contracts: preview?.contracts ?? 0,
               })}
             </li>
           </ul>

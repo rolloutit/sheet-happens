@@ -188,6 +188,27 @@ The signed paper behind a contractor's internal rate on one project
 - Anonymizing a member deletes their business data and drafts. Finished and signed orders stay as
   records, for 5 years after the contract ended; nothing deletes them by itself yet.
 
+## Base Salaries And Contract Amendments
+
+An employee's gross monthly base salary over time, and the signed paper behind each change of it. Admin
+only, like the orders above, and with the same life: versions, draft → downloaded → signed, or void.
+
+- One effective-dated timeline per employee. It is separate from the internal hourly rate, which the
+  employee can see and which a salary change leaves alone.
+- An amendment belongs to a person and the first day of a salary, has no project, and is in Hungarian
+  only.
+- It states the salary it replaces. The first salary on record therefore needs no amendment, and the
+  first change asks once for the earlier amount.
+- Removing a salary lets the one before it run on. An amendment already made for it is kept, and its
+  draft can no longer be finished.
+- A finished document that states another new or earlier pay than the app has now is marked in the list,
+  orders included. One uploaded from elsewhere is only compared on its new pay.
+- Becoming a contractor ends the salary on that day and drops a planned one. After a new hire the next
+  salary is a first one again, with nothing to amend.
+- The employee's identifiers live in `employee_legal_profiles`, read only by `src/server/contracts`.
+  They are masked on screen until asked for, appear in no audit row, log, report, MCP or REST answer,
+  and are deleted when the member is anonymized.
+
 ## Time Tracking
 
 Tracking mode:

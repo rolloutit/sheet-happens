@@ -3,6 +3,7 @@ import type { getTranslations } from "next-intl/server";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
 import { ClientBillingError } from "@/src/server/client-billing";
 import { RateManagementError } from "@/src/server/rates";
+import { SalaryError } from "@/src/server/salaries";
 
 import type { ClientBillingActionState } from "./client-billing-actions.types";
 
@@ -29,6 +30,18 @@ export function mapClientBillingError(
 
   if (error instanceof RateManagementError && error.code) {
     return { status: "error", message: t(`errors.${error.code}`), section: "internal" };
+  }
+
+  if (error instanceof SalaryError) {
+    switch (error.code) {
+      case "not_found":
+      case "invalid_amount":
+      case "invalid_currency":
+      case "invalid_date":
+        return { status: "error", message: t(`errors.${error.code}`), section: "salary" };
+      default:
+        return { status: "error", message: t(`errors.salary_${error.code}`), section: "salary" };
+    }
   }
 
   // The name only: the message of a database error can quote the row, and the row holds a rate.

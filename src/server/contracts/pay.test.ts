@@ -5,9 +5,9 @@ import { listPayStretches, type PayPeriod } from "./pay";
 const period = (
   validFrom: string,
   validTo: string | null,
-  hourlyRate: string,
+  amount: string,
   currencyCode = "EUR",
-): PayPeriod => ({ id: validFrom, validFrom, validTo, hourlyRate, currencyCode });
+): PayPeriod => ({ id: validFrom, validFrom, validTo, amount, currencyCode });
 
 const stretches = (
   overridePeriods: PayPeriod[],
@@ -20,8 +20,8 @@ const stretches = (
     overridePeriods,
     defaultPeriods,
   }).map(
-    ({ from, to, hourlyRate, previous }) =>
-      `${from}..${to ?? ""} ${hourlyRate} (${previous?.hourlyRate ?? "-"})`,
+    ({ from, to, amount, previous }) =>
+      `${from}..${to ?? ""} ${amount} (${previous?.amount ?? "-"})`,
   );
 
 describe("listPayStretches", () => {

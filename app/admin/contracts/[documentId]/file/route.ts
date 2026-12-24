@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { empty, forAdmin } from "@/app/admin/contracts/route-helpers";
-import { createOrderFile } from "@/src/server/contracts";
+import { createContractFile } from "@/src/server/contracts";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -14,7 +14,7 @@ const requestSchema = z.object({
 
 type RouteContext = { params: Promise<{ documentId: string }> };
 
-/** A finished order as a Word file or a PDF, in one language. Admins only; every one is audited. */
+/** A finished document as a Word file or a PDF, in one language. Admins only; every one is audited. */
 export async function GET(request: Request, { params }: RouteContext) {
   const query = new URL(request.url).searchParams;
   const parsed = requestSchema.safeParse({
@@ -25,7 +25,7 @@ export async function GET(request: Request, { params }: RouteContext) {
 
   return forAdmin(request, async (actor) => {
     if (!parsed.success) return empty(404);
-    const file = await createOrderFile(parsed.data, actor);
+    const file = await createContractFile(parsed.data, actor);
     return new Response(new Uint8Array(file.bytes), {
       headers: {
         "Content-Type": file.contentType,

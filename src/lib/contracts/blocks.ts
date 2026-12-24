@@ -1,6 +1,13 @@
 import { formatAmountWithCode, formatDateLabel } from "@/src/lib/formatting";
 
-import { orderField, type ContractLanguage, type OrderDetails, type OrderFieldKey } from "./fields";
+import { hungarianAmountInWords } from "./amount-in-words";
+import {
+  contractField,
+  type ContractDetails,
+  type ContractFieldKey,
+  type ContractLanguage,
+  type OrderFieldKey,
+} from "./fields";
 
 /**
  * A contract document as typed blocks. The editor, the Word file and the PDF are all made from
@@ -8,14 +15,21 @@ import { orderField, type ContractLanguage, type OrderDetails, type OrderFieldKe
  */
 
 /** Set in the pay change and only shown here: nobody can type over them. */
-export const CONTRACT_VALUE_KEYS = ["fee", "previousFee", "effectiveFrom", "issuedOn"] as const;
+export const CONTRACT_VALUE_KEYS = [
+  "fee",
+  "feeInWords",
+  "previousFee",
+  "effectiveFrom",
+  "issuedOn",
+] as const;
 export type ContractValueKey = (typeof CONTRACT_VALUE_KEYS)[number];
 
 type Money = { amount: string; currencyCode: string };
 
 /**
- * The amounts and dates of a document. The contractor's own pay and nothing else: there is no field
- * for what the client pays, so it cannot get into a document.
+ * The amounts and dates of a document. The person's own pay, an hour on an order and a month on an
+ * amendment, and nothing else: there is no field for what the client pays, so it cannot get into a
+ * document.
  */
 export type ContractValues = {
   fee: Money;
@@ -28,7 +42,7 @@ export type Inline =
   | { type: "text"; text: string; bold?: boolean }
   | { type: "value"; key: ContractValueKey }
   /** A detail nobody has given yet. It has to be filled before the download. */
-  | { type: "gap"; field: OrderFieldKey };
+  | { type: "gap"; field: ContractFieldKey };
 
 export type Line = { id: string; bullet?: boolean; content: Inline[] };
 
@@ -64,6 +78,8 @@ export type ContractBlock =
   | { type: "parties"; id: string; parties: [Party, Party] }
   | { type: "fieldTable"; id: string; rows: FieldRow[] }
   | { type: "paragraph"; id: string; content: Inline[] }
+  /** The numbers are made when it is shown, so the points can be moved and taken out. */
+  | { type: "numberedList"; id: string; items: Line[] }
   | { type: "signatures"; id: string; signatures: [Line[], Line[]] };
 
 export type ContractContent = { version: 1; blocks: ContractBlock[] };
@@ -80,6 +96,10 @@ export function formatContractValue(
   language: ContractLanguage,
 ) {
   const locale = LOCALES[language];
+  if (key === "feeInWords") {
+    // Only the Hungarian amendment has it.
+    return hungarianAmountInWords(values.fee.amount, values.fee.currencyCode);
+  }
   if (key === "fee" || key === "previousFee") {
     const money = values[key];
     return money ? formatAmountWithCode(money.amount, money.currencyCode, locale) : "";
@@ -88,8 +108,13 @@ export function formatContractValue(
 }
 
 /** How a detail reads inside a sentence. */
-export function formatOrderDetail(field: OrderFieldKey, value: string, language: ContractLanguage) {
-  const { kind } = orderField(field);
+export function formatContractDetail(
+  field: ContractFieldKey,
+  value: string,
+  language: ContractLanguage,
+) {
+  const { kind } = contractField(field);
+  if (kind === "socialSecurityNumber") return value.replace(/(\d{3})(?=\d)/g, "$1 ");
   if (kind === "date") return formatDateLabel(value, LOCALES[language], { style: "long" });
   if (field === "contractor.vatAdded") {
     if (value !== "yes") return "";
@@ -112,6 +137,8 @@ export function mapInlines(
         case "title":
         case "paragraph":
           return { ...block, content: change(block.content) };
+        case "numberedList":
+          return { ...block, items: lines(block.items) };
         case "parties":
           return {
             ...block,
@@ -151,7 +178,7 @@ export function listInlines(content: ContractContent): Inline[] {
 }
 
 /** The details the text still waits for, each once, in the order they appear. */
-export function listGaps(content: ContractContent): OrderFieldKey[] {
+export function listGaps(content: ContractContent): ContractFieldKey[] {
   return [
     ...new Set(listInlines(content).flatMap((item) => (item.type === "gap" ? [item.field] : []))),
   ];
@@ -164,11 +191,11 @@ export function hasValue(content: ContractContent, key: ContractValueKey) {
 /** Puts the details that have been given since into the gaps, and leaves the rest open. */
 export function fillGaps(
   content: ContractContent,
-  details: OrderDetails,
+  details: ContractDetails,
   language: ContractLanguage,
 ): ContractContent {
-  const known = (field: OrderFieldKey) =>
-    details[field] || orderField(field).required ? details[field] || null : "";
+  const known = (field: ContractFieldKey) =>
+    details[field] || contractField(field).required ? details[field] || null : "";
 
   // A text of several lines becomes several lines, which only a field table can hold.
   const expanded: ContractContent = {
@@ -194,7 +221,7 @@ export function fillGaps(
     inlines.flatMap((item): Inline[] => {
       const value = item.type === "gap" ? known(item.field) : null;
       if (item.type !== "gap" || value === null) return [item];
-      const filled = formatOrderDetail(item.field, value, language);
+      const filled = formatContractDetail(item.field, value, language);
       return filled ? [text(filled)] : [];
     }),
   );
@@ -204,7 +231,7 @@ export function fillGaps(
     return splitLines(value).map((part, index) => ({
       ...line,
       id: index === 0 ? line.id : `${line.id}-${index}`,
-      content: [text(formatOrderDetail(gap.field, part, language))],
+      content: [text(formatContractDetail(gap.field, part, language))],
     }));
   }
 }

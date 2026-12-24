@@ -4,33 +4,50 @@ import { describe, expect, it } from "vitest";
 import { inlinesToText, listInlines, type ContractLanguage } from "@/src/lib/contracts";
 import { renderTypstDocument } from "@/src/server/pdf";
 
+import { buildAmendmentContent } from "./amendment-content";
 import { buildOrderContent } from "./order-content";
 import { printContract } from "./printed";
-import { orderDetails, orderValues, readZipEntry, wordText } from "./test-support";
+import {
+  amendmentDetails,
+  amendmentValues,
+  orderDetails,
+  orderValues,
+  readZipEntry,
+  wordText,
+} from "./test-support";
 import { renderContractWord } from "./word";
 
-const contract = (language: ContractLanguage) => {
-  const content = buildOrderContent({
-    language,
-    details: orderDetails,
-    reference: "REF-1",
-    replacesEarlierPay: true,
-  });
-  return {
-    content,
-    printed: printContract({ content, values: orderValues, language, reference: "REF-1" }),
-  };
-};
+const order = (language: ContractLanguage) => ({
+  language,
+  values: orderValues,
+  content: buildOrderContent({
+    ...{ language, details: orderDetails, reference: "REF-1", replacesEarlierPay: true },
+  }),
+});
 
-describe.each(["hu", "en"] as const)("the files of an order in %s", (language) => {
-  const { content, printed } = contract(language);
+describe.each([
+  { name: "an order in Hungarian", contract: order("hu"), atLeast: 40, boxes: [true, true, false] },
+  { name: "an order in English", contract: order("en"), atLeast: 40, boxes: [true, true, false] },
+  {
+    name: "an amendment",
+    contract: {
+      language: "hu" as const,
+      values: amendmentValues,
+      content: buildAmendmentContent(amendmentDetails),
+    },
+    atLeast: 35,
+    boxes: [true, false],
+  },
+])("the files of $name", ({ contract, atLeast, boxes }) => {
+  const { content, values, language } = contract;
+  const printed = printContract({ ...contract, reference: "REF-1" });
   const pieces = listInlines(content)
-    .map((inline) => inlinesToText([inline], orderValues, language).trim())
+    .map((inline) => inlinesToText([inline], values, language).trim())
     .filter((piece) => piece.length > 1);
 
   it("carry every text of the editor in the Word file", async () => {
     const word = wordText(await renderContractWord(printed));
-    expect(pieces.length).toBeGreaterThan(40);
+    expect(pieces.length).toBeGreaterThan(atLeast);
     expect(pieces.filter((piece) => !word.includes(piece))).toEqual([]);
     expect(word).toContain("Őszi Űrhajós");
   });
@@ -38,7 +55,7 @@ describe.each(["hu", "en"] as const)("the files of an order in %s", (language) =
   it("draw no box around the signatures in Word", async () => {
     const xml = readZipEntry(await renderContractWord(printed), "word/document.xml").toString();
     const borders = xml.match(/<w:tblBorders>.*?<\/w:tblBorders>/g)!;
-    expect(borders.map((table) => table.includes('"single"'))).toEqual([true, true, false]);
+    expect(borders.map((table) => table.includes('"single"'))).toEqual(boxes);
   });
 
   it.runIf(process.env.RUN_TYPST_SMOKE === "1")(

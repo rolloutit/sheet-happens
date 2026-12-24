@@ -210,6 +210,8 @@ const MEMBERS = [
       { validFrom: RATE_HISTORY_START, hourlyRate: "26.00" },
       { monthsBack: 2, hourlyRate: "28.00" },
     ],
+    // A raise without its contract amendment yet: e2e/authenticated/admin/contracts.spec.ts.
+    salaries: { before: "511000", after: "575000", changedMonthsBack: 1 },
   },
   {
     email: "bence.nagy@example.com",
@@ -536,6 +538,14 @@ export async function seedDevDatabase(client, { objectStorage }) {
       memberId: memberIds.get(member.email),
       member,
       createdByMemberId: adminId,
+    });
+  }
+
+  for (const { email, salaries } of MEMBERS) {
+    if (!salaries) continue;
+    await ensureBaseSalaries(client, {
+      ...{ memberId: memberIds.get(email), createdByMemberId: adminId },
+      ...salaries,
     });
   }
 
@@ -972,6 +982,33 @@ async function ensureClientRate(
   );
 
   return inserted.rowCount;
+}
+
+/** A gross monthly salary in forints, and the raise that ended it. */
+async function ensureBaseSalaries(
+  client,
+  { memberId, before, after, changedMonthsBack, createdByMemberId },
+) {
+  await client.query(
+    `
+      INSERT INTO base_salary_periods (
+        member_id, valid_from, valid_to, monthly_amount, currency_code, created_by_member_id, note
+      )
+      SELECT $1::uuid, salary.valid_from, salary.valid_to, salary.amount, 'HUF', $2::uuid, 'Dev seed salary'
+      FROM (
+        VALUES ($3::date, $4::date, $5::decimal), ($4::date, NULL::date, $6::decimal)
+      ) AS salary (valid_from, valid_to, amount)
+      WHERE NOT EXISTS (SELECT 1 FROM base_salary_periods WHERE member_id = $1::uuid)
+    `,
+    [
+      memberId,
+      createdByMemberId,
+      RATE_HISTORY_START,
+      toDateOnly(monthStart(changedMonthsBack)),
+      before,
+      after,
+    ],
+  );
 }
 
 /** Two instalments for a project the client pays for as a whole. */

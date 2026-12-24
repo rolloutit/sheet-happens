@@ -5559,3 +5559,20 @@ only: hours, timesheets and pay are the same either way. Design:
   every finished order, also for a corrected version and for an earlier rate.
 - When an assignment ends, its orders move to the `Ended` filter and can still be opened there.
 - A member gets "not found" for the order page, its files and the signed PDF, also for their own order.
+- `Change pay` for an employee starts with the gross monthly base salary. The first time it also asks
+  what the salary was until then and since when; the next change does not. The hourly rate stays as it was.
+- After a salary change the app offers a contract amendment. `Base salaries and amendments` on
+  `/admin/rates` shows who has no salary entered and whose amendment is missing, a draft, not signed or
+  signed. The first salary on record says `Not needed`.
+- The first amendment asks for birth data, mother's name, TAJ, tax identifier and the date of the
+  contract; the next one asks for none. A mistyped TAJ or tax identifier is refused, and a saved one is
+  masked until `Show` is clicked.
+- The amendment is in Hungarian only, with the family name first, the old and the new salary, the new one
+  also in words, and the first day. Clauses can be added and removed, except those with an amount or a date.
+- Under `Manage` a mistyped salary can be removed; the one before it runs on.
+- After a finished amendment, enter a raise from before its first day: the list says that the amendment
+  states another earlier salary, and the offer after the save opens it for a new version.
+- An employee who becomes a contractor has no salary from that day. Hired again, their next salary says
+  `Not needed`.
+- Anonymizing an employee counts the finished amendments among the files that keep the name.
+- No salary, TAJ or tax identifier appears for a member anywhere, nor in the audit log's details.

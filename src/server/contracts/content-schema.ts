@@ -1,19 +1,21 @@
 import { z } from "zod";
 
 import {
+  CONTRACT_FIELD_KEYS,
+  CONTRACT_FIELD_MAX_LINES,
   CONTRACT_VALUE_KEYS,
   FIXED_ROW_KEYS,
   hasValue,
-  ORDER_FIELD_MAX_LINES,
-  ORDER_FIELD_KEYS,
   PROJECT_ROW_KEYS,
   type ContractContent,
+  type ContractKind,
+  type ContractValueKey,
 } from "@/src/lib/contracts";
 
 import { ContractError } from "./errors";
 
-/** Far above any real order; keeps a broken client from filling the table. */
-const LIMITS = { text: 8_000, inlines: 200, lines: ORDER_FIELD_MAX_LINES, rows: 60, blocks: 20 };
+/** Far above any real document; keeps a broken client from filling the table. */
+const LIMITS = { text: 8_000, inlines: 200, lines: CONTRACT_FIELD_MAX_LINES, rows: 60, blocks: 20 };
 
 const id = z.string().min(1).max(80);
 const inlines = z
@@ -29,7 +31,7 @@ const inlines = z
         bold: z.boolean().optional(),
       }),
       z.strictObject({ type: z.literal("value"), key: z.enum(CONTRACT_VALUE_KEYS) }),
-      z.strictObject({ type: z.literal("gap"), field: z.enum(ORDER_FIELD_KEYS) }),
+      z.strictObject({ type: z.literal("gap"), field: z.enum(CONTRACT_FIELD_KEYS) }),
     ]),
   )
   .max(LIMITS.inlines);
@@ -63,6 +65,7 @@ const contentSchema = z.strictObject({
             .max(LIMITS.rows),
         }),
         z.strictObject({ type: z.literal("paragraph"), id, content: inlines }),
+        z.strictObject({ type: z.literal("numberedList"), id, items: lines }),
         z.strictObject({ type: z.literal("signatures"), id, signatures: z.tuple([lines, lines]) }),
       ]),
     )
@@ -74,17 +77,25 @@ export function parseStoredContent(value: unknown): ContractContent | null {
   return value === null ? null : contentSchema.parse(value);
 }
 
-/** What an editor sent: well formed, and still with every amount and date the order has to state. */
-export function parseEditedContent(value: unknown, replacesEarlierPay: boolean): ContractContent {
+const REQUIRED_VALUES = {
+  order: ["fee", "effectiveFrom", "issuedOn"],
+  amendment: ["fee", "feeInWords", "effectiveFrom", "issuedOn"],
+} as const satisfies Record<ContractKind, readonly ContractValueKey[]>;
+
+/** What an editor sent: well formed, and still with every amount and date the document has to state. */
+export function parseEditedContent(
+  value: unknown,
+  kind: ContractKind,
+  replacesEarlierPay: boolean,
+): ContractContent {
   const parsed = contentSchema.safeParse(value);
   if (!parsed.success) throw new ContractError("invalid_content");
   const content: ContractContent = parsed.data;
 
-  const stated = (["fee", "effectiveFrom", "issuedOn"] as const).every((key) =>
-    hasValue(content, key),
-  );
-  if (!stated) throw new ContractError("value_missing");
-  // Nobody can type this one in or out: the rates have changed since the editor was opened.
+  if (!REQUIRED_VALUES[kind].every((key) => hasValue(content, key))) {
+    throw new ContractError("value_missing");
+  }
+  // Nobody can type this one in or out: the pay has changed since the editor was opened.
   if (hasValue(content, "previousFee") !== replacesEarlierPay) throw new ContractError("conflict");
   return content;
 }

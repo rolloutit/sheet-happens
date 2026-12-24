@@ -1,22 +1,33 @@
-export type { OrderDetailsForm } from "./details";
-export { ContractError, type ContractErrorCode } from "./errors";
-export { createOrderFile, type ContractFormat } from "./files";
+export {
+  createAmendment,
+  getDetailsForEmployee,
+  listAmendmentStatusForAdmin,
+  saveDetailsForEmployee,
+  type AmendmentStatusRow,
+  type AmendmentTarget,
+} from "./amendments";
+export type { ActorContext } from "./db";
+export type { ContractDetailsForm, ContractDetailsInput } from "./details";
 export {
   createNextVersion,
-  createOrder,
-  finishOrder,
-  getDetailsForAssignment,
-  getOrderForEditing,
+  finishContract,
+  getContractForEditing,
   keepProjectTerms,
+  saveContractDraft,
+  withdrawContract,
+  type ContractEdit,
+  type ContractForEditing,
+  type ContractTexts,
+} from "./documents";
+export { ContractError, type ContractErrorCode } from "./errors";
+export { createContractFile, type ContractFormat } from "./files";
+export {
+  createOrder,
+  getDetailsForAssignment,
   listOrderStatusForAdmin,
   saveDetailsForAssignment,
-  saveOrderDraft,
-  withdrawOrder,
-  type OrderDocumentSummary,
-  type OrderEdit,
-  type OrderForEditing,
   type OrderStatusRow,
   type OrderTarget,
 } from "./orders";
-export { createSignedCopyReadUrl, removeSignedCopy, uploadSignedOrder } from "./signed-copies";
-export type { ActorContext } from "./db";
+export type { ContractSummary } from "./records";
+export { createSignedCopyReadUrl, removeSignedCopy, uploadSignedCopy } from "./signed-copies";

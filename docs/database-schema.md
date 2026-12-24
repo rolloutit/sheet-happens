@@ -410,6 +410,18 @@ Constraints:
 - unique `(project_assignment_id, valid_from)`
 - no overlapping periods per assignment; enforced in service logic
 
+### base_salary_periods
+
+An employee's gross monthly base salary over time. Admin only, read by `src/server/salaries`.
+
+- `id uuid primary key`
+- `member_id uuid not null references members(id)`
+- `valid_from date not null`, `valid_to date null` (exclusive)
+- `monthly_amount numeric(14,2) not null`, `currency_code char(3) not null`
+- `note text null`, `created_by_member_id`, `created_at`
+
+Constraint: unique `(member_id, valid_from)`. Periods of one member never overlap.
+
 ### project_fees
 
 Instalments of a fixed-fee project. Admin only.
@@ -450,6 +462,12 @@ tax number, contact, `framework_contract_date`, `vat_added`, `preferred_language
 tab opens first). Deleted when the member is anonymized. The audit log names changed fields, never
 their values.
 
+### employee_legal_profiles
+
+One row per employee (`member_id` is the primary key, cascade): legal name, place and date of birth,
+mother's name, `social_security_number` (TAJ, 9 digits), `tax_identifier` (10 digits), `contract_date`.
+Deleted when the member is anonymized. The audit log names changed fields, never their values.
+
 ### project_order_terms
 
 One row per project (`project_id` is the primary key, cascade): the starting text of its orders in both
@@ -457,19 +475,20 @@ languages. No amounts.
 
 ### contract_documents
 
-One version of a contract document. For now only `type = 'subcontractor_order'`.
+One version of a contract document: `type` is `subcontractor_order` or `employment_amendment`.
 
 Key columns:
 
 - `id uuid primary key`
 - `type document_type not null`
 - `member_id uuid not null references members(id)`
-- `project_assignment_id uuid null references project_assignments(id)`
+- `project_assignment_id uuid null references project_assignments(id)`, null for an amendment
 - `effective_from date not null`, the first day of the pay it is about
 - `version integer not null`, `reference text not null`
 - `status contract_document_status not null`: `draft`, `downloaded`, `signed`, `void`
 - `hourly_rate`, `currency_code`, `previous_hourly_rate`, `previous_currency_code`: the contractor's
   own pay. What the client pays has no column here on purpose.
+- `base_salary`, `previous_base_salary`: the same for an amendment
 - `issued_on date not null`
 - `content_hu jsonb null`, `content_en jsonb null`: typed blocks; null for an order made elsewhere
 - `check_language`, `revision integer not null`
@@ -479,6 +498,8 @@ Key columns:
 Constraints:
 
 - unique `(project_assignment_id, effective_from, version)`
+- unique `(member_id, effective_from, version)` where `project_assignment_id is null`
+- check: an hourly rate with an assignment, or a base salary without one, never both or neither
 
 ## Time Tracking Tables
 

@@ -125,14 +125,16 @@ enum RateSource {
 }
 
 enum DocumentType {
-  CONTRACTOR_INVOICE  @map("contractor_invoice")
-  REPORT_EXPORT       @map("report_export")
-  PAYSLIP             @map("payslip")
-  HOURS_PROOF         @map("hours_proof")
-  SICK_NOTE           @map("sick_note")
-  ATTENDANCE_EXPORT   @map("attendance_export")
+  CONTRACTOR_INVOICE   @map("contractor_invoice")
+  REPORT_EXPORT        @map("report_export")
+  PAYSLIP              @map("payslip")
+  HOURS_PROOF          @map("hours_proof")
+  SICK_NOTE            @map("sick_note")
+  ATTENDANCE_EXPORT    @map("attendance_export")
   /// The signed copy of a contractor's order. Admin only: the search and the members never see it.
-  SUBCONTRACTOR_ORDER @map("subcontractor_order")
+  SUBCONTRACTOR_ORDER  @map("subcontractor_order")
+  /// The signed copy of an employment contract amendment. Admin only, like the orders.
+  EMPLOYMENT_AMENDMENT @map("employment_amendment")
 
   @@map("document_type")
 }

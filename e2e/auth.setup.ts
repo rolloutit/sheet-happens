@@ -218,7 +218,10 @@ async function resendPendingInvitation(browser: Browser) {
     }).toPass({ timeout: 15_000 });
 
     await page.getByRole("menuitem", { name: "Resend invitation" }).click();
-    await expect(page.getByRole("status")).toContainText(`Invitation resent to ${MEMBER_EMAIL}.`);
+    await expect(
+      // The dev server announces "Rendering..." in a status of its own.
+      page.getByRole("status").filter({ hasText: "Invitation resent" }),
+    ).toContainText(`Invitation resent to ${MEMBER_EMAIL}.`);
 
     const link = await waitForNewLink({
       email: MEMBER_EMAIL,

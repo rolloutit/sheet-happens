@@ -1,17 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  contractField,
+  contractFieldKeys,
   fillGaps,
   hasValue,
   inlinesToText,
   listGaps,
   mapInlines,
-  missingOrderFields,
   projectTermsOf,
   text,
   type ContractContent,
+  type ContractDetails,
   type ContractLanguage,
-  type OrderDetails,
 } from "@/src/lib/contracts";
 
 import { parseEditedContent } from "./content-schema";
@@ -20,7 +21,7 @@ import { orderDetails, orderValues } from "./test-support";
 
 const build = (
   language: ContractLanguage,
-  details: OrderDetails = orderDetails,
+  details: ContractDetails = orderDetails,
   replacesEarlierPay = true,
 ) => buildOrderContent({ language, details, reference: "REF-1", replacesEarlierPay });
 
@@ -63,12 +64,13 @@ describe("the fee of an order", () => {
 describe("missing details", () => {
   const bare = Object.fromEntries(
     Object.keys(orderDetails).map((key) => [key, null]),
-  ) as OrderDetails;
+  ) as ContractDetails;
 
   it("leaves a gap for every required one and only for those", () => {
     const gaps = new Set([...listGaps(build("hu", bare)), ...listGaps(build("en", bare))]);
-    const required = missingOrderFields(bare).filter(
+    const required = contractFieldKeys("order").filter(
       (key) =>
+        contractField(key).required &&
         ![
           "contractor.registrationNumber",
           "project.clientName",
@@ -149,24 +151,30 @@ describe("an edited order", () => {
 
   it("is refused without one of its linked values", () => {
     for (const key of ["fee", "effectiveFrom", "issuedOn"]) {
-      expect(() => parseEditedContent(without(build("hu"), key), true)).toThrow("value_missing");
+      expect(() => parseEditedContent(without(build("hu"), key), "order", true)).toThrow(
+        "value_missing",
+      );
     }
     // The earlier fee comes and goes with the rates, so there the page is out of date.
-    expect(() => parseEditedContent(without(build("hu"), "previousFee"), true)).toThrow("conflict");
-    expect(() => parseEditedContent(build("hu"), false)).toThrow("conflict");
-    expect(parseEditedContent(build("hu"), true)).toEqual(build("hu"));
+    expect(() => parseEditedContent(without(build("hu"), "previousFee"), "order", true)).toThrow(
+      "conflict",
+    );
+    expect(() => parseEditedContent(build("hu"), "order", false)).toThrow("conflict");
+    expect(parseEditedContent(build("hu"), "order", true)).toEqual(build("hu"));
   });
 
   it("is refused when it holds anything the model does not know", () => {
-    expect(() => parseEditedContent({ ...build("hu"), clientRate: "7777.77" }, true)).toThrow(
-      "invalid_content",
-    );
+    expect(() =>
+      parseEditedContent({ ...build("hu"), clientRate: "7777.77" }, "order", true),
+    ).toThrow("invalid_content");
   });
 
   it("loses control characters", () => {
     const pasted = mapInlines(build("hu"), (inlines) =>
       inlines.map((item) => (item.type === "text" ? { ...item, text: `a\u0000\u000bb` } : item)),
     );
-    expect(JSON.stringify(parseEditedContent(pasted, true))).not.toMatch(/\\u0000|\\u000b/);
+    expect(JSON.stringify(parseEditedContent(pasted, "order", true))).not.toMatch(
+      /\\u0000|\\u000b/,
+    );
   });
 });

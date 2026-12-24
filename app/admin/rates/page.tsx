@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { amendmentRow, orderRow } from "@/app/admin/contracts/contract-rows";
 import { AppShell } from "@/src/components/layout/AppShell";
 import { getMemberPreferenceOptions } from "@/src/lib/member-preferences";
 import {
@@ -8,13 +9,13 @@ import {
   requireAdminAppMember,
 } from "@/src/server/auth/app-access";
 import { listClientRatesForAdmin } from "@/src/server/client-billing";
-import { listOrderStatusForAdmin } from "@/src/server/contracts";
+import { listAmendmentStatusForAdmin, listOrderStatusForAdmin } from "@/src/server/contracts";
 import { listProjectsForAdmin } from "@/src/server/projects";
 import { listAssignmentRatesForAdmin, listMemberRatesForAdmin } from "@/src/server/rates";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import { AdminRatesTable } from "./AdminRatesTable";
 import { ClientRatesSection, type ClientRateFilter } from "./ClientRatesSection";
-import { OrdersSection } from "./OrdersSection";
+import { ContractsSection } from "./ContractsSection";
 
 export const dynamic = "force-dynamic";
 
@@ -29,12 +30,13 @@ export default async function AdminRatesPage({ searchParams }: AdminRatesPagePro
   const clientRateFilter: ClientRateFilter =
     requested === "missing" || requested === "stale" ? requested : "all";
   const today = getTodayIsoInTimezone(admin.timezone);
-  const [rates, assignmentRates, projects, clientRates, orders] = await Promise.all([
+  const [rates, assignmentRates, projects, clientRates, orders, amendments] = await Promise.all([
     listMemberRatesForAdmin(),
     listAssignmentRatesForAdmin(),
     listProjectsForAdmin(),
     listClientRatesForAdmin(today),
     listOrderStatusForAdmin(today),
+    listAmendmentStatusForAdmin(today),
   ]);
   const preferenceOptions = getMemberPreferenceOptions();
   const todayDate = new Date().toISOString().slice(0, 10);
@@ -71,7 +73,16 @@ export default async function AdminRatesPage({ searchParams }: AdminRatesPagePro
           initialFilter={clientRateFilter}
         />
 
-        <OrdersSection rows={orders} />
+        <ContractsSection
+          kind="order"
+          rows={orders.map(orderRow)}
+          currencyOptions={preferenceOptions.currencies}
+        />
+        <ContractsSection
+          kind="amendment"
+          rows={amendments.map(amendmentRow)}
+          currencyOptions={preferenceOptions.currencies}
+        />
       </section>
     </AppShell>
   );

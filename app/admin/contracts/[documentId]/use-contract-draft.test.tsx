@@ -1,11 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { OrderForEditing } from "@/src/server/contracts";
-import { saveOrderAction } from "../actions";
-import { useOrderDraft } from "./use-order-draft";
+import type { ContractForEditing } from "@/src/server/contracts";
+import { saveContractAction } from "../actions";
+import { useContractDraft } from "./use-contract-draft";
 
-vi.mock("../actions", () => ({ saveOrderAction: vi.fn() }));
+vi.mock("../actions", () => ({ saveContractAction: vi.fn() }));
 
 const order = {
   id: "order-1",
@@ -13,8 +13,8 @@ const order = {
   content: { hu: { version: 1, blocks: [] }, en: { version: 1, blocks: [] } },
   values: { issuedOn: "2027-01-01" },
   checkLanguage: null,
-} as unknown as OrderForEditing;
-const save = vi.mocked(saveOrderAction);
+} as unknown as ContractForEditing;
+const save = vi.mocked(saveContractAction);
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 const sent = () => save.mock.calls.map(([edit]) => [edit.revision, edit.issuedOn]);
 
@@ -27,9 +27,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-describe("useOrderDraft", () => {
+describe("useContractDraft", () => {
   it("saves once, a second after the last change", async () => {
-    const { result } = renderHook(() => useOrderDraft(order));
+    const { result } = renderHook(() => useContractDraft(order));
     act(() => result.current.change({ issuedOn: "2027-01-02" }));
     await wait(600);
     act(() => result.current.change({ issuedOn: "2027-01-03" }));
@@ -50,7 +50,7 @@ describe("useOrderDraft", () => {
           finishFirst = () => resolve({ status: "success", data: { revision: edit.revision + 1 } });
         }),
     );
-    const { result } = renderHook(() => useOrderDraft(order));
+    const { result } = renderHook(() => useContractDraft(order));
     act(() => result.current.change({ issuedOn: "2027-01-02" }));
     await wait(1000);
     act(() => result.current.change({ issuedOn: "2027-01-03" }));
@@ -66,7 +66,7 @@ describe("useOrderDraft", () => {
 
   it("never saves over somebody else's copy, until theirs is loaded", async () => {
     save.mockResolvedValueOnce({ status: "error", message: "changed", code: "conflict" });
-    const { result } = renderHook(() => useOrderDraft(order));
+    const { result } = renderHook(() => useContractDraft(order));
     act(() => result.current.change({ issuedOn: "2027-01-02" }));
     await wait(1000);
     act(() => result.current.change({ issuedOn: "2027-01-03" }));
@@ -83,7 +83,7 @@ describe("useOrderDraft", () => {
 
   it("keeps the text after a failed save and sends it on a retry", async () => {
     save.mockRejectedValueOnce(new Error("offline"));
-    const { result } = renderHook(() => useOrderDraft(order));
+    const { result } = renderHook(() => useContractDraft(order));
     act(() => result.current.change({ issuedOn: "2027-01-02" }));
     await wait(1000);
     expect(result.current.save.status).toBe("failed");
@@ -93,13 +93,13 @@ describe("useOrderDraft", () => {
   });
 
   it("sends the last second of typing when the page is left, but not for a deleted draft", async () => {
-    const left = renderHook(() => useOrderDraft(order));
+    const left = renderHook(() => useContractDraft(order));
     act(() => left.result.current.change({ issuedOn: "2027-01-02" }));
     left.unmount();
     await wait(0);
     expect(save).toHaveBeenCalledTimes(1);
 
-    const deleted = renderHook(() => useOrderDraft(order));
+    const deleted = renderHook(() => useContractDraft(order));
     act(() => deleted.result.current.change({ issuedOn: "2027-01-02" }));
     act(() => deleted.result.current.stop());
     deleted.unmount();
