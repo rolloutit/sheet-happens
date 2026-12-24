@@ -1261,6 +1261,7 @@ Expected result:
 - The invoice panel is only available after admin approval.
 - The PDF upload succeeds and the page confirms the invoice was uploaded.
 - The timesheet status changes to invoiced.
+- The amount field asks for the net amount, without VAT, and starts with the approved total.
 - The invoice summary shows invoice number, amount, file name, upload time, and uploaded status.
 - Uploading a second invoice for the same approved revision is blocked.
 - The audit log contains an `invoice.uploaded` row.
@@ -1313,6 +1314,8 @@ Expected result:
 - The uploaded PDF is visible to the admin before acceptance.
 - The admin can compare the PDF manually with the approved timesheet totals.
 - The review page shows whether the declared invoice amount matches the system amount.
+- An invoice uploaded with its gross amount (net + 27% VAT) also says `Matches`, with a line that names
+  the net amount and the VAT. Any other difference says `Mismatch`.
 - Accepting the invoice changes the timesheet status to accepted.
 - The invoice status changes to accepted and can no longer be reviewed again.
 - The audit log contains an `invoice.accepted` row.
