@@ -5580,7 +5580,9 @@ only: hours, timesheets and pay are the same either way. Design:
   billable and non-billable hours, with a table by person, project, month, or person and project.
 - Pick a month with a client rate change in the middle: `Person and project` lists both rates with their
   hours, and the revenue matches the invoice of that month.
-- Billable hours without a client rate are shown separately, with a link to enter the rates.
+- Billable hours without a client rate are shown separately, with a link to enter the rates. For
+  an older period the link also lists people who have since left the project.
+- `This year` leaves out project fees dated after the current month.
 - A fixed-fee project shows its fees in the period, the hours spent and the revenue per hour. With a
   member filter, fees are left out and the page says so.
 - Declared monthly hours are included. If the client rate changed during a declared month, the page
