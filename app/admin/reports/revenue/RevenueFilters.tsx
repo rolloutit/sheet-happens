@@ -11,6 +11,8 @@ import { usePickerLabels } from "@/src/i18n/picker-labels";
 import type { ReportFilterOption, ReportFilterOptions } from "@/src/server/reports";
 
 export type RevenueFiltersProps = {
+  /** The report the filters belong to. */
+  path: "/admin/reports/revenue" | "/admin/reports/margin";
   from: string;
   to: string;
   projectIds: readonly string[];
@@ -26,7 +28,7 @@ export type RevenueFiltersProps = {
 
 /** Months and scope. A plain GET form, so a filtered report has an address of its own. */
 export function RevenueFilters(props: RevenueFiltersProps) {
-  const { from, to, projectIds, projectGroupIds, memberIds, options, presets } = props;
+  const { path, from, to, projectIds, projectGroupIds, memberIds, options, presets } = props;
   const t = useTranslations("RevenueReport.filters");
   const locale = useLocale();
   const pickerLabels = usePickerLabels();
@@ -41,14 +43,14 @@ export function RevenueFilters(props: RevenueFiltersProps) {
   function presetHref(preset: { from: string; to: string }) {
     const params = new URLSearchParams({ from: preset.from, to: preset.to });
     for (const { name, values } of scopes) for (const value of values) params.append(name, value);
-    return `/admin/reports/revenue?${params}` as Route;
+    return `${path}?${params}` as Route;
   }
 
   return (
     <form
       // The pickers keep their own state, so a new address has to build them again.
       key={[from, to, ...scopes.map(({ values }) => values.join())].join("|")}
-      action="/admin/reports/revenue"
+      action={path}
       className="grid gap-3 rounded-[var(--radius-lg)] border border-border bg-card px-4 py-4 shadow-soft"
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -107,7 +109,7 @@ export function RevenueFilters(props: RevenueFiltersProps) {
             {t("apply")}
           </Button>
           <Button asChild variant="ghost">
-            <Link href="/admin/reports/revenue">{t("clear")}</Link>
+            <Link href={path}>{t("clear")}</Link>
           </Button>
         </div>
       </div>

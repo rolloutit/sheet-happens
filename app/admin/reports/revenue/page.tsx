@@ -44,7 +44,12 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
       <section className="mx-auto grid w-full max-w-[73.75rem] gap-4 px-4 py-8 sm:px-6 lg:px-8">
         <SectionHead eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} />
         <ReportTabs current="revenue" />
-        <RevenueFilters {...filters} options={options} presets={presets} />
+        <RevenueFilters
+          path="/admin/reports/revenue"
+          {...filters}
+          options={options}
+          presets={presets}
+        />
         <RevenueReport
           report={report}
           durationDisplayFormat={admin.durationDisplayFormat}
