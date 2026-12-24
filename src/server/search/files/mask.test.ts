@@ -66,6 +66,14 @@ describe("toFileWords", () => {
     expect(toFileWords(text, "CONTRACTOR_INVOICE")).toContain(" 12345678 ");
   });
 
+  it("keeps no number read from a picture of them, and no number of a sick note at all", () => {
+    // One digit misread, and the check digit no longer gives the TAJ number away.
+    const misread = "TAJ 128 456 7gg";
+    expect(toFileWords("Bruttó 987 654", "PAYSLIP", misread)).toBe(" 654 987 brutto taj ");
+    expect(toFileWords(misread, "SICK_NOTE", misread)).toBe(" taj ");
+    expect(toFileWords("", "CONTRACTOR_INVOICE", misread)).toBe(" 128 456 7gg taj ");
+  });
+
   it("is empty when there is nothing to find", () => {
     expect(toFileWords(" \n - . ", "PAYSLIP")).toBe("");
     expect(toFileWords("x".repeat(61), "PAYSLIP")).toBe("");

@@ -54,6 +54,8 @@ and left two copies of react, zod and chromatic in the lockfile; the ranges dedu
 - PDF export (`src/server/pdf`) shells out to Typst: needs `typst` on PATH or `TYPST_BIN` set
   (pin 0.15.1 to match the Dockerfile). Production runs it from the Dockerfile image.
   `pnpm test:pdf` renders the templates for real; plain `pnpm test` never invokes Typst.
+- Scans and photos are read by Tesseract and Poppler (`docs/ocr.md`), which the Docker image has.
+  Without them the file index leaves pictures out. `pnpm test:ocr` needs them; CI runs it.
 - Object storage is S3-compatible; local dev uses MinIO on `:9000` (console `:9001`).
 
 ## Architecture rules

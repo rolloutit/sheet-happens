@@ -5192,9 +5192,15 @@ content of files, the manual, stepping into a person or project, and recent item
     nothing is found.** Open the address of such a file, copied from an admin's browser: it is refused.
 37. Delete a payslip or replace a sick note: the old file's words stop finding it at once. Archive a
     member, then anonymize them: no file of theirs is found by its content any more.
-38. Upload a scanned PDF, a photo and a password-protected PDF: each is still found by person and month.
+38. Upload a password-protected PDF and a photo without any text: each is still found by person and month.
     `/admin/system` counts them under `Files without text`, and warns only about files that could not
     be read after several attempts.
+    - Attach a sharp, straight phone photo of a printed sick note, and upload a scanned invoice (PDF). In a
+      few minutes each is found by a printed word in it, by its owner and an admin, and by nobody else.
+    - Search for the TAJ number, the birth date and any other number on the photographed note: nothing is
+      found by them. On the scanned invoice an amount is found.
+    - `/admin/system` shows `Reading scans and photos` as passed. A tilted, blurred or handwritten note may
+      stay without text; that is not a defect (`docs/ocr.md`).
 
 ### Stepping in, as an admin
 

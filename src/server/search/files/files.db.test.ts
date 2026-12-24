@@ -22,6 +22,7 @@ import {
 import { INDEXED_TYPES } from "./file-words";
 import { findInFiles } from "./find-in-files";
 import { deleteLeftovers, indexWaitingFiles, MAX_ATTEMPTS } from "./indexer";
+import type { Ocr } from "./ocr";
 
 const HOUR = 60 * 60 * 1000;
 const t = (key: string) => key;
@@ -183,7 +184,62 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("search in files", () => {
     });
   }, 60_000);
 
-  it("reads a file once, retries a failed one a few times, and skips pictures", async () => {
+  it("reads pictures where it can, and catches up once it can", async () => {
+    await rolledBack(async (tx) => {
+      const [owner, other] = await tx.member.findMany({
+        where: { currentProfile: "EMPLOYEE" },
+        orderBy: { email: "asc" },
+      });
+      const { storage } = storageWith(() => "Letterhead");
+      const photo = await addDocument(tx, owner!.id, "SICK_NOTE", "image/jpeg");
+      const scan = await addDocument(tx, owner!.id, "HOURS_PROOF");
+      const stored = (documentId: string) =>
+        tx.documentText.findUniqueOrThrow({ where: { documentId } });
+
+      await indexWaitingFiles({ db: tx, storage });
+      expect(await stored(photo.id)).toMatchObject({ status: "NO_TEXT", error: "ocr_unavailable" });
+      expect(await stored(scan.id)).toMatchObject({
+        ...{ status: "READY", words: " letterhead ", error: "ocr_unavailable" },
+      });
+
+      const ocr = {
+        readPhoto: vi.fn(async () => ({ text: "Lázas TAJ 128 456 7gg", failed: false })),
+        readPages: vi.fn(async () => ({ text: "Atlas 128 456", failed: false })),
+      };
+      await indexWaitingFiles({ db: tx, storage, ocr });
+      // A misread identifier has no right check digit any more, so no number of it is kept.
+      expect(await stored(photo.id)).toMatchObject({ words: " lazas taj ", error: null });
+      expect(await stored(scan.id)).toMatchObject({ words: " 128 456 atlas letterhead " });
+      expect(ocr.readPages).toHaveBeenCalledWith(expect.anything(), [1]);
+
+      // Read once, and found by its owner and by nobody else.
+      const readings = ocr.readPhoto.mock.calls.length;
+      await indexWaitingFiles({ db: tx, storage, ocr });
+      expect(ocr.readPhoto).toHaveBeenCalledTimes(readings);
+      const find = async (whose: { memberId: string } | "everyone") =>
+        (await findInFiles(tx as SearchDb, { query: "lázas", t }, { type: "SICK_NOTE", whose }))(
+          photo.id,
+        ).text;
+      expect(await find({ memberId: owner!.id })).toBe("lazas");
+      expect(await find({ memberId: other!.id })).toBeUndefined();
+      expect(await find("everyone")).toBe("lazas");
+
+      // Too large for good, or not read this time.
+      const again = async (readPhoto: Ocr["readPhoto"]) => {
+        await tx.documentText.delete({ where: { documentId: photo.id } });
+        await indexWaitingFiles({ db: tx, storage, ocr: { ...ocr, readPhoto } });
+        return stored(photo.id);
+      };
+      expect(await again(async () => "too_large")).toMatchObject({
+        ...{ status: "NO_TEXT", error: "too_large" },
+      });
+      expect(await again(async () => ({ text: "", failed: true }))).toMatchObject({
+        ...{ status: "FAILED", error: "ocr" },
+      });
+    });
+  }, 60_000);
+
+  it("reads a file once, and retries a failed one a few times", async () => {
     await rolledBack(async (tx) => {
       const members = await tx.member.findMany({ take: 2, orderBy: { email: "asc" } });
       let now = Date.now();
@@ -227,7 +283,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("search in files", () => {
             where: { id: fatal.id },
             data: { status: "DELETED", deletedAt: new Date() },
           });
-          return { status: "read", text: "Too late" };
+          return { status: "read", text: "Too late", scannedPages: [] };
         },
       });
       expect(whileReading).toMatchObject({ status: "FAILED", error: "interrupted", attempts: 1 });
@@ -242,7 +298,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("search in files", () => {
       });
       await run(working.storage);
       expect(await stored(file.id)).toMatchObject({
-        ...{ status: "READY", words: " readable ", attempts: 1, error: null },
+        ...{ status: "READY", words: " readable ", attempts: 1 },
       });
       now += 2 * HOUR;
       await run(working.storage);

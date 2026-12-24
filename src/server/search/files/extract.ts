@@ -8,7 +8,8 @@ const MEMORY_CHECK_MS = 25;
 const TIMEOUT_MS = 20_000;
 
 export type ExtractedText =
-  | { status: "read"; text: string }
+  /** `scannedPages`: the numbers of those with next to no text, which may be pictures of one. */
+  | { status: "read"; text: string; scannedPages: number[] }
   /** Needs a password, so its text is nobody's to read here. */
   | { status: "protected" }
   | { status: "damaged" | "timeout" | "memory" | "crashed" };

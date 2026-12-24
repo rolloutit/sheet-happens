@@ -31,8 +31,17 @@ describe("extractPdfText", () => {
     expect(await extractPdfText(bytes)).toEqual({
       status: "read",
       text: expect.stringContaining("Parkolási díj"),
+      scannedPages: [1],
     });
     expect(bytes.byteLength).toBeGreaterThan(0);
+  });
+
+  it("takes a page for a scan unless it has text of its own", async () => {
+    const scannedPages = async (text: string) =>
+      ((await extractPdfText(page(text))) as { scannedPages: number[] }).scannedPages;
+
+    expect(await scannedPages("Scanned with SomeScanner 1 / 1, 2026.11.13. 10:42:31")).toEqual([1]);
+    expect(await scannedPages("An invoice for the work of November. ".repeat(3))).toEqual([]);
   });
 
   it("keeps the words of separate lines and columns apart", async () => {

@@ -5,12 +5,15 @@ import { getObjectStorage, type ObjectStorage } from "@/src/server/storage/objec
 
 import { extractPdfText, type ExtractedText } from "./extract";
 import { INDEXED_TYPES, toFileWords, type IndexedType } from "./file-words";
+import { isOcrAvailable, tesseract, type Ocr } from "./ocr";
 
 /** Raise it when the stored words would come out differently: every file is then read again. */
-export const EXTRACTOR_VERSION = 1;
+export const EXTRACTOR_VERSION = 2;
 export const MAX_ATTEMPTS = 3;
 /** Long enough for an outage of the file storage to pass between two attempts. */
 const RETRY_AFTER_MS = 60 * 60 * 1000;
+/** The file has a picture that this machine could not read. It is read again by one that can. */
+const OCR_UNAVAILABLE = "ocr_unavailable";
 const LOCK = { id: "6001134311443833414", name: "file-index" };
 
 type IndexerDb = Pick<typeof prisma, "document" | "documentText">;
@@ -18,6 +21,8 @@ type Deps = {
   db?: IndexerDb;
   storage?: () => ObjectStorage;
   extract?: (bytes: Uint8Array) => Promise<ExtractedText>;
+  /** `null` where pictures cannot be read. */
+  ocr?: Ocr | null;
   now?: () => Date;
 };
 
@@ -30,12 +35,13 @@ export const indexableDocuments = {
 } satisfies Prisma.DocumentWhereInput;
 
 /** The indexable files with nothing stored yet, or with something to do again. */
-export function waitingDocuments(now: Date) {
+export function waitingDocuments(now: Date, { canReadPictures }: { canReadPictures: boolean }) {
   return {
     ...indexableDocuments,
     OR: [
       { text: { is: null } },
       { text: { is: { extractorVersion: { lt: EXTRACTOR_VERSION } } } },
+      ...(canReadPictures ? [{ text: { is: { error: OCR_UNAVAILABLE } } }] : []),
       {
         text: {
           is: {
@@ -52,11 +58,14 @@ export function waitingDocuments(now: Date) {
 /** One run of the background job: nothing to do costs one query and no lock. */
 export async function runFileIndexer() {
   await deleteLeftovers(prisma);
+  const canReadPictures = await isOcrAvailable();
   const waiting = await prisma.document.findFirst({
-    where: waitingDocuments(new Date()),
+    where: waitingDocuments(new Date(), { canReadPictures }),
     select: { id: true },
   });
-  return waiting ? withAdvisoryLock(LOCK, () => indexWaitingFiles()) : null;
+  return waiting
+    ? withAdvisoryLock(LOCK, () => indexWaitingFiles({ ocr: canReadPictures ? tesseract : null }))
+    : null;
 }
 
 /** What is stored of files that were deleted since, or whose owner was anonymized. */
@@ -68,14 +77,14 @@ export async function deleteLeftovers(db: IndexerDb) {
  * Reads every waiting file, one at a time, the newest first: a fresh upload does not wait for the
  * backlog. The same query is the queue, the retry and the first run over the files already there.
  */
-export async function indexWaitingFiles(deps: Deps = {}) {
+export async function indexWaitingFiles(deps: Deps) {
   const db = deps.db ?? prisma;
   const now = deps.now ?? (() => new Date());
   let indexed = 0;
 
   for (;;) {
     const document = await db.document.findFirst({
-      where: waitingDocuments(now()),
+      where: waitingDocuments(now(), { canReadPictures: Boolean(deps.ocr) }),
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       select: {
         id: true,
@@ -114,29 +123,41 @@ export async function indexWaitingFiles(deps: Deps = {}) {
   }
 }
 
+type Result = { status: "READY" | "NO_TEXT" | "FAILED"; words: string; error: string | null };
+
 async function readWords(
   document: { type: string; contentType: string; storageBucket: string; storageKey: string },
-  { storage = getObjectStorage, extract = extractPdfText }: Deps,
-): Promise<{ status: "READY" | "NO_TEXT" | "FAILED"; words: string; error: string | null }> {
-  // A photographed sick note: finding text in a picture is a later decision.
-  if (document.contentType !== "application/pdf") {
-    return { status: "NO_TEXT", words: "", error: null };
-  }
+  { storage = getObjectStorage, extract = extractPdfText, ocr = null }: Deps,
+): Promise<Result> {
+  const without = (status: "NO_TEXT" | "FAILED", error: string): Result => ({
+    ...{ status, words: "", error },
+  });
+  const isPdf = document.contentType === "application/pdf";
+  if (!isPdf && !ocr) return without("NO_TEXT", OCR_UNAVAILABLE);
 
   let body: Uint8Array;
   try {
     const { storageBucket: bucket, storageKey: key } = document;
     ({ body } = await storage().getObject({ bucket, key }));
   } catch {
-    return { status: "FAILED", words: "", error: "storage" };
+    return without("FAILED", "storage");
   }
 
-  const extracted = await extract(body);
-  if (extracted.status === "protected") return { status: "NO_TEXT", words: "", error: "protected" };
-  if (extracted.status !== "read") {
-    return { status: "FAILED", words: "", error: extracted.status };
-  }
+  const written = isPdf ? await extract(body) : null;
+  if (written?.status === "protected") return without("NO_TEXT", "protected");
+  if (written && written.status !== "read") return without("FAILED", written.status);
 
-  const words = toFileWords(extracted.text, document.type as IndexedType);
-  return { status: words ? "READY" : "NO_TEXT", words, error: null };
+  const pages = written?.scannedPages ?? [];
+  const seen = !written
+    ? await ocr!.readPhoto(body)
+    : pages.length > 0 && ocr
+      ? await ocr.readPages(body, pages)
+      : null;
+  if (seen === "too_large") return without("NO_TEXT", "too_large");
+
+  const words = toFileWords(written?.text ?? "", document.type as IndexedType, seen?.text);
+  // Said of a file with words too: what could not be read is missing from them.
+  const error = seen?.failed ? "ocr" : pages.length > 0 && !ocr ? OCR_UNAVAILABLE : null;
+  if (words) return { status: "READY", words, error };
+  return error === "ocr" ? without("FAILED", error) : { status: "NO_TEXT", words, error };
 }

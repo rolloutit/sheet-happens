@@ -11,13 +11,18 @@ import { getDocumentProxy } from "unpdf";
 
 const { bytes, maxPages, maxLength } = workerData;
 
+/** Fewer letters than this is a scan: at most the stamp or the page number its program has added. */
+const MIN_LETTERS = 50;
+
 try {
   const pdf = await getDocumentProxy(bytes, { verbosity: 0 });
+  const scannedPages = [];
   let text = "";
 
   for (let number = 1; number <= Math.min(pdf.numPages, maxPages); number += 1) {
     const page = await pdf.getPage(number);
     const { items } = await page.getTextContent();
+    const start = text.length;
     let previous = null;
     for (const item of items) {
       if (!("str" in item)) continue;
@@ -25,12 +30,13 @@ try {
       text += item.hasEOL ? `${item.str}\n` : item.str;
       previous = item;
     }
+    if (text.slice(start).replace(/\P{L}/gu, "").length < MIN_LETTERS) scannedPages.push(number);
     text += "\n";
     page.cleanup();
     if (text.length >= maxLength) break;
   }
 
-  parentPort.postMessage({ status: "read", text: text.slice(0, maxLength) });
+  parentPort.postMessage({ status: "read", text: text.slice(0, maxLength), scannedPages });
 } catch (error) {
   // Only the kind of the problem: a message could quote the file.
   parentPort.postMessage({

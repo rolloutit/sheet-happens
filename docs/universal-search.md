@@ -263,7 +263,7 @@ characters), because a description must not lose its end; only the first 120 are
 | Payslip                         | PDF            | yes, with identifiers masked (below)                                |
 | Contractor invoice              | PDF            | yes                                                                 |
 | Hours proof                     | PDF            | yes                                                                 |
-| Sick note                       | PDF, PNG, JPEG | only a PDF that has real text; a photo needs OCR                    |
+| Sick note                       | PDF, PNG, JPEG | yes, without any number                                             |
 | Report PDF, attendance workbook | PDF, XLSX      | no: generated from data that is already searchable; title is enough |
 
 **Where it goes.** One table, `document_texts`: document id, status (`READY`, `NO_TEXT`, `FAILED`),
@@ -280,6 +280,7 @@ loop and advisory lock, so a slow PDF cannot delay reminders:
    used for payslips) in a worker thread, with limits on time, memory, pages and text length. The
    thread gets none of the app's environment variables. The attempt is counted before the file is read,
    so one that takes the app down with it is not tried forever.
+   A scanned page or a photo is read by Tesseract (`ocr.md`).
 3. Mask, fold, store. A file that fails three times is left alone and counted on `/admin/system`. One
    that needs a password is `NO_TEXT`.
 
@@ -307,15 +308,15 @@ finds Lena's invoice with a parking fee in it.
 **Payslips reverse an earlier decision** (agreed 2026-12-23). `leave-allowance-timesheet-export.md`
 says tax id, salary and address are never read out of the parser. Indexing puts a second copy of the
 payslip's words in the database and its backups, so the **tax id, TAJ number and bank account are masked
-before storing**, and nobody can search for them. **Sick notes are masked the same way**, as they carry
-the TAJ number. Written in groups they are recognized by their check digit, and any eight digits in a
-row go, whatever they are. Salary and address become searchable, by admins and
+before storing**, and nobody can search for them. Written in groups
+they are recognized by their check digit, and any eight digits in a row go, whatever they are. **Of a sick
+note no number is stored at all**: it carries the TAJ number and is often a scan, where a misread digit
+breaks the check. Salary and address become searchable, by admins and
 by the employee. That document is updated in the same PR as the feature. The leave parser itself does
 not change.
 
-**OCR is a later decision.** Photos and scanned PDFs end as `NO_TEXT` and are still found by person,
-month and file name. Their count tells whether OCR is worth it. If so, it runs on our own server
-(Tesseract, Hungarian + English), not in a cloud service: sick notes are health data.
+**Scans and photos** are read on our own server (Tesseract, Hungarian + English), not in a cloud service:
+sick notes are health data. What it can and cannot read, and its limits, are in `ocr.md`.
 
 ## 7. Delivery
 
@@ -332,7 +333,8 @@ Each step is one PR into `develop` and useful alone.
    the anonymization hook.
 5. **Comfort (M).** Done. Drill-in, recent items, manual topics.
 6. **Quick add (M).** Done. `2h30 atlas code review` logs time (`time-entry-suggestions.md` Q1).
-7. **Later, separate decisions.** OCR; a real person page.
+7. **Scans and photos.** Good ones are done; hard photos are decided later (`ocr.md` §6).
+8. **Later, a separate decision.** A real person page.
 
 **Tests.** Unit: matching, endings, ranking. Per provider: a member never receives another member's
 row or file text, an employee gets no timesheets, a contractor no payslips, rows carry no amount, no
