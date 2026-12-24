@@ -189,9 +189,10 @@ month, in forints. It has the same months and filters as the revenue report.
   hours that were worked. The running month counts salary up to today. The hourly rate the employee can
   see is not used.
 - **End of a salary.** Somebody who leaves keeps an open salary on record, so it stops at the last day
-  of their work schedule or when they are archived.
+  of their work schedule or when they are archived. The days between two schedules are not paid.
 - **Salaries without hours.** An employee who logged nothing in a month has a cost and no project. It is
-  shown in a line of its own and is in none of the figures.
+  shown in a line of its own and is in none of the figures. The line gives no amount while a contribution
+  or an exchange rate for it is missing.
 - **Employer contribution and exchange rates** are entered at the bottom of the page: a percentage that
   holds from a month on, and one rate per month and currency for the months in view. Nothing fetches
   them. Both are audited.

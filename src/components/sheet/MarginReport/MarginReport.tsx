@@ -161,7 +161,9 @@ export function MarginReport({
       ) : null}
       {unlogged ? (
         <ResultBanner tone="info">
-          {t("unlogged", { people: unlogged.people, amount: money(unlogged.cost) })}
+          {unlogged.cost === null
+            ? t("unloggedIncomplete", { people: unlogged.people })
+            : t("unlogged", { people: unlogged.people, amount: money(unlogged.cost) })}
         </ResultBanner>
       ) : null}
     </>

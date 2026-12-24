@@ -4334,6 +4334,7 @@
       "enterSettings": "Beírás lent"
     },
     "unlogged": "{people, plural, other {# alkalmazott}} egy vagy több hónapban nem rögzített órát. Az ezekre a hónapokra jutó bérük, {amount}, nincs benne a fenti számokban.",
+    "unloggedIncomplete": "{people, plural, other {# alkalmazott}} egy vagy több hónapban nem rögzített órát. Az ezekre a hónapokra jutó bérük nincs benne a fenti számokban. Az összege akkor látható, ha minden megvan hozzá.",
     "fixedFeeLeftOut": "A projektdíj nem egy emberhez tartozik, ezért a projektdíjas projektek a tagra szűrt riportban nem szerepelnek.",
     "fixedFeeNotInTable": "A projektdíjas projektek nincsenek ebben a táblázatban, mert a díjuk nem egy emberhez tartozik.",
     "empty": {

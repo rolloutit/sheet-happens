@@ -86,7 +86,7 @@ export const Incomplete: Story = {
       ...report,
       totals: { ...report.totals, ...incomplete },
       projects: [{ ...report.projects[0]!, ...incomplete }, ...report.projects.slice(1)],
-      unlogged: { cost: "1500000.00", people: 2 },
+      unlogged: { cost: null, people: 2 },
       missing: {
         clientRateMinutes: 750,
         ...{ pay: ["Anna Example", "Bence Example"], contributionMonths: ["2026-10"] },
@@ -102,7 +102,15 @@ export const Incomplete: Story = {
     await expect(
       canvas.getByText(/No exchange rate is entered for: EUR \(November 2026\)/),
     ).toBeVisible();
-    await expect(canvas.getByText(/2 employees logged no hours/)).toBeVisible();
+    await expect(canvas.getByText(/2 employees logged no hours.*once nothing is/)).toBeVisible();
+  },
+};
+
+export const UnloggedSalaries: Story = {
+  args: { report: { ...report, unlogged: { cost: "1500000.00", people: 1 } } },
+  play: async ({ canvasElement }) => {
+    const note = within(canvasElement).getByText(/1 employee logged no hours/);
+    await expect(note).toHaveTextContent(/1,500,000/);
   },
 };
 

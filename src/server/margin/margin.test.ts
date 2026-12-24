@@ -27,7 +27,7 @@ type Person = {
   profiles?: [from: string, to: string | null, profile: "EMPLOYEE" | "CONTRACTOR"][];
   rates?: Rate[];
   salaries?: Rate[];
-  scheduleEnds?: (string | null)[];
+  schedules?: [from: string, lastDay: string | null][];
   deletedAt?: string;
 };
 type Work = {
@@ -35,6 +35,7 @@ type Work = {
   on: ProjectId;
   day: string;
   hours: number;
+  declared?: boolean;
   /** What the submitted timesheet holds for it. */
   submitted?: { amount: string; currencyCode: string };
 };
@@ -65,9 +66,9 @@ function report(world: World, filters: Partial<RevenueFilters> = {}, today = "20
       groupBy: async ({ by }: { by: string[] }) =>
         entries
           .filter(({ on }) => by.includes("memberId") || inScope(on))
-          .map(({ who, on, day, hours, submitted }) => ({
+          .map(({ who, on, day, hours, declared, submitted }) => ({
             ...{ memberId: who, projectId: on, projectAssignmentId: `${who}:${on}` },
-            ...{ localDate: date(day), source: "GRID", billable: true },
+            ...{ localDate: date(day), source: declared ? "DECLARED" : "GRID", billable: true },
             lockedByTimesheetRevisionId: submitted ? "revision" : null,
             _sum: { durationMinutes: hours * 60 },
           })),
@@ -98,14 +99,16 @@ function report(world: World, filters: Partial<RevenueFilters> = {}, today = "20
       findMany: async () =>
         people
           .filter(({ id }) => ofMember(id))
-          .map(({ id, profile = "CONTRACTOR", profiles, rates, scheduleEnds = [], deletedAt }) => ({
+          .map(({ id, profile = "CONTRACTOR", profiles, rates, schedules = [], deletedAt }) => ({
             ...{ id, displayName: id, firstName: "", lastName: "", email: "" },
             ...{ currentProfile: profile, deletedAt: deletedAt ? date(deletedAt) : null },
             defaultRatePeriods: hourly(rates),
             profilePeriods: (profiles ?? [["2026-01-01", null, profile]]).map(
               ([from, to, value], index) => period([from, to, { profile: value }], index),
             ),
-            employmentSchedules: scheduleEnds.map((end) => ({ validTo: end ? date(end) : null })),
+            employmentSchedules: schedules.map(([from, lastDay]) => ({
+              ...{ validFrom: date(from), validTo: lastDay ? date(lastDay) : null },
+            })),
           })),
     },
     timesheetSnapshotLine: {
@@ -239,11 +242,17 @@ describe("getMarginReport", () => {
   it("stops the salary of somebody who left", async () => {
     const work: Work[] = [{ who: "Anna", on: "atlas", day: "2026-10-05", hours: 10 }];
     const clientRates = { "Anna:atlas": open };
-    const scheduled = { ...employee, scheduleEnds: ["2025-12-31", "2026-10-10"] };
+    const schedules: Person["schedules"] = [
+      ["2025-01-01", "2025-12-31"],
+      ["2026-01-01", "2026-10-10"],
+    ];
+    const scheduled = { ...employee, schedules };
     expect((await report({ people: [scheduled], work, clientRates })).totals.cost).toBe(
       "220000.00",
     );
-    const archived = { ...employee, scheduleEnds: [null], deletedAt: "2026-10-20" };
+    const archived: Person = {
+      ...{ ...employee, schedules: [["2026-01-01", null]], deletedAt: "2026-10-20" },
+    };
     expect((await report({ people: [archived], work, clientRates })).totals.cost).toBe("440000.00");
     // And from then on it is not listed as a salary without hours either.
     const next = await report(
@@ -251,6 +260,75 @@ describe("getMarginReport", () => {
       { from: "2026-11", to: "2026-11" },
     );
     expect(next.unlogged).toBeNull();
+  });
+
+  it("pays nobody between two employments", async () => {
+    const schedules: Person["schedules"] = [
+      ["2026-03-01", "2026-03-31"],
+      ["2026-10-22", null],
+    ];
+    const people = [{ ...employee, schedules }];
+    const away = await report({ people, work: [] }, { from: "2026-04", to: "2026-09" });
+    expect(away.unlogged).toBeNull();
+    const back = await report({ people, work: [] });
+    expect(back.unlogged).toEqual({ cost: "220000.00", people: 1 });
+    // The first schedule may have been entered later than the salary.
+    const before = await report({ people, work: [] }, { from: "2026-02", to: "2026-02" });
+    expect(before.unlogged).toEqual({ cost: "682000.00", people: 1 });
+  });
+
+  it("finds the salary of a declared month that somebody joined later", async () => {
+    const work: Work[] = [
+      { who: "Anna", on: "atlas", day: "2026-10-01", hours: 10, declared: true },
+    ];
+    const joined: Person = { ...employee, salaries: [["2026-10-22", null, "620000"]] };
+    const world: World = { people: [joined], work, clientRates: { "Anna:atlas": open } };
+    const result = await report(world);
+    expect(result.missing.pay).toEqual([]);
+    expect(result.totals).toMatchObject({ cost: "220000.00", margin: "-20000.00" });
+    const never = await report({ ...world, people: [{ ...employee, salaries: [] }] });
+    expect(never.missing.pay).toEqual(["Anna"]);
+  });
+
+  it("takes hours from before the first profile for what somebody started as", async () => {
+    const result = await report({
+      people: [
+        {
+          ...{ id: "Anna", profile: "EMPLOYEE" as const, rates: contractor.rates },
+          profiles: [
+            ["2026-12-01", null, "EMPLOYEE"],
+            ["2026-11-01", "2026-12-01", "CONTRACTOR"],
+          ],
+        },
+      ],
+      work: [{ who: "Anna", on: "atlas", day: "2026-10-05", hours: 10 }],
+      clientRates: { "Anna:atlas": open },
+    });
+    expect(result.totals).toMatchObject({ cost: "50000.00", margin: "150000.00" });
+  });
+
+  it("keeps the salary of a month that was submitted after a change to contractor", async () => {
+    const submitted = { amount: "50000", currencyCode: "HUF" };
+    const result = await report({
+      people: [
+        {
+          ...{ id: "Anna", rates: contractor.rates },
+          profiles: [
+            ["2026-01-01", "2026-10-11", "EMPLOYEE"],
+            ["2026-10-11", null, "CONTRACTOR"],
+          ],
+          salaries: [["2026-01-01", "2026-10-11", "620000"]],
+        },
+      ],
+      work: [
+        { who: "Anna", on: "atlas", day: "2026-10-05", hours: 10, submitted },
+        { who: "Anna", on: "atlas", day: "2026-10-12", hours: 10, submitted },
+      ],
+      clientRates: { "Anna:atlas": open },
+    });
+    // Both lines of the timesheet, and ten days of salary and contribution.
+    expect(result.totals).toMatchObject({ cost: "320000.00", margin: "80000.00" });
+    expect(result.unlogged).toBeNull();
   });
 
   it("knows on which day somebody was an employee and when a contractor", async () => {
@@ -354,6 +432,13 @@ describe("getMarginReport", () => {
     expect(result.unlogged).toEqual({ cost: "1364000.00", people: 1 });
     expect(result.totals.cost).toBe("0.00");
     expect((await report(world, { projectIds: ["atlas"] })).unlogged).toBeNull();
+
+    // Half of a salary is not an amount to show.
+    const early = await report({ ...world, contributions: [] });
+    expect(early.unlogged).toEqual({ cost: null, people: 1 });
+    const inEuros: Person = { ...employee, salaries: [["2026-01-01", null, "2000", "EUR"]] };
+    const unconverted = await report({ people: [inEuros], work: [] });
+    expect(unconverted.unlogged).toEqual({ cost: null, people: 1 });
   });
 });
 

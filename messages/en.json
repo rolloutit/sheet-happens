@@ -4334,6 +4334,7 @@
       "enterSettings": "Enter it below"
     },
     "unlogged": "{people, plural, one {# employee} other {# employees}} logged no hours in one or more months. Their salary for those months, {amount}, is not in the figures above.",
+    "unloggedIncomplete": "{people, plural, one {# employee} other {# employees}} logged no hours in one or more months. Their salary for those months is not in the figures above. Its amount is shown once nothing is missing for it.",
     "fixedFeeLeftOut": "The fee of a fixed-fee project belongs to no single person, so these projects are left out while the report is filtered by member.",
     "fixedFeeNotInTable": "Fixed-fee projects are not in this table, because their fee belongs to no single person.",
     "empty": {

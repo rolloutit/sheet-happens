@@ -48,8 +48,11 @@ export type MarginReport = {
   months: MarginMonthRow[];
   /** Fixed-fee projects are missing from the whole report, because it is about some people only. */
   fixedFeeLeftOut: boolean;
-  /** Salaries of employees who logged nothing in a month. In none of the figures above. */
-  unlogged: { cost: string; people: number } | null;
+  /**
+   * Salaries of employees who logged nothing in a month. In none of the figures above. The cost is null
+   * while a contribution or an exchange rate for it is missing.
+   */
+  unlogged: { cost: string | null; people: number } | null;
   missing: {
     /** Billable time without a client rate. */
     clientRateMinutes: number;
@@ -110,6 +113,7 @@ export async function getMarginReport(
         "projectId",
         "projectAssignmentId",
         "localDate",
+        "source",
         "lockedByTimesheetRevisionId",
       ],
       where: {
@@ -158,7 +162,7 @@ export async function getMarginReport(
         ...{ id: true, displayName: true, firstName: true, lastName: true, email: true },
         ...{ currentProfile: true, deletedAt: true, defaultRatePeriods: periodSelect },
         profilePeriods: { select: { id: true, profile: true, validFrom: true, validTo: true } },
-        employmentSchedules: { select: { validTo: true } },
+        employmentSchedules: { select: { validFrom: true, validTo: true } },
       },
     }),
     db.projectAssignment.findMany({
@@ -187,7 +191,11 @@ export async function getMarginReport(
         currentProfile: member.currentProfile,
         profiles: member.profilePeriods.map(toPeriod),
         rates: member.defaultRatePeriods.map(toPeriod),
-        lastPaidDay: lastPaidDay(member),
+        archivedOn: member.deletedAt ? toDay(member.deletedAt) : null,
+        schedules: member.employmentSchedules.map(({ validFrom, validTo }) => ({
+          from: toDay(validFrom),
+          lastDay: validTo ? toDay(validTo) : null,
+        })),
         salary: salaries.get(member.id) ?? [],
       },
     ]),
@@ -250,21 +258,23 @@ export async function getMarginReport(
     const tallies = talliesFor(projectId, month, memberId);
     for (const tally of tallies) tally.minutes += minutes;
 
-    // A submitted timesheet is what the contractor is paid by; its lines are added below.
-    if (entry.lockedByTimesheetRevisionId) continue;
-
-    if ((findPeriodOn(member.profiles, day)?.profile ?? member.currentProfile) === "EMPLOYEE") {
+    // Submitting locks a whole month, also the days before somebody became a contractor in it.
+    const submittedWork = entry.lockedByTimesheetRevisionId !== null;
+    if (profileOn(member, day) === "EMPLOYEE") {
       const key = `${memberId}:${month}`;
       const worked = employed.get(key) ?? new Map();
       employed.set(key, worked);
       const part = worked.get(projectId) ?? { minutes: 0, unpaidDay: false };
       worked.set(projectId, part);
       part.minutes += minutes;
-      if (!salaryOn(member, day)) part.unpaidDay = true;
+      // A declared month sits on its 1st even when the person joined later in it.
+      const days = entry.source === "DECLARED" ? daysOf(month) : [day];
+      if (!submittedWork && !days.some((each) => salaryOn(member, each))) part.unpaidDay = true;
       continue;
     }
 
-    if (tallies.length === 0) continue;
+    // A submitted timesheet is what the contractor is paid by; its lines are added below.
+    if (submittedWork || tallies.length === 0) continue;
     const rate =
       findPeriodOn(overrides.get(entry.projectAssignmentId) ?? [], day) ??
       findPeriodOn(member.rates, day);
@@ -338,16 +348,21 @@ export async function getMarginReport(
     }
   }
 
-  const unlogged = { cost: 0, people: new Set<string>() };
+  const unlogged = { cost: 0, known: true, people: new Set<string>() };
   for (const member of limited ? [] : memberById.values()) {
     for (const month of monthsBetween(from, to)) {
       if (employed.has(`${member.id}:${month}`)) continue;
       const { byCurrency, contributionKnown } = costOf(member, month);
       if (byCurrency.size === 0) continue;
-      if (!contributionKnown) contributionMonths.add(month);
+      if (!contributionKnown) {
+        contributionMonths.add(month);
+        unlogged.known = false;
+      }
       unlogged.people.add(member.id);
       for (const [code, cents] of byCurrency) {
-        unlogged.cost += money.convert(Math.round(cents), code, month) ?? 0;
+        const huf = money.convert(Math.round(cents), code, month);
+        if (huf === null) unlogged.known = false;
+        else unlogged.cost += huf;
       }
     }
   }
@@ -375,7 +390,10 @@ export async function getMarginReport(
     fixedFeeLeftOut,
     unlogged:
       unlogged.people.size > 0
-        ? { cost: fromCents(unlogged.cost), people: unlogged.people.size }
+        ? {
+            cost: unlogged.known ? fromCents(unlogged.cost) : null,
+            people: unlogged.people.size,
+          }
         : null,
     missing: {
       clientRateMinutes,
@@ -444,28 +462,38 @@ class Exchange {
   }
 }
 
-function salaryOn(member: { salary: SalaryPeriod[]; lastPaidDay: string | null }, day: string) {
-  if (member.lastPaidDay !== null && day > member.lastPaidDay) return null;
-  return findPeriodOn(member.salary, day);
+type Profile = "EMPLOYEE" | "CONTRACTOR";
+
+/** Hours from an older system can be older than the first profile on record, which then holds for them. */
+function profileOn(
+  member: { profiles: (DatedPeriod & { profile: Profile })[]; currentProfile: Profile },
+  day: string,
+) {
+  const [first] = [...member.profiles].sort((left, right) =>
+    left.validFrom.localeCompare(right.validFrom),
+  );
+  if (first && day < first.validFrom) return first.profile;
+  return findPeriodOn(member.profiles, day)?.profile ?? member.currentProfile;
 }
 
-/** Nobody ends the salary of somebody who leaves, but their work schedule or their account does end. */
-function lastPaidDay(member: {
-  deletedAt: Date | null;
-  employmentSchedules: { validTo: Date | null }[];
-}) {
-  const ends = member.employmentSchedules.map(({ validTo }) => validTo);
-  // The last day of a schedule is included, unlike in the rate periods.
-  const lastScheduled =
-    ends.length > 0 && !ends.includes(null)
-      ? ends
-          .map((end) => toDay(end!))
-          .sort()
-          .at(-1)!
-      : null;
-  const left = member.deletedAt ? toDay(member.deletedAt) : null;
-  if (lastScheduled === null || left === null) return lastScheduled ?? left;
-  return lastScheduled < left ? lastScheduled : left;
+/**
+ * Nobody ends the salary of somebody who leaves, but their work schedule or their account does end. A
+ * day between two schedules is not paid either. A salary from before the first schedule is.
+ */
+function salaryOn(
+  member: {
+    salary: SalaryPeriod[];
+    archivedOn: string | null;
+    schedules: { from: string; lastDay: string | null }[];
+  },
+  day: string,
+) {
+  const { archivedOn, schedules } = member;
+  if (archivedOn !== null && day > archivedOn) return null;
+  const employed =
+    schedules.every(({ from }) => day < from) ||
+    schedules.some(({ from, lastDay }) => from <= day && (lastDay === null || day <= lastDay));
+  return employed ? findPeriodOn(member.salary, day) : null;
 }
 
 function toPeriod<T extends { id: string; validFrom: Date; validTo: Date | null }>(
