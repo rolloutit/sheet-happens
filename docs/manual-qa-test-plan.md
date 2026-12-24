@@ -5186,7 +5186,10 @@ content of files, the manual, stepping into a person or project, and recent item
     and an invoice the review page, a leave the filtered leave list. Close a drawer and reload: it
     stays closed.
 17. An inactive person and an archived project are found, last in their group, with a label. The
-    archived project's drawer has nothing to edit, assign or end. An archived person is not found.
+    archived project's drawer has nothing to edit, assign or end.
+    An archived person is found as well, labelled `archived`: `Enter` opens their page with the notice on
+    top, and `Tab` lists no `Edit details`, `Rates`, `Leave` or report. An anonymized person is not found
+    at all, and a non-admin finds none of these people.
 18. With more than five hits the heading says how many there are. `Open all … in the list`, where it is
     offered, opens a list that holds all of them.
 19. Search for a word from a leave note: the row says `found in the note` and does not quote it. No row

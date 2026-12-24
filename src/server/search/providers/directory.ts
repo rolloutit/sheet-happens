@@ -1,4 +1,4 @@
-/* People, projects and what connects them. Admins only; a deleted member never appears. */
+/* People, projects and what connects them. Admins only. */
 import { personHref } from "@/src/lib/person-links";
 import type { Prisma } from "@/src/server/db/generated/client";
 
@@ -8,7 +8,16 @@ import { typeWords } from "../words";
 
 export const adminOnly = (viewer: SearchViewer) => viewer.isAdmin;
 
-/** "Deleted" is what the people page calls archived: such a member has no page to open. */
+/**
+ * Whoever has a page about them, archived people included. An anonymized one has none, and neither
+ * their name nor what they left behind may find them.
+ */
+export const findablePerson = { anonymizedAt: null } satisfies Prisma.MemberWhereInput;
+
+/**
+ * "Deleted" is what the people page calls archived. The pages of rates, leave and the like do not
+ * list such a member, so only the person row finds them; their page leads on to the rest.
+ */
 export const liveMember = {
   deletedAt: null,
   status: { not: "DELETED" },
@@ -19,12 +28,16 @@ export const findableProject = {
   OR: [{ deletedAt: null }, { status: "ARCHIVED" }],
 } satisfies Prisma.ProjectWhereInput;
 
+/** The people page's own rule for "archived". */
+export const isArchivedMember = (member: { status: string; deletedAt: Date | null }) =>
+  member.deletedAt !== null || member.status === "DELETED";
+
 export const people: SearchProvider = {
   type: "person",
   isAvailable: adminOnly,
   async load({ t }, db) {
     const members = await db.member.findMany({
-      where: liveMember,
+      where: findablePerson,
       select: {
         id: true,
         displayName: true,
@@ -32,6 +45,7 @@ export const people: SearchProvider = {
         lastName: true,
         email: true,
         status: true,
+        deletedAt: true,
         // The ones a rejected timesheet opened repeat its reason, which finds the timesheet.
         timeReopenings: { where: { source: "ADMIN" }, select: { reason: true } },
         profilePeriods: { where: { reason: { not: null } }, select: { reason: true } },
@@ -42,8 +56,10 @@ export const people: SearchProvider = {
       id: member.id,
       title: member.displayName,
       subtitle: member.email,
-      badge: memberBadge(member.status, t),
-      dormant: member.status === "INACTIVE",
+      badge: isArchivedMember(member)
+        ? t("AppShell.command.badges.archived")
+        : memberBadge(member.status, t),
+      dormant: isArchivedMember(member) || member.status === "INACTIVE",
       href: personHref(member.id),
       words: [member.firstName, member.lastName],
       notes: [

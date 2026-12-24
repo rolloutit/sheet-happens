@@ -2,7 +2,12 @@ import { personHref, personLinks } from "@/src/lib/person-links";
 import { prisma } from "@/src/server/db/client";
 
 import { withParams } from "./links";
-import { adminOnly, findableProject, liveMember } from "./providers/directory";
+import {
+  adminOnly,
+  findablePerson,
+  findableProject,
+  isArchivedMember,
+} from "./providers/directory";
 import { loadRecords } from "./records";
 import { toResultItem } from "./search";
 import type {
@@ -40,8 +45,10 @@ async function lookInsidePerson(
   db: SearchDb,
 ): Promise<InsideRecord> {
   const member = await db.member.findFirst({
-    where: { id, ...liveMember },
+    where: { id, ...findablePerson },
     select: {
+      status: true,
+      deletedAt: true,
       currentProfile: true,
       // Whoever changed profile keeps the paperwork of the old one.
       payslips: { take: 1, select: { id: true } },
@@ -51,11 +58,13 @@ async function lookInsidePerson(
   });
   if (!member) return { links: [], groups: [] };
 
+  const isArchived = isArchivedMember(member);
   const isEmployee = member.currentProfile === "EMPLOYEE";
   const links: (InsideLink | false)[] = [
     { kind: "overview", href: personHref(id) },
-    { kind: "edit", href: personLinks.edit(id) },
-    { kind: "rates", href: personLinks.rates(id) },
+    // The edit drawer, the rates and the leave page do not know an archived member.
+    !isArchived && { kind: "edit", href: personLinks.edit(id) },
+    !isArchived && { kind: "rates", href: personLinks.rates(id) },
     (isEmployee || member.payslips.length > 0) && {
       kind: "payslips",
       href: personLinks.payslips(id),
@@ -65,15 +74,20 @@ async function lookInsidePerson(
       href: personLinks.timesheets(id),
     },
     // The leave page lists employees only.
-    isEmployee && { kind: "leave", href: personLinks.leave(id) },
-    { kind: "report", href: personLinks.report(id) },
+    isEmployee && !isArchived && { kind: "leave", href: personLinks.leave(id) },
+    // It opens on the current month; the overview leads to the last one an archived member worked in.
+    !isArchived && { kind: "report", href: personLinks.report(id) },
   ];
 
   return {
     links: links.filter((link) => link !== false),
     groups: await assignedGroup(
       "project",
-      member.projectAssignments.map(({ projectId, active }) => ({ id: projectId, active })),
+      member.projectAssignments.map(({ projectId, active }) => ({
+        id: projectId,
+        // Archiving leaves the assignments as they were, but nobody works on them any more.
+        active: active && !isArchived,
+      })),
       context,
       db,
     ),

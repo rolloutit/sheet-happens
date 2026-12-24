@@ -62,7 +62,8 @@ Hungarian endings are tolerated by one small rule: a typed word also matches a k
 payslips or timesheets (by profile, and both for somebody who changed it), leave, this month's report,
 and the projects they are assigned to. On a project: details, this month's report and its people. The
 overview gathers everything about one person (`person-page.md`), and is also what `Enter` opens; the
-rest are existing pages with an existing filter.
+rest are existing pages with an existing filter. For an archived person only the overview and the
+payslips or timesheets are listed: the other pages do not know them.
 
 - A person or project in such a list can be stepped into as well, to any depth. `Backspace` in the empty
   field goes back one level and restores what was typed there.
@@ -358,7 +359,9 @@ Decided 2026-12-23:
    a person result opens the person page, `/admin/people/<id>`. The edit drawer keeps its address and
    is one step away, on the page and under `Tab`.
 2. **Inactive people and archived projects are found**, ranked last, with a badge: old payslips and
-   invoices often belong to them. Deleted ones never appear.
+   invoices often belong to them. **Archived people too, since 2026-12-24**: the person is found and
+   their page leads on to their paperwork, but their payslips, timesheets and hours are not results of
+   their own. Anonymized people and deleted projects never appear.
 3. **Non-admins cannot search colleagues**, only their own data, including text they wrote: entry
    descriptions and leave notes.
 4. Contractors also find their timesheets and invoices by the rejection reason an admin wrote to them.

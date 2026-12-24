@@ -37,6 +37,7 @@ const rows = {
       firstName: "Lena",
       lastName: "Varga",
       ...lena,
+      deletedAt: null,
       timeReopenings: [{ reason: "Forgot the offsite" }],
       profilePeriods: [{ reason: "Moved to a contract" }],
       defaultRatePeriods: [{ note: "Yearly raise" }],
@@ -49,6 +50,7 @@ const rows = {
       displayName: "Lenard Old",
       email: "old@example.com",
       status: "INACTIVE",
+      deletedAt: null as Date | null,
       timeReopenings: [],
       profilePeriods: [],
       defaultRatePeriods: [],
@@ -534,6 +536,33 @@ describe("what a row says", () => {
       ["p-atlas-old", "archived"],
     ]);
   });
+
+  it("finds an archived person, last and labelled, and offers no list that leaves them out", async () => {
+    const { db, calls } = fakeDb();
+    const [lena, inactive] = rows.member;
+    const gone = { ...inactive!, status: "DELETED", deletedAt: day("2026-06-01") };
+    const members = [
+      { ...gone, id: "m-gone", displayName: "Lena Gone" },
+      ...Array.from({ length: 5 }, (_, index) => ({ ...lena!, id: `m-${index}` })),
+    ];
+    const findMany = db.member.findMany;
+    db.member.findMany = vi.fn(async (args: never) => {
+      await findMany(args);
+      return members;
+    }) as never;
+
+    const few = await searchData({ viewer: admin, query: "lena gone", locale: "en", t }, { db });
+    expect(few.find(({ type }) => type === "person")?.items).toEqual([
+      expect.objectContaining({ badge: "archived", href: "/admin/people/m-gone" }),
+    ]);
+    // Anonymized people stay out, whatever they left behind.
+    expect(calls.member?.map(({ where }) => where)).toContainEqual({ anonymizedAt: null });
+
+    const many = await searchData({ viewer: admin, query: "lena", locale: "en", t }, { db });
+    const people = many.find(({ type }) => type === "person");
+    expect(people).toMatchObject({ total: 6, moreHref: null });
+    expect(people?.items.map(({ id }) => id)).not.toContain("m-gone");
+  });
 });
 
 describe("groups", () => {
@@ -671,6 +700,8 @@ describe("findRecords", () => {
 
 describe("lookInside", () => {
   const member = {
+    status: "ACTIVE",
+    deletedAt: null as Date | null,
     currentProfile: "EMPLOYEE",
     payslips: [] as { id: string }[],
     timesheets: [] as { id: string }[],
@@ -723,6 +754,21 @@ describe("lookInside", () => {
     expect(kinds).toContain("payslips");
   });
 
+  it("leads from an archived person only to the pages that know them", async () => {
+    const archived = {
+      ...member,
+      ...{ status: "DELETED", deletedAt: day("2026-06-01"), payslips: [{ id: "ps-1" }] },
+      projectAssignments: [{ active: true, projectId: "p-atlas" }],
+    };
+    const { kinds, groups } = await look(admin, { type: "person", id: "m-gone" }, archived);
+
+    expect(kinds).toEqual(["overview", "payslips"]);
+    // The assignment was never ended, but nobody works on it any more.
+    expect(groups[0]?.items).toEqual([
+      expect.objectContaining({ id: "p-atlas", badge: "inactive" }),
+    ]);
+  });
+
   it("lists a project's pages and its people", async () => {
     const { links, groups } = await look(
       admin,
@@ -760,7 +806,7 @@ describe("lookInside", () => {
     expect({ links, groups }).toEqual({ links: [], groups: [] });
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "m-x", deletedAt: null, status: { not: "DELETED" } },
+        where: { id: "m-x", anonymizedAt: null },
       }),
     );
   });
