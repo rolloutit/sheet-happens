@@ -30,6 +30,7 @@ import {
 import { Field } from "@/src/components/ui/Field";
 import { SectionHead } from "@/src/components/ui/SectionHead";
 import { Textarea } from "@/src/components/ui/Textarea";
+import { INVOICE_VAT_PERCENT, matchInvoiceAmount } from "@/src/lib/invoice-amount";
 import {
   mapMemberToShellProfile,
   mapMemberToShellUser,
@@ -509,10 +510,8 @@ function InvoiceReviewCard({
                   )}
                   {comparison?.matches ? t("invoice.match") : t("invoice.mismatch")}
                 </div>
-                {!comparison?.matches ? (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {t("invoice.difference", { amount: comparison?.difference ?? "-" })}
-                  </p>
+                {comparison?.note ? (
+                  <p className="mt-2 text-xs text-muted-foreground">{comparison.note}</p>
                 ) : null}
               </div>
             </div>
@@ -915,22 +914,36 @@ function getInvoiceComparison(
   locale: string,
   t: AdminTimesheetsTranslator,
 ) {
-  const systemAmount = Number(review.totalAmount);
-  const invoiceAmount = Number(invoice.declaredAmount);
-  const sameCurrency = review.currencyCode === invoice.currencyCode;
-  const difference = sameCurrency ? invoiceAmount - systemAmount : null;
+  const match = matchInvoiceAmount(
+    { amount: review.totalAmount, currencyCode: review.currencyCode },
+    { amount: invoice.declaredAmount, currencyCode: invoice.currencyCode },
+  );
+  const systemTotal = formatMoney(review.totalAmount, review.currencyCode, locale);
+  const difference = formatMoney(
+    (Number(invoice.declaredAmount) - Number(review.totalAmount)).toFixed(2),
+    review.currencyCode,
+    locale,
+  );
 
   return {
-    systemTotal: formatMoney(review.totalAmount, review.currencyCode, locale),
+    systemTotal,
     invoiceTotal: formatMoney(invoice.declaredAmount, invoice.currencyCode, locale),
-    matches: sameCurrency && Math.abs(difference ?? 0) < 0.005,
-    difference:
-      difference === null
-        ? t("invoice.currencyDifference", {
-            system: review.currencyCode,
-            invoice: invoice.currencyCode,
-          })
-        : formatMoney(difference.toFixed(2), review.currencyCode, locale),
+    matches: match === "net" || match === "gross",
+    note: {
+      net: null,
+      gross: t("invoice.grossEntered", {
+        net: systemTotal,
+        vat: difference,
+        rate: INVOICE_VAT_PERCENT,
+      }),
+      different: t("invoice.difference", { amount: difference }),
+      currency: t("invoice.difference", {
+        amount: t("invoice.currencyDifference", {
+          system: review.currencyCode,
+          invoice: invoice.currencyCode,
+        }),
+      }),
+    }[match],
   };
 }
 

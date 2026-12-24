@@ -496,7 +496,12 @@ function InvoiceUploadForm({
           />
         )}
       </Field>
-      <Field label={t("invoice.declaredAmount")} required>
+      {/* A cancellation repeats the rejected invoice's amount, whichever one that was. */}
+      <Field
+        label={isCancellation ? t("invoice.declaredAmount") : t("invoice.netAmount")}
+        hint={isCancellation ? undefined : t("invoice.netAmountHint")}
+        required
+      >
         {({ id, describedBy, invalid }) => (
           <Input
             id={id}

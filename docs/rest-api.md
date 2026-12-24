@@ -348,13 +348,13 @@ Uploads the contractor invoice PDF for an approved (or invoice-rejected) month t
 `uploadContractorInvoice`, with the same validation as the upload form. Scope `invoices:write`.
 `multipart/form-data` fields:
 
-| Field            | Required | Description                                                                                                                                           |
-| ---------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `file`           | yes      | The PDF, at most 10 MB. Must be `application/pdf` (or a `.pdf` name), have a `.pdf` filename and start with `%PDF-`.                                  |
-| `invoiceNumber`  | yes      | 1–120 characters.                                                                                                                                     |
-| `declaredAmount` | yes      | Decimal with up to two places, e.g. `8062.00`. Positive, except a cancellation invoice, which must exactly negate the rejected invoice.               |
-| `currencyCode`   | yes      | ISO 4217, must match the approved timesheet's currency (case-insensitive).                                                                            |
-| `invoiceRole`    | no       | `ORIGINAL`, `CANCELLATION` or `REPLACEMENT`. Omitted, the workflow's next step is used; given, it must match it (`409 INVOICE_STEP_MISMATCH` if not). |
+| Field            | Required | Description                                                                                                                                                            |
+| ---------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`           | yes      | The PDF, at most 10 MB. Must be `application/pdf` (or a `.pdf` name), have a `.pdf` filename and start with `%PDF-`.                                                   |
+| `invoiceNumber`  | yes      | 1–120 characters.                                                                                                                                                      |
+| `declaredAmount` | yes      | The net amount, without VAT: a decimal with up to two places, e.g. `8062.00`. Positive, except a cancellation invoice, which must exactly negate the rejected invoice. |
+| `currencyCode`   | yes      | ISO 4217, must match the approved timesheet's currency (case-insensitive).                                                                                             |
+| `invoiceRole`    | no       | `ORIGINAL`, `CANCELLATION` or `REPLACEMENT`. Omitted, the workflow's next step is used; given, it must match it (`409 INVOICE_STEP_MISMATCH` if not).                  |
 
 ```bash
 curl -s "$BASE/timesheets/2026-07/invoice" -H "Authorization: Bearer $TOKEN" \
