@@ -21,6 +21,9 @@ const expected = {
   invoiceNumber: "FGY-2026/11",
   amount: "700000",
   currencyCode: "HUF",
+  period: { start: "2026-10-01", end: "2026-10-31" },
+  totalMinutes: 70 * 60,
+  hours: [{ projectId: "a", minutes: 70 * 60, hourlyRate: "10000" }],
 };
 
 const INVOICE = `SZÁMLA
@@ -32,7 +35,8 @@ Vevő: PÉLDA FŐVÁLLALKOZÓ
 Korlátolt Felelősségű Társaság
 1000 Mintaváros Fő út 1.
 Adószám: 10000001-2-41
-Szoftverfejlesztés 1 db 700 000 27% 189 000 889 000
+Számla kelte: 2026.11.05. Teljesítés: 2026.10.31. Fizetési határidő: 2026.11.13.
+Szoftverfejlesztés 70 óra 10 000 700 000 27% 189 000 889 000
 Nettó összesen: 700\u00a0000,00 Ft
 Fizetendő: 889 000 Ft`;
 
@@ -47,6 +51,12 @@ describe("checkInvoiceText", () => {
       seller: found,
       invoiceNumber: "found",
       amount: "found",
+      issueDate: "found",
+      performanceDate: "found",
+      service: "found",
+      hours: "found",
+      hourlyRate: "found",
+      isLumpSum: false,
     });
   });
 
@@ -124,6 +134,14 @@ describe("checkInvoiceText", () => {
   ])("looks for %s in %s", (amount, text, isThere) => {
     expect(checks(text, { amount, currencyCode: "EUR" }).amount).toBe(
       isThere ? "found" : "missing",
+    );
+  });
+
+  it("reads ß as ss", () => {
+    const german = { ...seller, address: "10115 Musterstadt, Hauptstrasse 5" };
+
+    expect(checks("Hauptstraße 5, 10115 Musterstadt", { seller: german }).seller.address).toBe(
+      "found",
     );
   });
 

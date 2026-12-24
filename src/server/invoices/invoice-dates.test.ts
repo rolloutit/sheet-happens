@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+
+import { checkInvoiceDates } from "./invoice-dates";
+import { plainLetters } from "./invoice-text";
+
+const dates = (text: string, invoiceNumber = "INV-7") =>
+  checkInvoiceDates(plainLetters(text), {
+    invoiceNumber,
+    period: { start: "2026-10-01", end: "2026-10-31" },
+  });
+
+describe("checkInvoiceDates", () => {
+  it.each([
+    ["Hungarian", "Számla kelte: 2026. november 5.\nTeljesítés időpontja: 2026. október 31."],
+    ["English", "Invoice date: November 5th, 2026\nDate of supply: 31/10/2026"],
+    ["German", "Rechnungsdatum: 5. November 2026\nLeistungszeitraum: 01.10.2026 bis 31.10.2026"],
+    ["German, same day", "Rechnungsdatum: 05.11.2026\nLeistungsdatum entspricht Rechnungsdatum"],
+    ["French", "Date de facturation : 5 novembre 2026\nPériode : 01/10/2026 au 31/10/2026"],
+    ["Spanish", "Fecha de emisión: 5 de noviembre de 2026\nFecha de operación: 31/10/2026"],
+    ["Italian", "Data fattura: 05/11/2026\nPeriodo di competenza: ottobre 2026"],
+    ["Dutch", "Factuurdatum: 05-11-2026\nPeriode: oktober 2026"],
+    ["Polish", "Data wystawienia: 5 listopada 2026\nData sprzedaży: 31.10.2026"],
+    ["Czech", "Datum vystavení: 5. 11. 2026\nDatum uskutečnění plnění: 31. 10. 2026"],
+    ["Slovak", "Dátum vyhotovenia: 05.11.2026\nDátum dodania: 31.10.2026"],
+    ["Croatian", "Datum izdavanja: 5. studenoga 2026.\nDatum isporuke: 31.10.2026."],
+    ["Serbian", "Датум издавања: 05.11.2026.\nДатум промета: 31.10.2026."],
+    ["Romanian", "Issue date (Data emiterii): 05.11.2026\nPerioada: 01.10.2026-31.10.2026"],
+    ["Bulgarian", "Дата на издаване: 05.11.2026 г.\nДата на данъчното събитие: 31.10.2026 г."],
+    ["Ukrainian", "Дата складання: 5 листопада 2026\nПеріод: жовтень 2026"],
+    ["Turkish", "Fatura tarihi: 05.11.2026\nHizmet dönemi: Ekim 2026"],
+    ["Vietnamese", "Ngày (date) 05 tháng (month) 11 năm (year) 2026\nOctober 2026"],
+  ])("finds both dates on an invoice: %s", (_language, text) => {
+    expect(dates(text)).toEqual({ issueDate: "found", performanceDate: "found" });
+  });
+
+  it("matches a row of labels with the row of their dates", () => {
+    expect(dates("Kelt Teljesítés Fizetési határidő\n2026.11.05. 2026.10.31. 2026.11.13.")).toEqual(
+      { issueDate: "found", performanceDate: "found" },
+    );
+    // The dates can come first, as on an invoice of invoice-generator.com.
+    expect(dates("Nov 3, 2026\nNov 18, 2026\nUSD 500\nDate:\nDue Date:").issueDate).toBe("found");
+    expect(dates("Nov 18, 2026\nUSD 500\nDate:\nDue Date:").issueDate).toBe("missing");
+  });
+
+  it.each([
+    "Due date: 19.11.2026",
+    "Invoice date:\nDue date: 19.11.2026",
+    "Order date: 05.11.2026",
+    "Invoice date: soon",
+    "Invoice date: 45.13.2026",
+  ])("does not take another date for the date of issue: %s", (text) => {
+    expect(dates(text).issueDate).toBe("missing");
+  });
+
+  it("takes the date after the number of the invoice", () => {
+    expect(dates("Rechnung Nr. INV-7 vom 05.11.2026").issueDate).toBe("found");
+  });
+
+  it("wants the time of the work only when it is not the month of issue", () => {
+    expect(dates("Invoice date: 30 October 2026").performanceDate).toBe("found");
+    expect(dates("Invoice date: 3 November 2026").performanceDate).toBe("missing");
+    // Two days in two countries, and only one of them is in October.
+    expect(dates("Invoice date: 10/11/2026").performanceDate).toBe("missing");
+  });
+
+  it.each([
+    ["Development, October 2026", true],
+    ["Development 10/2026", true],
+    ["Development 1-31 October 2026", true],
+    ["Development 01.10.-31.10.2026", true],
+    ["Development, September 2026", false],
+    ["Development 09/2026", false],
+    ["Invoice RUN-10-2026", false],
+  ])("knows the month of the work in %s", (text, isThere) => {
+    expect(dates(`Invoice date: 5 November 2026\n${text}`, "RUN-10-2026").performanceDate).toBe(
+      isThere ? "found" : "missing",
+    );
+  });
+});

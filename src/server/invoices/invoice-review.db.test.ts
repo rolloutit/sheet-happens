@@ -27,6 +27,10 @@ afterAll(() => prisma.$disconnect());
 const PARTIES = `Fűtő Győző e.v. 2000 Próbafalva, Kőris utca 2. 20000002-1-13
 Példa Fővállalkozó Kft. 1000 Mintaváros, Fő út 1. 10000001-2-41`;
 
+const ITEMS = `Kelt: 2019.03.05. Teljesítés: 2019.02.28.
+Szoftverfejlesztés 10 óra 70 000 Ft
+Nettó 700 000 Ft`;
+
 const COMPANY = {
   name: "Példa Fővállalkozó Kft.",
   address: "1000 Mintaváros, Fő út 1.",
@@ -82,6 +86,24 @@ async function addInvoice(tx: Tx, memberId: string, month: string, invoiceNumber
       totalAmount: "700000",
       createdByMemberId: memberId,
       submittedAt: periodEnd,
+    },
+  });
+  const { id: projectAssignmentId, projectId } = await tx.projectAssignment.findFirstOrThrow();
+  const work = { memberId, projectId, projectAssignmentId, localDate: periodStart };
+  const entry = await tx.timeEntry.create({
+    data: { ...work, timezone: "Europe/Budapest", durationMinutes: 600, source: "FORM" },
+  });
+  await tx.timesheetSnapshotLine.create({
+    data: {
+      ...work,
+      timesheetRevisionId: revision.id,
+      sourceTimeEntryId: entry.id,
+      description: "",
+      durationMinutes: 600,
+      rateSource: "PROJECT_OVERRIDE",
+      hourlyRate: "70000",
+      currencyCode: "HUF",
+      lineAmount: "700000",
     },
   });
   const document = await tx.document.create({
@@ -140,13 +162,19 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("the checks of an uploaded invo
       const read = (text: string) =>
         getInvoiceChecksForAdmin(invoice.id, { db: tx, ...reading(text) });
 
-      const good = await read(`${PARTIES}\nIC-2019/1\nNettó 700 000 Ft`);
+      const good = await read(`${PARTIES}\nIC-2019/1\n${ITEMS}`);
       const found = { name: "found", address: "found", taxNumber: "found" };
       expect(good?.text).toEqual({
         buyer: found,
         seller: found,
         invoiceNumber: "found",
         amount: "found",
+        issueDate: "found",
+        performanceDate: "found",
+        service: "found",
+        hours: "found",
+        hourlyRate: "found",
+        isLumpSum: false,
       });
       expect(good?.sameNumber).toHaveLength(2);
       expect(good?.sameNumber).toEqual(
@@ -161,6 +189,9 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("the checks of an uploaded invo
       );
 
       expect((await read(`${PARTIES}\nIC-2019/1\nNettó 900 000 Ft`))?.text?.amount).toBe("missing");
+      expect(
+        (await read(`${PARTIES}\nIC-2019/1\nSzoftverfejlesztés 1 db 700 000 Ft`))?.text,
+      ).toMatchObject({ hours: "missing", hourlyRate: "missing", isLumpSum: true });
       expect((await read("  \n"))?.text).toBeNull();
     });
   });
@@ -175,7 +206,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("the checks of an uploaded invo
         { actorMemberId: member.id },
         { tx },
       );
-      const invoice = `${PARTIES}\nIC-2019/1\nNettó 700 000 Ft`;
+      const invoice = `${PARTIES}\nIC-2019/1\n${ITEMS}`;
       let count = 0;
       const ocr = (seen: { text: string; failed: boolean }) => ({
         readPhoto: async () => seen,
@@ -212,7 +243,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("the checks of an uploaded invo
       // What one way of reading loses, the other may find.
       const second = await addInvoice(tx, member.id, "2019-02", "IC-2019/1");
       const readPages = vi.fn(async (_bytes: unknown, _pages: unknown, reading?: PageReading) => ({
-        text: reading?.layout === "form" ? "IC-2019/1 Nettó 700 000 Ft" : PARTIES,
+        text: reading?.layout === "form" ? `IC-2019/1 ${ITEMS}` : PARTIES,
         failed: false,
       }));
       expect(

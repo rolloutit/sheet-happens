@@ -59,13 +59,21 @@ export async function getInvoiceChecksForAdmin(
     select: {
       invoiceNumber: true,
       document: { select: { id: true, storageBucket: true, storageKey: true, deletedAt: true } },
-      timesheet: { select: { contractorMemberId: true } },
-      timesheetRevision: { select: { totalAmount: true, currencyCode: true } },
+      timesheet: { select: { contractorMemberId: true, periodStart: true, periodEnd: true } },
+      timesheetRevision: {
+        select: {
+          totalAmount: true,
+          totalMinutes: true,
+          currencyCode: true,
+          snapshotLines: { select: { projectId: true, durationMinutes: true, hourlyRate: true } },
+        },
+      },
     },
   });
   if (!invoice || invoice.document.deletedAt) return null;
 
-  const memberId = invoice.timesheet.contractorMemberId;
+  const { timesheet, timesheetRevision: revision } = invoice;
+  const memberId = timesheet.contractorMemberId;
   const [file, { sellerIsUnconfirmed, ...parties }, sameNumber] = await Promise.all([
     readFile(invoice.document, { storage, extract }),
     getInvoiceParties(memberId, db),
@@ -76,8 +84,18 @@ export async function getInvoiceChecksForAdmin(
       ? checkInvoiceText(text, {
           ...parties,
           invoiceNumber: invoice.invoiceNumber,
-          amount: invoice.timesheetRevision.totalAmount?.toString() ?? null,
-          currencyCode: invoice.timesheetRevision.currencyCode,
+          amount: revision.totalAmount?.toString() ?? null,
+          currencyCode: revision.currencyCode,
+          period: {
+            start: formatDateOnly(timesheet.periodStart),
+            end: formatDateOnly(timesheet.periodEnd),
+          },
+          totalMinutes: revision.totalMinutes,
+          hours: revision.snapshotLines.map((line) => ({
+            projectId: line.projectId,
+            minutes: line.durationMinutes,
+            hourlyRate: line.hourlyRate.toString(),
+          })),
         })
       : null;
 
@@ -103,10 +121,8 @@ export async function getInvoiceChecksForAdmin(
   };
 }
 
-function isComplete({ buyer, seller, invoiceNumber, amount }: InvoiceTextChecks) {
-  return ![...Object.values(buyer), ...Object.values(seller), invoiceNumber, amount].includes(
-    "missing",
-  );
+function isComplete({ buyer, seller, ...facts }: InvoiceTextChecks) {
+  return ![buyer, seller, facts].some((group) => Object.values(group).includes("missing"));
 }
 
 type InvoiceFile = { bytes: Uint8Array; text: string; scannedPages: number[] };
