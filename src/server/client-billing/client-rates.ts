@@ -57,7 +57,7 @@ export type ClientRateRow = {
   state: ClientRateState;
   current: ClientRatePeriodRow | null;
   next: ClientRatePeriodRow | null;
-  /** Billable minutes since the start of last month that no rate covers. */
+  /** Billable minutes in the period looked at that no rate covers. */
   uncoveredMinutes: number;
   /** No change for a year, and none planned. */
   stale: boolean;
@@ -103,15 +103,18 @@ export function mapClientRatePeriod(period: PeriodRecord): ClientRatePeriodRow {
 
 /**
  * Every client-side project someone works on, and those left recently enough to still be billed. The
- * second kind includes archived people and projects: their last hours need a price too.
+ * second kind includes archived people and projects: their last hours need a price too. "Recently" is
+ * since the start of last month, or since the first of `since` (`YYYY-MM`) when that is earlier.
  */
 export async function listClientRatesForAdmin(
   today: string,
+  { since }: { since?: string | null } = {},
   deps: { db?: Pick<typeof prisma, "projectAssignment" | "timeEntry"> } = {},
 ): Promise<ClientRateRow[]> {
   const db = deps.db ?? prisma;
   const todayDate = parseDay(today);
-  const lastMonthStart = parseDay(addMonthsToDay(`${today.slice(0, 7)}-01`, -1));
+  const lastMonthStart = addMonthsToDay(`${today.slice(0, 7)}-01`, -1);
+  const from = since && `${since}-01` < lastMonthStart ? `${since}-01` : lastMonthStart;
   const relevant = await db.projectAssignment.findMany({
     where: {
       project: { isInternal: false },
@@ -124,7 +127,7 @@ export async function listClientRatesForAdmin(
         },
         {
           timeEntries: {
-            some: { deletedAt: null, billable: true, localDate: { gte: lastMonthStart } },
+            some: { deletedAt: null, billable: true, localDate: { gte: parseDay(from) } },
           },
         },
       ],
@@ -152,10 +155,7 @@ export async function listClientRatesForAdmin(
     },
   });
 
-  const uncovered = await listUncoveredMinutes(
-    { from: toIsoDay(lastMonthStart), to: today },
-    { db },
-  );
+  const uncovered = await listUncoveredMinutes({ from, to: today }, { db });
   const withoutRates = relevant.filter((assignment) => assignment.clientRates.length === 0);
   const earlier = withoutRates.length
     ? await db.projectAssignment.findMany({

@@ -685,6 +685,15 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Group filters help summarize related projects.
         - Missing rates should stay visible as missing, not silently become zero.
 
+        ### Revenue
+
+        - The **Revenue** tab shows what the clients pay for whole months, by person, project and month. Only administrators see it.
+        - It uses the client rate that was valid on the day of the work, so correcting a past rate also changes past revenue.
+        - Monthly declared hours are included here, unlike in the hours report. A declared month is counted at the rate of its first day.
+        - Hours on an hourly project without a client rate are shown separately and are missing from the revenue.
+        - A project fee counts in the month of its date. For fixed-fee projects the page also shows how much one hour brought in.
+        - Each currency has its own total. They are never converted or added together.
+
         ### Exports
 
         - Cost-free exports hide hourly rates and calculated amounts.
@@ -1407,6 +1416,15 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Projektközpontú nézetben delivery és projektterhelés látszik.
         - Csoportszűrők kapcsolódó projektek összesítését segítik.
         - Hiányzó díj maradjon hiányzóként látható, ne váljon csendben nullává.
+
+        ### Bevétel
+
+        - A **Bevétel** fül azt mutatja, mennyit fizetnek az ügyfelek egész hónapokra, személyenként, projektenként és havonta. Csak adminok látják.
+        - A munka napján érvényes ügyféldíjjal számol, ezért egy régi díj javítása a régi bevételt is módosítja.
+        - A havonta bevallott órák itt benne vannak, a munkaidő-riportban nincsenek. A bevallott hónap az első napján érvényes díjjal számít.
+        - Az óradíjas projekten ügyféldíj nélkül rögzített órák külön látszanak, és hiányoznak a bevételből.
+        - A projektdíj a dátuma szerinti hónapban számít. Projektdíjas projektnél az is látszik, mennyi bevétel jutott egy órára.
+        - Minden pénznemnek külön összege van. Nem váltjuk át és nem adjuk össze őket.
 
         ### Exportok
 

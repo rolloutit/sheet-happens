@@ -70,6 +70,7 @@
       },
       "pages": {
         "inactivePeople": "Inaktív emberek",
+        "revenue": "Bevételi riport",
         "manual": "Súgó: Kézikönyv",
         "connector": "Súgó: Claude connector",
         "api": "Súgó: REST API"
@@ -4122,6 +4123,83 @@
     },
     "exclusions": {
       "declaredHours": "Nem tartalmazza a másik cég rendszerében havonta bevallott órákat: {members, plural, other {# munkatárs}}, {projects, plural, other {# projekt}}."
+    }
+  },
+  "RevenueReport": {
+    "eyebrow": "Admin",
+    "title": "Bevétel",
+    "subtitle": "Mennyit fizetnek az ügyfelek egy időszak óráiért, az ügyféldíjak és a projektdíjak alapján. Csak adminok látják.",
+    "tabs": {
+      "label": "Riportok",
+      "hours": "Munkaidő",
+      "revenue": "Bevétel"
+    },
+    "filters": {
+      "from": "Első hónap",
+      "to": "Utolsó hónap",
+      "project": "Projekt",
+      "projectAll": "Minden projekt",
+      "group": "Projektcsoport",
+      "groupAll": "Minden csoport",
+      "member": "Tag",
+      "memberAll": "Minden tag",
+      "apply": "Szűrés",
+      "clear": "Törlés",
+      "presets": {
+        "lastMonth": "Előző hónap",
+        "thisMonth": "Ez a hónap",
+        "thisYear": "Idei év",
+        "lastYear": "Tavalyi év"
+      }
+    },
+    "stats": {
+      "revenue": "Bevétel",
+      "currencies": "A pénznemeket nem adjuk össze.",
+      "billable": "Számlázható órák",
+      "nonBillable": "Nem számlázható órák"
+    },
+    "breakdown": "Bontás",
+    "views": {
+      "people": "Személyenként",
+      "projects": "Projektenként",
+      "months": "Havonta",
+      "lines": "Személy és projekt"
+    },
+    "captions": {
+      "people": "Bevétel személyenként",
+      "projects": "Bevétel projektenként",
+      "months": "Bevétel havonta",
+      "lines": "Bevétel személyenként és projektenként"
+    },
+    "columns": {
+      "person": "Személy",
+      "project": "Projekt",
+      "month": "Hónap",
+      "rates": "Ügyféldíj",
+      "billable": "Számlázható",
+      "nonBillable": "Nem számlázható",
+      "missing": "Díj nélkül",
+      "revenue": "Bevétel",
+      "fees": "Díjak az időszakban",
+      "hours": "Ráfordított órák",
+      "effectiveRate": "Egy órára jutó bevétel"
+    },
+    "fixedFee": "Projektdíjas",
+    "missingRates": "{hours} számlázható időhöz nincs ügyféldíj, ezért ez hiányzik a bevételből. A „Személy és projekt” nézet mutatja, kié.",
+    "enterRates": "Díjak beírása",
+    "declaredRateChange": "Egy számban bevallott hónap közben változott az ügyféldíj. Az egész hónapot a korábbi díjjal számoltuk: {months}.",
+    "declaredMonth": "{name}, {project} ({month})",
+    "feesLeftOut": "A projektdíj nem egy emberhez tartozik, ezért tagra szűrt riportban nem szerepel.",
+    "feesNotInTable": "A projektdíj nem egy emberhez tartozik, ezért ebben a táblázatban nem szerepel.",
+    "fixedFees": {
+      "title": "Projektdíjas projektek",
+      "description": "Az időszakra eső díjak, a projektre fordított összes óra, és mennyi bevétel jutott egy órára.",
+      "none": "Nincs díj az időszakban"
+    },
+    "empty": {
+      "title": "Ebben az időszakban nincs semmi",
+      "description": "Nincs a szűrésnek megfelelő óra vagy projektdíj.",
+      "feesLeftOut": "Nincs a szűrésnek megfelelő óra. A projektdíjak tagra szűrt riportban nem szerepelnek."
     }
   },
   "SettingsActions": {

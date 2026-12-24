@@ -8,7 +8,7 @@ import {
   mapMemberToShellUser,
   requireAdminAppMember,
 } from "@/src/server/auth/app-access";
-import { listClientRatesForAdmin } from "@/src/server/client-billing";
+import { listClientRatesForAdmin, readMonth } from "@/src/server/client-billing";
 import { listAmendmentStatusForAdmin, listOrderStatusForAdmin } from "@/src/server/contracts";
 import { listProjectsForAdmin } from "@/src/server/projects";
 import { listAssignmentRatesForAdmin, listMemberRatesForAdmin } from "@/src/server/rates";
@@ -20,13 +20,13 @@ import { ContractsSection } from "./ContractsSection";
 export const dynamic = "force-dynamic";
 
 type AdminRatesPageProps = {
-  searchParams?: Promise<{ clientRates?: string | string[] }>;
+  searchParams?: Promise<{ clientRates?: string | string[]; since?: string | string[] }>;
 };
 
 export default async function AdminRatesPage({ searchParams }: AdminRatesPageProps) {
   const { member: admin } = await requireAdminAppMember("/admin/rates");
   const t = await getTranslations("AdminRates");
-  const requested = (await searchParams)?.clientRates;
+  const { clientRates: requested, since } = (await searchParams) ?? {};
   const clientRateFilter: ClientRateFilter =
     requested === "missing" || requested === "stale" ? requested : "all";
   const today = getTodayIsoInTimezone(admin.timezone);
@@ -34,7 +34,7 @@ export default async function AdminRatesPage({ searchParams }: AdminRatesPagePro
     listMemberRatesForAdmin(),
     listAssignmentRatesForAdmin(),
     listProjectsForAdmin(),
-    listClientRatesForAdmin(today),
+    listClientRatesForAdmin(today, { since: readMonth(since) }),
     listOrderStatusForAdmin(today),
     listAmendmentStatusForAdmin(today),
   ]);

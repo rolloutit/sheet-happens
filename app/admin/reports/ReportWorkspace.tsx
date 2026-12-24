@@ -39,6 +39,7 @@ import type {
 } from "@/src/server/reports";
 
 import { ReportExportModal } from "./ReportExportModal";
+import { ReportTabs } from "./ReportTabs";
 import { saveReportLineEditsAction } from "./actions";
 
 type ReportWorkspaceProps = {
@@ -222,6 +223,8 @@ export function ReportWorkspace({
           onLineEditsSaved={(message) => clearEdits(message)}
         />
       </div>
+
+      <ReportTabs current="hours" />
 
       {filters}
 
