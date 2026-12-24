@@ -49,10 +49,8 @@ test("opens a person and their rates, from a name typed without accents", async 
 
   await field.fill("dora kovacs");
   await palette.getByRole("group", { name: "People" }).getByRole("option").click();
-  await expect(page).toHaveURL(/\/admin\/people\?member=/);
-  await expect(page.getByRole("dialog")).toContainText("dora.kovacs@example.com");
-  await page.keyboard.press("Escape");
-  await expect(page).toHaveURL(/\/admin\/people$/);
+  await expect(page).toHaveURL(/\/admin\/people\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Dóra Kovács" })).toBeVisible();
 
   ({ palette, field } = await openPalette(page));
   await field.fill("dora rates");
@@ -75,7 +73,9 @@ test("steps into a person, on into a project, and back out again", async ({
 
   const pages = palette.getByRole("group", { name: "Dóra Kovács" }).getByRole("option");
   // An employee: payslips and leave, no timesheets.
-  await expect(pages).toHaveText(["Details", "Rates", "Payslips", "Leave", "This month's report"]);
+  await expect(pages).toHaveText([
+    ...["Overview", "Edit details", "Rates", "Payslips", "Leave", "This month's report"],
+  ]);
   await expect(field).toBeFocused();
   const { violations } = await makeAxeBuilder().include('[role="dialog"]').analyze();
   expect(violations).toEqual([]);
@@ -90,7 +90,7 @@ test("steps into a person, on into a project, and back out again", async ({
   ).toBeVisible();
 
   await field.press("Backspace");
-  await expect(pages).toHaveCount(5);
+  await expect(pages).toHaveCount(6);
   await field.press("Backspace");
   await expect(field).toHaveValue("dora kovacs");
 
@@ -109,7 +109,7 @@ test("offers what was opened last on the empty field", async ({ page }) => {
   await field.fill("dora kovacs");
   await expect(options.first()).toHaveAccessibleName(/^Dóra Kovács/);
   await field.press("Enter");
-  await expect(page).toHaveURL(/\/admin\/people\?member=/);
+  await expect(page).toHaveURL(/\/admin\/people\/[0-9a-f-]{36}$/);
   // Only a type and an id stay in the browser.
   const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }));
   expect(stored).toMatch(/sheet-happens:recent:/);
@@ -122,7 +122,7 @@ test("offers what was opened last on the empty field", async ({ page }) => {
   await expect(recent).toHaveAccessibleName(/^Dóra Kovács People · /);
   await expect(recent).toHaveAttribute("aria-selected", "true");
   await field.press("Enter");
-  await expect(page).toHaveURL(/\/admin\/people\?member=/);
+  await expect(page).toHaveURL(/\/admin\/people\/[0-9a-f-]{36}$/);
 });
 
 test("opens a project group", async ({ page }) => {
