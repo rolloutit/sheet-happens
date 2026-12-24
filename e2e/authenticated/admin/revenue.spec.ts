@@ -56,11 +56,15 @@ test("leads to the missing rate of somebody who left the project months ago", as
     .getByRole("row")
     .filter({ hasText: "Horizon Redesign" });
   await expect(row).toHaveCount(1);
+  const dialog = page.getByRole("dialog");
+  // An early click does nothing, and an open dialog covers the button while its content loads.
   await expect(async () => {
-    await row.getByRole("button", { name: /^Change pay for/ }).click();
-    const client = page.getByRole("dialog").getByRole("region", { name: "Client rate" });
-    await expect(client).toBeVisible({ timeout: 1000 });
+    if (!(await dialog.isVisible())) {
+      await row.getByRole("button", { name: /^Change pay for/ }).click();
+    }
+    await expect(dialog).toBeVisible({ timeout: 1000 });
   }).toPass();
+  await expect(dialog.getByRole("region", { name: "Client rate" })).toBeVisible();
 });
 
 test(
