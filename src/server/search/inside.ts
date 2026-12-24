@@ -1,3 +1,4 @@
+import { personHref, personLinks } from "@/src/lib/person-links";
 import { prisma } from "@/src/server/db/client";
 
 import { withParams } from "./links";
@@ -52,22 +53,20 @@ async function lookInsidePerson(
 
   const isEmployee = member.currentProfile === "EMPLOYEE";
   const links: (InsideLink | false)[] = [
-    { kind: "details", href: withParams("/admin/people", { member: id }) },
-    { kind: "rates", href: withParams("/admin/rates", { member: id }) },
+    { kind: "overview", href: personHref(id) },
+    { kind: "edit", href: personLinks.edit(id) },
+    { kind: "rates", href: personLinks.rates(id) },
     (isEmployee || member.payslips.length > 0) && {
       kind: "payslips",
-      href: withParams("/admin/payslips", { employeeMemberId: id }),
+      href: personLinks.payslips(id),
     },
     (!isEmployee || member.timesheets.length > 0) && {
       kind: "timesheets",
-      href: withParams("/admin/timesheets", { contractor: id, includePaid: "1" }),
+      href: personLinks.timesheets(id),
     },
     // The leave page lists employees only.
-    isEmployee && {
-      kind: "leave",
-      href: withParams("/admin/leave", { member: id, hr: "all" }),
-    },
-    { kind: "report", href: withParams("/admin/reports", { period: "month", member: id }) },
+    isEmployee && { kind: "leave", href: personLinks.leave(id) },
+    { kind: "report", href: personLinks.report(id) },
   ];
 
   return {

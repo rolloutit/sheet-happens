@@ -1,8 +1,9 @@
 # Universal Search (`⌘K`)
 
 Date: 2026-12-23 · Status: **steps 1 to 5 implemented** (pages, functions, data,
-everyone's texts, file contents, drill-in, recent items and the manual), and quick add from step 6;
-OCR and a person page are not decided yet
+everyone's texts, file contents, drill-in, recent items and the manual), quick add from step 6,
+scans and good photos (`ocr.md`, 2026-12-24) and the person page (`person-page.md`, 2026-12-24); hard
+photos are not decided yet
 
 One field, on every page, that finds a person, an assignment, a project, a payslip, a timesheet or an
 invoice, and also runs a function ("invite member", "start timer").
@@ -57,10 +58,11 @@ Hungarian endings are tolerated by one small rule: a typed word also matches a k
 4 letters that it starts with, if at most 3 letters are left over (`novemberi`, `bérjegyzéke`,
 `Lenának`).
 
-**Drill-in.** `Tab` on a person lists what belongs to them: details, rates, payslips or timesheets
-(by profile, and both for somebody who changed it), leave, this month's report, and the projects they
-are assigned to. On a project: details, this month's report and its people. The pages are existing ones
-with an existing filter, so this answers "show me everything about Lena" without a new screen.
+**Drill-in.** `Tab` on a person lists what belongs to them: the overview page, the edit drawer, rates,
+payslips or timesheets (by profile, and both for somebody who changed it), leave, this month's report,
+and the projects they are assigned to. On a project: details, this month's report and its people. The
+overview gathers everything about one person (`person-page.md`), and is also what `Enter` opens; the
+rest are existing pages with an existing filter.
 
 - A person or project in such a list can be stepped into as well, to any depth. `Backspace` in the empty
   field goes back one level and restores what was typed there.
@@ -114,7 +116,7 @@ A member's own uploaded files and payslips match on their content too (§6).
 
 | Item             | Matches on, besides names and months                                                       | Opens                                         | Link today |
 | ---------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------- | ---------- |
-| Person           | email, reopening reasons, profile change reasons                                           | `/admin/people?member=<id>`, edit drawer      | **new**    |
+| Person           | email, reopening reasons, profile change reasons                                           | `/admin/people/<id>`, the person page         | **new**    |
 | Project          | notes                                                                                      | `/admin/projects?project=<id>`, detail drawer | **new**    |
 | Project group    | description                                                                                | `/admin/projects?manageGroup=<id>`            | **new**    |
 | Assignment       | notes                                                                                      | the project drawer                            | **new**    |
@@ -148,7 +150,8 @@ finds their own entries on it.
 assignment, project or rate (their pages do not show these either), rate amounts, notifications, and
 the names of API tokens and connected apps.
 
-The **new** links are one search param each, in the shape `?new=member` already uses. The drawer must
+The **new** links are one search param each, in the shape `?new=member` already uses, except the person's,
+which is a page. The drawer must
 load its record by id, because the lists are paged and the row may not be on the current page.
 
 **Actions**: invite member, new project, new group, bulk assignment, record leave and start timer
@@ -334,7 +337,8 @@ Each step is one PR into `develop` and useful alone.
 5. **Comfort (M).** Done. Drill-in, recent items, manual topics.
 6. **Quick add (M).** Done. `2h30 atlas code review` logs time (`time-entry-suggestions.md` Q1).
 7. **Scans and photos.** Good ones are done; hard photos are decided later (`ocr.md` §6).
-8. **Later, a separate decision.** A real person page.
+8. **Person page (M).** Done 2026-12-24. One read-only page about a member (`person-page.md`), and the
+   target of a person in the search.
 
 **Tests.** Unit: matching, endings, ranking. Per provider: a member never receives another member's
 row or file text, an employee gets no timesheets, a contractor no payslips, rows carry no amount, no
@@ -350,7 +354,9 @@ scenario in `manual-qa-test-plan.md`.
 
 Decided 2026-12-23:
 
-1. A person result opens the **existing edit drawer**. No person page for now.
+1. ~~A person result opens the existing edit drawer. No person page for now.~~ **Replaced on 2026-12-24:**
+   a person result opens the person page, `/admin/people/<id>`. The edit drawer keeps its address and
+   is one step away, on the page and under `Tab`.
 2. **Inactive people and archived projects are found**, ranked last, with a badge: old payslips and
    invoices often belong to them. Deleted ones never appear.
 3. **Non-admins cannot search colleagues**, only their own data, including text they wrote: entry

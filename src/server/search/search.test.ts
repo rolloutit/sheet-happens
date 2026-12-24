@@ -481,7 +481,7 @@ describe("what a row says", () => {
       );
 
     expect(await hrefs(admin, "lena")).toMatchObject({
-      person: "/admin/people?member=m-lena",
+      person: "/admin/people/m-lena",
       rate: "/admin/rates?member=m-lena",
       assignment: "/admin/projects?project=p-atlas",
       payslip: "/admin/payslips?employeeMemberId=m-lena&month=2025-03",
@@ -632,7 +632,7 @@ describe("findRecords", () => {
       subtitle: "lena@example.com",
       badge: undefined,
       hint: undefined,
-      href: "/admin/people?member=m-lena",
+      href: "/admin/people/m-lena",
     });
   });
 
@@ -693,8 +693,9 @@ describe("lookInside", () => {
     const lena = { type: "person", id: "m-lena" } as const;
     const { links, kinds, groups } = await look(admin, lena, member);
 
-    expect(kinds).toEqual(["details", "rates", "payslips", "leave", "report"]);
+    expect(kinds).toEqual(["overview", "edit", "rates", "payslips", "leave", "report"]);
     expect(links.map(({ href }) => href)).toEqual([
+      "/admin/people/m-lena",
       "/admin/people?member=m-lena",
       "/admin/rates?member=m-lena",
       "/admin/payslips?employeeMemberId=m-lena",
@@ -709,7 +710,7 @@ describe("lookInside", () => {
     ]);
 
     const asContractor = await look(admin, lena, { ...member, currentProfile: "CONTRACTOR" });
-    expect(asContractor.kinds).toEqual(["details", "rates", "timesheets", "report"]);
+    expect(asContractor.kinds).toEqual(["overview", "edit", "rates", "timesheets", "report"]);
   });
 
   it("keeps the paperwork of a profile somebody no longer has", async () => {

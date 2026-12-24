@@ -13,6 +13,7 @@ import {
   IdCard,
   Info,
   List,
+  Pencil,
   Plus,
   ReceiptText,
   Send,
@@ -75,6 +76,8 @@ const icons: Record<SearchResultType, LucideIcon> = {
 };
 
 const insideIcons: Record<InsideLink["kind"], LucideIcon> = {
+  overview: IdCard,
+  edit: Pencil,
   details: IdCard,
   rates: BadgeDollarSign,
   payslips: ReceiptText,

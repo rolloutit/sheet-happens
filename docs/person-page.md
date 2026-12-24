@@ -1,0 +1,96 @@
+# Person Page
+
+Date: 2026-12-24 · Status: **implemented**; the open decisions are at the end
+
+`/admin/people/<member id>` answers "show me everything about Lena" on one page. Until now that took
+the People drawer, Rates, Payslips or Approvals, Leave and Reports, each filtered by hand or through
+`Tab` in the `⌘K` palette. It is an overview: nothing is edited, approved, paid or deleted on it, and
+every section leads to the page where that is done.
+
+## 1. Who can open it
+
+Admins only. `requireAdminAppMember` runs before the id is looked at, and `getPersonOverviewForAdmin`
+checks again on its own. Anybody else gets the same redirect to `/account-status` for a colleague's id,
+for their own and for one that does not exist, so the answer does not tell which ids are real.
+
+For an admin, a malformed or unknown id, an archived member and an anonymized one all give the same
+404 page, which says nothing about who was there. An inactive member has a page: old payslips and
+invoices often belong to them. An archived one has none, as they have no edit drawer either.
+
+## 2. What it shows
+
+| Section                 | Content                                                                                                   | For                              | Leads to                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------- |
+| Header                  | name, email, profile, role, state, a planned profile change, today's work schedule                        | everybody                        | the edit drawer                       |
+| Needs attention         | see §3                                                                                                    | everybody                        | where each is dealt with              |
+| Hours                   | this month and the one before: total, by project, the declared part                                       | everybody                        | the month's report, for this person   |
+| Projects                | current, then planned, then ended ones with their dates                                                   | everybody                        | the project's drawer                  |
+| Internal rate           | today's central rate and the next planned one; for a contractor also the rates of projects with their own | everybody                        | the person's rates                    |
+| Timesheets and invoices | the latest 6: stored hours, stored amount, status, newest invoice                                         | contractors, and whoever has any | the review page, the filtered list    |
+| Payslips                | the latest 6 months                                                                                       | employees, and whoever has any   | the list filtered to person and month |
+| Leave                   | this year's balance, current and upcoming leave, the last 5                                               | employees, like the leave page   | the filtered leave list               |
+
+Somebody who changed profile sees both kinds of paperwork, as in the palette.
+
+- **A timesheet is shown as it was stored.** Hours and amount come from its current revision; nothing
+  is worked out again from time entries. The Hours section above is live, so the two can differ.
+- **Looking writes nothing.** Opening a payslip's PDF is logged in the audit log, so the page links to
+  the payslip list and never to a file. A test compares the audit log before and after.
+- Money and "sick leave" are shown here because the rates, timesheet and leave pages show them to an
+  admin. The search still shows neither.
+
+## 3. Needs attention
+
+Each item follows a rule an admin page or reminder already has, and links to where it is solved. Nothing
+is stored; the list is worked out on every view.
+
+| Item                                                     | Asked of                                                       |
+| -------------------------------------------------------- | -------------------------------------------------------------- |
+| a timesheet to approve, an invoice to review, one to pay | everybody, inactive people included                            |
+| last month's timesheet is missing                        | active contractors with hours in that month                    |
+| last month's payslip is missing                          | active employees who were employed in that month               |
+| last week has a project without hours                    | whoever the weekly reminder would write to                     |
+| a sick note is missing                                   | leave that ended since the start of last month                 |
+| leave not processed yet                                  | employees                                                      |
+| the work schedule needs a review                         | active employees                                               |
+| no vacation allowance for the year                       | active employees, from 2027, when the allowance starts to bind |
+| no internal rate                                         | active people, unless every current project has its own        |
+| an order is missing, unsigned or shows another rate      | active contractors                                             |
+
+## 4. What it leaves out, and why
+
+- **Client rates and project fees.** They are what the client pays, not what the member is paid, and only
+  `src/server/client-billing` reads them.
+- **Base salaries and contract amendments.** Since #84 an employee also has a gross monthly salary, apart
+  from the internal hourly rate shown here. It is on `/admin/rates`, and a missing amendment is **not**
+  among the items of §3. Whether it should be is decision 6.
+- **Notes**, on leave and on rates. Leave notes may hold health details, and are one click away.
+- **Forms.** The edit drawer stays at `/admin/people?member=<id>`; `Back` returns from it to the page.
+- **Sessions, tokens, audit log.** These concern the account, not the work.
+
+## 5. Where it opens from
+
+- `⌘K`: `Enter` on a person opens the page. `Tab` lists `Overview` and `Edit details` first, then the
+  filtered lists (`universal-search.md` §2).
+- `/admin/people`: the name is a link. The pencil still opens the drawer. An archived row has no link.
+
+## 6. In the code
+
+- `src/server/users/person-overview.ts` gathers it through the queries of the existing pages.
+  `listAttention` holds §3 and is a pure function.
+- `src/lib/person-links.ts` holds every address about one person, shared with the search.
+- `app/admin/people/[memberId]/` has the page, the view and the 404.
+- `listMemberRatesForAdmin` and `listAssignmentRatesForAdmin` take an optional `memberId`.
+
+No migration, no new dependency.
+
+## 7. Decisions to confirm
+
+1. The person row in the search opens this page instead of the edit drawer.
+2. An archived member has no page.
+3. Leave notes are left out.
+4. A missing timesheet is mentioned only when the month has hours. The dashboard also counts an
+   assignment without any.
+5. A contractor who used to be an employee has no Leave section, as they are not on the leave page.
+6. An employee's base salary, and a contract amendment that is missing or unsigned, are only on the
+   rates page. The page could show both.

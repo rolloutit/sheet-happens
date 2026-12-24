@@ -1,4 +1,5 @@
 import type { AvatarTone } from "@/src/components/ui/Avatar";
+import type { Route } from "next";
 import type { ReactNode } from "react";
 import type { TableSort } from "@/src/components/ui/Table";
 
@@ -53,6 +54,8 @@ export type PeopleTableLabels = {
 
 export type PeopleTableProps = {
   rows: PersonTableRow[];
+  /** Where the name leads; `null` for a row that has no page. */
+  personHref?: (row: PersonTableRow) => Route | null;
   onEdit?: (row: PersonTableRow) => void;
   onDelete?: (row: PersonTableRow) => void;
   onRowOpen?: (row: PersonTableRow) => void;

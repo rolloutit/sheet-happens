@@ -126,6 +126,8 @@
       "insideFailed": "Ezt a listát most nem sikerült betölteni.",
       "back": "Vissza innen: {name}",
       "inside": {
+        "overview": "Áttekintés",
+        "edit": "Adatok szerkesztése",
         "details": "Adatlap",
         "rates": "Óradíjak",
         "payslips": "Bérjegyzékek",
@@ -1614,6 +1616,78 @@
       },
       "anonymize": "Anonimizálás",
       "anonymizeNamed": "{name} anonimizálása"
+    }
+  },
+  "PersonPage": {
+    "back": "Vissza az emberekhez",
+    "edit": "Adatok szerkesztése",
+    "notFound": {
+      "title": "Nincs ilyen személy",
+      "body": "Ezen a címen nincs senki, vagy már archiválták.",
+      "back": "Vissza az emberekhez"
+    },
+    "attention": {
+      "title": "Teendők",
+      "none": "Az oldal ellenőrzései nem találtak teendőt.",
+      "timesheet": {
+        "approve": "{month}: a timesheet jóváhagyásra vár",
+        "invoice": "{month}: a számla ellenőrzésre vár",
+        "pay": "{month}: kifizetésre vár"
+      },
+      "timesheetMissing": "{month}: van rögzített óra, de nincs timesheet",
+      "payslipMissing": "{month}: hiányzik a bérjegyzék",
+      "weekMissing": "A lezárt héten ({week}) nincs rögzített idő: {projects}",
+      "sickNoteMissing": "{count, plural, other {# orvosi igazolás hiányzik}}",
+      "leavePending": "{count, plural, other {# szabadság vár feldolgozásra}}",
+      "allowanceUnset": "Nincs megadva szabadságkeret a {year}. évre",
+      "scheduleReview": "A munkarendet automatikusan töltöttük ki, ellenőrizni kell",
+      "rateMissing": "Nincs megadva belső óradíj",
+      "orders": "{count, plural, other {# megrendelő hiányzik, nincs aláírva vagy más óradíjat tartalmaz}}"
+    },
+    "hours": {
+      "title": "Órák",
+      "declared": "Ebből bevallott: {hours}",
+      "report": "Riport: {month}"
+    },
+    "projects": {
+      "title": "Projektek",
+      "empty": "Egyetlen projekthez sincs hozzárendelve.",
+      "since": "{date} naptól",
+      "internal": "Belső",
+      "archived": "Archivált projekt",
+      "upcoming": "Jövőbeli",
+      "ended": "Lezárult"
+    },
+    "pay": {
+      "title": "Belső óradíj",
+      "link": "Óradíjak megnyitása",
+      "central": "Központi óradíj",
+      "centralApplies": "A központi óradíj érvényes",
+      "missing": "Hiányzik",
+      "since": "{date} naptól",
+      "next": "{date} naptól: {rate}"
+    },
+    "leave": {
+      "title": "Szabadságok",
+      "link": "Minden szabadság",
+      "allowance": "Szabadságkeret, {year}",
+      "days": "{count} nap",
+      "upcoming": "Mostani és közelgő",
+      "upcomingEmpty": "Nincs közelgő szabadság.",
+      "past": "Legutóbbi",
+      "pastEmpty": "Még nem volt szabadság.",
+      "noteMissing": "Hiányzik az igazolás"
+    },
+    "timesheets": {
+      "title": "Timesheetek és számlák",
+      "link": "Minden timesheet ({count})",
+      "empty": "Még nincs timesheet.",
+      "invoice": "Számla: {number}, {status}"
+    },
+    "payslips": {
+      "title": "Bérjegyzékek",
+      "link": "Minden bérjegyzék ({count})",
+      "empty": "Még nincs bérjegyzék."
     }
   },
   "AdminPeopleActions": {

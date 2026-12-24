@@ -126,6 +126,8 @@
       "insideFailed": "This list could not be loaded just now.",
       "back": "Back from {name}",
       "inside": {
+        "overview": "Overview",
+        "edit": "Edit details",
         "details": "Details",
         "rates": "Rates",
         "payslips": "Payslips",
@@ -1614,6 +1616,78 @@
       },
       "anonymize": "Anonymize",
       "anonymizeNamed": "Anonymize {name}"
+    }
+  },
+  "PersonPage": {
+    "back": "Back to people",
+    "edit": "Edit details",
+    "notFound": {
+      "title": "Person not found",
+      "body": "There is nobody at this address, or they have been archived.",
+      "back": "Back to people"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "none": "The checks on this page found nothing to do.",
+      "timesheet": {
+        "approve": "The {month} timesheet is waiting for approval",
+        "invoice": "The invoice for {month} is waiting for review",
+        "pay": "{month} is waiting to be paid"
+      },
+      "timesheetMissing": "There are hours for {month}, but no timesheet",
+      "payslipMissing": "The {month} payslip is missing",
+      "weekMissing": "No time logged in the closed week {week}: {projects}",
+      "sickNoteMissing": "{count, plural, one {# sick note is missing} other {# sick notes are missing}}",
+      "leavePending": "{count, plural, one {# leave is not processed yet} other {# leaves are not processed yet}}",
+      "allowanceUnset": "No vacation allowance is set for {year}",
+      "scheduleReview": "The work schedule was filled in automatically and needs a check",
+      "rateMissing": "No internal rate is set",
+      "orders": "{count, plural, one {# order is missing, not signed or shows another rate} other {# orders are missing, not signed or show another rate}}"
+    },
+    "hours": {
+      "title": "Hours",
+      "declared": "Of this, declared: {hours}",
+      "report": "{month} report"
+    },
+    "projects": {
+      "title": "Projects",
+      "empty": "Not assigned to any project.",
+      "since": "From {date}",
+      "internal": "Internal",
+      "archived": "Archived project",
+      "upcoming": "Upcoming",
+      "ended": "Ended"
+    },
+    "pay": {
+      "title": "Internal rate",
+      "link": "Open rates",
+      "central": "Central rate",
+      "centralApplies": "Central rate applies",
+      "missing": "Missing",
+      "since": "From {date}",
+      "next": "From {date}: {rate}"
+    },
+    "leave": {
+      "title": "Leave",
+      "link": "All leave",
+      "allowance": "Vacation in {year}",
+      "days": "{count} days",
+      "upcoming": "Current and upcoming",
+      "upcomingEmpty": "No leave ahead.",
+      "past": "Recent",
+      "pastEmpty": "No leave so far.",
+      "noteMissing": "Sick note missing"
+    },
+    "timesheets": {
+      "title": "Timesheets and invoices",
+      "link": "All timesheets ({count})",
+      "empty": "No timesheet yet.",
+      "invoice": "Invoice {number}: {status}"
+    },
+    "payslips": {
+      "title": "Payslips",
+      "link": "All payslips ({count})",
+      "empty": "No payslip yet."
     }
   },
   "AdminPeopleActions": {

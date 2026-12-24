@@ -86,6 +86,8 @@ describe("who can reach salaries and identifiers", () => {
       "app/admin/contracts/actions.ts",
       "app/admin/contracts/route-helpers.ts",
       "app/admin/rates/page.tsx",
+      // Checks for an admin first, and gives back only how many orders are open.
+      "src/server/users/person-overview.ts",
     ]);
   });
 });
