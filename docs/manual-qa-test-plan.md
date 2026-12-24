@@ -5135,7 +5135,7 @@ content of files, the manual, stepping into a person or project, and recent item
     leave come in groups **below** the pages and functions, and no row already on screen moves.
 15. Add a month in either language (`lena december`, `lena bérjegyzék nov`): only that month is left.
     Try an invoice number, a payslip's file name and a status (`kifizetve`, `rejected`).
-16. Open one row of each group: a person opens the edit drawer, a project its details, a group its
+16. Open one row of each group: a person opens their page, a project its details, a group its
     members, rates that person's drawer, a payslip the **filtered list and not the PDF**, a timesheet
     and an invoice the review page, a leave the filtered leave list. Close a drawer and reload: it
     stays closed.
@@ -5198,7 +5198,7 @@ content of files, the manual, stepping into a person or project, and recent item
 
 ### Stepping in, as an admin
 
-39. Find an employee and press `Tab`: their details, rates, payslips, leave, this month's report and
+39. Find an employee and press `Tab`: their overview, edit form, rates, payslips, leave, this month's report and
     projects are listed, the name stands beside the field, and the field is empty. For a contractor
     there are timesheets instead of payslips and leave. Open each: the page shows that person only.
 40. Type inside: only this list is filtered. `Tab` on one of the projects lists its people. An
@@ -5286,8 +5286,48 @@ only: hours, timesheets and pay are the same either way. Design:
 - `GET /api/v1/hours` returns `billable` per entry; `billing=nonbillable` filters the page and the
   range total alike, and an unknown value answers `400`.
 
+## Person Page
+
+Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light and dark.
+
+### Getting there
+
+- `⌘K`, a name, `Enter`: the person's page opens, with their name as the title. On `/admin/people` the
+  name leads to the same page, and the pencil still opens the edit drawer. An archived row's name is
+  not a link.
+- `Edit details` opens the edit drawer. The browser's Back returns to the page.
+- An old link to `/admin/people?member=<id>` still opens the drawer.
+
+### What it shows
+
+- An employee: hours, projects, rate, payslips, leave. A contractor: timesheets and invoices instead of
+  payslips and leave. Somebody who changed profile: the paperwork of both.
+- The hours of this and the last month equal the month's report for that person, plus the declared
+  hours, which are named separately.
+- Ended projects are last and marked, with their dates. An archived project says so.
+- A contractor's timesheet shows the hours and amount of its review page. Reject one and have the
+  contractor change an entry without submitting again: the Hours section moves, the row does not.
+- A planned rate is listed with its first day under the current one.
+- The vacation balance equals the one on `/admin/leave`. No leave note is shown.
+- Client rates and project fees appear nowhere.
+- `Needs attention` names what is waiting (a submitted timesheet, a missing payslip, an unsigned order,
+  a missing sick note), and each line opens the place to deal with it. Deal with one and return: the
+  line is gone. With nothing to do it says so.
+- An inactive person's page opens and asks for nothing new. It still lists a timesheet that waits.
+- Open and reload the page, then look at `/admin/audit`: there is no new entry.
+- On a phone the sections stand under each other and nothing scrolls sideways.
+
+### Who cannot see it
+
+- As a member and as a contractor, open a colleague's address, your own, and one with a made-up id: all
+  three end on the same "Admin access required" page.
+- As an admin, open `/admin/people/nonsense`, a made-up id, and the address of an archived and of an
+  anonymized person: "Person not found", without a name or an email.
+
 ## Regression Checklist For Every Release
 
+- A person found with `⌘K` opens their page, with `Edit details` leading to the edit drawer; nobody but an
+  admin can open it.
 - An employee can record vacation and sick leave from yesterday on, a half day only on a single
   date, and never an overlap.
 - Colleagues see each other's leave as `Away` only; the sick note is reachable by its owner and
