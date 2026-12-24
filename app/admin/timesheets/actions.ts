@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
+import { confirmSellerDetails } from "@/src/server/contracts/invoice-parties";
 import { Prisma } from "@/src/server/db/generated/client";
 import {
   acceptInvoiceForAdmin,
@@ -229,6 +230,32 @@ export async function markTimesheetPaidReviewAction(formData: FormData) {
     });
 
     revalidateTimesheetReviewPaths(timesheetId);
+  } catch (error) {
+    result = mapTimesheetReviewActionError(error);
+  }
+
+  redirect(`/admin/timesheets/${timesheetId}?result=${result}` as Route);
+}
+
+const confirmDetailsSchema = z.object({
+  timesheetId: timesheetIdSchema,
+  memberId: z.string().uuid(),
+});
+
+export async function confirmContractorDetailsAction(formData: FormData) {
+  const parsed = confirmDetailsSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) redirect("/admin/timesheets?result=invalid" as Route);
+
+  const { timesheetId, memberId } = parsed.data;
+  let result = "contractorDetailsConfirmed";
+
+  try {
+    const { member: admin } = await requireAdminAppMemberForAction();
+    await confirmSellerDetails(memberId, {
+      actorMemberId: admin.id,
+      requestMetadata: await getTimesheetReviewRequestMetadata(),
+    });
+    revalidatePath(`/admin/timesheets/${timesheetId}`);
   } catch (error) {
     result = mapTimesheetReviewActionError(error);
   }

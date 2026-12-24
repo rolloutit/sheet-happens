@@ -15,6 +15,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
 import { AppShell } from "@/src/components/layout/AppShell";
 import { StatusPill } from "@/src/components/sheet/StatusPill";
@@ -63,6 +64,7 @@ import {
   getStatusLabel,
   toTimesheetPreviewStatus,
 } from "../formatting";
+import { InvoiceChecks, InvoiceChecksLoading } from "./InvoiceChecks";
 
 export const dynamic = "force-dynamic";
 
@@ -515,6 +517,13 @@ function InvoiceReviewCard({
                 ) : null}
               </div>
             </div>
+
+            {/* Streamed: reading the PDF must not hold up the review. */}
+            {canReviewInvoice || canMarkPaid ? (
+              <Suspense fallback={<InvoiceChecksLoading />}>
+                <InvoiceChecks invoiceId={invoice.id} timesheetId={review.id} />
+              </Suspense>
+            ) : null}
 
             <div className="grid gap-4 xl:grid-cols-[minmax(0,0.72fr)_minmax(22rem,1fr)]">
               <div className="grid gap-3 rounded-[var(--radius-lg)] border border-border bg-background/45 p-4">

@@ -37,6 +37,7 @@ import {
   formatRate as formatRateBase,
   formatTimestamp as formatTimestampBase,
 } from "@/src/lib/formatting";
+import { INVOICE_DETAIL_MAX_LENGTH, type InvoiceDetailField } from "@/src/lib/invoice-details";
 import {
   accountStatusRoute,
   mapMemberToShellProfile,
@@ -44,6 +45,7 @@ import {
   mapMemberToShellUser,
   requireActiveAppMember,
 } from "@/src/server/auth/app-access";
+import { getMissingSellerDetails } from "@/src/server/contracts/invoice-parties";
 import {
   getContractorTimesheetMonthlyPreview,
   parseTimesheetMonthParam,
@@ -53,7 +55,7 @@ import {
   type TimesheetPreviewStatus,
 } from "@/src/server/timesheets";
 import { SubmitTimesheetButton } from "./SubmitTimesheetButton";
-import { uploadContractorInvoiceAction } from "./actions";
+import { saveBusinessDetailsAction, uploadContractorInvoiceAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -76,11 +78,12 @@ export default async function TimesheetsPage({ searchParams }: TimesheetsPagePro
     redirect(accountStatusRoute(callbackURL, "contractor-required"));
   }
 
-  const [preview, t, locale] = await Promise.all([
+  const [preview, missingDetails, t, locale] = await Promise.all([
     getContractorTimesheetMonthlyPreview({
       memberId: member.id,
       monthStart: parseTimesheetMonthParam(monthParam),
     }),
+    getMissingSellerDetails(member.id),
     getTranslations("Timesheets"),
     getLocale(),
   ]);
@@ -229,7 +232,7 @@ export default async function TimesheetsPage({ searchParams }: TimesheetsPagePro
           </CardContent>
         </Card>
 
-        <InvoicePanel preview={preview} locale={locale} t={t} />
+        <InvoicePanel preview={preview} missingDetails={missingDetails} locale={locale} t={t} />
       </section>
     </AppShell>
   );
@@ -362,10 +365,12 @@ function ProjectBreakdownTable({
 
 function InvoicePanel({
   preview,
+  missingDetails,
   locale,
   t,
 }: {
   preview: ContractorTimesheetMonthlyPreview;
+  missingDetails: readonly InvoiceDetailField[];
   locale: string;
   t: TimesheetsTranslator;
 }) {
@@ -411,7 +416,15 @@ function InvoicePanel({
               </div>
             ) : null}
 
-            <InvoiceUploadForm workflow={workflow} preview={preview} t={t} />
+            {missingDetails.length > 0 ? (
+              <BusinessDetailsForm
+                missing={missingDetails}
+                periodStart={preview.periodStart}
+                t={t}
+              />
+            ) : (
+              <InvoiceUploadForm workflow={workflow} preview={preview} t={t} />
+            )}
           </div>
         )}
       </CardContent>
@@ -450,6 +463,46 @@ type InvoiceWorkflow =
       defaultAmount: string;
       defaultCurrency: string;
     };
+
+/** Stands in for the upload until the contractor's side of the invoice can be checked. */
+function BusinessDetailsForm({
+  missing,
+  periodStart,
+  t,
+}: {
+  missing: readonly InvoiceDetailField[];
+  periodStart: string;
+  t: TimesheetsTranslator;
+}) {
+  return (
+    <form action={saveBusinessDetailsAction} className="grid gap-4">
+      <input type="hidden" name="periodStart" value={periodStart} />
+      <div className="grid gap-1 text-sm">
+        <h3 className="font-semibold text-foreground">{t("businessDetails.title")}</h3>
+        <p className="text-muted-foreground">{t("businessDetails.description")}</p>
+      </div>
+      {missing.map((field) => (
+        <Field key={field} label={t(`businessDetails.fields.${field}`)} required>
+          {({ id, describedBy, invalid }) => (
+            <Input
+              id={id}
+              name={field}
+              maxLength={INVOICE_DETAIL_MAX_LENGTH}
+              aria-describedby={describedBy}
+              invalid={invalid}
+              required
+            />
+          )}
+        </Field>
+      ))}
+      <div>
+        <Button type="submit" variant="cta">
+          {t("businessDetails.save")}
+        </Button>
+      </div>
+    </form>
+  );
+}
 
 function InvoiceUploadForm({
   workflow,
@@ -788,6 +841,7 @@ function getActionResultMessage(result: string, t: TimesheetsTranslator) {
     "invoiceUploaded",
     "invoiceCancellationUploaded",
     "invoiceReplacementUploaded",
+    "businessDetailsSaved",
   ]);
   const knownResults = new Set([
     "invoiceUploaded",
@@ -808,6 +862,11 @@ function getActionResultMessage(result: string, t: TimesheetsTranslator) {
     "invoiceFileTooLarge",
     "invoicePdfRequired",
     "invoiceNumberRequired",
+    "invoiceNumberUsed",
+    "businessDetailsSaved",
+    "businessDetailsMissing",
+    "businessDetailsInvalid",
+    "businessDetailsFailed",
     "invoiceAmountInvalid",
     "invoiceCancellationAmountInvalid",
     "invoiceCancellationCurrencyInvalid",
