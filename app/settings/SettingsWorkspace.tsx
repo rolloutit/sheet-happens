@@ -271,7 +271,7 @@ function SettingsPanel({
       {heading}
       <Card density="lg">
         <CardHeader className="block">
-          <CardTitle>{title}</CardTitle>
+          <CardTitle headingLevel={2}>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent>{children}</CardContent>

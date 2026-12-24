@@ -4,6 +4,7 @@ import { AlertTriangle, Check, Info, Pencil, RotateCcw, Save, Trash2, Undo2 } fr
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { BillableMark, BillableToggle } from "@/src/components/sheet/BillableToggle";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
@@ -16,7 +17,6 @@ import {
   DialogTitle,
 } from "@/src/components/ui/Dialog";
 import { Input } from "@/src/components/ui/Input";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { Textarea } from "@/src/components/ui/Textarea";
 import { useBillableLabels } from "@/src/i18n/billable-labels";
 import type { AppLocale } from "@/src/i18n/locales";
@@ -202,27 +202,29 @@ export function ReportWorkspace({
 
   return (
     <section className="mx-auto grid w-full max-w-[73.75rem] gap-4 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <SectionHead eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} />
-        <ReportExportModal
-          exportFields={exportFields}
-          defaultTitles={defaultTitles}
-          initialLocale={initialLocale}
-          timezone={timezone}
-          initialDurationDisplayFormat={durationDisplayFormat}
-          disabled={workingSnapshot.lines.length === 0}
-          lineEdits={lineEdits}
-          nonBillableHours={
-            nonBillableMinutes > 0
-              ? formatHoursWithUnit(nonBillableMinutes, locale, durationDisplayFormat)
-              : null
-          }
-          canLeaveOutNonBillable={
-            snapshot.filters.billing === "all" && nonBillableMinutes < totalMinutes
-          }
-          onLineEditsSaved={(message) => clearEdits(message)}
-        />
-      </div>
+      <PageIntro
+        description={t("subtitle")}
+        actions={
+          <ReportExportModal
+            exportFields={exportFields}
+            defaultTitles={defaultTitles}
+            initialLocale={initialLocale}
+            timezone={timezone}
+            initialDurationDisplayFormat={durationDisplayFormat}
+            disabled={workingSnapshot.lines.length === 0}
+            lineEdits={lineEdits}
+            nonBillableHours={
+              nonBillableMinutes > 0
+                ? formatHoursWithUnit(nonBillableMinutes, locale, durationDisplayFormat)
+                : null
+            }
+            canLeaveOutNonBillable={
+              snapshot.filters.billing === "all" && nonBillableMinutes < totalMinutes
+            }
+            onLineEditsSaved={(message) => clearEdits(message)}
+          />
+        }
+      />
 
       <ReportTabs current="hours" />
 

@@ -33,7 +33,7 @@ export function SecurityMethodList({
   return (
     <Card variant="elevated" className={className}>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle headingLevel={2}>{title}</CardTitle>
         <Badge tone="success">Protected</Badge>
       </CardHeader>
       <CardContent>

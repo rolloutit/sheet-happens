@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { amendmentRow, orderRow } from "@/app/admin/contracts/contract-rows";
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { FormSection } from "@/src/components/ui/FormSection";
 import { getMemberPreferenceOptions } from "@/src/lib/member-preferences";
 import { ratesHref, ratesTabs, readRatesTab, type RatesTab } from "@/src/lib/rates-tabs";
@@ -55,13 +56,7 @@ export default async function AdminRatesPage({ searchParams }: AdminRatesPagePro
       user={mapMemberToShellUser(admin)}
     >
       <section className="mx-auto grid w-full max-w-[58.5rem] gap-6 px-4 pb-4 pt-8 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-2">
-          <p className="font-ui text-sm font-medium uppercase tracking-[0.18em] text-accent">
-            {t("eyebrow")}
-          </p>
-          <h1 className="text-4xl font-semibold tracking-normal text-foreground">{t("title")}</h1>
-          <p className="max-w-2xl text-base leading-7 text-muted-foreground">{t("subtitle")}</p>
-        </div>
+        <PageIntro description={t("subtitle")} />
       </section>
 
       {/* Outside the sections, so that it spans the page and sticks to the very end of the list. */}
@@ -101,7 +96,7 @@ async function RatesTabContent({
         listProjectsForAdmin(),
       ]);
       return (
-        <FormSection title={t("title")} description={t("description")}>
+        <FormSection headingLevel={2} title={t("title")} description={t("description")}>
           <AdminRatesTable
             rows={rates}
             assignmentRates={assignmentRates}

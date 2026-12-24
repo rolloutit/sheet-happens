@@ -3,9 +3,9 @@ import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { AttentionBadge } from "@/src/components/ui/AttentionBadge";
 import { Button } from "@/src/components/ui/Button";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { getMemberPreferenceOptions } from "@/src/lib/member-preferences";
 import { idSearchParam } from "@/src/lib/search-params";
 import {
@@ -53,10 +53,8 @@ export default async function AdminPeoplePage({ searchParams }: AdminPeoplePageP
       user={mapMemberToShellUser(admin)}
     >
       <section className="mx-auto grid w-full max-w-[92rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <SectionHead
-          eyebrow={t("eyebrow")}
-          title={t("title")}
-          subtitle={t("subtitle")}
+        <PageIntro
+          description={t("subtitle")}
           actions={
             <>
               <div className="grid min-w-48 grid-cols-2 gap-2 rounded-[var(--radius-lg)] border border-border bg-card/70 p-3 text-center">

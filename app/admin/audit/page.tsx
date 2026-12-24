@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import {
   Card,
   CardContent,
@@ -38,17 +39,9 @@ export default async function AdminAuditPage({ searchParams }: AdminAuditPagePro
       user={mapMemberToShellUser(admin)}
     >
       <section className="mx-auto grid w-full max-w-[92rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-2">
-          <p className="font-ui text-sm font-medium uppercase tracking-[0.18em] text-accent">
-            {t("eyebrow")}
-          </p>
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-            <div>
-              <h1 className="text-3xl font-bold text-foreground">{t("title")}</h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                {t("subtitle")}
-              </p>
-            </div>
+        <PageIntro
+          description={t("subtitle")}
+          actions={
             <div className="grid min-w-72 grid-cols-2 gap-2 rounded-[var(--radius-lg)] border border-border bg-card/70 p-3 text-center">
               <div>
                 <p className="text-2xl font-semibold text-foreground">{auditLog.totalItems}</p>
@@ -63,12 +56,12 @@ export default async function AdminAuditPage({ searchParams }: AdminAuditPagePro
                 </p>
               </div>
             </div>
-          </div>
-        </div>
+          }
+        />
 
         <Card density="lg">
           <CardHeader className="block">
-            <CardTitle>{t("watcher.title")}</CardTitle>
+            <CardTitle headingLevel={2}>{t("watcher.title")}</CardTitle>
             <CardDescription>{t("watcher.description")}</CardDescription>
           </CardHeader>
           <CardContent>

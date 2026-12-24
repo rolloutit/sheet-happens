@@ -58,7 +58,7 @@ import {
   isNavItemVisibleForAccess,
   navItems,
   type AppShellProfile,
-  type AppShellRole,
+  type ShellPageId,
 } from "./shell-nav";
 import {
   loadInside,
@@ -80,6 +80,7 @@ const defaultUser = {
 export function AppShell({
   children,
   current = "dashboard",
+  pageHeading = "header",
   role = "admin",
   profile,
   collapsed: initiallyCollapsed = false,
@@ -311,6 +312,8 @@ export function AppShell({
     }
   }
 
+  const PageTitle = pageHeading === "header" ? "h1" : "p";
+
   return (
     <div
       className={cn(
@@ -491,15 +494,14 @@ export function AppShell({
                   className="truncate font-ui text-[11px] font-semibold uppercase tracking-[0.14em] text-accent"
                   data-testid="app-shell-page-scope"
                 >
-                  {pageScope(current, role, t)}
+                  {pageScope(current, t)}
                 </p>
-                {/* The shell owns the page's only `h1`: every route renders through here, so a
-                    heading in the page body would either duplicate it or skip a level. Tailwind's
-                    preflight strips heading margins and font sizing, so this is a semantic change
-                    with no visual one. */}
-                <h1 className="truncate text-lg font-semibold leading-tight">
+                {/* The page's only `h1`, and nothing below repeats it (see `PageIntro`), so on a
+                    phone it wraps rather than losing its end. On a page about one thing, a person
+                    or a document, the body has the `h1` and this only names the section. */}
+                <PageTitle className="leading-tight font-semibold max-sm:line-clamp-2 sm:truncate sm:text-lg">
                   {pageTitle(current, t)}
-                </h1>
+                </PageTitle>
               </div>
             </div>
             <div className="flex items-center gap-1.5 md:gap-3">
@@ -740,16 +742,17 @@ function NavGroup({
   );
 }
 
-function pageTitle(current: string, t: AppShellTranslator) {
+function pageTitle(current: ShellPageId, t: AppShellTranslator) {
   if (current === "help") return t("help");
   if (current === "settings") return t("nav.settings");
   if (current === "my-rates") return t("userMenu.myRates");
+  if (current === "notifications") return t("notifications.trigger");
 
   const item = navItems.find((navItem) => navItem.id === current);
   return item ? t(item.labelKey) : t("nav.dashboard");
 }
 
-function pageScope(current: string, role: AppShellRole, t: AppShellTranslator) {
+function pageScope(current: ShellPageId, t: AppShellTranslator) {
   if (current === "my-rates") return t("scope.profile");
 
   const item = navItems.find((navItem) => navItem.id === current);
@@ -760,11 +763,7 @@ function pageScope(current: string, role: AppShellRole, t: AppShellTranslator) {
     return t(`roles.${item.profiles[0]}`);
   }
 
-  if (item?.group === "main" || current === "help" || current === "settings") {
-    return t("scope.all");
-  }
-
-  return t(`roles.${role}`);
+  return t("scope.all");
 }
 
 function bottomNavItems(role: AppShellProps["role"], profile: AppShellProfile) {

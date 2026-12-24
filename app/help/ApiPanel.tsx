@@ -91,7 +91,9 @@ export async function ApiPanel({
           <Badge tone="info" dot>
             {t("badge")}
           </Badge>
-          <CardTitle className="mt-3 text-xl">{t("title")}</CardTitle>
+          <CardTitle headingLevel={2} className="mt-3 text-xl">
+            {t("title")}
+          </CardTitle>
           <CardDescription>{t("description")}</CardDescription>
         </CardHeader>
         <CardContent className="gap-4">
@@ -116,7 +118,9 @@ export async function ApiPanel({
 
       <Card variant="flat" density="lg">
         <CardHeader className="block">
-          <CardTitle className="text-lg">{t("token.title")}</CardTitle>
+          <CardTitle headingLevel={2} className="text-lg">
+            {t("token.title")}
+          </CardTitle>
           <CardDescription>{t("token.description")}</CardDescription>
         </CardHeader>
         <CardContent className="gap-4">
@@ -148,19 +152,21 @@ export async function ApiPanel({
 
       <Card variant="flat" density="lg">
         <CardHeader className="block">
-          <CardTitle className="text-lg">{t("endpoints.title")}</CardTitle>
+          <CardTitle headingLevel={2} className="text-lg">
+            {t("endpoints.title")}
+          </CardTitle>
           <CardDescription>{t("endpoints.description")}</CardDescription>
         </CardHeader>
         <CardContent className="gap-6">
           {endpoints.map((endpoint) => (
             <section key={endpoint.id} className="grid min-w-0 gap-2">
-              <h4 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
+              <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
                 <Badge tone={endpoint.method === "GET" ? "success" : "warning"}>
                   {endpoint.method}
                 </Badge>
                 <code className="break-all font-mono text-sm">{endpoint.path}</code>
                 <code className="font-mono text-xs text-muted-foreground">{endpoint.scope}</code>
-              </h4>
+              </h3>
               <p className="text-sm leading-6 text-muted-foreground">
                 {t(`endpoints.${endpoint.id}`)}
               </p>
@@ -177,7 +183,9 @@ export async function ApiPanel({
 
       <Card variant="flat" density="lg">
         <CardHeader className="block">
-          <CardTitle className="text-lg">{t("errors.title")}</CardTitle>
+          <CardTitle headingLevel={2} className="text-lg">
+            {t("errors.title")}
+          </CardTitle>
           <CardDescription>{t("errors.description")}</CardDescription>
         </CardHeader>
         <CardContent className="gap-4">

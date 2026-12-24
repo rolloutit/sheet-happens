@@ -19,7 +19,7 @@ import { useRegisterCommands } from "../CommandRegistry";
 import { ShellAttentionProvider } from "../ShellAttentionProvider";
 import { ThemeProvider } from "../ThemeProvider";
 import { AppShell } from ".";
-import type { AppShellTimer } from ".";
+import type { AppShellProps, AppShellTimer } from ".";
 
 function renderShell({
   current = "dashboard",
@@ -30,9 +30,11 @@ function renderShell({
   onUserAction,
   peopleAttention = false,
   memberId,
+  pageHeading,
   children = <p>content</p>,
 }: {
-  current?: string;
+  current?: AppShellProps["current"];
+  pageHeading?: AppShellProps["pageHeading"];
   locale?: "en" | "hu";
   profile?: "employee" | "contractor";
   timer?: AppShellTimer | null;
@@ -50,6 +52,7 @@ function renderShell({
         <ShellAttentionProvider attention={{ people: peopleAttention }}>
           <AppShell
             current={current}
+            pageHeading={pageHeading}
             role="admin"
             profile={profile}
             timer={timer}
@@ -200,13 +203,17 @@ describe("AppShell attention badge", () => {
 });
 
 describe("AppShell page scope", () => {
-  it.each([
+  it.each<{
+    current: AppShellProps["current"];
+    profile?: "employee" | "contractor";
+    expected: string;
+  }>([
     { current: "review", expected: "Admin" },
     { current: "reports", expected: "Admin" },
     { current: "dashboard", expected: "Everyone" },
     { current: "time", expected: "Everyone" },
-    { current: "timesheets", profile: "contractor" as const, expected: "Contractor" },
-    { current: "payslips", profile: "employee" as const, expected: "Employee" },
+    { current: "timesheets", profile: "contractor", expected: "Contractor" },
+    { current: "payslips", profile: "employee", expected: "Employee" },
   ])("shows $expected for the $current page", ({ current, profile, expected }) => {
     renderShell({ current, profile });
 
@@ -216,6 +223,28 @@ describe("AppShell page scope", () => {
   it("uses the localized page scope", () => {
     renderShell({ current: "dashboard", locale: "hu" });
     expect(screen.getByTestId("app-shell-page-scope")).toHaveTextContent("Mindenki");
+  });
+});
+
+describe("AppShell page title", () => {
+  it.each<{ current: AppShellProps["current"]; title: string }>([
+    { current: "dashboard", title: "Dashboard" },
+    { current: "rates", title: "Rates and pay" },
+    { current: "my-rates", title: "My rates" },
+    { current: "notifications", title: "Notifications" },
+    { current: "settings", title: "Settings" },
+    { current: "help", title: "Help" },
+  ])("names the $current page in the only h1", ({ current, title }) => {
+    renderShell({ current });
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(title);
+  });
+
+  it("leaves the h1 to a body that names the page", () => {
+    renderShell({ current: "people", pageHeading: "body", children: <h1>Sample Person</h1> });
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sample Person");
+    expect(screen.getByRole("banner")).toHaveTextContent("People");
   });
 });
 

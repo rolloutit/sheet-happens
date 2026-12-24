@@ -73,7 +73,7 @@ export function ClientRatesSection({
 
   return (
     <div>
-      <FormSection title={t("title")} description={t("description")}>
+      <FormSection headingLevel={2} title={t("title")} description={t("description")}>
         <div className="grid gap-3">
           {message ? (
             <ResultBanner

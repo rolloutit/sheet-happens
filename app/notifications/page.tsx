@@ -3,9 +3,9 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { Button } from "@/src/components/ui/Button";
 import { Card, CardContent } from "@/src/components/ui/Card";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { resolveLocale } from "@/src/i18n/locales";
 import {
   mapMemberToShellProfile,
@@ -43,7 +43,7 @@ export default async function NotificationsPage({
       user={mapMemberToShellUser(member)}
     >
       <section className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <SectionHead eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} />
+        <PageIntro description={t("subtitle")} />
         <div className="flex gap-2">
           <Button asChild variant={unreadOnly ? "ghost" : "soft"}>
             <Link href={"/notifications" as Route}>{t("all")}</Link>

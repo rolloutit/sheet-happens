@@ -179,8 +179,6 @@ export { ProjectColorSwatch } from "./ProjectColorSwatch";
 export type { ProjectColorSwatchProps, ProjectColorSwatchSize } from "./ProjectColorSwatch";
 export { ResultBanner } from "./ResultBanner";
 export type { ResultBannerProps, ResultBannerTone } from "./ResultBanner";
-export { SectionHead } from "./SectionHead";
-export type { SectionHeadProps } from "./SectionHead";
 export { SegmentedControl } from "./SegmentedControl";
 export type {
   SegmentItem,

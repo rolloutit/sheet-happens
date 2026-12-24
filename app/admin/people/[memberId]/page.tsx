@@ -27,6 +27,7 @@ export default async function PersonPage({ params }: PersonPageProps) {
   return (
     <AppShell
       current="people"
+      pageHeading="body"
       role="admin"
       profile={mapMemberToShellProfile(admin)}
       user={mapMemberToShellUser(admin)}

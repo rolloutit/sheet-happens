@@ -44,6 +44,8 @@ export type {
   NotificationTone,
   ShellNotification,
 } from "./NotificationButton";
+export { PageIntro } from "./PageIntro";
+export type { PageIntroProps } from "./PageIntro";
 export { RunningTimerPill } from "./RunningTimerPill";
 export type { RunningTimerPillLabels, RunningTimerPillProps } from "./RunningTimerPill";
 export { RunningTimerProvider, useRunningTimer } from "./RunningTimerProvider";

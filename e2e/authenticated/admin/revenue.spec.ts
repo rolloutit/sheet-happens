@@ -9,7 +9,10 @@ const FROZEN_MONTH = "/admin/reports/revenue?from=2025-03&to=2025-03";
 
 test("adds up a month by person, and by person and project with the rates", async ({ page }) => {
   await visit(page, FROZEN_MONTH);
-  await expect(page.getByRole("heading", { level: 2, name: "Revenue" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Revenue", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 
   const people = page.getByRole("table", { name: "Revenue by person" });
   const contractor = people.getByRole("row").filter({ hasText: /63,278\.16/ });

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import {
@@ -14,7 +15,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/src/components/ui/Card";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { getMemberPreferenceOptions } from "@/src/lib/member-preferences";
 import {
   mapMemberToShellProfile,
@@ -114,11 +114,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
       user={shellUser}
     >
       <section className="mx-auto grid w-full max-w-[86rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <SectionHead
-          eyebrow={t("page.eyebrow")}
-          title={t("page.title")}
-          subtitle={t("page.subtitle")}
-        />
+        <PageIntro description={t("page.subtitle")} />
         {showSetupBanner ? (
           <SecuritySetupBanner
             adminTotpRequired={adminTotpRequired}
@@ -206,7 +202,7 @@ function SecuritySetupBanner({
         <Badge tone={complete ? "success" : "warning"} dot>
           {complete ? t("setupBanner.securityReady") : t("setupBanner.actionRequired")}
         </Badge>
-        <CardTitle className="mt-4 flex items-center gap-2">
+        <CardTitle headingLevel={2} className="mt-4 flex items-center gap-2">
           {complete ? (
             <ShieldCheck className="size-5 text-success" aria-hidden="true" />
           ) : (

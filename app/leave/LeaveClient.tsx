@@ -5,10 +5,10 @@ import type { Route } from "next";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { LeaveCalendar } from "@/src/components/sheet/LeaveCalendar";
 import { notify } from "@/src/components/sheet/Toast";
 import { Button } from "@/src/components/ui/Button";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { SegmentedControl } from "@/src/components/ui/SegmentedControl";
 import { formatList } from "@/src/lib/formatting";
 import type { SchedulePeriod } from "@/src/lib/work-schedules";
@@ -109,9 +109,8 @@ export function LeaveClient({
 
   return (
     <section className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:px-6 lg:px-8">
-      <SectionHead
-        title={t("page.title")}
-        subtitle={t("page.subtitle")}
+      <PageIntro
+        description={t("page.subtitle")}
         actions={
           <Button type="button" icon={Plus} onClick={() => setCreateOpen(true)}>
             {t("actions.add")}

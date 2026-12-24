@@ -171,7 +171,11 @@ export function ContractsSection({
 
   return (
     <div>
-      <FormSection title={t("title", { kind })} description={t("description", { kind })}>
+      <FormSection
+        headingLevel={2}
+        title={t("title", { kind })}
+        description={t("description", { kind })}
+      >
         <div className="grid gap-3">
           {message ? (
             <ResultBanner
