@@ -46,14 +46,42 @@ describe("checkInvoiceDates", () => {
     "Due date: 19.11.2026",
     "Invoice date:\nDue date: 19.11.2026",
     "Order date: 05.11.2026",
+    "Invoice date:\nDue on receipt",
     "Invoice date: soon",
     "Invoice date: 45.13.2026",
   ])("does not take another date for the date of issue: %s", (text) => {
     expect(dates(text).issueDate).toBe("missing");
   });
 
+  it("skips a term of payment that stands among the dates", () => {
+    const labels = "Invoice Date\nTerms\nDue Date\nCurrency";
+
+    expect(dates(`${labels}\nNov 01, 2026\nDue on Receipt\nNov 01, 2026`).issueDate).toBe("found");
+  });
+
   it("takes the date after the number of the invoice", () => {
     expect(dates("Rechnung Nr. INV-7 vom 05.11.2026").issueDate).toBe("found");
+    expect(dates("Rechnung Nr. 7 vom 05.11.2026", "7").issueDate).toBe("found");
+    expect(dates("Rechnung Nr. 17 vom 05.11.2026", "7").issueDate).toBe("missing");
+  });
+
+  it.each(["11", "5", "11/2026", "2026"])("reads the dates of invoice %s", (number) => {
+    const text = `Invoice ${number}\nInvoice date: 05/11/2026\nPeriod: 01.10.2026-31.10.2026`;
+
+    expect(dates(text, number)).toEqual({ issueDate: "found", performanceDate: "found" });
+  });
+
+  it("does not take the number of the invoice for the month of the work", () => {
+    expect(dates("Invoice 10/2026\nInvoice date: 05.11.2026", "10/2026").performanceDate).toBe(
+      "missing",
+    );
+  });
+
+  it("stays quick on a PDF full of dates", () => {
+    const start = performance.now();
+    dates("date ".repeat(20_000) + "date: 05.11.2026 ".repeat(6_000) + " ".repeat(20_000));
+
+    expect(performance.now() - start).toBeLessThan(3_000);
   });
 
   it("wants the time of the work only when it is not the month of issue", () => {
@@ -63,6 +91,12 @@ describe("checkInvoiceDates", () => {
     expect(dates("Invoice date: 10/11/2026").performanceDate).toBe("missing");
   });
 
+  it("does not take a period of payment for the time of the work", () => {
+    const payment = "Payment period: 14 days, until 19.11.2026";
+
+    expect(dates(`Invoice date: 5 November 2026\n${payment}`).performanceDate).toBe("missing");
+  });
+
   it.each([
     ["Development, October 2026", true],
     ["Development 10/2026", true],
@@ -70,6 +104,7 @@ describe("checkInvoiceDates", () => {
     ["Development 01.10.-31.10.2026", true],
     ["Development, September 2026", false],
     ["Development 09/2026", false],
+    ["Travel 2026", false],
     ["Invoice RUN-10-2026", false],
   ])("knows the month of the work in %s", (text, isThere) => {
     expect(dates(`Invoice date: 5 November 2026\n${text}`, "RUN-10-2026").performanceDate).toBe(

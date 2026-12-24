@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { UNSURE_NUMBER } from "@/src/server/search/files/ocr";
 
 import { checkInvoiceItems, type InvoicedHours } from "./invoice-items";
-import { plainLetters } from "./invoice-text";
+import { NEXT_READING, plainLetters } from "./invoice-text";
 
 const line = (projectId: string, hours: number, hourlyRate: string): InvoicedHours => ({
   projectId,
@@ -103,6 +103,33 @@ describe("checkInvoiceItems", () => {
     expect(items("Alpha 50 h\nBeta 50 h", equal, "3000").hours).toBe("found");
   });
 
+  it("accepts whole forints for the price of a row", () => {
+    const check = (text: string) =>
+      items(text, [{ projectId: "a", minutes: 4220, hourlyRate: "10000" }], "703333.33", "HUF");
+
+    expect(check("Szoftverfejlesztés 70,33 óra 10 000 703 333 Ft")).toEqual(good);
+    expect(check("Szoftverfejlesztés 1 db 703 333 Ft").isLumpSum).toBe(true);
+  });
+
+  it("counts a row once when a scan was read twice", () => {
+    const equal = [line("a", 50, "30"), line("b", 50, "30")];
+
+    expect(items(["Alpha 50 h", "Alpha 50 h"].join(NEXT_READING), equal, "3000").hours).toBe(
+      "missing",
+    );
+  });
+
+  it("does not call wrong hours one unit", () => {
+    expect(one("Development 120 h\nPage 1/1\nTotal 3,000.00 EUR").isLumpSum).toBe(false);
+    expect(one("Development\nPage 1/1\nTotal 3,000.00 EUR").isLumpSum).toBe(false);
+  });
+
+  it("knows a currency by its short name", () => {
+    const check = items("Timpris: 500 kr", [line("a", 10, "500")], "5000", "SEK");
+
+    expect(check.hourlyRate).toBe("found");
+  });
+
   it("wants every rate", () => {
     const lines = [line("a", 60, "30"), line("b", 40, "45.5")];
 
@@ -117,6 +144,7 @@ describe("checkInvoiceItems", () => {
     [168.5, "168 óra 30 perc", true],
     [168.5, "168h30", true],
     [168.5, "168 h", false],
+    [168.5, "168 h 30 EUR", false],
     [168, "168:30 h", false],
     [168, "168.5 h", false],
     [168, "1168 h", false],

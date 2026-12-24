@@ -15,6 +15,7 @@ import { formatDateOnly } from "@/src/server/time-tracking";
 
 import { checkInvoiceText, type InvoiceTextChecks } from "./invoice-checks";
 import { invoiceNumberKey } from "./invoice-number";
+import { NEXT_READING } from "./invoice-text";
 
 export type InvoiceWithSameNumber = {
   timesheetId: string;
@@ -106,7 +107,7 @@ export async function getInvoiceChecksForAdmin(
     let all = file.text;
     for (const layout of ["form", "any"] as const) {
       const seen = await readPictures(invoice.document.id, file, layout, ocr);
-      all += `\n${seen.text}`;
+      all += `${NEXT_READING}${seen.text}`;
       text = check(all);
       pictures = seen.failed ? "unread" : "read";
       if (seen.failed || (text && isComplete(text))) break;

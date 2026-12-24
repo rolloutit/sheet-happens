@@ -2,6 +2,9 @@ import { UNSURE_NUMBER } from "@/src/server/search/files/ocr";
 
 import { normalizeTypography } from "./invoice-number";
 
+/** Stands between two readings of one invoice, which can both hold the same row. */
+export const NEXT_READING = "\f";
+
 /** Letters that are no accented form of another, so taking the accent off leaves them as they are. */
 const LETTERS: Record<string, string> = {
   ß: "ss",
@@ -55,7 +58,15 @@ const DIGIT = `[\\d${UNSURE_NUMBER}]`;
 export const NUMBER_STARTS = `(?<!${DIGIT}|${DIGIT}[ .,']|${DIGIT}[.,'] )`;
 export const NUMBER_ENDS = `(?!${DIGIT}|[.,']${DIGIT}| \\d{3}(?!\\d)| ${UNSURE_NUMBER})`;
 
+/** An invoice in forints is often rounded to whole ones. */
+export function pricePattern(amount: string, currencyCode: string | null) {
+  if (currencyCode !== "HUF") return amountPattern(amount);
+  return `(?:${amountPattern(amount)}|${amountPattern(Number(amount).toFixed(0))})`;
+}
+
 /** `700000`, `700 000`, `700.000,00` and `700,000.00` are one amount. */
-export function hasAmount(text: string, amount: string) {
-  return new RegExp(`${NUMBER_STARTS}${amountPattern(amount)}${NUMBER_ENDS}`).test(text);
+export function hasAmount(text: string, amount: string, currencyCode: string | null) {
+  return new RegExp(`${NUMBER_STARTS}${pricePattern(amount, currencyCode)}${NUMBER_ENDS}`).test(
+    text,
+  );
 }

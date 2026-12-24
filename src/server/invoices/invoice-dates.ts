@@ -75,19 +75,28 @@ type Label = { start: number; end: number; kind: Kind };
 
 const LABEL = new RegExp(
   `(?<due>${words.dueDate})|(?<performance>${words.performanceDate})|` +
-    `(?<issue>${words.issueDate})|(?<any>${words.anyDate})`,
+    `(?<issue>${words.issueDate})|(?<period>${words.anyPeriod})|(?<any>${words.anyDate})`,
   "gu",
 );
+
+const ON_RECEIPT = /^(?:payment )?due (?:up)?on receipt/;
+const STANDS_ALONE = /(?:^|\n|[^\p{L}\s])\s*$/u;
 
 function findLabels(text: string): Label[] {
   const labels: Label[] = [];
   for (const match of text.matchAll(LABEL)) {
-    const [kind] = Object.entries(match.groups!).find(([, value]) => value)! as [Kind, string];
-    // The date of an order or of a contract is not the invoice's: `Date` has to stand alone.
-    if (kind === "any" && !/(?:^|\n|[^\p{L}\s])\s*$/u.test(text.slice(0, match.index))) continue;
-    const end = match.index + match[0].length;
-    if (kind === "due" && /^\s(?:up)?on receipt/.test(text.slice(end))) continue;
-    labels.push({ start: match.index, end, kind });
+    const [name] = Object.entries(match.groups!).find(([, value]) => value)!;
+    const start = match.index;
+    // The date of an order or of a contract is not the invoice's, nor is any period that of the work.
+    if (
+      (name === "any" || name === "period") &&
+      !STANDS_ALONE.test(text.slice(Math.max(start - 20, 0), start))
+    ) {
+      continue;
+    }
+    if (name === "due" && ON_RECEIPT.test(text.slice(start, start + 40))) continue;
+    const kind = name === "period" ? "performance" : (name as Kind);
+    labels.push({ start, end: start + match[0].length, kind });
   }
   return labels;
 }
@@ -147,15 +156,31 @@ export function checkInvoiceDates(
   plainText: string,
   { invoiceNumber, period }: { invoiceNumber: string; period: { start: string; end: string } },
 ): { issueDate: InvoiceFactStatus; performanceDate: InvoiceFactStatus } {
-  // `RUN-10-2026` is the number of the invoice, not its month. It keeps its place.
-  const number = plainLetters(invoiceNumber).trim();
-  const text = number ? plainText.replaceAll(number, "#".repeat(number.length)) : plainText;
+  // The number itself as a whole: `11` is not in `05.11.2026`.
+  const number =
+    `(?<![${LETTERS_LEFT}\\d][-./]?)` +
+    plainLetters(invoiceNumber)
+      .trim()
+      .replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&") +
+    `(?![-./]?[${LETTERS_LEFT}\\d])`;
+  const afterNumber = new RegExp(`${number}(?:[\\s/,(-]|${words.dated}){1,20}$`, "u");
+  // `RUN-10-2026` and `10/2026` are not the month of the work. A bare number could be a day.
+  const text = /^\d*$/.test(invoiceNumber.trim())
+    ? plainText
+    : plainText.replace(new RegExp(number, "gu"), (found) => "#".repeat(found.length));
   const { dates, labelled, free, waiting } = readDates(text);
 
   const issued =
     labelled.find(({ kind }) => kind === "issue")?.date ??
     labelled.find(({ kind }) => kind === "any")?.date ??
-    dates.find((date) => AFTER_NUMBER.test(text.slice(0, date.start))) ??
+    // `Invoice no. 5 of 30.11.2026`
+    (invoiceNumber.trim()
+      ? dates.find((date) =>
+          afterNumber.test(
+            plainText.slice(Math.max(date.start - invoiceNumber.length - 20, 0), date.start),
+          ),
+        )
+      : undefined) ??
     // The labels stand apart from their dates, and there is a date for each of them.
     ((waiting.has("issue") || waiting.has("any")) &&
     free.filter((date) => !date.isRange).length >=
@@ -180,9 +205,6 @@ export function checkInvoiceDates(
 
 /** `Leistungsdatum entspricht Rechnungsdatum` */
 const SAME_DAY = new RegExp(`${words.performanceDate}[^\\n\\d:]{1,20}${words.issueDate}`, "u");
-
-/** `Invoice no. 5 of 30.11.2026` */
-const AFTER_NUMBER = new RegExp(`#(?:[\\s/,(-]|${words.dated})*$`, "u");
 
 /** `October 2026`, `2026. október`, `10/2026` or `2026-10`, on their own and not in a date. */
 function namesMonth(text: string, periodStart: string) {

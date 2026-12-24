@@ -30,29 +30,34 @@ const ISSUE_DATE = `
 const PERFORMANCE_DATE = `
   teljesítés dátuma|teljesítés napja|teljesítés ideje|teljesítés időpontja|teljesítés kelte|teljesítés|
   teljesítési dátum|teljesítési időpont|teljesítési idő|teljesítési időszak|elszámolási időszak|
-  elszámolt időszak|számlázási időszak*|időszak|
+  elszámolt időszak|számlázási időszak*|
   date of supply|supply date|service date|date of service|delivery date|date of delivery|tax point|
   performance date|date of performance|completion date|date of completion|service period|billing period|
-  invoice period|invoicing period|period of service|period of performance|work period|period|service month|
+  invoice period|invoicing period|period of service|period of performance|work period|service month|
   leistungsdatum|leistungszeitraum|leistungszeitpunkt|leistungsmonat|lieferdatum|liefer- und leistungsdatum|
-  liefer-/leistungsdatum|abrechnungszeitraum|zeitraum|
-  date de livraison|date de prestation|date de la prestation|date d'exécution|période|période de prestation|
-  fecha de operación|fecha de prestación|fecha de servicio|fecha de entrega|periodo|periodo de servicio|
+  liefer-/leistungsdatum|abrechnungszeitraum|
+  date de livraison|date de prestation|date de la prestation|date d'exécution|période de prestation|
+  fecha de operación|fecha de prestación|fecha de servicio|fecha de entrega|periodo de servicio|
   data prestazione|data di esecuzione|data della prestazione|periodo di competenza|periodo di riferimento|
-  data da prestação|período|período de referência|
-  leveringsdatum|prestatiedatum|leverdatum|periode|leveransdatum|leveringsdato|
-  data sprzedaży|data wykonania|data wykonania usługi|data dostawy|data zakończenia dostawy|okres|okres rozliczeniowy|
-  datum uskutečnění*|datum zdanitelného plnění|datum plnění|duzp|období|dátum dodania|obdobie|
-  datum opravljanja|datum opravljene storitve|datum storitve|obdobje|
-  datum isporuke|datum prometa|datum prometa usluga|datum pružanja usluge|razdoblje|
-  data livrării|data prestării|data prestării serviciilor|perioada|perioada facturată|
-  дата на данъчното събитие|дата надання|дата оказания|дата оказания услуг|датум промета|период|період|
-  ημερομηνία παροχής|περίοδος|teslim tarihi|hizmet dönemi|dönem`;
+  data da prestação|período de referência|
+  leveringsdatum|prestatiedatum|leverdatum|leveransdatum|leveringsdato|
+  data sprzedaży|data wykonania|data wykonania usługi|data dostawy|data zakończenia dostawy|okres rozliczeniowy|
+  datum uskutečnění*|datum zdanitelného plnění|datum plnění|duzp|dátum dodania|
+  datum opravljanja|datum opravljene storitve|datum storitve|
+  datum isporuke|datum prometa|datum prometa usluga|datum pružanja usluge|
+  data livrării|data prestării|data prestării serviciilor|perioada facturată|
+  дата на данъчното събитие|дата надання|дата оказания|дата оказания услуг|датум промета|
+  ημερομηνία παροχής|teslim tarihi|hizmet dönemi`;
+
+/** One of the work only where it stands alone: a payment has a period too. */
+const ANY_PERIOD = `
+  időszak|period|zeitraum|période|periodo|período|periode|okres|období|obdobie|obdobje|razdoblje|perioada|
+  период|період|περίοδος|dönem`;
 
 const DUE_DATE = `
-  fizetési határidő|fizetési határideje|esedékesség*|lejárat|
-  due date|payment due|payment due date|due|due on|pay by|payable by|date paid|payment date|
-  fällig|fällig am|fälligkeit|fälligkeitsdatum|zahlbar bis|zahlungsziel|zahlungsfrist|
+  fizetési határidő|fizetési időszak|fizetési határideje|esedékesség*|lejárat|
+  due date|payment due|payment due date|payment period|due|due on|pay by|payable by|date paid|payment date|
+  fällig|fällig am|fälligkeit|fälligkeitsdatum|zahlbar bis|zahlungsziel|zahlungsfrist|zahlungszeitraum|
   échéance|date d'échéance|date de paiement|date limite de paiement|
   vencimiento|fecha de vencimiento|fecha de pago|scadenza|data scadenza|data di scadenza|
   vencimento|data de vencimento|vervaldatum|betaaldatum|förfallodatum|forfaldsdato|forfallsdato|
@@ -109,7 +114,7 @@ const MONTHS = [
   "január*|january|januar*|jänner|janvier|enero|gennaio|janeiro|januari|stycz*|leden|ledna|siječ*|ianuarie|януар*|січ*|январ*|јануар*|ιανουαρ*|ocak|jan",
   "február*|february|februar*|feber|février|febrero|febbraio|fevereiro|februari|lut*|únor*|velj*|februarie|феврул*|феврал*|лют*|фебруар*|φεβρουαρ*|şubat|feb|févr",
   "március*|march|märz|mars|marzo|março|maart|marts|marzec|marca|březen|března|marec|ožuj*|mart|martie|март*|берез*|μαρτ*|mar|mrz|márc",
-  "április*|april*|avril|abril|aprile|kwie*|duben|dubna|apríl*|trav*|aprilie|април*|апрел*|квіт*|απριλ*|nisan|apr|avr|abr|ápr",
+  "április*|april*|avril|abril|aprile|kwie*|duben|dubna|apríl*|travanj|travnja|aprilie|април*|апрел*|квіт*|απριλ*|nisan|apr|avr|abr|ápr",
   "május*|may|mai|mayo|maggio|maio|mei|maj|maja|květen|května|máj|mája|svib*|май|мая|трав*|мај*|μαι*|mayıs|máj",
   "június*|june|juni|juin|junio|giugno|junho|czerw*|červen|června|jún|júna|junij*|lip*|iunie|юни|июн*|черв*|јун*|ιουν*|haziran|jun|jún",
   "július*|july|juli|juillet|julio|luglio|julho|lipiec|lipca|červenec|července|júl|júla|julij*|srp*|iulie|юли|июл*|лип*|јул*|ιουλ*|temmuz|jul|júl",
@@ -151,6 +156,7 @@ const whole = (pattern: string) => `(?<![${LETTERS_LEFT}])(?:${pattern})(?![${LE
 export const words = {
   issueDate: whole(anyOf(ISSUE_DATE)),
   performanceDate: whole(anyOf(PERFORMANCE_DATE)),
+  anyPeriod: whole(anyOf(ANY_PERIOD)),
   /** `Date due`, but not the two headings `Date` and `Due date`. */
   dueDate: whole(`${anyOf(DUE_DATE)}|date${GAP}due(?!${GAP}date)`),
   anyDate: whole(anyOf(ANY_DATE)),

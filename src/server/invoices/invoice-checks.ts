@@ -57,13 +57,7 @@ export function checkInvoiceText(
     buyer: checkParty(text, expected.buyer),
     seller: checkParty(text, expected.seller),
     invoiceNumber: hasInvoiceNumber(text, expected.invoiceNumber) ? "found" : "missing",
-    amount: check(
-      expected.amount,
-      (amount) =>
-        hasAmount(text, amount) ||
-        // An invoice in forints is often rounded to whole ones.
-        (expected.currencyCode === "HUF" && hasAmount(text, Number(amount).toFixed(0))),
-    ),
+    amount: check(expected.amount, (amount) => hasAmount(text, amount, expected.currencyCode)),
     ...checkInvoiceDates(plain, expected),
     ...checkInvoiceItems(plain, expected),
   };

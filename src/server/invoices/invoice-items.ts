@@ -5,9 +5,11 @@ import {
   amountPattern,
   hasAmount,
   LETTERS_LEFT,
+  NEXT_READING,
   NUMBER_ENDS,
   NUMBER_STARTS,
   plainLetters,
+  pricePattern,
 } from "./invoice-text";
 import { words } from "./invoice-words";
 
@@ -41,7 +43,7 @@ export function checkInvoiceItems(
   hourlyRate: InvoiceFactStatus;
   isLumpSum: boolean;
 } {
-  const { amount, totalMinutes, hours: lines } = expected;
+  const { amount, currencyCode, totalMinutes, hours: lines } = expected;
   const rates = [...new Set(lines.map((line) => line.hourlyRate))];
   const splits = [
     ...(totalMinutes ? [[totalMinutes]] : []),
@@ -52,18 +54,20 @@ export function checkInvoiceItems(
   const hasHours = splits.some((split) =>
     split.every(
       (minutes) =>
-        countHours(text, minutes, rates) >= split.filter((other) => other === minutes).length,
+        countHours(text, minutes, rates, currencyCode) >=
+        split.filter((other) => other === minutes).length,
     ),
   );
   const hasRate = (rate: string) =>
-    hasMoney(text, rate, expected.currencyCode) ||
-    splits.flat().some((minutes) => hoursWithRate(minutes, [rate]).test(text));
+    hasMoney(text, rate, currencyCode) ||
+    splits.flat().some((minutes) => hoursWithRate(minutes, [rate], currencyCode).test(text));
 
   return {
     service: namesService(text, expected) ? "found" : "missing",
     hours: splits.length === 0 ? "unknown" : hasHours ? "found" : "missing",
     hourlyRate: rates.length === 0 ? "unknown" : rates.every(hasRate) ? "found" : "missing",
-    isLumpSum: splits.length > 0 && !hasHours && amount !== null && hasOneUnit(text, amount),
+    isLumpSum:
+      splits.length > 0 && !hasHours && amount !== null && hasOneUnit(text, amount, currencyCode),
   };
 }
 
@@ -88,28 +92,33 @@ function hoursPattern(minutes: number) {
   return `${whole}(?:[.,](?:${[...written].join("|")})0*|${clock})`;
 }
 
-function countHours(text: string, minutes: number, rates: string[]) {
+function countHours(text: string, minutes: number, rates: string[], currencyCode: string | null) {
   const value = hoursPattern(minutes);
+  const whole = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  // `168 h 30 min` and `168h30`. In `168 h 30 EUR` the 30 is the rate.
   const inWords =
-    `${Math.floor(minutes / 60)}\\s?${words.hours}${SIGNS}{0,3}` +
-    `${minutes % 60}(?:\\s?${words.minutes}|(?![\\d.,]))`;
+    `${whole}\\s?${words.hours}(?:${SIGNS}{0,3}${rest}\\s?${words.minutes}|` +
+    `${String(rest).padStart(2, "0")}(?![\\d.,]))`;
   const forms = [
     `${NUMBER_STARTS}${value}${SIGNS}{0,4}${words.hours}`,
     `${words.hours}${SIGNS}{0,6}${value}${NUMBER_ENDS}`,
-    ...(minutes % 60 > 0 ? [`${NUMBER_STARTS}${inWords}`] : []),
-    ...(rates.length > 0 ? [hoursWithRate(minutes, rates).source] : []),
+    ...(rest > 0 ? [`${NUMBER_STARTS}${inWords}`] : []),
+    ...(rates.length > 0 ? [hoursWithRate(minutes, rates, currencyCode).source] : []),
   ];
-  return [...text.matchAll(new RegExp(forms.join("|"), "gu"))].length;
+  // A scan is read twice, and the same row in both readings is still one row.
+  const pattern = new RegExp(forms.join("|"), "gu");
+  return Math.max(...text.split(NEXT_READING).map((part) => [...part.matchAll(pattern)].length));
 }
 
 /**
  * `168 16 000`, `168 h x 16,000` and `16 000 Ft x 168`: beside the rate, a number is the hours. The
  * price of the hours tells where the rate ends in `70 10 000 700 000`.
  */
-function hoursWithRate(minutes: number, rates: string[]) {
+function hoursWithRate(minutes: number, rates: string[], currencyCode: string | null) {
   const hours = hoursPattern(minutes);
   const forms = rates.flatMap((rate) => {
-    const price = amountPattern(((minutes / 60) * Number(rate)).toFixed(2));
+    const price = pricePattern(((minutes / 60) * Number(rate)).toFixed(2), currencyCode);
     return [
       `${hours}${COLUMNS}${amountPattern(rate)}(?:${NUMBER_ENDS}|${COLUMNS}${price}(?!\\d))`,
       `${amountPattern(rate)}${COLUMNS}${hours}${NUMBER_ENDS}`,
@@ -120,7 +129,7 @@ function hoursWithRate(minutes: number, rates: string[]) {
 
 function currencyPattern(currencyCode: string | null) {
   const code = currencyCode ? `|${currencyCode.toLowerCase()}` : "";
-  return `(?:\\p{Sc}|(?<![${LETTERS_LEFT}])(?:ft|euro?|lei|zl|kc|din${code})(?![${LETTERS_LEFT}]))`;
+  return `(?:\\p{Sc}|(?<![${LETTERS_LEFT}])(?:ft|euro?|lei|zl|kc|din|kr|fr|лв|грн${code})(?![${LETTERS_LEFT}]))`;
 }
 
 /** A rate can be as short as `30`, so it needs its currency beside it. */
@@ -133,14 +142,18 @@ function hasMoney(text: string, amount: string, currencyCode: string | null) {
   ).test(text);
 }
 
+const HAS_HOURS = new RegExp(`\\d${SIGNS}{0,4}${words.hours}|${words.hours}${SIGNS}{0,6}\\d`, "u");
+
 /**
  * `1 db 700 000` and `1 9 626.25`. With only a space between them, `1 700 000` is one number, unless
  * the total follows once more, as the price of the unit and of the row.
  */
-function hasOneUnit(text: string, amount: string) {
-  const price = amountPattern(amount);
+function hasOneUnit(text: string, amount: string, currencyCode: string | null) {
+  // Then the hours are wrong, not left out, and the `1` is that of a page or of an address.
+  if (HAS_HOURS.test(text)) return false;
+  const price = pricePattern(amount, currencyCode);
   return new RegExp(
-    `${NUMBER_STARTS}1(?:[.,]0{1,3})?` +
+    `${NUMBER_STARTS}(?<!/)1(?!/)(?:[.,]0{1,3})?` +
       `(?:(?! \\d{3}(?!\\d))${COLUMNS}${price}${NUMBER_ENDS}| ${price}${COLUMNS}${price}(?!\\d))`,
     "u",
   ).test(text);
@@ -171,6 +184,6 @@ function namesService(text: string, { buyer, seller, amount, currencyCode }: Exp
     const rest = items.slice(match.index + match[0].length);
     if (isCompany.test(rest)) return false;
     const item = rest.slice(0, SAME_ITEM);
-    return price.test(item) || (amount !== null && hasAmount(item, amount));
+    return price.test(item) || (amount !== null && hasAmount(item, amount, currencyCode));
   });
 }
