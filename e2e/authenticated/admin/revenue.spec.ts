@@ -41,6 +41,28 @@ test("is reached from the reports, and opens on last month", async ({ page }) =>
   await expect(page).toHaveURL(/from=\d{4}-01&to=\d{4}-12/);
 });
 
+test("leads to the missing rate of somebody who left the project months ago", async ({ page }) => {
+  // The seed ends this assignment two months back and gives it no client rate.
+  const halfYearAgo = new Date();
+  halfYearAgo.setUTCDate(1);
+  halfYearAgo.setUTCMonth(halfYearAgo.getUTCMonth() - 6);
+  const from = halfYearAgo.toISOString().slice(0, 7);
+  await visit(page, `/admin/reports/revenue?from=${from}&to=${from}`);
+  await page.getByRole("link", { name: "Enter the rates" }).click();
+
+  await expect(page).toHaveURL(new RegExp(`clientRates=missing&since=${from}`));
+  const row = page
+    .getByRole("table", { name: "Client rates by person and project" })
+    .getByRole("row")
+    .filter({ hasText: "Horizon Redesign" });
+  await expect(row).toHaveCount(1);
+  await expect(async () => {
+    await row.getByRole("button", { name: /^Change pay for/ }).click();
+    const client = page.getByRole("dialog").getByRole("region", { name: "Client rate" });
+    await expect(client).toBeVisible({ timeout: 1000 });
+  }).toPass();
+});
+
 test(
   "has no WCAG 2.2 AA violations",
   { tag: "@a11y" },

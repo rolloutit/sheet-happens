@@ -48,8 +48,7 @@ export default async function RevenuePage({ searchParams }: RevenuePageProps) {
         <RevenueReport
           report={report}
           durationDisplayFormat={admin.durationDisplayFormat}
-          // The list of missing rates looks back to last month only.
-          ratesHref={`/admin/rates${filters.from >= presets[0].from ? "?clientRates=missing" : ""}#client-rates`}
+          ratesHref={`/admin/rates?clientRates=missing&since=${filters.from}#client-rates`}
         />
       </section>
     </AppShell>

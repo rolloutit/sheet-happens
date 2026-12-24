@@ -167,6 +167,9 @@ A "Revenue" view beside the current reports, admin only, on screen first.
 As built (`src/server/client-billing/revenue.ts`, `/admin/reports/revenue`):
 
 - The period is whole months, because a declared month cannot be cut in half. It opens on last month.
+- "This year" ends with the current month, so fees planned for later months are not counted yet.
+- "Enter the rates" opens the client rates with `since` set to the start of the period, which also lists
+  people who left the project long ago.
 - A fourth view lists person and project together with the rates used, to check against an invoice.
 - Amounts are rounded once per assignment, month and rate, so every view adds up to the same total.
 - A project fee belongs to no person: it is not in the person views, and a report filtered by member

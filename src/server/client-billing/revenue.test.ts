@@ -242,9 +242,14 @@ describe("the period of a revenue report", () => {
     expect(parseRevenueSearchParams({ member: ["x", id] }, today).memberIds).toEqual([id]);
   });
 
+  it("ends this year with the current month, before the fees planned for later", () => {
+    const thisYear = revenuePresets("2026-06-10").find(({ id }) => id === "thisYear");
+    expect(thisYear).toEqual({ id: "thisYear", from: "2026-01", to: "2026-06" });
+  });
+
   it("offers last month across the turn of the year", () => {
     expect(revenuePresets(today).map(({ from, to }) => `${from}..${to}`)).toEqual([
-      ...["2026-12..2026-12", "2027-01..2027-01", "2027-01..2027-12", "2026-01..2026-12"],
+      ...["2026-12..2026-12", "2027-01..2027-01", "2027-01..2027-01", "2026-01..2026-12"],
     ]);
   });
 });

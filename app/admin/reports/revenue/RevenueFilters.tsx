@@ -36,6 +36,8 @@ export function RevenueFilters(props: RevenueFiltersProps) {
     { name: "member", values: memberIds, options: options.members },
   ] as const;
 
+  const current = presets.find((preset) => preset.from === from && preset.to === to);
+
   function presetHref(preset: { from: string; to: string }) {
     const params = new URLSearchParams({ from: preset.from, to: preset.to });
     for (const { name, values } of scopes) for (const value of values) params.append(name, value);
@@ -51,7 +53,8 @@ export function RevenueFilters(props: RevenueFiltersProps) {
     >
       <div className="flex flex-wrap items-center gap-2">
         {presets.map((preset) => {
-          const active = preset.from === from && preset.to === to;
+          // In January "this month" and "this year" are the same, and one of them is enough.
+          const active = preset === current;
           return (
             <Button key={preset.id} asChild size="sm" variant={active ? "primary" : "soft"}>
               <Link href={presetHref(preset)} aria-current={active ? "true" : undefined}>
