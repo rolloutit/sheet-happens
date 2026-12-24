@@ -83,6 +83,7 @@ type RateManagementDb = {
   member: {
     findMany(args: {
       where: {
+        id?: string;
         deletedAt: null;
       };
       orderBy: Array<Record<string, "asc" | "desc">>;
@@ -92,6 +93,7 @@ type RateManagementDb = {
   projectAssignment: {
     findMany(args: {
       where: {
+        memberId?: string;
         project: { deletedAt: null } | { id: string; deletedAt: { not: null } };
       };
       orderBy: Array<Record<string, "asc" | "desc">>;
@@ -395,13 +397,15 @@ export class RateManagementError extends Error {
   }
 }
 
+/** Of everybody, or of the one member named. */
 export async function listMemberRatesForAdmin(
-  deps: { db?: RateManagementDb; now?: () => Date } = {},
+  deps: { memberId?: string; db?: RateManagementDb; now?: () => Date } = {},
 ): Promise<AdminMemberRateRow[]> {
   const db = deps.db ?? (prisma as unknown as RateManagementDb);
   const today = toDateOnly(deps.now?.() ?? new Date());
   const members = await db.member.findMany({
     where: {
+      ...(deps.memberId ? { id: deps.memberId } : {}),
       deletedAt: null,
     },
     orderBy: [{ displayName: "asc" }, { email: "asc" }],
@@ -417,14 +421,20 @@ export async function listMemberRatesForAdmin(
   return members.map((member) => mapMemberRateRow(member, today));
 }
 
-/** Of every live project, or of the one archived project named. */
+/** Of every live project, or of the one archived project named; of one member if named. */
 export async function listAssignmentRatesForAdmin(
-  deps: { archivedProjectId?: string; db?: RateManagementDb; now?: () => Date } = {},
+  deps: {
+    archivedProjectId?: string;
+    memberId?: string;
+    db?: RateManagementDb;
+    now?: () => Date;
+  } = {},
 ): Promise<AdminAssignmentRateRow[]> {
   const db = deps.db ?? (prisma as unknown as RateManagementDb);
   const today = toDateOnly(deps.now?.() ?? new Date());
   const assignments = await db.projectAssignment.findMany({
     where: {
+      ...(deps.memberId ? { memberId: deps.memberId } : {}),
       project: deps.archivedProjectId
         ? { id: deps.archivedProjectId, deletedAt: { not: null } }
         : { deletedAt: null },
