@@ -1295,7 +1295,7 @@
     },
     "invoice": {
       "title": "Invoice reconciliation",
-      "description": "Compare the uploaded PDF against the approved timesheet total. There is no automatic matching.",
+      "description": "Compare the uploaded PDF against the approved timesheet total. The app only helps you check, the decision is yours.",
       "awaitingDescription": "The contractor can upload the invoice after approval.",
       "empty": "No invoice has been uploaded yet.",
       "systemTotal": "System total (net)",

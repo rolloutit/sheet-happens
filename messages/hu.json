@@ -1295,7 +1295,7 @@
     },
     "invoice": {
       "title": "Számla egyeztetés",
-      "description": "A feltöltött PDF összevetése a jóváhagyott timesheet végösszegével. Nincs automatikus egyeztetés.",
+      "description": "A feltöltött PDF összevetése a jóváhagyott timesheet végösszegével. Az app csak segít az ellenőrzésben, te döntesz.",
       "awaitingDescription": "A kontraktor jóváhagyás után töltheti fel a számlát.",
       "empty": "Még nincs feltöltött számla.",
       "systemTotal": "Rendszer végösszeg (nettó)",
