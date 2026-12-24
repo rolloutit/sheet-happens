@@ -11,5 +11,7 @@ export type LinkTabsProps<Id extends string = string> = {
   label: string;
   items: readonly LinkTabsItem<Id>[];
   current: NoInfer<Id>;
+  /** `pill` sits among other controls, `bar` is the main tab bar of a page. */
+  variant?: "pill" | "bar";
   className?: string;
 };
