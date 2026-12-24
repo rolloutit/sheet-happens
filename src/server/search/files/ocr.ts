@@ -18,10 +18,28 @@ const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 /** `failed`: something could not be read. What was read of the other pages is in `text`. */
 export type PictureText = { text: string; failed: boolean } | "too_large";
 
+/**
+ * How to take a page apart. `any` copes with one that lies on its side. `form` expects it upright and
+ * is better at an invoice, where two parties stand side by side: `any` can lose one of them.
+ */
+export type PageLayout = "any" | "form";
+export type PageReading = {
+  layout?: PageLayout;
+  /** Leaves an `UNSURE_NUMBER` where it was not sure of a number, instead of nothing. */
+  markUnsure?: boolean;
+};
+
+/** Stands for a number that was not read surely, so that `? 700 000` is not taken for `700 000`. */
+export const UNSURE_NUMBER = "\uFFFD";
+
 /** Reads the text in pictures: of a photo, or of some pages of a PDF. */
 export type Ocr = {
   readPhoto(bytes: Uint8Array): Promise<PictureText>;
-  readPages(bytes: Uint8Array, pages: readonly number[]): Promise<PictureText>;
+  readPages(
+    bytes: Uint8Array,
+    pages: readonly number[],
+    reading?: PageReading,
+  ): Promise<PictureText>;
 };
 
 let available = false;
@@ -63,7 +81,7 @@ export const tesseract: Ocr = {
     return readAll([() => Promise.resolve(bytes)]);
   },
 
-  readPages(bytes, pages) {
+  readPages(bytes, pages, reading) {
     return readAll(
       pages.slice(0, MAX_PAGES).map((page) => (timeoutMs) => {
         const only = ["-f", String(page), "-l", String(page)];
@@ -71,12 +89,14 @@ export const tesseract: Ocr = {
         const args = [...only, "-scale-to", String(PAGE_PIXELS), "-gray", "-png", "-"];
         return run("pdftoppm", args, { input: bytes, timeoutMs });
       }),
+      reading,
     );
   },
 };
 
 async function readAll(
   pictures: readonly ((timeoutMs: number) => Promise<Uint8Array>)[],
+  { layout = "any", markUnsure = false }: PageReading = {},
 ): Promise<PictureText> {
   const end = Date.now() + FILE_TIMEOUT_MS;
   const texts: string[] = [];
@@ -88,9 +108,11 @@ async function readAll(
     try {
       const input = await picture(timeLeft());
       // `--psm 1` finds out which way up the page is: many photos are taken sideways.
-      const args = ["stdin", "stdout", "-l", "hun+eng", "--psm", "1", "tsv"];
+      // `--psm 4` takes it for upright, with lines that go all the way across.
+      const mode = layout === "form" ? "4" : "1";
+      const args = ["stdin", "stdout", "-l", "hun+eng", "--psm", mode, "tsv"];
       const output = await run("tesseract", args, { input, timeoutMs: Math.max(1, timeLeft()) });
-      texts.push(readTsv(output.toString()));
+      texts.push(readTsv(output.toString(), { markUnsure }));
     } catch {
       // No message is logged: Tesseract's could quote the file.
       failed = true;
@@ -101,13 +123,20 @@ async function readAll(
 }
 
 /** The words Tesseract is sure of. A row is twelve columns, the last two the confidence and the word. */
-export function readTsv(tsv: string): string {
+export function readTsv(tsv: string, { markUnsure = false } = {}): string {
   return tsv
     .split("\n")
     .slice(1)
     .map((row) => row.split("\t"))
-    .filter((columns) => columns.length === 12 && Number(columns[10]) >= MIN_CONFIDENCE)
-    .map((columns) => columns[11]!.trim())
+    .filter((columns) => columns.length === 12)
+    .map((columns) => {
+      const word = columns[11]!.trim();
+      const isSure = Number(columns[10]) >= MIN_CONFIDENCE;
+      // A 1 that stands alone is often taken for one of these, and surely so.
+      if (markUnsure && (/^[|lI]$/.test(word) || (!isSure && /\d/.test(word))))
+        return UNSURE_NUMBER;
+      return isSure ? word : "";
+    })
     .filter(Boolean)
     .join(" ");
 }

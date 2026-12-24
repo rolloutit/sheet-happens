@@ -11,8 +11,11 @@ and a scanned PDF were found by person, month and file name only.
 | Contractor invoice, hours proof (PDF) | if it was scanned | everything a normal PDF gives: items, amounts, numbers |
 | Payslip (PDF)                         | not expected      | the same as a normal payslip, with fewer numbers (§4)  |
 
-**What it does not do.** It fills the search and nothing else: no field is filled in from a picture and
-no sick note is checked by it. Tesseract is made for print, so handwriting and stamps will mostly stay
+**What it does not do.** No field is filled in from a picture and no sick note is checked by it. Apart from
+the search, only the admin's invoice review uses it: `getInvoiceChecksForAdmin` reads a scanned contractor
+invoice again, because the stored words have lost their order (`domain-model.md`). It reads it as a `form`
+first, because the usual way can lose one of two parties that stand side by side, and the usual way only
+when something is still missing. Tesseract is made for print, so handwriting and stamps will mostly stay
 unread, and many sick notes are partly handwritten.
 
 **How much there is to read is not known yet.** After the next release `/admin/system` shows how many files
