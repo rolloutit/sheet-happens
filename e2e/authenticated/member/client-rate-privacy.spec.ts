@@ -41,8 +41,13 @@ for (const route of MEMBER_ROUTES) {
   });
 }
 
-test("turns a member away from the client rates", async ({ page }) => {
-  await visit(page, "/admin/rates?clientRates=missing");
-  await expect(page).toHaveURL(/\/account-status\?.*reason=admin-required/);
-  expect(await page.content()).not.toMatch(SECRET);
-});
+for (const route of [
+  "/admin/rates?clientRates=missing",
+  "/admin/reports/revenue?from=2025-03&to=2025-03",
+]) {
+  test(`turns a member away from ${route}`, async ({ page }) => {
+    await visit(page, route);
+    await expect(page).toHaveURL(/\/account-status\?.*reason=admin-required/);
+    expect(await page.content()).not.toMatch(SECRET);
+  });
+}

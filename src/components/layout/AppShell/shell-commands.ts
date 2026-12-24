@@ -3,6 +3,7 @@ import {
   BadgeDollarSign,
   Braces,
   CalendarPlus,
+  ChartNoAxesCombined,
   FolderPlus,
   HelpCircle,
   Languages,
@@ -101,6 +102,7 @@ const keywords: Record<string, string> = {
   "page:audit": "napló audit log history előzmények események",
   "page:system": "rendszer system állapot status health ellenőrzés check",
   "page:info": "információs oldal information page info üdvözlő welcome szerkesztés edit",
+  "page:revenue": "bevételi riport revenue report bevétel ügyféldíj client rate projektdíj fee",
   "page:inactive-people":
     "inaktív emberek inactive people archiválás archive anonimizálás anonymize törlés gdpr",
   "page:my-rates": "saját óradíjaim my rates óradíj hourly",
@@ -218,6 +220,15 @@ export function buildShellCommands({
         group: pagesGroup,
         href: item.href,
       })),
+    isAdmin && {
+      id: "page:revenue",
+      label: t("command.pages.revenue"),
+      description: adminPage,
+      icon: ChartNoAxesCombined,
+      group: pagesGroup,
+      searchOnly: true,
+      href: "/admin/reports/revenue",
+    },
     isAdmin && {
       id: "page:inactive-people",
       label: t("command.pages.inactivePeople"),

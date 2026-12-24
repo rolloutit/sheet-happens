@@ -70,6 +70,7 @@
       },
       "pages": {
         "inactivePeople": "Inactive people",
+        "revenue": "Revenue report",
         "manual": "Help: Manual",
         "connector": "Help: Claude connector",
         "api": "Help: REST API"
@@ -4117,6 +4118,83 @@
     },
     "exclusions": {
       "declaredHours": "Excludes hours declared monthly for another company's system: {members, plural, one {# member} other {# members}}, {projects, plural, one {# project} other {# projects}}."
+    }
+  },
+  "RevenueReport": {
+    "eyebrow": "Admin",
+    "title": "Revenue",
+    "subtitle": "What the clients pay for the hours of a period, from the client rates and project fees. Only admins see it.",
+    "tabs": {
+      "label": "Reports",
+      "hours": "Hours",
+      "revenue": "Revenue"
+    },
+    "filters": {
+      "from": "From month",
+      "to": "To month",
+      "project": "Project",
+      "projectAll": "All projects",
+      "group": "Project group",
+      "groupAll": "All groups",
+      "member": "Member",
+      "memberAll": "All members",
+      "apply": "Apply filters",
+      "clear": "Clear",
+      "presets": {
+        "lastMonth": "Last month",
+        "thisMonth": "This month",
+        "thisYear": "This year",
+        "lastYear": "Last year"
+      }
+    },
+    "stats": {
+      "revenue": "Revenue",
+      "currencies": "Currencies are not added together.",
+      "billable": "Billable hours",
+      "nonBillable": "Non-billable hours"
+    },
+    "breakdown": "Breakdown",
+    "views": {
+      "people": "By person",
+      "projects": "By project",
+      "months": "By month",
+      "lines": "Person and project"
+    },
+    "captions": {
+      "people": "Revenue by person",
+      "projects": "Revenue by project",
+      "months": "Revenue by month",
+      "lines": "Revenue by person and project"
+    },
+    "columns": {
+      "person": "Person",
+      "project": "Project",
+      "month": "Month",
+      "rates": "Client rate",
+      "billable": "Billable",
+      "nonBillable": "Non-billable",
+      "missing": "Without a rate",
+      "revenue": "Revenue",
+      "fees": "Fees in the period",
+      "hours": "Hours spent",
+      "effectiveRate": "Revenue per hour"
+    },
+    "fixedFee": "Fixed fee",
+    "missingRates": "{hours} of billable time has no client rate, so it is missing from the revenue. “Person and project” shows whose it is.",
+    "enterRates": "Enter the rates",
+    "declaredRateChange": "The client rate changed during a month that was declared as one number. The whole month is counted at the earlier rate: {months}.",
+    "declaredMonth": "{name}, {project} ({month})",
+    "feesLeftOut": "Project fees belong to no single person, so they are left out while the report is filtered by member.",
+    "feesNotInTable": "Project fees belong to no single person, so they are not in this table.",
+    "fixedFees": {
+      "title": "Fixed-fee projects",
+      "description": "The fees dated in the period, every hour spent on the project, and what one hour brought in.",
+      "none": "No fee in the period"
+    },
+    "empty": {
+      "title": "Nothing in this period",
+      "description": "No hours and no project fees match these filters.",
+      "feesLeftOut": "No hours match these filters. Project fees are left out while the report is filtered by member."
     }
   },
   "SettingsActions": {
