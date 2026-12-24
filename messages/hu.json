@@ -1710,7 +1710,13 @@
       "allowanceUnset": "Nincs megadva szabadságkeret a {year}. évre",
       "scheduleReview": "A munkarendet automatikusan töltöttük ki, ellenőrizni kell",
       "rateMissing": "Nincs megadva belső óradíj",
-      "orders": "{count, plural, other {# megrendelő hiányzik, nincs aláírva vagy más óradíjat tartalmaz}}"
+      "orders": "{count, plural, other {# megrendelő hiányzik, nincs aláírva vagy más óradíjat tartalmaz}}",
+      "amendment": {
+        "missing": "{date} naptól új alapbér: nincs feltöltött szerződésmódosítás",
+        "draft": "{date} naptól új alapbér: a szerződésmódosítás még csak vázlat",
+        "unsigned": "{date} naptól új alapbér: nincs feltöltve az aláírt szerződésmódosítás",
+        "differs": "{date} naptól új alapbér: a szerződésmódosításban más összeg szerepel"
+      }
     },
     "hours": {
       "title": "Órák",

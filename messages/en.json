@@ -1710,7 +1710,13 @@
       "allowanceUnset": "No vacation allowance is set for {year}",
       "scheduleReview": "The work schedule was filled in automatically and needs a check",
       "rateMissing": "No internal rate is set",
-      "orders": "{count, plural, one {# order is missing, not signed or shows another rate} other {# orders are missing, not signed or show another rate}}"
+      "orders": "{count, plural, one {# order is missing, not signed or shows another rate} other {# orders are missing, not signed or show another rate}}",
+      "amendment": {
+        "missing": "New base salary from {date}: no contract amendment is uploaded",
+        "draft": "New base salary from {date}: the contract amendment is still a draft",
+        "unsigned": "New base salary from {date}: the signed contract amendment is not uploaded",
+        "differs": "New base salary from {date}: the contract amendment states another amount"
+      }
     },
     "hours": {
       "title": "Hours",

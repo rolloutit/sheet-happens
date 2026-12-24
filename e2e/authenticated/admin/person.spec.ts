@@ -54,6 +54,20 @@ test("shows a contractor's timesheets and opens one", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/timesheets\/[0-9a-f-]{36}$/);
 });
 
+test("names a raise without a signed contract amendment, and leads to it", async ({ page }) => {
+  await openPerson(page, "dora.kovacs@example.com");
+
+  // contracts.spec.ts drafts this amendment and withdraws it, so only its state can differ here.
+  await page
+    .getByRole("region", { name: "Needs attention" })
+    .getByRole("link", { name: /^New base salary from .+ contract amendment/ })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/rates#amendments$/);
+  await expect(
+    page.getByRole("table", { name: "Base salaries and amendments by person" }),
+  ).toBeInViewport();
+});
+
 test("is where a name in the list of people leads", async ({ page }) => {
   await visit(page, "/admin/people?q=dora");
   await page.getByRole("link", { name: "Dóra Kovács" }).click();
