@@ -165,7 +165,10 @@ person it is about, and separate from the internal rates above
   internal rate can no longer change there.
 - A new rate closes the one before it. The internal rule that a new currency starts on the first of a
   month does not apply here; it protects contractor timesheets.
-- Client rates do not feed timesheets, contractor pay, the existing reports, MCP or REST.
+- Client rates do not feed timesheets, contractor pay, the hours report, MCP or REST.
+- The revenue report (`/admin/reports/revenue`) is worked out live from them, so correcting a past
+  rate changes past revenue. It covers whole months, includes declared hours, counts a project fee in
+  the month of its date, and never adds two currencies together.
 - Only `src/server/client-billing` reads them. `access.test.ts` there lists the few admin files that
   may import it, so a new caller has to be added on purpose.
 - "Change pay" saves an internal and a client rate in one transaction: both or neither. The two may

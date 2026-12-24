@@ -1,6 +1,6 @@
 # Client Rates And Billable Hours
 
-Date: 2026-12-23 · Status: Parts 1 and 2 built; the rest is planned
+Date: 2026-12-23 · Status: Parts 1, 2 and 3 built; margin is planned
 
 ## Why
 
@@ -163,6 +163,16 @@ A "Revenue" view beside the current reports, admin only, on screen first.
   the month; a mid-month rate change is flagged.
 - Calculated live from the rate history, so a corrected past rate changes past revenue. The audit log
   keeps what it was.
+
+As built (`src/server/client-billing/revenue.ts`, `/admin/reports/revenue`):
+
+- The period is whole months, because a declared month cannot be cut in half. It opens on last month.
+- A fourth view lists person and project together with the rates used, to check against an invoice.
+- Amounts are rounded once per assignment, month and rate, so every view adds up to the same total.
+- A project fee belongs to no person: it is not in the person views, and a report filtered by member
+  leaves fees out and says so.
+- The effective hourly rate is all the project's revenue divided by all its hours, billable or not. It
+  is empty without a fee in the period or when the project was paid in two currencies.
 
 ## Part 4: margin (later)
 
