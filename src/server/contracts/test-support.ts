@@ -86,8 +86,13 @@ export function readZipEntry(zip: Buffer, name: string): string {
 /** The words of a Word document, a line per paragraph. */
 export function wordText(docx: Buffer): string {
   return readZipEntry(docx, "word/document.xml")
-    .replaceAll("</w:p>", "\n")
-    .replace(/<[^>]+>/g, "")
+    .split("</w:p>")
+    .map((paragraph) =>
+      Array.from(paragraph.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g), ([, text]) => text).join(
+        "",
+      ),
+    )
+    .join("\n")
     .replaceAll("&quot;", '"')
     .replaceAll("&apos;", "'")
     .replaceAll("&lt;", "<")

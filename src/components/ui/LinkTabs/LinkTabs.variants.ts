@@ -15,8 +15,9 @@ export const linkTabVariants = cva("inline-flex items-center font-semibold trans
   variants: {
     variant: {
       pill: "min-h-9 rounded-[var(--radius-pill)] px-4 font-body text-sm",
-      // Each tab draws its piece of the line, so the line also closes every row that wraps.
-      bar: "min-h-12 justify-center border-b-2 px-2 py-2 text-center font-body text-sm leading-tight md:px-3 md:text-base xl:px-4",
+      // Each tab draws its piece of the line, so the line also closes every row that wraps. The focus
+      // ring is inside the tab, because a bar that sticks has the page header right on top of it.
+      bar: "min-h-12 justify-center border-b-2 px-2 py-2 text-center font-body text-sm leading-tight focus-visible:-outline-offset-4 md:px-3 md:text-base xl:px-4",
     },
     active: { true: "", false: "text-muted-foreground hover:text-foreground" },
   },

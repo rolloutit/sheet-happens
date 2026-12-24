@@ -96,6 +96,53 @@ test("the tab bar stays under the header, and a change starts the next list at i
   expect(await top(heading)).toBeGreaterThan(headerBottom + 48);
 });
 
+test("the open tab clears the filter of a link and starts its list at the top", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 420 });
+  const tabs = page.getByRole("navigation", { name: "Rates and pay" });
+  const heading = page.getByRole("heading", { name: "Client rates", exact: true });
+  const top = async (target: typeof tabs) => (await target.boundingBox())!.y;
+
+  // As above: only a change that keeps the document can keep the scroll position.
+  await expect(async () => {
+    await visit(page, "/admin/rates?tab=client-rates&clientRates=missing");
+    await page.evaluate(() => document.body.setAttribute("data-same-document", ""));
+    await page.getByRole("main").hover();
+    await page.mouse.wheel(0, 700);
+    await expect.poll(() => top(heading)).toBeLessThan(0);
+    await tabs.getByRole("link", { name: "Client rates" }).click();
+    await expect(page).toHaveURL(/tab=client-rates$/);
+    await expect(page.locator("body[data-same-document]")).toHaveCount(1, { timeout: 500 });
+  }).toPass();
+
+  await expect(page.getByRole("radio", { name: "All", exact: true })).toBeChecked();
+  const bar = (await tabs.boundingBox())!;
+  expect(await top(heading)).toBeGreaterThan(bar.y + bar.height);
+});
+
+test("the focus ring of a tab is not cut off by the header", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 420 });
+  await visit(page, "/admin/rates?tab=client-rates");
+  await page.getByRole("main").hover();
+  await page.mouse.wheel(0, 700);
+  const headerBottom = await page
+    .getByRole("banner")
+    .evaluate((header) => header.getBoundingClientRect().bottom);
+  const link = page.getByRole("navigation", { name: "Rates and pay" }).getByRole("link").nth(1);
+  await expect.poll(async () => (await link.boundingBox())!.y).toBeLessThan(headerBottom + 2);
+
+  await link.press("Shift+Tab");
+  const ring = await page.evaluate(() => {
+    const focused = document.activeElement!;
+    const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(focused);
+    const reach = Number.parseFloat(outlineWidth) + Number.parseFloat(outlineOffset);
+    return { outlineStyle, top: focused.getBoundingClientRect().top - reach };
+  });
+  expect(ring.outlineStyle).toBe("solid");
+  expect(ring.top).toBeGreaterThanOrEqual(headerBottom - 0.5);
+});
+
 test("the tabs fit in one row at the narrowest desktop width, in Hungarian too", async ({
   page,
   context,
