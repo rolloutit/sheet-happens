@@ -12,13 +12,11 @@ import {
   formatMonthLabel,
   formatRate,
 } from "@/src/lib/formatting";
-import type { ProjectColorToken } from "@/src/lib/project-colors";
 import type { FixedFeeRow, Money, RevenueFigures } from "@/src/server/client-billing";
-import { Badge } from "../../ui/Badge";
-import { ProjectColorSwatch } from "../../ui/ProjectColorSwatch";
 import { ResultBanner } from "../../ui/ResultBanner";
 import { SegmentedControl } from "../../ui/SegmentedControl";
 import { DataTable, type TableColumn } from "../../ui/Table";
+import { ReportFigure, ReportProject, ReportSubject } from "../ReportCells";
 import { StatCard } from "../StatCard";
 import type { RevenueReportProps } from "./RevenueReport.types";
 
@@ -51,13 +49,13 @@ export function RevenueReport({ report, durationDisplayFormat, ratesHref }: Reve
       id: "billable",
       header: t("columns.billable"),
       align: "right",
-      cell: (row) => <Figure>{hours(row.billableMinutes)}</Figure>,
+      cell: (row) => <ReportFigure>{hours(row.billableMinutes)}</ReportFigure>,
     },
     {
       id: "nonBillable",
       header: t("columns.nonBillable"),
       align: "right",
-      cell: (row) => <Figure muted>{hours(row.nonBillableMinutes)}</Figure>,
+      cell: (row) => <ReportFigure tone="muted">{hours(row.nonBillableMinutes)}</ReportFigure>,
     },
     {
       id: "missing",
@@ -65,9 +63,9 @@ export function RevenueReport({ report, durationDisplayFormat, ratesHref }: Reve
       align: "right",
       cell: (row) =>
         row.missingRateMinutes > 0 ? (
-          <Figure warning>{hours(row.missingRateMinutes)}</Figure>
+          <ReportFigure tone="warning">{hours(row.missingRateMinutes)}</ReportFigure>
         ) : (
-          <Figure muted>-</Figure>
+          <ReportFigure tone="muted">-</ReportFigure>
         ),
     },
     {
@@ -147,7 +145,7 @@ export function RevenueReport({ report, durationDisplayFormat, ratesHref }: Reve
                   id: "person",
                   header: t("columns.person"),
                   mobileLabel: null,
-                  cell: (row) => <Subject>{row.memberName}</Subject>,
+                  cell: (row) => <ReportSubject>{row.memberName}</ReportSubject>,
                 },
               ],
             )
@@ -159,7 +157,7 @@ export function RevenueReport({ report, durationDisplayFormat, ratesHref }: Reve
                     id: "project",
                     header: t("columns.project"),
                     mobileLabel: null,
-                    cell: (row) => <ProjectName {...row} />,
+                    cell: (row) => <ReportProject {...row} />,
                   },
                 ],
               )
@@ -172,7 +170,7 @@ export function RevenueReport({ report, durationDisplayFormat, ratesHref }: Reve
                       header: t("columns.month"),
                       mobileLabel: null,
                       cell: (row) => (
-                        <Subject>{formatMonthLabel(`${row.month}-01`, locale)}</Subject>
+                        <ReportSubject>{formatMonthLabel(`${row.month}-01`, locale)}</ReportSubject>
                       ),
                     },
                   ],
@@ -187,7 +185,7 @@ export function RevenueReport({ report, durationDisplayFormat, ratesHref }: Reve
                       id: "project",
                       header: t("columns.project"),
                       mobileLabel: null,
-                      cell: (row) => <ProjectName {...row} />,
+                      cell: (row) => <ReportProject {...row} />,
                     },
                     {
                       id: "person",
@@ -248,7 +246,7 @@ function FixedFees({ rows, hours }: { rows: FixedFeeRow[]; hours: (minutes: numb
             id: "project",
             header: t("columns.project"),
             mobileLabel: null,
-            cell: (row) => <ProjectName {...row} />,
+            cell: (row) => <ReportProject {...row} />,
           },
           {
             id: "fees",
@@ -258,14 +256,14 @@ function FixedFees({ rows, hours }: { rows: FixedFeeRow[]; hours: (minutes: numb
               row.fees.length > 0 ? (
                 <Amounts amounts={row.fees} />
               ) : (
-                <Figure muted>{t("fixedFees.none")}</Figure>
+                <ReportFigure tone="muted">{t("fixedFees.none")}</ReportFigure>
               ),
           },
           {
             id: "hours",
             header: t("columns.hours"),
             align: "right",
-            cell: (row) => <Figure>{hours(row.minutes)}</Figure>,
+            cell: (row) => <ReportFigure>{hours(row.minutes)}</ReportFigure>,
           },
           {
             id: "effective",
@@ -273,11 +271,11 @@ function FixedFees({ rows, hours }: { rows: FixedFeeRow[]; hours: (minutes: numb
             align: "right",
             cell: (row) =>
               row.effectiveRate ? (
-                <Figure>
+                <ReportFigure>
                   {formatRate(row.effectiveRate.amount, row.effectiveRate.currencyCode, locale)}
-                </Figure>
+                </ReportFigure>
               ) : (
-                <Figure muted>-</Figure>
+                <ReportFigure tone="muted">-</ReportFigure>
               ),
           },
         ]}
@@ -286,47 +284,10 @@ function FixedFees({ rows, hours }: { rows: FixedFeeRow[]; hours: (minutes: numb
   );
 }
 
-function Subject({ children }: { children: string }) {
-  return <span className="font-ui text-sm font-semibold text-foreground">{children}</span>;
-}
-
-function ProjectName({
-  projectName,
-  projectColorToken,
-  billingType,
-}: {
-  projectName: string;
-  projectColorToken: string;
-  billingType?: "HOURLY" | "FIXED_FEE";
-}) {
-  const t = useTranslations("RevenueReport");
-
-  return (
-    <span className="flex flex-wrap items-center gap-2">
-      <ProjectColorSwatch colorToken={projectColorToken as ProjectColorToken} size="sm" />
-      <Subject>{projectName}</Subject>
-      {billingType === "FIXED_FEE" ? <Badge tone="info">{t("fixedFee")}</Badge> : null}
-    </span>
-  );
-}
-
-function Figure({
-  children,
-  muted,
-  warning,
-}: {
-  children: string;
-  muted?: boolean;
-  warning?: boolean;
-}) {
-  const tone = warning ? "text-warning" : muted ? "text-muted-foreground" : "text-foreground";
-  return <span className={`whitespace-nowrap text-sm tabular-nums ${tone}`}>{children}</span>;
-}
-
 /** One line per currency. They are never added together. */
 function Amounts({ amounts, plain }: { amounts: readonly Money[]; plain?: boolean }) {
   const locale = useLocale();
-  if (amounts.length === 0) return <Figure muted>-</Figure>;
+  if (amounts.length === 0) return <ReportFigure tone="muted">-</ReportFigure>;
 
   return (
     <span className="inline-grid gap-1">

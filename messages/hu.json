@@ -71,6 +71,7 @@
       "pages": {
         "inactivePeople": "Inaktív emberek",
         "revenue": "Bevételi riport",
+        "margin": "Árrés riport",
         "manual": "Súgó: Kézikönyv",
         "connector": "Súgó: Claude connector",
         "api": "Súgó: REST API"
@@ -3030,7 +3031,13 @@
         "project_fee__deleted": "Részlet törölve",
         "base_salary__created": "Alapbér rögzítve",
         "base_salary__updated": "Alapbér javítva",
-        "base_salary__deleted": "Alapbér törölve"
+        "base_salary__deleted": "Alapbér törölve",
+        "employer_contribution__created": "Munkáltatói járulék rögzítve",
+        "employer_contribution__updated": "Munkáltatói járulék javítva",
+        "employer_contribution__deleted": "Munkáltatói járulék törölve",
+        "exchange_rate__created": "Árfolyam rögzítve",
+        "exchange_rate__updated": "Árfolyam javítva",
+        "exchange_rate__deleted": "Árfolyam törölve"
       },
       "targets": {
         "transferred_workday": "Áthelyezett munkanap",
@@ -3065,7 +3072,9 @@
         "mcp_connection": "Összekötött alkalmazás",
         "client_rate_period": "Ügyféldíj",
         "project_fee": "Projektdíj",
-        "base_salary_period": "Alapbér"
+        "base_salary_period": "Alapbér",
+        "employer_contribution": "Munkáltatói járulék",
+        "exchange_rate": "Árfolyam"
       }
     },
     "client": {
@@ -4284,7 +4293,8 @@
     "tabs": {
       "label": "Riportok",
       "hours": "Munkaidő",
-      "revenue": "Bevétel"
+      "revenue": "Bevétel",
+      "margin": "Árrés"
     },
     "filters": {
       "from": "Első hónap",
@@ -4337,6 +4347,7 @@
       "effectiveRate": "Egy órára jutó bevétel"
     },
     "fixedFee": "Projektdíjas",
+    "internal": "Belső",
     "missingRates": "{hours} számlázható időhöz nincs ügyféldíj, ezért ez hiányzik a bevételből. A „Személy és projekt” nézet mutatja, kié.",
     "enterRates": "Díjak beírása",
     "declaredRateChange": "Egy számban bevallott hónap közben változott az ügyféldíj. Az egész hónapot a korábbi díjjal számoltuk: {months}.",
@@ -4352,6 +4363,99 @@
       "title": "Ebben az időszakban nincs semmi",
       "description": "Nincs a szűrésnek megfelelő óra vagy projektdíj.",
       "feesLeftOut": "Nincs a szűrésnek megfelelő óra. A projektdíjak tagra szűrt riportban nem szerepelnek."
+    }
+  },
+  "MarginReport": {
+    "eyebrow": "Admin",
+    "title": "Árrés",
+    "subtitle": "Mennyi marad a bevételből, miután kifizettük azokat, akik dolgoztak érte. Minden forintban. Csak adminok látják.",
+    "stats": {
+      "revenue": "Bevétel",
+      "cost": "Költség",
+      "margin": "Árrés",
+      "ratio": "a bevétel {percent}-a"
+    },
+    "incomplete": "Hiányos",
+    "breakdown": "Bontás",
+    "views": {
+      "projects": "Projektenként",
+      "people": "Személyenként",
+      "months": "Havonta"
+    },
+    "captions": {
+      "projects": "Árrés projektenként",
+      "people": "Árrés személyenként",
+      "months": "Árrés havonta"
+    },
+    "columns": {
+      "project": "Projekt",
+      "person": "Személy",
+      "month": "Hónap",
+      "hours": "Órák",
+      "revenue": "Bevétel",
+      "cost": "Költség",
+      "margin": "Árrés",
+      "ratio": "Árrés %"
+    },
+    "missing": {
+      "title": "Hiányzik valami, ezért néhány árrés még nem látható:",
+      "clientRates": "{hours} számlázható időhöz nincs ügyféldíj.",
+      "enterClientRates": "Ügyféldíjak beírása",
+      "pay": "Nem ismert a díja vagy a bére: {names}.",
+      "enterPay": "Díjak és bérek beírása",
+      "contribution": "Nincs megadva munkáltatói járulék: {months}.",
+      "exchange": "Nincs megadva árfolyam: {rates}.",
+      "exchangeRate": "{currency} ({month})",
+      "enterSettings": "Beírás lent"
+    },
+    "unlogged": "{people, plural, other {# alkalmazott}} egy vagy több hónapban nem rögzített órát. Az ezekre a hónapokra jutó bérük, {amount}, nincs benne a fenti számokban.",
+    "unloggedIncomplete": "{people, plural, other {# alkalmazott}} egy vagy több hónapban nem rögzített órát. Az ezekre a hónapokra jutó bérük nincs benne a fenti számokban. Az összege akkor látható, ha minden megvan hozzá.",
+    "fixedFeeLeftOut": "A projektdíj nem egy emberhez tartozik, ezért a projektdíjas projektek a tagra szűrt riportban nem szerepelnek.",
+    "fixedFeeNotInTable": "A projektdíjas projektek nincsenek ebben a táblázatban, mert a díjuk nem egy emberhez tartozik.",
+    "empty": {
+      "title": "Ebben az időszakban nincs semmi",
+      "description": "Nincs a szűrésnek megfelelő óra vagy bevétel."
+    },
+    "settings": {
+      "title": "Munkáltatói járulék és árfolyamok",
+      "description": "Csak az árrés kiszámításához kell. A számlázott és a kifizetett összegeket nem módosítja.",
+      "contribution": {
+        "title": "Munkáltatói járulék",
+        "description": "Amit a cég a bruttó béren felül fizet. A kiválasztott hónaptól a következő változásig érvényes.",
+        "empty": "Még nincs megadva járulék.",
+        "from": "{month} hónaptól",
+        "month": "Kezdő hónap",
+        "percent": "Járulék (%)",
+        "add": "Járulék mentése",
+        "invalid": "0 és 100 közötti számot írj be, legfeljebb két tizedesjeggyel.",
+        "remove": "Törlés",
+        "removeFor": "A járulék törlése ({month} hónaptól)",
+        "removeQuestion": "Törlöd a járulékot, ami ettől a hónaptól érvényes: {month}? Az előtte lévő érvényes tovább.",
+        "removeConfirm": "Igen, törlöm",
+        "cancel": "Mégse"
+      },
+      "exchange": {
+        "title": "Árfolyamok",
+        "description": "Hány forintot ért egy egység az adott hónapban, például az MNB havi átlaga szerint. Az időszak hónapjai és pénznemei szerepelnek itt.",
+        "none": "Ebben az időszakban nincs más pénznemű összeg.",
+        "rate": "{currency}, {month}",
+        "save": "Árfolyamok mentése",
+        "invalid": "0-nál nagyobb számot írj be, legfeljebb négy tizedesjeggyel."
+      }
+    },
+    "success": {
+      "contributionSaved": "Munkáltatói járulék elmentve.",
+      "contributionRemoved": "Munkáltatói járulék törölve.",
+      "ratesSaved": "Árfolyamok elmentve."
+    },
+    "errors": {
+      "notAllowed": "Ezt csak admin teheti meg.",
+      "fixFields": "Nézd át a megjelölt mezőket.",
+      "not_found": "Ezt már törölték.",
+      "invalid_percent": "0 és 100 közötti számot írj be, legfeljebb két tizedesjeggyel.",
+      "invalid_rate": "0-nál nagyobb számot írj be, legfeljebb négy tizedesjeggyel.",
+      "invalid_month": "Válassz hónapot.",
+      "failed": "Nem sikerült elmenteni. Próbáld újra."
     }
   },
   "SettingsActions": {

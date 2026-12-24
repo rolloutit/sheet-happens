@@ -177,18 +177,34 @@ As built (`src/server/client-billing/revenue.ts`, `/admin/reports/revenue`):
 - The effective hourly rate is all the project's revenue divided by all its hours, billable or not. It
   is empty without a fee in the period or when the project was paid in two currencies.
 
-## Part 4: margin (later)
+## Part 4: margin
 
-Needs two more things:
+`/admin/reports/margin`, the third report tab: revenue, cost and what is left, by project, person and
+month, in forints. It has the same months and filters as the revenue report.
 
-- **What an employee really costs.** The employee's internal rate is visible to that employee, so the
-  cost comes from the admin-only base salary history planned in
-  [pay changes and contract documents](pay-changes-and-contracts.md), plus an employer contribution
-  percentage set by an admin.
-- **Exchange rates**, when the client pays in EUR and the cost is in HUF: one monthly rate, entered by
-  an admin.
+- **Contractor cost.** A submitted month costs what its timesheet says. An open one costs the internal
+  rate of the day, the project's own rate first. Non-billable hours cost the same as billable ones.
+- **Employee cost.** The base salary for every calendar day it is valid, plus the employer contribution,
+  divided over the month's hours, internal projects included. Paid leave is therefore carried by the
+  hours that were worked. The running month counts salary up to today. The hourly rate the employee can
+  see is not used.
+- **End of a salary.** Somebody who leaves keeps an open salary on record, so it stops at the last day
+  of their work schedule or when they are archived. The days between two schedules are not paid.
+- **Salaries without hours.** An employee who logged nothing in a month has a cost and no project. It is
+  shown in a line of its own and is in none of the figures. The line gives no amount while a contribution
+  or an exchange rate for it is missing.
+- **Employer contribution and exchange rates** are entered at the bottom of the page: a percentage that
+  holds from a month on, and one rate per month and currency for the months in view. Nothing fetches
+  them. Both are audited.
+- **Incomplete.** Where a client rate, a pay, a contribution or an exchange rate is missing, the row says
+  "Incomplete" instead of a margin, because half of the costs would look like a very good margin. The
+  page lists what is missing, with links.
+- **Fixed-fee projects** are not in the person view and are left out of a report filtered by member: the
+  fee belongs to nobody in particular.
+- Not counted: bonuses, benefits, overhead, and anything a contractor invoices beyond the timesheet.
 
-Contractor cost is already available from their rates and submitted timesheets.
+Code: `src/server/margin`, the only module that joins client rates with salaries. Its `access.test.ts`
+allows only this page and its actions to import it.
 
 ## Order
 

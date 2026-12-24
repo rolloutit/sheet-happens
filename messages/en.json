@@ -71,6 +71,7 @@
       "pages": {
         "inactivePeople": "Inactive people",
         "revenue": "Revenue report",
+        "margin": "Margin report",
         "manual": "Help: Manual",
         "connector": "Help: Claude connector",
         "api": "Help: REST API"
@@ -3030,7 +3031,13 @@
         "project_fee__deleted": "Instalment removed",
         "base_salary__created": "Base salary added",
         "base_salary__updated": "Base salary corrected",
-        "base_salary__deleted": "Base salary removed"
+        "base_salary__deleted": "Base salary removed",
+        "employer_contribution__created": "Employer contribution added",
+        "employer_contribution__updated": "Employer contribution corrected",
+        "employer_contribution__deleted": "Employer contribution removed",
+        "exchange_rate__created": "Exchange rate added",
+        "exchange_rate__updated": "Exchange rate corrected",
+        "exchange_rate__deleted": "Exchange rate removed"
       },
       "targets": {
         "transferred_workday": "Transferred workday",
@@ -3065,7 +3072,9 @@
         "mcp_connection": "Connected app",
         "client_rate_period": "Client rate",
         "project_fee": "Project fee",
-        "base_salary_period": "Base salary"
+        "base_salary_period": "Base salary",
+        "employer_contribution": "Employer contribution",
+        "exchange_rate": "Exchange rate"
       }
     },
     "client": {
@@ -4284,7 +4293,8 @@
     "tabs": {
       "label": "Reports",
       "hours": "Hours",
-      "revenue": "Revenue"
+      "revenue": "Revenue",
+      "margin": "Margin"
     },
     "filters": {
       "from": "From month",
@@ -4337,6 +4347,7 @@
       "effectiveRate": "Revenue per hour"
     },
     "fixedFee": "Fixed fee",
+    "internal": "Internal",
     "missingRates": "{hours} of billable time has no client rate, so it is missing from the revenue. “Person and project” shows whose it is.",
     "enterRates": "Enter the rates",
     "declaredRateChange": "The client rate changed during a month that was declared as one number. The whole month is counted at the earlier rate: {months}.",
@@ -4352,6 +4363,99 @@
       "title": "Nothing in this period",
       "description": "No hours and no project fees match these filters.",
       "feesLeftOut": "No hours match these filters. Project fees are left out while the report is filtered by member."
+    }
+  },
+  "MarginReport": {
+    "eyebrow": "Admin",
+    "title": "Margin",
+    "subtitle": "What is left of the revenue after the people who did the work are paid. Everything in forints. Only admins see it.",
+    "stats": {
+      "revenue": "Revenue",
+      "cost": "Cost",
+      "margin": "Margin",
+      "ratio": "{percent} of the revenue"
+    },
+    "incomplete": "Incomplete",
+    "breakdown": "Breakdown",
+    "views": {
+      "projects": "By project",
+      "people": "By person",
+      "months": "By month"
+    },
+    "captions": {
+      "projects": "Margin by project",
+      "people": "Margin by person",
+      "months": "Margin by month"
+    },
+    "columns": {
+      "project": "Project",
+      "person": "Person",
+      "month": "Month",
+      "hours": "Hours",
+      "revenue": "Revenue",
+      "cost": "Cost",
+      "margin": "Margin",
+      "ratio": "Margin %"
+    },
+    "missing": {
+      "title": "Something is missing, so some margins cannot be shown yet:",
+      "clientRates": "{hours} of billable time has no client rate.",
+      "enterClientRates": "Enter the client rates",
+      "pay": "The pay is not known for: {names}.",
+      "enterPay": "Enter the pay",
+      "contribution": "No employer contribution is entered for: {months}.",
+      "exchange": "No exchange rate is entered for: {rates}.",
+      "exchangeRate": "{currency} ({month})",
+      "enterSettings": "Enter it below"
+    },
+    "unlogged": "{people, plural, one {# employee} other {# employees}} logged no hours in one or more months. Their salary for those months, {amount}, is not in the figures above.",
+    "unloggedIncomplete": "{people, plural, one {# employee} other {# employees}} logged no hours in one or more months. Their salary for those months is not in the figures above. Its amount is shown once nothing is missing for it.",
+    "fixedFeeLeftOut": "The fee of a fixed-fee project belongs to no single person, so these projects are left out while the report is filtered by member.",
+    "fixedFeeNotInTable": "Fixed-fee projects are not in this table, because their fee belongs to no single person.",
+    "empty": {
+      "title": "Nothing in this period",
+      "description": "No hours and no revenue match these filters."
+    },
+    "settings": {
+      "title": "Employer contribution and exchange rates",
+      "description": "Used only to work out the margin. Nothing that is invoiced or paid changes.",
+      "contribution": {
+        "title": "Employer contribution",
+        "description": "What the company pays on top of a gross salary. It holds from the chosen month until the next one.",
+        "empty": "No contribution entered yet.",
+        "from": "From {month}",
+        "month": "From month",
+        "percent": "Contribution (%)",
+        "add": "Save contribution",
+        "invalid": "Enter a number from 0 to 100, with at most two decimals.",
+        "remove": "Remove",
+        "removeFor": "Remove the contribution from {month}",
+        "removeQuestion": "Remove the contribution from {month}? The one before it runs on.",
+        "removeConfirm": "Yes, remove it",
+        "cancel": "Cancel"
+      },
+      "exchange": {
+        "title": "Exchange rates",
+        "description": "How many forints one unit was worth in the month, for example the monthly average of the central bank. The months and currencies of this period are listed.",
+        "none": "This period has no amount in another currency.",
+        "rate": "{currency}, {month}",
+        "save": "Save exchange rates",
+        "invalid": "Enter a number above 0, with at most four decimals."
+      }
+    },
+    "success": {
+      "contributionSaved": "Employer contribution saved.",
+      "contributionRemoved": "Employer contribution removed.",
+      "ratesSaved": "Exchange rates saved."
+    },
+    "errors": {
+      "notAllowed": "Only admins can do this.",
+      "fixFields": "Check the marked fields.",
+      "not_found": "It has already been removed.",
+      "invalid_percent": "Enter a number from 0 to 100, with at most two decimals.",
+      "invalid_rate": "Enter a number above 0, with at most four decimals.",
+      "invalid_month": "Choose a month.",
+      "failed": "It could not be saved. Try again."
     }
   },
   "SettingsActions": {

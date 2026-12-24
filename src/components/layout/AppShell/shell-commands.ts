@@ -103,6 +103,8 @@ const keywords: Record<string, string> = {
   "page:system": "rendszer system állapot status health ellenőrzés check",
   "page:info": "információs oldal information page info üdvözlő welcome szerkesztés edit",
   "page:revenue": "bevételi riport revenue report bevétel ügyféldíj client rate projektdíj fee",
+  "page:margin":
+    "árrés riport margin report haszon profit költség cost árfolyam exchange rate járulék contribution",
   "page:inactive-people":
     "inaktív emberek inactive people archiválás archive anonimizálás anonymize törlés gdpr",
   "page:my-rates": "saját óradíjaim my rates óradíj hourly",
@@ -228,6 +230,15 @@ export function buildShellCommands({
       group: pagesGroup,
       searchOnly: true,
       href: "/admin/reports/revenue",
+    },
+    isAdmin && {
+      id: "page:margin",
+      label: t("command.pages.margin"),
+      description: adminPage,
+      icon: ChartNoAxesCombined,
+      group: pagesGroup,
+      searchOnly: true,
+      href: "/admin/reports/margin",
     },
     isAdmin && {
       id: "page:inactive-people",

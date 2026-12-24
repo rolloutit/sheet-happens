@@ -4,9 +4,10 @@ import Link from "next/link";
 const tabs = [
   { id: "hours", href: "/admin/reports" },
   { id: "revenue", href: "/admin/reports/revenue" },
+  { id: "margin", href: "/admin/reports/margin" },
 ] as const;
 
-/** The two reports: the time that was tracked, and what the clients pay for it. */
+/** The reports: the time that was tracked, what the clients pay for it, and what is left of that. */
 export function ReportTabs({ current }: { current: (typeof tabs)[number]["id"] }) {
   const t = useTranslations("RevenueReport.tabs");
 

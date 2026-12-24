@@ -169,6 +169,10 @@ person it is about, and separate from the internal rates above
 - The revenue report (`/admin/reports/revenue`) is worked out live from them, so correcting a past
   rate changes past revenue. It covers whole months, includes declared hours, counts a project fee in
   the month of its date, and never adds two currencies together.
+- The margin report (`/admin/reports/margin`) takes the cost of the people from that revenue and shows it
+  in forints: submitted timesheets or internal rates for contractors, base salary and employer
+  contribution divided by hours for employees. The contribution and the monthly exchange rates are
+  entered by an admin, are used for nothing else, and a row with anything missing shows no margin.
 - Only `src/server/client-billing` reads them. `access.test.ts` there lists the few admin files that
   may import it, so a new caller has to be added on purpose.
 - "Change pay" saves an internal and a client rate in one transaction: both or neither. The two may

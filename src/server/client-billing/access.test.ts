@@ -64,8 +64,11 @@ describe("who can reach client rates", () => {
       "app/admin/rates/client-billing-actions.ts",
       "app/admin/rates/client-billing-errors.ts",
       "app/admin/rates/page.tsx",
+      "app/admin/reports/margin/page.tsx",
       "app/admin/reports/revenue/page.tsx",
       "app/dashboard/page.tsx",
+      // Has an access test of its own.
+      "src/server/margin/margin.ts",
     ]);
   });
 

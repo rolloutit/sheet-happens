@@ -70,7 +70,10 @@ export async function getSalaryHistory(
 }
 
 /** The history of several people at once, by member. Someone without a salary has no entry. */
-export async function listSalaryPeriods(tx: Tx, memberIds: readonly string[]) {
+export async function listSalaryPeriods(
+  tx: Pick<Tx, "baseSalaryPeriod">,
+  memberIds: readonly string[],
+) {
   const records = await tx.baseSalaryPeriod.findMany({
     where: { memberId: { in: [...memberIds] } },
     orderBy: { validFrom: "asc" },

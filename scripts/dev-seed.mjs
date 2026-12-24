@@ -549,6 +549,8 @@ export async function seedDevDatabase(client, { objectStorage }) {
     });
   }
 
+  await ensureMarginSettings(client, { createdByMemberId: adminId });
+
   for (const invitation of SEED_INVITATIONS) {
     await ensureInvitation(client, invitation);
   }
@@ -1008,6 +1010,33 @@ async function ensureBaseSalaries(
       before,
       after,
     ],
+  );
+}
+
+/**
+ * What the margin needs: a contribution, and a round exchange rate for the frozen month and for the
+ * past year. The running month has none, so the page has something to ask for.
+ */
+async function ensureMarginSettings(client, { createdByMemberId }) {
+  await client.query(
+    `
+      INSERT INTO employer_contribution_rates (valid_from, percent, created_by_member_id)
+      VALUES (date_trunc('month', $1::date)::date, 13, $2::uuid)
+      ON CONFLICT (valid_from) DO NOTHING
+    `,
+    [RATE_HISTORY_START, createdByMemberId],
+  );
+  const months = Array.from({ length: 12 }, (_, index) => toDateOnly(monthStart(index + 1)));
+  await client.query(
+    `
+      INSERT INTO monthly_exchange_rates (
+        month, currency_code, huf_rate, updated_at, updated_by_member_id
+      )
+      SELECT DISTINCT date_trunc('month', day)::date, 'EUR', 400, now(), $2::uuid
+      FROM unnest($1::date[]) AS day
+      ON CONFLICT (month, currency_code) DO NOTHING
+    `,
+    [[FROZEN_WEEK_START, ...months], createdByMemberId],
   );
 }
 
