@@ -83,6 +83,9 @@ describe("checkInvoiceText", () => {
   });
 
   it("compares a foreign tax number as a whole", () => {
+    expect(checks("USt", { seller: { ...seller, taxNumber: "-" } }).seller.taxNumber).toBe(
+      "missing",
+    );
     const foreign = { ...seller, taxNumber: "DE 123 456 789" };
 
     expect(checks("USt-IdNr.: DE123456789", { seller: foreign }).seller.taxNumber).toBe("found");

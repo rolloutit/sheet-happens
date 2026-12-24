@@ -7,6 +7,7 @@ import { prisma } from "@/src/server/db/client";
 import { rolledBack, type Tx } from "@/src/server/search/files/db-test-support";
 import type { ObjectStorage } from "@/src/server/storage";
 
+import { saveDetails, type ContractDetailsInput } from "@/src/server/contracts/details";
 import {
   confirmSellerDetails,
   fillInSellerDetails,
@@ -199,9 +200,9 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("the checks of an uploaded invo
       });
 
       const good = ocr({ text: invoice, failed: false });
-      for (const _look of [1, 2]) {
+      for (const pictures of ["read", "read"]) {
         expect(await check("1. oldal", [1], good)).toMatchObject({
-          pictures: "read",
+          pictures,
           text: { buyer: { name: "found" }, invoiceNumber: "found", amount: "found" },
         });
       }
@@ -254,12 +255,25 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("the checks of an uploaded invo
       await fill({ name: "Más Név Bt.", address: "4000 Sehol", taxNumber: "99999999-1-11" });
       expect((await parties()).seller).toEqual(filled);
 
+      // An admin who only adds a contact for an order has not looked at these.
+      const project = await tx.project.findFirstOrThrow({ select: { id: true } });
+      const save = (fields: ContractDetailsInput) =>
+        saveDetails(
+          { kind: "order", memberId: member.id, projectId: project.id },
+          fields,
+          { actorMemberId: admin.id },
+          { tx },
+        );
+      await save({ "contractor.contactName": "Kapcsolat Tartó" });
+      expect((await parties()).sellerIsUnconfirmed).toBe(true);
+
       await confirmSellerDetails(member.id, { actorMemberId: admin.id }, { tx });
       expect(await parties()).toMatchObject({ seller: filled, sellerIsUnconfirmed: false });
 
       const logs = await tx.auditLog.findMany({ where: { targetId: member.id } });
       expect(logs.map((log) => log.action).sort()).toEqual([
         "contractor_profile.confirmed",
+        "contractor_profile.updated",
         "contractor_profile.updated",
       ]);
       expect(JSON.stringify(logs)).not.toContain(SELLER.taxNumber);

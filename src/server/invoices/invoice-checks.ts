@@ -125,6 +125,8 @@ function hasAddress(words: string, address: string) {
  */
 function hasTaxNumber(text: string, taxNumber: string) {
   const compact = normalizeTypography(taxNumber).replace(/[^\p{L}\p{N}]/gu, "");
+  // An order takes any text for a tax number, a lone dash too.
+  if (!compact) return false;
   const hungarian = /^(?:HU)?(\d{8})(?:\d{3})?$/i.exec(compact)?.[1];
   if (hungarian) return new RegExp(`(?<!\\d)${hungarian}(?:\\d{3})?(?!\\d)`).test(text);
 
