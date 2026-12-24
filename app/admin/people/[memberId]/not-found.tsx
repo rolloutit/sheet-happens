@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/src/components/ui/Button";
 
-/** The same for an unknown, an archived and an anonymized member, so it says nothing about them. */
+/** The same for an unknown and an anonymized member, so it says nothing about them. */
 export default function PersonNotFound() {
   const t = useTranslations("PersonPage.notFound");
 

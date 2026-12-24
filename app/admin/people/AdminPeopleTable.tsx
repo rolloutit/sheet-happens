@@ -239,7 +239,7 @@ export function AdminPeopleTable({
       />
       <PeopleTable
         rows={rows}
-        personHref={(row) => (row.state === "locked" ? null : personHref(row.id))}
+        personHref={(row) => (getAdminPersonRow(rows, row)?.anonymized ? null : personHref(row.id))}
         labels={{
           caption: t("table.caption"),
           ariaLabel: t("table.ariaLabel"),

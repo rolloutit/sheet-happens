@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, ArrowUpRight, CheckCircle2, Edit3 } from "lucide-react";
+import { AlertTriangle, Archive, ArrowLeft, ArrowUpRight, CheckCircle2, Edit3 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -44,18 +44,22 @@ const stateTones = {
 
 export function PersonOverviewView({ overview, durationFormat }: PersonOverviewViewProps) {
   const { person, payslips, timesheets, leave } = overview;
+  // The pages of rates and leave, and the edit drawer, do not know an archived member.
+  const isArchived = person.state === "locked";
 
   return (
     <div className="mx-auto grid w-full max-w-[72rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <PersonHeader overview={overview} />
-      <AttentionSection memberId={person.id} items={overview.attention} />
+      {isArchived && overview.attention.length === 0 ? null : (
+        <AttentionSection memberId={person.id} items={overview.attention} />
+      )}
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <HoursSection overview={overview} durationFormat={durationFormat} />
         <ProjectsSection projects={overview.projects} />
-        <PaySection memberId={person.id} pay={overview.pay} />
+        <PaySection memberId={person.id} pay={overview.pay} linked={!isArchived} />
         {timesheets ? <TimesheetsSection memberId={person.id} timesheets={timesheets} /> : null}
         {payslips ? <PayslipsSection memberId={person.id} payslips={payslips} /> : null}
-        {leave ? <LeaveSection memberId={person.id} leave={leave} /> : null}
+        {leave ? <LeaveSection memberId={person.id} leave={leave} linked={!isArchived} /> : null}
       </div>
     </div>
   );
@@ -68,6 +72,7 @@ function PersonHeader({ overview: { person, schedule } }: { overview: PersonOver
   const locale = useLocale();
   const profile = (value: "EMPLOYEE" | "CONTRACTOR") =>
     people(value === "EMPLOYEE" ? "profiles.employee" : "profiles.contractor");
+  const isArchived = person.state === "locked";
 
   return (
     <header className="grid justify-items-start gap-4">
@@ -78,6 +83,7 @@ function PersonHeader({ overview: { person, schedule } }: { overview: PersonOver
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("back")}
       </Link>
+      {isArchived ? <ArchivedNotice archivedOn={person.archivedOn} /> : null}
       <div className="flex w-full flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-4">
           <Avatar name={person.name} size="lg" />
@@ -93,7 +99,7 @@ function PersonHeader({ overview: { person, schedule } }: { overview: PersonOver
               </Badge>
               <Badge tone={stateTones[person.state]}>{people(`states.${person.state}`)}</Badge>
             </div>
-            {person.scheduledProfileValue && person.scheduledProfileValidFrom ? (
+            {!isArchived && person.scheduledProfileValue && person.scheduledProfileValidFrom ? (
               <p className="text-sm text-muted-foreground">
                 {people("table.scheduledProfile", {
                   profile: profile(person.scheduledProfileValue),
@@ -106,14 +112,41 @@ function PersonHeader({ overview: { person, schedule } }: { overview: PersonOver
             ) : null}
           </div>
         </div>
-        <Button asChild variant="soft">
-          <Link href={personLinks.edit(person.id)}>
-            <Edit3 className="size-4" aria-hidden="true" />
-            {t("edit")}
-          </Link>
-        </Button>
+        {isArchived ? null : (
+          <Button asChild variant="soft">
+            <Link href={personLinks.edit(person.id)}>
+              <Edit3 className="size-4" aria-hidden="true" />
+              {t("edit")}
+            </Link>
+          </Button>
+        )}
       </div>
     </header>
+  );
+}
+
+function ArchivedNotice({ archivedOn }: { archivedOn?: string }) {
+  const t = useTranslations("PersonPage.archived");
+  const locale = useLocale();
+
+  return (
+    <section aria-labelledby="person-archived" className="w-full">
+      <Card variant="warning" className="flex items-start gap-4">
+        <Archive className="mt-1 size-7 shrink-0 text-warning" aria-hidden="true" />
+        <div className="grid min-w-0 justify-items-start gap-1">
+          <h2 id="person-archived" className="text-xl font-semibold text-foreground">
+            {t("title")}
+          </h2>
+          {archivedOn ? (
+            <p className="text-sm font-medium text-foreground">
+              {t("since", { date: formatDateLabel(archivedOn, locale) })}
+            </p>
+          ) : null}
+          <p className="text-sm text-muted-foreground">{t("body")}</p>
+          <TextLink href={"/admin/people?state=locked" as Route}>{t("restore")}</TextLink>
+        </div>
+      </Card>
+    </section>
   );
 }
 
@@ -312,12 +345,18 @@ function ProjectsSection({ projects }: { projects: PersonProject[] }) {
   );
 }
 
-function PaySection({ memberId, pay }: { memberId: string; pay: PersonOverview["pay"] }) {
+type PaySectionProps = { memberId: string; pay: PersonOverview["pay"]; linked: boolean };
+
+function PaySection({ memberId, pay, linked }: PaySectionProps) {
   const t = useTranslations("PersonPage.pay");
   const missing = <span className="text-warning">{t("missing")}</span>;
 
   return (
-    <Section id="pay" title={t("title")} link={[personLinks.rates(memberId), t("link")]}>
+    <Section
+      id="pay"
+      title={t("title")}
+      link={linked ? [personLinks.rates(memberId), t("link")] : undefined}
+    >
       <Rows>
         <PayRow title={t("central")} pay={pay} fallback={missing} />
         {pay.projects.map((project) => (
@@ -367,8 +406,10 @@ function PayRow({ title, pay, fallback }: { title: string; pay: PersonPay; fallb
 function LeaveSection({
   memberId,
   leave: { allowance, upcoming, past },
+  linked,
 }: {
   memberId: string;
+  linked: boolean;
   leave: NonNullable<PersonOverview["leave"]>;
 }) {
   const t = useTranslations("PersonPage.leave");
@@ -380,7 +421,11 @@ function LeaveSection({
       : t("days", { count: new Intl.NumberFormat(locale).format(halfDays / 2) });
 
   return (
-    <Section id="leave" title={t("title")} link={[personLinks.leave(memberId), t("link")]}>
+    <Section
+      id="leave"
+      title={t("title")}
+      link={linked ? [personLinks.leave(memberId), t("link")] : undefined}
+    >
       {allowance ? (
         <div className="grid gap-2">
           <h3 className="font-ui text-sm font-medium text-muted-foreground">
@@ -430,9 +475,16 @@ function LeaveList({
               key={leave.id}
               title={formatDateRangeLabel(leave.startDate, leave.endDate, locale)}
               meta={
-                leave.dayPart === "FULL"
-                  ? t("workdays", { count: leave.workdays })
-                  : t(`dayParts.${leave.dayPart}`)
+                <>
+                  <p>
+                    {leave.dayPart === "FULL"
+                      ? t("workdays", { count: leave.workdays })
+                      : t(`dayParts.${leave.dayPart}`)}
+                  </p>
+                  {leave.note ? (
+                    <p className="break-words whitespace-pre-line text-foreground">{leave.note}</p>
+                  ) : null}
+                </>
               }
               trailing={
                 <>

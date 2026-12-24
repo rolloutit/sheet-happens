@@ -93,6 +93,7 @@ export type PersonLeave = {
   startDate: string;
   endDate: string;
   workdays: number;
+  note: string | null;
   /** An ended sick leave without its sick note. */
   noteMissing: boolean;
 };
@@ -116,7 +117,7 @@ export type PersonOverview = {
   schedule: { preset: WorkSchedulePresetValue; validFrom: string } | null;
   attention: PersonAttention[];
   projects: PersonProject[];
-  /** This month, then the one before. */
+  /** This month, then the one before; for an archived member the last month with hours instead. */
   months: PersonMonth[];
   pay: PersonPay & { projects: (PersonPay & { assignmentId: string; name: string })[] };
   /** `null` for somebody who neither gets payslips nor has any from before. The same below. */
@@ -131,8 +132,8 @@ export type PersonOverview = {
 };
 
 /**
- * `null` when there is nobody to show: a malformed or unknown id, an archived member, who has no
- * drawer either, and an anonymized one.
+ * `null` when there is nobody to show: a malformed or unknown id, and an anonymized member. An
+ * archived one is shown as they left: nothing of theirs is current, and nothing is asked of them.
  */
 export async function getPersonOverviewForAdmin(
   memberId: string,
@@ -140,15 +141,16 @@ export async function getPersonOverviewForAdmin(
 ): Promise<PersonOverview | null> {
   await requireAdminAppMemberForAction();
   const id = idSearchParam(memberId);
-  const person = id ? await getPersonForAdmin(id) : null;
+  const person = id ? await getPersonForAdmin(id, { includeArchived: true }) : null;
   if (!id || !person || person.anonymized) return null;
 
   const isEmployee = person.profileValue === "EMPLOYEE";
+  const isArchived = person.state === "locked";
   const thisMonth = getMonthStart(parseDateOnly(today));
-  const lastMonth = getMonthStart(addDays(thisMonth, -1));
+  const newestMonth = isArchived ? await getLastMonthWithHours(id, thisMonth) : thisMonth;
 
   const [
-    projects,
+    assigned,
     months,
     payRows,
     projectPay,
@@ -161,7 +163,7 @@ export async function getPersonOverviewForAdmin(
   ] = await Promise.all([
     listPersonProjects(id, today),
     Promise.all(
-      [thisMonth, lastMonth].map((monthStart) =>
+      [newestMonth, getMonthStart(addDays(newestMonth, -1))].map((monthStart) =>
         getMemberMonthOverview({ memberId: id, monthStart }),
       ),
     ),
@@ -170,14 +172,18 @@ export async function getPersonOverviewForAdmin(
     listPayslipsForAdmin({ employeeMemberId: id, pageSize: PAPERWORK_SHOWN }),
     loadTimesheets(id),
     isEmployee ? loadLeave(id, today) : null,
-    isEmployee ? getSchedulePeriods(id) : [],
-    isEmployee ? [] : listOrderStatusForAdmin(today, { memberId: id }),
-    getLastClosedWeekMissing(),
+    isEmployee && !isArchived ? getSchedulePeriods(id) : [],
+    isEmployee || isArchived ? [] : listOrderStatusForAdmin(today, { memberId: id }),
+    isArchived ? null : getLastClosedWeekMissing(),
   ]);
 
   const running = new Set(
-    projects.filter(({ state }) => state !== "ended").map(({ assignmentId }) => assignmentId),
+    assigned.filter(({ state }) => state !== "ended").map(({ assignmentId }) => assignmentId),
   );
+  // Archiving leaves the assignments as they were, but nobody works on them any more.
+  const projects = isArchived
+    ? assigned.map((project) => ({ ...project, state: "ended" as const }))
+    : assigned;
   const pay: PersonOverview["pay"] = {
     ...toPay(payRows[0]?.ratePeriods ?? [], today),
     // A rate of a project's own is a contractor's thing; what an employee kept from before is over.
@@ -211,7 +217,8 @@ export async function getPersonOverviewForAdmin(
       pay,
       payslipMonths: payslipMonths.map(({ month }) => month),
       timesheets: [...timesheets.waiting, ...timesheets.rows],
-      leave,
+      // The leave page does not list an archived member, so nothing could be done there.
+      leave: isArchived ? null : leave,
       periods,
       ordersOpen: orders.filter(
         (order) =>
@@ -235,7 +242,12 @@ export async function getPersonOverviewForAdmin(
       !isEmployee || timesheets.total > 0
         ? { rows: timesheets.rows, total: timesheets.total }
         : null,
-    leave: leave && { allowance: leave.allowance, upcoming: leave.upcoming, past: leave.past },
+    leave: leave && {
+      // Without one set there is no balance to show of somebody who has left.
+      allowance: isArchived && !leave.allowance?.allowanceHalfDays ? null : leave.allowance,
+      upcoming: leave.upcoming,
+      past: leave.past,
+    },
   };
 }
 
@@ -417,6 +429,26 @@ async function listPersonProjects(memberId: string, today: string): Promise<Pers
     .sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.name.localeCompare(b.name));
 }
 
+/** The month of the last logged or declared hours, or this month for somebody without any. */
+async function getLastMonthWithHours(memberId: string, thisMonth: Date) {
+  const [entry, declaration] = await Promise.all([
+    prisma.timeEntry.findFirst({
+      where: { memberId, deletedAt: null },
+      orderBy: { localDate: "desc" },
+      select: { localDate: true },
+    }),
+    prisma.monthlyHourDeclaration.findFirst({
+      where: { memberId },
+      orderBy: { periodStart: "desc" },
+      select: { periodStart: true },
+    }),
+  ]);
+  const months = [entry?.localDate, declaration?.periodStart].flatMap((date) =>
+    date ? [getMonthStart(date).getTime()] : [],
+  );
+  return months.length > 0 ? new Date(Math.max(...months)) : thisMonth;
+}
+
 async function loadTimesheets(memberId: string) {
   const list = (filters: { status?: string[]; pageSize?: string }) =>
     listTimesheetsForAdmin({ contractor: memberId, includePaid: "1", ...filters });
@@ -453,7 +485,7 @@ async function loadLeave(memberId: string, today: string) {
   const [{ rows, pendingCount }, summaries] = await Promise.all([
     listLeaveForAdmin(
       { month: null, memberIds: [memberId], types: [], hr: "all", page: 1 },
-      { pageSize: LEAVE_LOADED },
+      { pageSize: LEAVE_LOADED, includeArchived: true },
     ),
     getAllowanceSummaries({ memberIds: [memberId], year, today }),
   ]);
@@ -465,6 +497,7 @@ async function loadLeave(memberId: string, today: string) {
     startDate: row.startDate,
     endDate: row.endDate,
     workdays: row.workdays,
+    note: row.note,
     noteMissing: row.kind === "sick" && row.endDate < today && !row.attachment,
   }));
   // The dashboard asks for the notes of this month and the last one; older months are closed.

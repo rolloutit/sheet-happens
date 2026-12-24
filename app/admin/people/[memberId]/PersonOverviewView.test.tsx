@@ -56,6 +56,7 @@ const base = {
     past: [
       {
         ...{ id: "l1", kind: "sick", dayPart: "FULL", workdays: 2, noteMissing: true },
+        note: "Influenza, otthon",
         ...{ startDate: "2027-02-01", endDate: "2027-02-02" },
       },
     ],
@@ -132,6 +133,7 @@ describe("PersonOverviewView", () => {
     expect(region("Projects").getByText("Archived project")).toBeVisible();
     expect(region("Leave").getByText("21.5 days")).toBeVisible();
     expect(region("Leave").getByText("Sick note missing")).toBeVisible();
+    expect(region("Leave").getByText("Influenza, otthon")).toBeVisible();
   });
 
   it("leads on to the pages where things are done, and holds no control of its own", () => {
@@ -174,6 +176,36 @@ describe("PersonOverviewView", () => {
       attention.getByRole("link", { name: "The invoice for February 2027 is waiting for review" }),
     ).toHaveAttribute("href", "/admin/timesheets/ts1");
     expect(attention.getByRole("link", { name: /^2 orders are missing/ })).toBeVisible();
+  });
+
+  it.each([
+    [
+      "en",
+      "Archived person",
+      "Archived on Mar 5, 2027",
+      "Restore from the list of archived people",
+    ],
+    [
+      "hu",
+      "Archivált ember",
+      "Archiválva: 2027. márc. 5.",
+      "Visszaállítás az archivált emberek listájából",
+    ],
+  ] as const)("says on top in %s that somebody is archived", (locale, title, since, restore) => {
+    show(
+      { ...base, person: { ...base.person, state: "locked", archivedOn: "2027-03-05" } },
+      locale,
+    );
+    expect(regions()[0]).toBe(title);
+    expect(region(title).getByText(since)).toBeVisible();
+    expect(region(title).getByRole("link", { name: restore })).toHaveAttribute(
+      "href",
+      "/admin/people?state=locked",
+    );
+    // Nothing leads to a page that does not know them, and nothing says that all is in order.
+    const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(hrefs.filter((href) => /people\?member=|admin\/(rates|leave)/.test(href!))).toEqual([]);
+    expect(regions()).not.toContain(locale === "en" ? "Needs attention" : "Teendők");
   });
 
   it.each(["en", "hu"] as const)("has every text in %s", (locale) => {
