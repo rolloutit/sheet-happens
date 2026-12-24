@@ -885,12 +885,13 @@ What the search knows of a file's content (`docs/universal-search.md` §6). Fill
 deleting all of it only means that every file is read again.
 
 - `document_id uuid primary key references documents(id)` (cascade on delete)
-- `status document_text_status not null`: `ready`, `no_text` (picture, scan, password) or `failed`
+- `status document_text_status not null`: `ready`, `no_text` (nothing readable, password) or `failed`
 - `words text not null default ''`: the distinct words, folded, in alphabetical order, each between
-  spaces. No tax id, TAJ number or bank account from a payslip or a sick note.
+  spaces. No tax id, TAJ number or bank account from a payslip, and no number from a sick note.
 - `extractor_version integer not null`
 - `attempts integer not null default 1`
-- `error text null`: a short code, never a message
+- `error text null`: a short code, never a message. A `ready` row has one when a scanned page is missing
+  from its words
 - `created_at timestamptz not null`
 - `updated_at timestamptz not null`
 

@@ -3085,6 +3085,9 @@
         },
         "fileIndex": {
           "title": "Fájlok tartalmának keresése"
+        },
+        "ocr": {
+          "title": "Szkennelt fájlok és fotók olvasása"
         }
       }
     },
@@ -3108,7 +3111,9 @@
       "leaveSyncInvalidConfig": "Egy szinkron-csatorna csak részben van beállítva; amíg a változói hiányosak, ki van kapcsolva.",
       "leaveSyncNoSlackChannel": "A Slack csatlakoztatva van, de még egy admin sem választott csatornát, így semmi nem kerül ki. Válassz egyet a Beállítások → Értesítések alatt.",
       "leaveSyncFailures": "Néhány szabadságot minden újrapróbálkozás után sem sikerült kiküldeni. A hibás sorok a leave_external_syncs táblában vannak.",
-      "fileIndexFailures": "Néhány feltöltött fájlt többszöri próbálkozás után sem sikerült beolvasni, ezért a tartalmuk nem kereshető. Az érintett sorok a document_texts táblában vannak."
+      "fileIndexFailures": "Néhány feltöltött fájlt többszöri próbálkozás után sem sikerült beolvasni, ezért a tartalmuk nem kereshető. Az érintett sorok a document_texts táblában vannak.",
+      "ocrDisabled": "A szkennelt fájlok és fotók olvasása ki van kapcsolva (OCR_DISABLED). Csak név, hónap és fájlnév alapján találhatók meg.",
+      "ocrUnavailable": "Nincs telepítve a Tesseract a magyar és az angol nyelvvel, vagy a pdftoppm. A szkennelt fájlok és a fotók csak név, hónap és fájlnév alapján találhatók meg."
     },
     "details": {
       "checkedAt": "Ellenőrizve",

@@ -77,6 +77,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      # Reads scans and photos for real, with the packages of the Docker image.
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-hun
+      - run: pnpm test:ocr
 
   storybook:
     runs-on: ubuntu-latest

@@ -15,6 +15,7 @@ import {
   MAX_ATTEMPTS,
   waitingDocuments,
 } from "@/src/server/search/files/indexer";
+import { isOcrAvailable } from "@/src/server/search/files/ocr";
 import { getObjectStorage, type ObjectStorage } from "@/src/server/storage";
 
 export type SystemCheckStatus = "pass" | "warning" | "fail";
@@ -28,7 +29,8 @@ export type SystemCheckId =
   | "typst"
   | "notificationDispatcher"
   | "leaveSync"
-  | "fileIndex";
+  | "fileIndex"
+  | "ocr";
 
 export type SystemCheckCode =
   | "ok"
@@ -50,7 +52,9 @@ export type SystemCheckCode =
   | "leaveSyncInvalidConfig"
   | "leaveSyncNoSlackChannel"
   | "leaveSyncFailures"
-  | "fileIndexFailures";
+  | "fileIndexFailures"
+  | "ocrDisabled"
+  | "ocrUnavailable";
 
 export type SystemCheckDetail = {
   label: string;
@@ -81,6 +85,7 @@ export type RunSystemChecksDeps = {
   leaveSyncs?: Pick<typeof prisma.leaveExternalSync, "count">;
   leaveSlackChannel?: () => Promise<LeaveSlackChannelSetting>;
   documents?: Pick<typeof prisma.document, "count">;
+  ocrAvailable?: () => Promise<boolean>;
   storage?: ObjectStorage;
   typstRenderer?: typeof renderTypstDocument;
   now?: Date;
@@ -116,6 +121,8 @@ export async function runSystemChecks(deps: RunSystemChecksDeps = {}): Promise<S
   const now = deps.now ?? new Date();
   const checkedAt = now.toISOString();
 
+  const ocrAvailable = deps.ocrAvailable ?? (() => isOcrAvailable(env as NodeJS.ProcessEnv));
+
   const checks = await Promise.all([
     runApplicationConfigCheck({ env, checkedAt, now }),
     runDatabaseCheck({ env, checkedAt, db: deps.db }),
@@ -134,7 +141,8 @@ export async function runSystemChecks(deps: RunSystemChecksDeps = {}): Promise<S
       leaveSyncs: deps.leaveSyncs,
       leaveSlackChannel: deps.leaveSlackChannel,
     }),
-    runFileIndexCheck({ checkedAt, now, documents: deps.documents }),
+    runFileIndexCheck({ checkedAt, now, documents: deps.documents, ocrAvailable }),
+    runOcrCheck({ env, checkedAt, ocrAvailable }),
   ]);
 
   return {
@@ -273,13 +281,15 @@ export async function runFileIndexCheck(input: {
   checkedAt: string;
   now: Date;
   documents?: Pick<typeof prisma.document, "count">;
+  ocrAvailable: () => Promise<boolean>;
 }): Promise<SystemCheckResult> {
   return timeCheck("fileIndex", input.checkedAt, async () => {
     const documents = input.documents ?? prisma.document;
+    const canReadPictures = await input.ocrAvailable();
     const [searchable, withoutText, waiting, failed] = await Promise.all([
       documents.count({ where: { ...indexableDocuments, text: { is: { status: "READY" } } } }),
       documents.count({ where: { ...indexableDocuments, text: { is: { status: "NO_TEXT" } } } }),
-      documents.count({ where: waitingDocuments(input.now) }),
+      documents.count({ where: waitingDocuments(input.now, { canReadPictures }) }),
       documents.count({
         where: {
           ...indexableDocuments,
@@ -297,6 +307,22 @@ export async function runFileIndexCheck(input: {
     return failed > 0
       ? { status: "warning", code: "fileIndexFailures", details }
       : { status: "pass", code: "ok", details };
+  });
+}
+
+/** Whether scans and photos can be read. Without it everything else about the search still works. */
+export async function runOcrCheck(input: {
+  env: SystemCheckEnv;
+  checkedAt: string;
+  ocrAvailable: () => Promise<boolean>;
+}): Promise<SystemCheckResult> {
+  return timeCheck("ocr", input.checkedAt, async () => {
+    if (input.env.OCR_DISABLED === "true") {
+      return { status: "warning", code: "ocrDisabled", details: [] };
+    }
+    return (await input.ocrAvailable())
+      ? { status: "pass", code: "ok", details: [] }
+      : { status: "warning", code: "ocrUnavailable", details: [] };
   });
 }
 

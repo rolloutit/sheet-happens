@@ -3085,6 +3085,9 @@
         },
         "fileIndex": {
           "title": "Search in file contents"
+        },
+        "ocr": {
+          "title": "Reading scans and photos"
         }
       }
     },
@@ -3108,7 +3111,9 @@
       "leaveSyncInvalidConfig": "A leave sync channel is only partly configured; it stays off until its variables are complete.",
       "leaveSyncNoSlackChannel": "Slack is connected, but no admin has chosen a channel yet, so nothing is posted. Choose one in Settings → Notifications.",
       "leaveSyncFailures": "Some leave could not be published after every retry. The failed rows are in leave_external_syncs.",
-      "fileIndexFailures": "Some uploaded files could not be read after several attempts, so their content cannot be searched. The affected rows are in document_texts."
+      "fileIndexFailures": "Some uploaded files could not be read after several attempts, so their content cannot be searched. The affected rows are in document_texts.",
+      "ocrDisabled": "Reading scans and photos is switched off (OCR_DISABLED). They are found by person, month and file name only.",
+      "ocrUnavailable": "Tesseract with Hungarian and English, or pdftoppm, is not installed. Scans and photos are found by person, month and file name only."
     },
     "details": {
       "checkedAt": "Checked at",
