@@ -52,7 +52,7 @@
     "test": "vitest run --config vitest.config.ts",
     "test:watch": "vitest --config vitest.config.ts",
     "test:browser": "vitest run --config vitest.browser.config.ts",
-    "test:db": "DATABASE_URL=\"$(node scripts/dev-db.mjs test-url)\" RUN_DB_TESTS=1 vitest run --config vitest.config.ts .db.test.ts",
+    "test:db": "DATABASE_URL=\"$(node scripts/dev-db.mjs test-url)\" RUN_DB_TESTS=1 vitest run --config vitest.config.ts --no-file-parallelism .db.test.ts",
     "test:ocr": "RUN_OCR_TESTS=1 vitest run --config vitest.config.ts src/server/search/files",
     "test:pdf": "RUN_TYPST_SMOKE=1 vitest run --config vitest.config.ts src/server/pdf src/server/reports src/server/contracts",
     "storybook": "storybook dev -p 6006",

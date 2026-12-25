@@ -18,6 +18,7 @@ model Project {
 
   assignments          ProjectAssignment[]
   fees                 ProjectFee[]
+  quickPairing         QuickProjectPairing?
   orderTerms           ProjectOrderTerms?
   createdBy            Member                   @relation("ProjectCreatedBy", fields: [createdByMemberId], references: [id], onDelete: Restrict)
   groupProjects        ProjectGroupProject[]

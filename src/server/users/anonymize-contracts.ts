@@ -8,6 +8,8 @@ import type { Prisma } from "@/src/server/db/generated/client";
 export async function anonymizeContracts(tx: Prisma.TransactionClient, memberId: string) {
   await tx.contractorProfile.deleteMany({ where: { memberId } });
   await tx.employeeLegalProfile.deleteMany({ where: { memberId } });
+  // Holds the name as QUiCK spells it.
+  await tx.quickMemberPairing.deleteMany({ where: { memberId } });
   // The amounts are part of the pay history, a note is free text about a person.
   await tx.baseSalaryPeriod.updateMany({ where: { memberId }, data: { note: null } });
   await tx.contractDocument.deleteMany({ where: { memberId, status: "DRAFT" } });

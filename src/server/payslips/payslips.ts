@@ -229,6 +229,8 @@ export async function uploadPayslip(
           });
 
       if (existing) {
+        // An approval was for the replaced document: the new one has to be looked at again.
+        await tx.quickPayslipApproval.deleteMany({ where: { payslipId: payslip.id } });
         // The figures came from the replaced document; the new one re-states them or leaves the
         // year on the previous statement.
         const replacedStatement = await tx.leaveBalanceStatement.findUnique({

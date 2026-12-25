@@ -60,6 +60,8 @@ export function buildSyntheticPayslipPdf(options: {
   total?: string;
   used?: string;
   available?: string;
+  /** Next to "Összes járandóság:". Not printed by default. */
+  gross?: string;
   omitLeaveBlock?: boolean;
 }) {
   const {
@@ -68,6 +70,7 @@ export function buildSyntheticPayslipPdf(options: {
     total = "33",
     used = "11",
     available = "22",
+    gross,
     omitLeaveBlock = false,
   } = options;
   const items: SyntheticPdfText[] = [
@@ -82,6 +85,7 @@ export function buildSyntheticPayslipPdf(options: {
     { text: "Összes levonás:", x: 149.3, y: 168.4 },
     { text: "Teszt Kft. (12345678-2-18)", x: 434.4, y: 786.1 },
   ];
+  if (gross) items.push({ text: gross, x: 112, y: 167.6, size: 5 });
   if (!omitLeaveBlock) {
     items.push(
       { text: "Fizetett szabadság", x: 34.6, y: 344.4 },

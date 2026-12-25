@@ -78,6 +78,8 @@ describe("who can reach salaries and identifiers", () => {
       "src/server/contracts/amendments.ts",
       // Adds them up into a cost, and has an access test of its own.
       "src/server/margin/margin.ts",
+      // Divides them over the cost types of QUiCK, and has an access test of its own.
+      "src/server/quick/preview.ts",
       // Only ends a salary, and gives nothing back.
       "src/server/users/profile-transition.ts",
     ]);
