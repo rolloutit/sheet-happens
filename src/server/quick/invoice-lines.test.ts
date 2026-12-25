@@ -4,13 +4,22 @@ import type { QuickExpenseDetail, QuickExpenseLine } from "./client";
 import { isDividedLike, planInvoiceChange, type InvoiceShare } from "./invoice-lines";
 
 const line = (rest: Partial<QuickExpenseLine> = {}): QuickExpenseLine => ({
-  ...{ id: 1, costTypeId: 7, netCents: 300_000, vatCents: 81_000, vatId: 27, tagIds: [3] },
+  ...{
+    id: 1,
+    costTypeId: 7,
+    netCents: 300_000,
+    vatCents: 81_000,
+    vatId: 27,
+    vatPercent: 27,
+    tagIds: [3],
+  },
   ...rest,
 });
 const item = (lines: QuickExpenseLine[], rest: Partial<QuickExpenseDetail> = {}) => ({
   ...{ id: 31, partnerId: 5, invoiceNumber: "E-7", currencyCode: "HUF" },
   ...{ partnerName: null, filename: null },
   ...{ isExcluded: false, isEditable: true, fulfilledOn: null, dueOn: null },
+  ...{ issuedOn: null, exchangedOn: null },
   ...{ paymentMethod: null, tagIds: [], lines, ...rest },
 });
 const plan = (expense: QuickExpenseDetail, shares: InvoiceShare[], currencyCode = "HUF") =>

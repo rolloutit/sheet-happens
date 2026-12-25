@@ -1,7 +1,14 @@
 import type { QuickExpenseDetail, QuickExpenseLine, QuickPayslipItem } from "./client";
 import { fromCents, payslipInitials } from "./compare";
 import { QuickError } from "./errors";
-import { commonTags, isDividedLike, isRead, type InvoiceShare } from "./invoice-lines";
+import { noonOf } from "./invoice-fill";
+import {
+  commonTags,
+  isDividedLike,
+  isRead,
+  READING_TIME_MS,
+  type InvoiceShare,
+} from "./invoice-lines";
 import { nameKey } from "./names";
 import type { QuickItemOrigin } from "./sends";
 import type { QuickExpenseChange } from "./writer";
@@ -24,8 +31,6 @@ export type PayslipTemplate = {
   tagIds: readonly number[];
 };
 
-/** QUiCK reads a file some minutes after it got it, and what is written before that may be lost. */
-const READING_TIME_MS = 20 * 60_000;
 const ONE_FORINT = 100;
 
 /** Family name first, each part of it, and one given name: `KME` for Eleonóra Anna Kovács-Minta. */
@@ -178,9 +183,6 @@ function datesOf(month: string) {
     dueOn: dayOf(Date.UTC(year, number, 10)),
   };
 }
-
-/** The same day in Budapest and in UTC. */
-const noonOf = (day: string) => `${day}T12:00:00Z`;
 
 /** One line for each cost type. A line keeps its type if it can, and the others are used up first. */
 function linesOf(

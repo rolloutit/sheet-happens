@@ -4,12 +4,20 @@ import type { QuickExpenseDetail, QuickExpenseLine, QuickPayslipItem } from "./c
 import { initialsOf, isDone, pickPayslipItem, planPayslipChange } from "./payslip-item";
 
 const line = (rest: Partial<QuickExpenseLine> = {}): QuickExpenseLine => ({
-  ...{ id: 1, costTypeId: 7, netCents: 90_000_000, vatCents: 0, vatId: 60, tagIds: [] },
+  ...{
+    id: 1,
+    costTypeId: 7,
+    netCents: 90_000_000,
+    vatCents: 0,
+    vatId: 60,
+    vatPercent: 0,
+    tagIds: [],
+  },
   ...rest,
 });
 const item = (rest: Partial<QuickExpenseDetail> = {}): QuickExpenseDetail => ({
   ...{ id: 31, partnerId: 5, invoiceNumber: "AE2611", currencyCode: "HUF", isExcluded: false },
-  ...{ partnerName: null, filename: null },
+  ...{ partnerName: null, filename: null, issuedOn: null, exchangedOn: null },
   ...{ isEditable: true, fulfilledOn: "2026-11-30", dueOn: "2026-12-10" },
   ...{ paymentMethod: "transfer", tagIds: [], lines: [line()], ...rest },
 });

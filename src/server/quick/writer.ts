@@ -59,6 +59,12 @@ export type QuickExpenseChange = {
   currency?: number;
   /** A moment, of which QUiCK keeps the day. */
   fulfilled_at?: string;
+  /** The day of issue, although the item shows it as `issued_at`. */
+  created_at?: string;
+  /** Forints for one, with two decimals. */
+  exchange_rate?: string;
+  /** A day. */
+  exchange_date?: string;
   due_at?: string;
   payment_method?: "transfer";
   /** Of the item, not of a line. */

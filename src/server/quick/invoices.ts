@@ -1,16 +1,29 @@
 import { splitTimesheet } from "@/src/server/cost-split";
 import { prisma } from "@/src/server/db/client";
+import { fetchMnbRate } from "@/src/server/exchange-rates/mnb";
+import { readInvoiceDays } from "@/src/server/invoices/invoice-dates";
 import { invoiceNumberKey } from "@/src/server/invoices/invoice-number";
 import { getObjectStorage } from "@/src/server/storage";
-import { formatDateOnly } from "@/src/server/time-tracking/dates";
+import { formatDateOnly, getTodayIsoInTimezone } from "@/src/server/time-tracking/dates";
 
-import { fetchQuickExpense, type QuickDeps } from "./client";
+import { fetchQuickExpense, type QuickDeps, type QuickExpenseDetail } from "./client";
 import { QuickError } from "./errors";
 import { findInvoiceItem } from "./find-invoice";
-import { isDividedLike, isRead, planInvoiceChange, type WantedInvoice } from "./invoice-lines";
+import { hasNoAmount, lacksDays, planDays, rateDayOf, withAmounts } from "./invoice-fill";
+import {
+  isDividedLike,
+  isRead,
+  planInvoiceChange,
+  READING_TIME_MS,
+  type WantedInvoice,
+} from "./invoice-lines";
 import { costTypesOf } from "./project-types";
+import { readInvoiceText } from "./same-invoice";
 import type { QuickSender } from "./sends";
-import { updateQuickExpense, uploadQuickExpense } from "./writer";
+import { updateQuickExpense, uploadQuickExpense, type QuickExpenseChange } from "./writer";
+
+/** Its days are Hungarian ones, whoever sends it. */
+const COMPANY_TIMEZONE = "Europe/Budapest";
 
 /**
  * An accepted contractor invoice: the item it is in QUiCK, or the PDF when there is none, divided by the
@@ -29,10 +42,10 @@ export const sendInvoice: QuickSender = async (row, deps) => {
       },
       orderBy: { reviewedAt: "desc" },
       select: {
-        ...{ invoiceNumber: true, timesheetRevisionId: true },
+        ...{ invoiceNumber: true, timesheetRevisionId: true, createdAt: true },
         document: { select: { storageBucket: true, storageKey: true, originalFilename: true } },
         timesheetRevision: { select: { currencyCode: true } },
-        timesheet: { select: { periodStart: true } },
+        timesheet: { select: { periodStart: true, periodEnd: true } },
       },
     })
   ).filter(({ invoiceNumber }) => invoiceNumberKey(invoiceNumber) === documentKey);
@@ -62,6 +75,22 @@ export const sendInvoice: QuickSender = async (row, deps) => {
     return (await (deps.storage ?? getObjectStorage)().getObject({ bucket, key })).body;
   };
   const since = accepted.map(({ timesheet }) => formatDateOnly(timesheet.periodStart)).sort()[0]!;
+  const until = accepted
+    .map(({ timesheet }) => formatDateOnly(timesheet.periodEnd))
+    .sort()
+    .at(-1)!;
+
+  /** What our own file says about what QUiCK left empty on it. */
+  const fillIn = async (expense: QuickExpenseDetail, split: WantedInvoice) => {
+    const isEmpty = hasNoAmount(expense);
+    if (!isEmpty && !lacksDays(expense)) return null;
+    const { text } = await readInvoiceText(await readOwnFile(), deps);
+    const days = readInvoiceDays(text, {
+      ...{ invoiceNumber, period: { start: since, end: until } },
+      uploadedOn: getTodayIsoInTimezone(COMPANY_TIMEZONE, latest.createdAt),
+    });
+    return { days, expense: isEmpty ? withAmounts(expense, split, text) : expense, isEmpty };
+  };
 
   return {
     costTypeIds: [...centsByType.keys()],
@@ -98,15 +127,43 @@ export const sendInvoice: QuickSender = async (row, deps) => {
       return () => uploadQuickExpense({ filename: document.originalFilename, bytes }, deps);
     },
 
-    async book(expenseId, quickIdOf) {
+    async book(expenseId, quickIdOf, { isOwnUpload, uploadedMsAgo, now }) {
       const expense = await fetchQuickExpense(expenseId, deps);
       if (!expense) throw new QuickError("unclear");
-      const options = { isConfirmed: expenseId === confirmedExpenseId };
-      const change = planInvoiceChange(expense, wanted(quickIdOf), options);
-      if (!change) return;
+      const split = wanted(quickIdOf);
+      const isConfirmed = expenseId === confirmedExpenseId;
+      if (hasNoAmount(expense) && (uploadedMsAgo < READING_TIME_MS || !expense.isEditable)) {
+        throw new QuickError("not_read_yet");
+      }
+      // On what somebody else entered only the split is ours, and an exchange rate that is missing.
+      const filled = isOwnUpload ? await fillIn(expense, split) : null;
+      const change: QuickExpenseChange = {
+        ...planInvoiceChange(filled?.expense ?? expense, split, {
+          ...{ isConfirmed, isFilledIn: filled?.isEmpty },
+        }),
+        ...(filled && planDays(expense, filled.days)),
+      };
+      const today = getTodayIsoInTimezone(COMPANY_TIMEZONE, now);
+      const rateDay = rateDayOf(expense, filled?.days.performedOn ?? null, today);
+      if (rateDay !== null) {
+        const found = await fetchMnbRate(currencyCode, rateDay, { today, fetch: deps.fetch });
+        if (!found) throw new QuickError("rate_unavailable");
+        // QUiCK names the day the rate is valid on, also when it was published before a weekend.
+        Object.assign(change, { exchange_rate: found.rate, exchange_date: rateDay });
+      }
+      if (Object.keys(change).length === 0) return;
+
       const after = await updateQuickExpense(expenseId, change, deps);
       // The answer has to say that it is divided like this now.
-      if (planInvoiceChange(after, wanted(quickIdOf), options)) throw new QuickError("unclear");
+      if (planInvoiceChange(after, split, { isConfirmed })) throw new QuickError("unclear");
+      const lost = [
+        change.created_at && after.issuedOn === null && "issue",
+        change.fulfilled_at && after.fulfilledOn === null && "performance",
+        change.due_at && after.dueOn === null && "due",
+        change.exchange_date && after.exchangedOn === null && "exchange rate",
+      ].filter(Boolean);
+      // The split is there, so this is no reason to try again.
+      if (lost.length > 0) console.warn("[quick] Sent, but not shown by QUiCK:", lost.join(", "));
     },
   };
 };

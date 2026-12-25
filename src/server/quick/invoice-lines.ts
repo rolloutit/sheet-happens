@@ -30,6 +30,9 @@ export function isDividedLike(expense: QuickExpenseDetail, shares: readonly Invo
   return [...left.values()].every((cents) => Math.abs(cents) <= tolerance);
 }
 
+/** QUiCK reads a file some minutes after it got it, and what is written before that may be lost. */
+export const READING_TIME_MS = 20 * 60_000;
+
 export const isRead = ({ lines }: QuickExpenseDetail) =>
   lines.length > 0 &&
   lines.every(({ netCents }) => netCents !== null) &&
@@ -44,8 +47,12 @@ export const isRead = ({ lines }: QuickExpenseDetail) =>
 export function planInvoiceChange(
   expense: QuickExpenseDetail,
   wanted: WantedInvoice,
-  /** An admin said that it is this invoice, so another number or partner on it is left as it is. */
-  { isConfirmed = false } = {},
+  {
+    /** An admin said that it is this invoice, so another number or partner on it is left as it is. */
+    isConfirmed = false,
+    /** Its amounts are not in QUiCK yet, so its lines are to be written in any case. */
+    isFilledIn = false,
+  } = {},
 ): QuickExpenseChange | null {
   if (!isRead(expense)) throw new QuickError("not_read_yet");
   const { lines } = expense;
@@ -71,7 +78,7 @@ export function planInvoiceChange(
     ...(expense.partnerId === null ? { partner: wanted.partnerId } : {}),
     ...(hasNumber ? {} : { invoice_number: wanted.invoiceNumber }),
   };
-  if (!isDividedLike(expense, wanted.shares)) {
+  if (isFilledIn || !isDividedLike(expense, wanted.shares)) {
     change.assignments = divide(lines, net, wanted);
   }
   return Object.keys(change).length > 0 ? change : null;
