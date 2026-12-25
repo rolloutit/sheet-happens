@@ -565,7 +565,9 @@ database:
   restored with `pg_restore`. Use a client of the same major version as the server. Managed databases
   usually offer scheduled snapshots, which is better still.
 - **Object storage:** enable versioning or replication at the provider, or mirror the bucket with
-  `mc mirror` / `rclone`.
+  `mc mirror` / `rclone`. **Railway buckets offer neither**, and the app does not copy files anywhere
+  by itself, so on Railway uploaded files are not backed up until you set up a mirror. The plan for
+  one is in [`file-backup.md`](file-backup.md); it is not built yet.
 - **Secrets:** keep `BETTER_AUTH_SECRET` and the S3 keys in your password manager; a database
   restored without its secret loses its sessions and linked Google accounts (below).
 
