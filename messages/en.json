@@ -4678,7 +4678,7 @@
         "title": "Lists from QUiCK",
         "synced": "{count} cost types, last fetched on {date}.",
         "never": "The cost types have not been fetched from QUiCK yet.",
-        "fetch": "Fetch the cost types",
+        "fetch": "Fetch again",
         "partnersMissing": "Until then the existing pairing stays, but no new partner can be chosen."
       },
       "general": {

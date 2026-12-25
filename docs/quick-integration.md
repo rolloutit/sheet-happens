@@ -69,8 +69,8 @@ allows one forint for each line, or 0.01% of the total, because the split was ro
   variable, set by a person in `.env.local` and on Railway.
 - Pairing: project → cost type (several projects may share one), member → QUiCK partner, member → cost type
   for the rest.
-- Both cost type fields list what QUiCK has and offer "Create new" with a name. The last fetched list is
-  kept, so the form also works while QUiCK is down.
+- Both cost type fields list what QUiCK has and offer "Create new" with a name. The list is
+  fetched whenever the pairing page is opened, and the last one is kept, so the form also works while QUiCK is down.
 - An admin preview of a month's split, compared with what was booked for past months. This step writes nothing to
   QUiCK: a new cost type is only marked as to be created.
 

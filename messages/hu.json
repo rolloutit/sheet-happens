@@ -4678,7 +4678,7 @@
         "title": "A QUiCK listái",
         "synced": "{count} költségtípus, utoljára lekérve: {date}.",
         "never": "A költségtípusok még nincsenek lekérve a QUiCK-ből.",
-        "fetch": "Költségtípusok lekérése",
+        "fetch": "Lekérés újra",
         "partnersMissing": "Amíg ez így van, a meglévő párosítás megmarad, de új partner nem választható."
       },
       "general": {
