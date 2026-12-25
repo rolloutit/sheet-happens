@@ -49,12 +49,14 @@ export async function syncQuickCostTypes(
       known.filter(({ quickId }) => quickId === null).map((type) => [type.pendingKey, type]),
     );
 
+    let changed = 0;
     for (const { id: quickId, name: fullName } of remote) {
       const name = fullName.trim().slice(0, NAME_LENGTH);
       const same = byQuickId.get(quickId);
       const adopted = same ? undefined : pending.get(nameKey(name));
+      if (same && same.name === name && same.missingSince === null) continue;
+      changed += 1;
       if (same) {
-        if (same.name === name && same.missingSince === null) continue;
         await tx.quickCostType.update({
           where: { id: same.id },
           data: { name, missingSince: null },
@@ -69,7 +71,7 @@ export async function syncQuickCostTypes(
         await tx.quickCostType.create({ data: { name, quickId } });
       }
     }
-    await tx.quickCostType.updateMany({
+    const gone = await tx.quickCostType.updateMany({
       where: {
         quickId: { not: null, notIn: remote.map(({ id }) => id) },
         missingSince: null,
@@ -80,6 +82,8 @@ export async function syncQuickCostTypes(
       where: { id: SETTINGS_ID },
       data: { costTypesSyncedAt: now },
     });
+    // The pairing page fetches whenever it is opened, and that alone is nothing to look up later.
+    if (changed + gone.count === 0) return;
     await auditQuick(tx, actor, {
       ...{ action: "quick_cost_types.fetched", targetType: "quick_pairing", targetId: SETTINGS_ID },
       after: { count: remote.length },

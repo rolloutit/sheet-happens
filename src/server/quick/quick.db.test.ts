@@ -40,6 +40,8 @@ const quick = async (input: string | URL | Request) => {
   };
   return Response.json({ next: null, results });
 };
+const withExtraType = async () =>
+  Response.json({ expense_types: [...costTypes, { id: 9, name: "Extra (db test)" }] });
 const deps = { env, fetch: quick as unknown as typeof fetch };
 const expense = (partner: number, invoice_number: string, booked: [number, number][]) => ({
   // As a partner has one item of a month here, it can lend its id.
@@ -201,6 +203,23 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("QUiCK pairing in Postgres", ()
     expect(members.get(ids.employee)?.suggestedPartner).toEqual(partners[0]);
     expect(members.get(ids.contractor)?.suggestedPartner).toBeNull();
     expect(pairing.partners).toHaveLength(2);
+  });
+
+  it("notes in the audit log only a fetch that changed the list", async () => {
+    const fetches = () => prisma.auditLog.count({ where: { action: "quick_cost_types.fetched" } });
+    const before = await fetches();
+    const now = new Date("2024-05-15T10:00:00Z");
+    await syncQuickCostTypes(actor(), { ...deps, now });
+    expect(await fetches()).toBe(before);
+    const { costTypesSyncedAt } = await getQuickPairing("2024-05-15", deps);
+    expect(costTypesSyncedAt).toBe(now.toISOString());
+
+    const extra = { ...deps, fetch: withExtraType as unknown as typeof fetch };
+    await syncQuickCostTypes(actor(), extra);
+    expect(await fetches()).toBe(before + 1);
+    // And one that is gone again.
+    await syncQuickCostTypes(actor(), deps);
+    expect(await fetches()).toBe(before + 2);
   });
 
   it("saves a pairing, with one new type for two who want the same", async () => {
