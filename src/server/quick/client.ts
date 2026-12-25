@@ -74,8 +74,8 @@ export type QuickExpenseDetail = {
   issuedOn: string | null;
   fulfilledOn: string | null;
   dueOn: string | null;
-  /** The day of its exchange rate. Null while it has none. */
-  exchangedOn: string | null;
+  /** QUiCK gives a rate of 1 to an item that has none yet. */
+  hasExchangeRate: boolean;
   paymentMethod: string | null;
   tagIds: number[];
   lines: QuickExpenseLine[];
@@ -135,6 +135,7 @@ export const expenseDetailSchema = z.object({
   excluded_from_accounting: z.boolean().nullish(),
   ...{ fulfilled_at: z.string().nullish(), due_at: z.string().nullish() },
   ...{ issued_at: z.string().nullish(), exchange_date: z.string().nullish() },
+  exchange_rate: money,
   payment_method: z.string().nullish(),
   tags: z.array(z.object({ id })).nullish(),
   editable_fields: z
@@ -307,7 +308,8 @@ export function toExpenseDetail(expense: z.infer<typeof expenseDetailSchema>): Q
     issuedOn: expense.issued_at?.slice(0, 10) || null,
     fulfilledOn: expense.fulfilled_at?.slice(0, 10) || null,
     dueOn: expense.due_at?.slice(0, 10) || null,
-    exchangedOn: expense.exchange_date?.slice(0, 10) || null,
+    hasExchangeRate:
+      Boolean(expense.exchange_date) || ![0, 1].includes(Number(expense.exchange_rate ?? 0)),
     paymentMethod: expense.payment_method || null,
     tagIds: (expense.tags ?? []).map((tag) => tag.id),
     lines: expense.assignments.map((line) => ({

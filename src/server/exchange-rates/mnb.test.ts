@@ -48,7 +48,13 @@ describe("the daily rate of MNB", () => {
     expect(await rateOn("2026-10-30", october, { today: "2026-10-30" })).toMatchObject({
       rate: "365.80",
     });
-    expect(await rateOn("2026-11-02", october, { today: "2026-10-31" })).toBeNull();
+  });
+
+  it("is the last one there is for a day still to come", async () => {
+    // Waiting for the rate of today would never end when it is asked for every day before noon.
+    expect(await rateOn("2026-11-20", october, { today: "2026-10-31" })).toEqual({
+      ...{ rate: "365.80", publishedOn: "2026-10-30" },
+    });
   });
 
   it("is for one of a currency that is quoted for a hundred", async () => {

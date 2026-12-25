@@ -77,14 +77,13 @@ export function planDays(expense: QuickExpenseDetail, days: InvoiceDays): QuickE
 }
 
 /**
- * The day whose rate an invoice in another currency needs: that of the work, or today when the work is not
- * done yet. Null when it needs none, has one, or its day is not known.
+ * The day whose rate an invoice in another currency needs: that of the work. Null when it needs none, has
+ * one, or its day is not known.
  */
-export function rateDayOf(expense: QuickExpenseDetail, performedOn: string | null, today: string) {
-  const { currencyCode, exchangedOn } = expense;
-  if (currencyCode === null || currencyCode === "HUF" || exchangedOn !== null) return null;
-  const day = expense.fulfilledOn ?? performedOn;
-  return day !== null && day > today ? today : day;
+export function rateDayOf(expense: QuickExpenseDetail, performedOn: string | null) {
+  const { currencyCode, hasExchangeRate } = expense;
+  if (currencyCode === null || currencyCode === "HUF" || hasExchangeRate) return null;
+  return expense.fulfilledOn ?? performedOn;
 }
 
 /** The same day in Budapest and in UTC. */

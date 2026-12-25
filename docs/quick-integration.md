@@ -161,7 +161,7 @@ What a person has to look at is shown on `Missing invoices`, and nothing is writ
 | `project_unpaired` | An internal project without the shared cost type, or a similar name in QUiCK      |
 | `not_read_yet`     | QUiCK has not read the amount from the uploaded file                              |
 | `details_missing`  | It never read it, and the VAT or the currency is not sure enough to fill it in    |
-| `rate_unavailable` | The central bank (MNB) did not give the exchange rate                             |
+| `rate_unavailable` | Divided, but the central bank (MNB) has not given the exchange rate               |
 | `amount_differs`   | Another net amount or currency than on the timesheets                             |
 | `mixed_vat`        | More than one VAT rate: the hours do not say which part has which                 |
 | `details_differ`   | The same invoice under another partner or none, or with other signs in its number |
@@ -232,9 +232,9 @@ What is there already is never changed. On an item somebody else entered none of
 
 **The exchange rate** is filled in on any item in another currency that has none: the official daily rate of
 MNB for the day of performance. On a day without a rate, such as a weekend, that is the last one before it, and
-when the day is still to come, the rate of today. Out of 67 items in euro in QUiCK 63 had the rate of that day.
-When MNB does not answer, the whole write waits for the next attempt. The service has no HTTPS address, so the
-answer is used only in exactly the expected form.
+when the day is still to come, the last one there is. Out of 67 items in euro in QUiCK 63 had the rate of that
+day. When MNB does not answer, the split is written without it, and the next attempt adds the rate. The service
+has no HTTPS address, so the answer is used only in exactly the expected form.
 
 **A cancellation is not sent.** The invoice it cancels was never accepted here, so it may not be in QUiCK,
 and a cancellation alone would make the costs too low. It stays on the list for a person.

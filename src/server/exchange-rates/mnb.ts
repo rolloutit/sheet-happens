@@ -19,23 +19,24 @@ export type MnbRate = {
 
 /**
  * The rate that is valid on a day like `2026-10-31`: the one published then, or on a day without one,
- * such as a weekend, the last before it. Null when MNB did not answer, does not have the currency, or
- * may still publish the rate of that day.
+ * such as a weekend, the last before it. For a day still to come it is the last one there is. Null when
+ * MNB did not answer, does not have the currency, or may still publish the rate of that day.
  */
 export async function fetchMnbRate(
   currencyCode: string,
   day: string,
   { today, fetch: ask = fetch }: { today: string; fetch?: typeof fetch },
 ): Promise<MnbRate | null> {
-  if (!/^[A-Z]{3}$/.test(currencyCode) || day > today) return null;
-  const from = daysBefore(day, DAYS_BACK);
+  if (!/^[A-Z]{3}$/.test(currencyCode)) return null;
+  const until = day > today ? today : day;
+  const from = daysBefore(until, DAYS_BACK);
 
   let answer: string;
   try {
     const response = await ask(SERVICE_URL, {
       method: "POST",
       headers: { "Content-Type": "text/xml; charset=utf-8", SOAPAction: `"${ACTION}"` },
-      body: question(currencyCode, from, day),
+      body: question(currencyCode, from, until),
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -47,7 +48,7 @@ export async function fetchMnbRate(
   }
 
   const rates = readRates(answer, currencyCode).filter(
-    ({ publishedOn }) => publishedOn >= from && publishedOn <= day,
+    ({ publishedOn }) => publishedOn >= from && publishedOn <= until,
   );
   const latest = rates.sort((a, b) => b.publishedOn.localeCompare(a.publishedOn))[0];
   if (!latest || (latest.publishedOn < day && day === today)) return null;

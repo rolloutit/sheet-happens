@@ -143,30 +143,38 @@ export const sendInvoice: QuickSender = async (row, deps) => {
         }),
         ...(filled && planDays(expense, filled.days)),
       };
+      const rateDay = rateDayOf(expense, filled?.days.performedOn ?? null);
       const today = getTodayIsoInTimezone(COMPANY_TIMEZONE, now);
-      const rateDay = rateDayOf(expense, filled?.days.performedOn ?? null, today);
-      if (rateDay !== null) {
-        const found = await fetchMnbRate(currencyCode, rateDay, { today, fetch: deps.fetch });
-        if (!found) throw new QuickError("rate_unavailable");
+      const rate =
+        rateDay && (await fetchMnbRate(currencyCode, rateDay, { today, fetch: deps.fetch }));
+      if (rate) {
+        change.exchange_rate = rate.rate;
         // QUiCK names the day the rate is valid on, also when it was published before a weekend.
-        Object.assign(change, { exchange_rate: found.rate, exchange_date: rateDay });
+        change.exchange_date = rateDay > today ? rate.publishedOn : rateDay;
       }
-      if (Object.keys(change).length === 0) return;
 
-      const after = await updateQuickExpense(expenseId, change, deps);
-      // The answer has to say that it is divided like this now.
-      if (planInvoiceChange(after, split, { isConfirmed })) throw new QuickError("unclear");
-      const lost = [
-        change.created_at && after.issuedOn === null && "issue",
-        change.fulfilled_at && after.fulfilledOn === null && "performance",
-        change.due_at && after.dueOn === null && "due",
-        change.exchange_date && after.exchangedOn === null && "exchange rate",
-      ].filter(Boolean);
-      // The split is there, so this is no reason to try again.
-      if (lost.length > 0) console.warn("[quick] Sent, but not shown by QUiCK:", lost.join(", "));
+      if (Object.keys(change).length > 0) {
+        const after = await updateQuickExpense(expenseId, change, deps);
+        // The answer has to say that it is divided like this now.
+        if (planInvoiceChange(after, split, { isConfirmed })) throw new QuickError("unclear");
+        reportLost(change, after);
+      }
+      // The split does not have to wait for it. The next attempt has only the rate to write.
+      if (rateDay && !rate) throw new QuickError("rate_unavailable");
     },
   };
 };
+
+/** The split is there, so this is no reason to try again. */
+function reportLost(change: QuickExpenseChange, after: QuickExpenseDetail) {
+  const lost = [
+    change.created_at && after.issuedOn === null && "issue",
+    change.fulfilled_at && after.fulfilledOn === null && "performance",
+    change.due_at && after.dueOn === null && "due",
+    change.exchange_date && !after.hasExchangeRate && "exchange rate",
+  ].filter(Boolean);
+  if (lost.length > 0) console.warn("[quick] Sent, but not shown by QUiCK:", lost.join(", "));
+}
 
 /** The lines the timesheets were submitted with, never live entries, added up by cost type. */
 async function divideByHours(

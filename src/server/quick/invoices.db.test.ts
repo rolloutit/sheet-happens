@@ -485,18 +485,20 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
       });
     });
 
-    it("writes nothing when the VAT is not clear or the central bank does not answer", async () => {
+    it("writes nothing while the VAT is not clear, and all but the rate while MNB does not answer", async () => {
       const item = await uploaded();
       await tickWith(21, "Net: 40,000.00 EUR, total: 48,400.00 EUR");
       expect(await row()).toMatchObject({ status: "PENDING", lastError: "details_missing" });
+      expect(quick.writes).toEqual(["POST /2/expenses/create/"]);
       quick.rates = null;
       await tickWith(60);
       expect(await row()).toMatchObject({ status: "PENDING", lastError: "rate_unavailable" });
-      expect(item.details).toBeUndefined();
-      expect(quick.writes).toEqual(["POST /2/expenses/create/"]);
+      expect(booked(item)).toEqual({ Qatlas: [30_000, 0], Qvega: [10_000, 0] });
+      expect(item.details).toMatchObject({ fulfilled_at: "2023-06-28T12:00:00Z" });
+      expect(item.details).not.toHaveProperty("exchange_rate");
 
       quick.rates = [["2023-06-28", "371,00"]];
-      expect(await tickWith(60)).toMatchObject({ sent: 1 });
+      expect(await tickWith(180)).toMatchObject({ sent: 1 });
       expect(item.details).toMatchObject({ exchange_rate: "371.00" });
     });
 

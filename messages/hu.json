@@ -4501,7 +4501,7 @@
       "project_unpaired": "Az egyik projekthez nem egyértelmű a költségtípus. Válaszd ki a párosításnál.",
       "not_read_yet": "A QUiCK még nem dolgozta fel a feltöltött fájlt, vagy nem engedi módosítani. Később újra megpróbáljuk.",
       "details_missing": "A QUiCK nem olvasta ki a számla összegét, és mi sem tudjuk biztosan kitölteni, mert az áfa vagy a pénznem nem egyértelmű. Írd be ott a nettó összeget és az áfát, és mi szétosztjuk.",
-      "rate_unavailable": "Az MNB most nem adta meg az árfolyamot. Később újra megpróbáljuk.",
+      "rate_unavailable": "A QUiCK-ben már szét van osztva, de az MNB még nem adta meg az árfolyamot. Később újra megpróbáljuk.",
       "amount_differs": "A QUiCK-ben más összeg vagy pénznem szerepel, mint amit itt jóváhagytak. Nézd meg, melyik a helyes.",
       "mixed_vat": "A számlán többféle áfakulcs van, ezért kézzel kell szétosztani a QUiCK-ben.",
       "details_differ": "Van a QUiCK-ben olyan tétel, ami ez lehet, de más partnerrel vagy számmal, vagy ezek hiányoznak róla. Javítsd ott vagy a párosításnál.",

@@ -10,7 +10,7 @@ const line = (rest: Partial<QuickExpenseLine> = {}): QuickExpenseLine => ({
 const item = (rest: Partial<QuickExpenseDetail> = {}): QuickExpenseDetail => ({
   ...{ id: 31, partnerId: 5, invoiceNumber: "E-7", currencyCode: "EUR", isExcluded: false },
   ...{ partnerName: null, filename: null, isEditable: true, paymentMethod: null, tagIds: [] },
-  ...{ issuedOn: null, fulfilledOn: null, dueOn: null, exchangedOn: null },
+  ...{ issuedOn: null, fulfilledOn: null, dueOn: null, hasExchangeRate: false },
   ...{ lines: [line(), line({ id: 2, costTypeId: 8 })], ...rest },
 });
 const wanted = (currencyCode = "EUR", cents = [80_000, 20_050]) => ({
@@ -73,17 +73,14 @@ describe("the days QUiCK did not read", () => {
 });
 
 describe("the day of the exchange rate", () => {
-  const today = "2026-11-10";
-
-  it("is that of the work, and today when that is still to come", () => {
-    expect(rateDayOf(item(), "2026-10-31", today)).toBe("2026-10-31");
-    expect(rateDayOf(item({ fulfilledOn: "2026-10-30" }), "2026-10-31", today)).toBe("2026-10-30");
-    expect(rateDayOf(item(), "2026-11-19", today)).toBe(today);
+  it("is that of the work, first of all as it stands in QUiCK", () => {
+    expect(rateDayOf(item(), "2026-10-31")).toBe("2026-10-31");
+    expect(rateDayOf(item({ fulfilledOn: "2026-10-30" }), "2026-10-31")).toBe("2026-10-30");
   });
 
   it("is not needed in forints, when it has one, or while the day is not known", () => {
-    expect(rateDayOf(item({ currencyCode: "HUF" }), "2026-10-31", today)).toBeNull();
-    expect(rateDayOf(item({ exchangedOn: "2026-10-31" }), "2026-10-31", today)).toBeNull();
-    expect(rateDayOf(item(), null, today)).toBeNull();
+    expect(rateDayOf(item({ currencyCode: "HUF" }), "2026-10-31")).toBeNull();
+    expect(rateDayOf(item({ hasExchangeRate: true }), "2026-10-31")).toBeNull();
+    expect(rateDayOf(item(), null)).toBeNull();
   });
 });

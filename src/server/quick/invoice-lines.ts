@@ -33,10 +33,9 @@ export function isDividedLike(expense: QuickExpenseDetail, shares: readonly Invo
 /** QUiCK reads a file some minutes after it got it, and what is written before that may be lost. */
 export const READING_TIME_MS = 20 * 60_000;
 
+/** A line may be empty when the amount was entered on another one. The total is compared anyway. */
 export const isRead = ({ lines }: QuickExpenseDetail) =>
-  lines.length > 0 &&
-  lines.every(({ netCents }) => netCents !== null) &&
-  lines.some(({ netCents }) => netCents !== 0);
+  lines.some(({ netCents }) => netCents !== null && netCents !== 0);
 
 /**
  * What to change on the item so that it is divided by the hours. Null when nothing is.
@@ -88,7 +87,7 @@ function divide(lines: readonly QuickExpenseLine[], net: number, wanted: WantedI
   // Which part has which rate is not something the hours can tell.
   if (new Set(lines.map(({ vatId }) => vatId)).size > 1) throw new QuickError("mixed_vat");
   const vatId = lines[0]!.vatId;
-  const vat = lines.some(({ vatCents }) => vatCents === null)
+  const vat = lines.some(({ netCents, vatCents }) => netCents !== null && vatCents === null)
     ? null
     : sum(lines.map(({ vatCents }) => vatCents));
 
