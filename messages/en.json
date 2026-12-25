@@ -4699,17 +4699,38 @@
       },
       "people": {
         "title": "People",
-        "description": "The partner tells whose payslip or invoice is whose. For an employee you can also set where the part of the salary goes that is on no project. The whole salary of somebody who logs no hours goes there.",
-        "suggest": "{count, plural, one {Fill in # partner with the same name} other {Fill in # partners with the same name}}",
+        "description": "The partner is the name a payslip or an invoice is under in QUiCK, not the client.",
+        "contractorHelp": "<strong>Contractor:</strong> the partner is their own company or sole trader business, for example “Kovács Anna ev.” for Anna Kovács. It has to be set once for each person.",
+        "employeeHelp": "<strong>Employee:</strong> the partner is the person, for example “Szabó Péter”, because their payslip is under that name in QUiCK.",
+        "restHelp": "<strong>Field on the right (Salary on no project goes to):</strong> the part of an employee's salary that is on no project goes here (leave, sick days, time not logged). The whole salary of somebody who logs no hours goes here.",
         "employee": "Employee",
         "contractor": "Contractor",
-        "partnerOf": "Partner of {name}",
+        "partnerOf": "{name}: whose name it is under in QUiCK",
         "noPartner": "No partner",
         "searchPartner": "Search partners…",
         "noPartnerFound": "No such partner",
-        "restOf": "Salary of {name} on no project",
+        "restOf": "{name}: where salary on no project goes",
         "generalRest": "General: {name}",
-        "generalRestUnset": "General (not set)"
+        "generalRestUnset": "General (not set)",
+        "partnerField": "Whose name is it under in QUiCK?",
+        "restField": "Salary on no project goes to",
+        "byName": "Suggested by the name.",
+        "byInvoice": "Suggested because their invoice {number} is under this name in QUiCK.",
+        "clientPartner": "{partner} is only a client in QUiCK, so it cannot be the partner.",
+        "savesSuggested": "{count, plural, one {Saves # suggestion too.} other {Saves # suggestions too.}}",
+        "groups": {
+          "missing": {
+            "title": "No partner yet ({count})",
+            "hint": "Choose whose name they are under in QUiCK. Leave it empty for somebody QUiCK does not know yet: they can be chosen after their first invoice or payslip."
+          },
+          "suggested": {
+            "title": "Suggested ({count})",
+            "hint": "These are filled in already. Look them over, correct what is wrong, and save them all at once."
+          },
+          "done": {
+            "title": "Set ({count})"
+          }
+        }
       },
       "field": {
         "none": "No cost type",

@@ -39,7 +39,8 @@ model QuickProjectPairing {
   @@map("quick_project_pairings")
 }
 
-/// Who somebody is in QUiCK, and where the part of their salary goes that is on no project.
+/// Who somebody is in QUiCK, and where the part of their salary goes that is on no project. With neither,
+/// an admin has said that they have no partner, so none is suggested.
 model QuickMemberPairing {
   memberId          String   @id @map("member_id") @db.Uuid
   partnerId         Int?     @map("partner_id")

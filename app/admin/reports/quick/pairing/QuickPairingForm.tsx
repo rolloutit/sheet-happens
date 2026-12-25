@@ -2,7 +2,7 @@
 
 import { RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
@@ -15,6 +15,7 @@ import type { ProjectColorToken } from "@/src/lib/project-colors";
 import type {
   CostTypeChoice,
   QuickCostTypeOption,
+  QuickMemberRow,
   QuickPairing,
   QuickPairingChanges,
 } from "@/src/server/quick";
@@ -214,89 +215,205 @@ function Projects({ pairing }: { pairing: QuickPairing }) {
 
 type MemberEdit = { partnerId?: number | null; restCostType?: CostTypeChoice | null };
 
+/** A suggestion counts as chosen until somebody chooses something else. */
+const chosenPartner = ({ partner, suggestion }: QuickMemberRow, edit: MemberEdit | undefined) =>
+  edit?.partnerId !== undefined ? edit.partnerId : (suggestion?.partner.id ?? partner?.id ?? null);
+
+function memberChange(row: QuickMemberRow, edit: MemberEdit | undefined) {
+  const { memberId, partner, suggestion } = row;
+  const isSuggested = suggestion !== null && edit?.partnerId === undefined;
+  const before = partner?.id ?? null;
+  const partnerId = chosenPartner(row, edit);
+  // Taking a suggestion away is a choice too, and has to be saved.
+  const isChanged = partnerId !== before || (suggestion !== null && edit?.partnerId !== undefined);
+  if (!isChanged && edit?.restCostType === undefined) return [];
+  return [
+    {
+      ...{ memberId, restCostType: edit?.restCostType },
+      ...(isChanged ? { partnerId } : {}),
+      ...(isSuggested ? { suggestedOver: before } : {}),
+    },
+  ];
+}
+
 function People({ pairing }: { pairing: QuickPairing }) {
   const t = useTranslations("QuickSplit.pairing.people");
   const { edits, edit, submit, form } = useSection<MemberEdit>();
-  const { members, partners, costTypes, salaryCostTypeId } = pairing;
-  const salary = costTypes.find(({ id }) => id === salaryCostTypeId);
-  const suggested = members.filter(
-    (row) => row.suggestedPartner && edits[row.memberId]?.partnerId === undefined,
+  const { members } = pairing;
+  const changes = members.flatMap((row) => memberChange(row, edits[row.memberId]));
+  const suggestedCount = changes.filter((change) => "suggestedOver" in change).length;
+
+  // By what is saved, so that nobody moves to another list while they are being edited.
+  const isSet = (row: QuickMemberRow) => row.partner !== null && !row.isPartnerClient;
+  const missing = members.filter((row) => !isSet(row) && !row.suggestion);
+  const suggested = members.filter((row) => row.suggestion);
+  const done = members.filter(isSet);
+  const list = (rows: readonly QuickMemberRow[]) => (
+    <>
+      <div
+        aria-hidden
+        className="hidden gap-4 pt-2 text-xs font-semibold text-muted-foreground sm:grid sm:grid-cols-3"
+      >
+        <span className="col-start-2">{t("partnerField")}</span>
+        {rows.some(({ isEmployee }) => isEmployee) ? <span>{t("restField")}</span> : null}
+      </div>
+      <ul className="divide-y divide-border">
+        {rows.map((row) => (
+          <PersonRow
+            key={row.memberId}
+            row={row}
+            pairing={pairing}
+            edit={edits[row.memberId]}
+            onEdit={(next) => edit(row.memberId, (before) => ({ ...before, ...next }))}
+          />
+        ))}
+      </ul>
+    </>
   );
-  const change = (memberId: string, next: MemberEdit) =>
-    edit(memberId, (before) => ({ ...before, ...next }));
 
   return (
-    <Section id="quick-people" title={t("title")} description={t("description")}>
+    <Section
+      id="quick-people"
+      title={t("title")}
+      description={
+        <>
+          <p>{t("description")}</p>
+          <ul className="mt-1.5 grid list-disc gap-1.5 pl-5">
+            {(["contractorHelp", "employeeHelp", "restHelp"] as const).map((key) => (
+              <li key={key}>
+                {t.rich(key, {
+                  strong: (chunks) => (
+                    <strong className="font-semibold text-foreground">{chunks}</strong>
+                  ),
+                })}
+              </li>
+            ))}
+          </ul>
+        </>
+      }
+    >
       <SectionForm
         {...form}
-        onSubmit={() =>
-          submit({
-            members: Object.entries(edits).map(([memberId, next]) => ({ memberId, ...next })),
-          })
-        }
+        isChanged={changes.length > 0}
+        onSubmit={() => submit({ members: changes })}
         extra={
-          suggested.length > 0 ? (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                for (const row of suggested) {
-                  change(row.memberId, { partnerId: row.suggestedPartner!.id });
-                }
-              }}
-            >
-              {t("suggest", { count: suggested.length })}
-            </Button>
+          suggestedCount > 0 ? (
+            <span className="text-sm text-muted-foreground">
+              {t("savesSuggested", { count: suggestedCount })}
+            </span>
           ) : null
         }
       >
-        <ul className="divide-y divide-border">
-          {members.map(({ memberId, memberName, isEmployee, partner, restCostTypeId }) => {
-            const next = edits[memberId];
-            const partnerId = next?.partnerId === undefined ? partner?.id : next.partnerId;
-            const listed = partners ?? (partner ? [partner] : []);
-            const choices =
-              partner && !listed.some(({ id }) => id === partner.id)
-                ? [partner, ...listed]
-                : listed;
-            return (
-              <li key={memberId} className="grid items-start gap-2 py-3 sm:grid-cols-3 sm:gap-4">
-                <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-foreground sm:pt-2">
-                  {memberName}
-                  <Badge tone="neutral">{t(isEmployee ? "employee" : "contractor")}</Badge>
-                </span>
-                <Combobox
-                  label={t("partnerOf", { name: memberName })}
-                  labels={{ searchPlaceholder: t("searchPartner"), empty: t("noPartnerFound") }}
-                  value={partnerId == null ? NONE : String(partnerId)}
-                  disabled={!partners && !partner}
-                  options={[
-                    { value: NONE, label: t("noPartner") },
-                    ...choices.map(({ id, name }) => ({ value: String(id), label: name })),
-                  ]}
-                  onValueChange={(value) =>
-                    change(memberId, { partnerId: value === NONE ? null : Number(value) })
-                  }
-                />
-                {isEmployee ? (
-                  <CostTypeField
-                    label={t("restOf", { name: memberName })}
-                    options={costTypes}
-                    saved={restCostTypeId}
-                    edit={next?.restCostType}
-                    newName=""
-                    noneLabel={
-                      salary ? t("generalRest", { name: salary.name }) : t("generalRestUnset")
-                    }
-                    onEdit={(choice) => change(memberId, { restCostType: choice })}
-                  />
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+        {(
+          [
+            ["missing", missing],
+            ["suggested", suggested],
+          ] as const
+        ).map(([key, rows]) =>
+          rows.length > 0 ? (
+            <section key={key} aria-labelledby={`quick-people-${key}`} className="min-w-0">
+              <h3
+                id={`quick-people-${key}`}
+                className="font-ui text-sm font-semibold text-foreground"
+              >
+                {t(`groups.${key}.title`, { count: rows.length })}
+              </h3>
+              <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+                {t(`groups.${key}.hint`)}
+              </p>
+              {list(rows)}
+            </section>
+          ) : null,
+        )}
+        {done.length > 0 ? (
+          <details className="min-w-0">
+            <summary className="w-fit cursor-pointer rounded-[var(--radius-sm)] py-1 font-ui text-sm font-semibold text-foreground">
+              {t("groups.done.title", { count: done.length })}
+            </summary>
+            {list(done)}
+          </details>
+        ) : null}
       </SectionForm>
     </Section>
+  );
+}
+
+function PersonRow({
+  row,
+  pairing,
+  edit,
+  onEdit,
+}: {
+  row: QuickMemberRow;
+  pairing: QuickPairing;
+  edit: MemberEdit | undefined;
+  onEdit: (next: MemberEdit) => void;
+}) {
+  const t = useTranslations("QuickSplit.pairing.people");
+  const noteId = useId();
+  const { memberName, isEmployee, partner, isPartnerClient, suggestion, restCostTypeId } = row;
+  const { partners, costTypes, salaryCostTypeId } = pairing;
+  const salary = costTypes.find(({ id }) => id === salaryCostTypeId);
+  const chosen = chosenPartner(row, edit);
+  const listed = partners ?? [];
+  // One that cannot be chosen any more is still shown where it was.
+  const choices =
+    partner && !listed.some(({ id }) => id === partner.id) ? [partner, ...listed] : listed;
+  const notes = [
+    isPartnerClient ? t("clientPartner", { partner: partner!.name }) : null,
+    suggestion && chosen === suggestion.partner.id
+      ? suggestion.invoiceNumber
+        ? t("byInvoice", { number: suggestion.invoiceNumber })
+        : t("byName")
+      : null,
+  ].filter((note) => note !== null);
+  const fieldLabel = "text-xs font-semibold text-muted-foreground sm:hidden";
+
+  return (
+    <li className="grid items-start gap-2 py-3 sm:grid-cols-3 sm:gap-4">
+      <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-foreground sm:pt-2">
+        {memberName}
+        <Badge tone="neutral">{t(isEmployee ? "employee" : "contractor")}</Badge>
+      </span>
+      <div className="grid min-w-0 gap-1.5">
+        <span aria-hidden className={fieldLabel}>
+          {t("partnerField")}
+        </span>
+        <Combobox
+          label={t("partnerOf", { name: memberName })}
+          labels={{ searchPlaceholder: t("searchPartner"), empty: t("noPartnerFound") }}
+          value={chosen === null ? NONE : String(chosen)}
+          disabled={!partners && !partner}
+          aria-describedby={notes.length > 0 ? noteId : undefined}
+          options={[
+            { value: NONE, label: t("noPartner") },
+            ...choices.map(({ id, name }) => ({ value: String(id), label: name })),
+          ]}
+          onValueChange={(value) => onEdit({ partnerId: value === NONE ? null : Number(value) })}
+        />
+        {notes.length > 0 ? (
+          <p id={noteId} className="text-xs leading-5 text-muted-foreground">
+            {notes.join(" ")}
+          </p>
+        ) : null}
+      </div>
+      {isEmployee ? (
+        <div className="grid min-w-0 gap-1.5">
+          <span aria-hidden className={fieldLabel}>
+            {t("restField")}
+          </span>
+          <CostTypeField
+            label={t("restOf", { name: memberName })}
+            options={costTypes}
+            saved={restCostTypeId}
+            edit={edit?.restCostType}
+            newName=""
+            noneLabel={salary ? t("generalRest", { name: salary.name }) : t("generalRestUnset")}
+            onEdit={(choice) => onEdit({ restCostType: choice })}
+          />
+        </div>
+      ) : null}
+    </li>
   );
 }
 
@@ -370,7 +487,7 @@ function Section({
 }: {
   id: string;
   title: string;
-  description: string;
+  description: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -382,7 +499,7 @@ function Section({
         <h2 id={id} className="font-display text-lg font-semibold text-foreground">
           {title}
         </h2>
-        <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p>
+        <div className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">{description}</div>
       </div>
       {children}
     </section>

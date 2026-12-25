@@ -13,6 +13,7 @@ export { decideQuickSuspect } from "./decisions";
 export * from "./errors";
 export * from "./missing-invoices";
 export * from "./pairing";
+export type { QuickPartnerSuggestion } from "./partner-suggestions";
 export * from "./payslip-approval";
 export * from "./preview";
 export { requestInvoiceSend } from "./sends";

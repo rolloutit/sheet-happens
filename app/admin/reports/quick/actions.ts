@@ -46,6 +46,7 @@ const changesSchema = z.strictObject({
       z.strictObject({
         memberId: z.uuid(),
         partnerId: z.number().int().positive().nullable().optional(),
+        suggestedOver: z.number().int().positive().nullable().optional(),
         restCostType: costTypeSchema.optional(),
       }),
     )

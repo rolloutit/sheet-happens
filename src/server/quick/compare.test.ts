@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { QuickExpense } from "./client";
 import { buildLines, findInvoice, findPayslip, type CalculatedPart } from "./compare";
-import { nameKey, suggestByName } from "./names";
+import { nameKey, suggestByName, suggestPerson } from "./names";
 
 const expense = (invoiceNumber: string, netCents = 100, partnerId = 5): QuickExpense => ({
   ...{ id: 1, partnerId, invoiceNumber, currencyCode: "HUF" },
@@ -115,16 +115,43 @@ describe("names", () => {
 
   it("suggests the same name, and nothing when there are two", () => {
     const options = [{ name: "Atlas" }, { name: "Vega" }, { name: "vega" }];
-    expect(suggestByName("ATLAS", options, "project")).toBe(options[0]);
-    expect(suggestByName("Vega", options, "project")).toBeNull();
-    expect(suggestByName("Atlas App", options, "project")).toBeNull();
+    expect(suggestByName("ATLAS", options)).toBe(options[0]);
+    expect(suggestByName("Vega", options)).toBeNull();
+    expect(suggestByName("Atlas App", options)).toBeNull();
+    expect(suggestByName("", options)).toBeNull();
   });
 
+  const found = (name: string, partners: string[], isEmployee = false) =>
+    suggestPerson(
+      name,
+      partners.map((partner) => ({ name: partner })),
+      { isEmployee },
+    )?.name ?? null;
+
   it("knows a person by either order of the names", () => {
-    const options = [{ name: "Example Anna" }, { name: "Example Anna Mária" }];
-    expect(suggestByName("Anna Example", options, "person")).toBe(options[0]);
-    expect(suggestByName("Example Anna", options, "project")).toBe(options[0]);
-    expect(suggestByName("Anna Example", options, "project")).toBeNull();
-    expect(suggestByName("", options, "person")).toBeNull();
+    expect(found("Anna Példa", ["Példa Anna", "Példa Anna Mária"])).toBe("Példa Anna");
+    expect(found("", ["Példa Anna"])).toBeNull();
+    expect(found("Anna", ["Példa Anna"])).toBeNull();
+  });
+
+  it.each(["Példa Anna ev.", "PÉLDA ANNA E.V., 12345678", "Példa Anna, 12345678", "Példa Anna EV"])(
+    "knows a sole trader listed as %s",
+    (partner) => {
+      expect(found("Anna Példa", [partner, "Példa Béla ev."])).toBe(partner);
+      expect(found("Anna Példa", [partner], true)).toBeNull();
+    },
+  );
+
+  it("tells the payslips of a person from their business", () => {
+    const both = ["Példa Anna", "Példa Anna egyéni vállalkozó"];
+    expect(found("Anna Példa", both, true)).toBe(both[0]);
+    expect(found("Anna Példa", both)).toBe(both[1]);
+  });
+
+  it("allows one more given name, and nothing when two are as good", () => {
+    expect(found("Anna Példa", ["Példa Anna Éva", "Példa Béla"], true)).toBe("Példa Anna Éva");
+    expect(found("Anna Példa", ["Példa Anna Éva", "Példa Anna Mária"], true)).toBeNull();
+    expect(found("Anna Példa", ["Példa Anna és Társa Tanácsadó"], true)).toBeNull();
+    expect(found("Éva Példa", ["Évai Példa"], true)).toBeNull();
   });
 });
