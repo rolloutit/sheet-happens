@@ -5,6 +5,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  fetchQuickUploads,
   fetchQuickCostTypes,
   fetchQuickExpense,
   fetchQuickExpenses,
@@ -106,6 +107,43 @@ describe("QUiCK client", () => {
       page_size: "200",
     };
     expect(queries).toEqual([range, { ...range, is_incomplete: "true" }]);
+  });
+
+  it("lists what was uploaded since a day, also what has no number or was taken out", async () => {
+    const item = (id: number, rest: object = {}) => ({
+      ...{ id, partner: null, invoice_number: null, currency: null, assignments: [], ...rest },
+    });
+    const list = (...expenses: object[]) =>
+      json({ next: null, results: { currencies: [], expense_types: [], expenses } });
+    const { deps, fetchMock } = fakeQuick(
+      list(item(1, { partner: 5, invoice_number: "E-7" })),
+      list(item(2)),
+      list(),
+      list(item(3)),
+    );
+    const found = await fetchQuickUploads("2026-11-01", deps);
+    expect(found.map(({ id, isExcluded }) => [id, isExcluded])).toEqual([
+      [1, false],
+      [2, false],
+      [3, true],
+    ]);
+    expect(found[1]).toMatchObject({ partnerId: null, invoiceNumber: "" });
+    const queries = fetchMock.mock.calls.map(([url]) => new URL(String(url)).searchParams);
+    // By the day of the upload: the date on the invoice may not have been read.
+    expect(queries.map((query) => [query.get("date_field"), query.get("from_date")])).toEqual(
+      Array(4).fill(["created_at", "2026-11-01"]),
+    );
+    expect(
+      queries.map((query) => [
+        query.get("is_excluded_from_accounting"),
+        query.get("is_incomplete"),
+      ]),
+    ).toEqual([
+      ["false", "false"],
+      ["false", "true"],
+      ["true", "false"],
+      ["true", "true"],
+    ]);
   });
 
   it("looks for a number on all four lists, however it is written there", async () => {

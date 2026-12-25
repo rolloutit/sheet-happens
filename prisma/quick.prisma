@@ -82,31 +82,37 @@ model QuickSettings {
 /// it is made, and a row with one is only looked for in QUiCK from then on. No amount is kept here: for
 /// an invoice it is worked out again at each attempt, for a payslip it is on the approval.
 model QuickSend {
-  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  kind            QuickSendKind
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind               QuickSendKind
   /// Whose invoice or payslip it is.
-  memberId        String          @map("member_id") @db.Uuid
+  memberId           String          @map("member_id") @db.Uuid
   /// The number of the invoice as numbers are compared, so one for several months is one row. For a
   /// payslip its month, like `2026-11`.
-  documentKey     String          @map("document_key")
-  status          QuickSendStatus @default(PENDING)
+  documentKey        String          @map("document_key")
+  status             QuickSendStatus @default(PENDING)
   /// The last time it was asked for. A request during an attempt is not lost with the end of that one.
-  requestedAt     DateTime        @map("requested_at") @db.Timestamptz(6)
-  attemptCount    Int             @default(0) @map("attempt_count")
-  nextAttemptAt   DateTime        @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
-  lastAttemptAt   DateTime?       @map("last_attempt_at") @db.Timestamptz(6)
+  requestedAt        DateTime        @map("requested_at") @db.Timestamptz(6)
+  attemptCount       Int             @default(0) @map("attempt_count")
+  nextAttemptAt      DateTime        @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  lastAttemptAt      DateTime?       @map("last_attempt_at") @db.Timestamptz(6)
   /// A code of `QuickErrorCode`, never an answer of QUiCK.
-  lastError       String?         @map("last_error") @db.VarChar(40)
+  lastError          String?         @map("last_error") @db.VarChar(40)
   /// Set before the upload, and taken back only when QUiCK refused it.
-  uploadStartedAt DateTime?       @map("upload_started_at") @db.Timestamptz(6)
+  uploadStartedAt    DateTime?       @map("upload_started_at") @db.Timestamptz(6)
   /// The expense in QUiCK, uploaded from here or found there.
-  expenseId       Int?            @map("expense_id")
+  expenseId          Int?            @map("expense_id")
   /// Whether that expense was uploaded from here. What stands on one is ours to fill in; on any other
   /// only the split is.
-  isOwnUpload     Boolean         @default(false) @map("is_own_upload")
-  sentAt          DateTime?       @map("sent_at") @db.Timestamptz(6)
-  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  isOwnUpload        Boolean         @default(false) @map("is_own_upload")
+  /// An expense that may be this document. Nothing is uploaded until an admin has said whether it is.
+  suspectExpenseId   Int?            @map("suspect_expense_id")
+  /// The one an admin said is this document, although its number or partner is another.
+  confirmedExpenseId Int?            @map("confirmed_expense_id")
+  /// Those an admin said are other documents.
+  otherExpenseIds    Int[]           @default([]) @map("other_expense_ids")
+  sentAt             DateTime?       @map("sent_at") @db.Timestamptz(6)
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   member Member @relation("QuickSendMember", fields: [memberId], references: [id], onDelete: Restrict)
 

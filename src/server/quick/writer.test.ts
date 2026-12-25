@@ -110,7 +110,7 @@ describe("dividing an item", () => {
     };
     expect(await updateQuickExpense(31, change, deps)).toEqual({
       ...{ id: 31, partnerId: 5, invoiceNumber: "E-7", currencyCode: "HUF" },
-      ...{ isExcluded: false, isEditable: true },
+      ...{ isExcluded: false, isEditable: true, partnerName: "x", filename: null },
       ...{ fulfilledOn: null, dueOn: null, paymentMethod: null, tagIds: [] },
       lines: [{ id: 1, costTypeId: 7, netCents: 10_000, vatCents: 2_700, vatId: 9, tagIds: [3] }],
     });
