@@ -5786,8 +5786,13 @@ védelmét.`, with no English text on it.
 - `/admin/reports` has a fourth tab, `QUiCK`, with `Preview`, `Payslips`, `Missing invoices` and `Pairing`.
   Without `QUICK_API_TOKEN` all four open and say that QUiCK is not connected, and the preview shows the split
   without a comparison.
-- `Pairing`: `Fetch the cost types` lists what QUiCK has, with the time of the last fetch. The buttons that
-  fill in the same names only change the form; nothing is saved until `Save`.
+- `Pairing`: opening the page fetches the cost types by itself. The kept list shows at once, `Fetch again`
+  (`Lekérés újra`) spins, and then the time of the last fetch is the current one. No message says it worked.
+- Create a cost type in QUiCK and open `Pairing` again: it can be chosen without pressing anything. Choose
+  something in the form while the list is still being fetched: the choice stays.
+- With a wrong `QUICK_API_TOKEN` the page still opens with the kept list and says what went wrong.
+- Open `Pairing` twice with nothing changed in QUiCK: the audit log has no new `QUiCK cost types fetched`.
+- The buttons that fill in the same names only change the form; nothing is saved until `Save`.
 - Choose `Create new…` for two projects with the same new name and save: both show the same type as `To be
 created`, and no new cost type appears in QUiCK. Take it off both projects: it is gone from the list.
 - `Preview` of a past month with a payslip: the gross salary is the one booked in QUiCK, and the lines add
