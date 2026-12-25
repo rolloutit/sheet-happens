@@ -38,6 +38,21 @@ test("shows what is left of a contractor's revenue, and what is missing", async 
   await expect(page.getByText(/The base salary is not known for:/)).toBeVisible();
 });
 
+test("counts salary that is on no project, and leaves it out with a project filter", async ({
+  page,
+}) => {
+  await visit(page, "/admin/reports/margin?from=2025-03&to=2025-03");
+  const projects = page.getByRole("table", { name: "Margin by project" });
+  await expect(projects.getByRole("columnheader", { name: "Contribution" })).toBeVisible();
+  await expect(projects.getByRole("row", { name: /Salary not on a project/ })).toBeVisible();
+  await expect(page.getByText(/the same way as in the QUiCK split/)).toBeVisible();
+
+  const project = "11111111-1111-4111-8111-111111111111";
+  await visit(page, `/admin/reports/margin?from=2025-03&to=2025-03&project=${project}`);
+  await expect(page.getByText(/salary that is not on a project is left out/)).toBeVisible();
+  await expect(page.getByText("Salary not on a project")).toHaveCount(0);
+});
+
 test("enters an exchange rate and takes it out again", async ({ page }) => {
   // The seed bills an instalment in euros this month, and leaves the month without a rate.
   const month = new Date().toISOString().slice(0, 7);

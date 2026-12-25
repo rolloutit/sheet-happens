@@ -24,7 +24,11 @@ import type { MarginReportProps } from "./MarginReport.types";
 const VIEWS = ["projects", "people", "months"] as const;
 type View = (typeof VIEWS)[number];
 
-type Row = MarginFigures & { rowKey: string };
+type Row = MarginFigures & {
+  rowKey: string;
+  /** Salary on no project: it has no hours and no revenue to show. */
+  isRest?: boolean;
+};
 
 /** Revenue, cost and what is left, with everything that is still missing for it. */
 export function MarginReport({
@@ -36,7 +40,7 @@ export function MarginReport({
   const t = useTranslations("MarginReport");
   const locale = useLocale();
   const [view, setView] = useState<View>("projects");
-  const { totals, missing, unlogged } = report;
+  const { totals, missing } = report;
   const hours = (minutes: number) => formatHoursWithUnit(minutes, locale, durationDisplayFormat);
   // Whole forints: the exact ones are in the revenue report and in the timesheets.
   const money = (amount: string) =>
@@ -49,19 +53,37 @@ export function MarginReport({
       id: "hours",
       header: t("columns.hours"),
       align: "right",
-      cell: (row) => <ReportFigure tone="muted">{hours(row.minutes)}</ReportFigure>,
+      cell: (row) => (
+        <ReportFigure tone="muted">{row.isRest ? "-" : hours(row.minutes)}</ReportFigure>
+      ),
     },
     {
       id: "revenue",
       header: t("columns.revenue"),
       align: "right",
-      cell: (row) => <ReportFigure>{money(row.revenue)}</ReportFigure>,
+      cell: (row) =>
+        row.isRest ? (
+          <ReportFigure tone="muted">-</ReportFigure>
+        ) : (
+          <ReportFigure>{money(row.revenue)}</ReportFigure>
+        ),
     },
     {
-      id: "cost",
-      header: t("columns.cost"),
+      id: "pay",
+      header: t("columns.pay"),
       align: "right",
-      cell: (row) => <ReportFigure>{money(row.cost)}</ReportFigure>,
+      cell: (row) => <ReportFigure>{money(row.pay)}</ReportFigure>,
+    },
+    {
+      id: "contribution",
+      header: t("columns.contribution"),
+      align: "right",
+      cell: (row) =>
+        Number(row.contribution) === 0 ? (
+          <ReportFigure tone="muted">-</ReportFigure>
+        ) : (
+          <ReportFigure>{money(row.contribution)}</ReportFigure>
+        ),
     },
     {
       id: "margin",
@@ -167,17 +189,25 @@ export function MarginReport({
       {report.fixedFeeLeftOut ? (
         <ResultBanner tone="info">{t("fixedFeeLeftOut")}</ResultBanner>
       ) : null}
-      {unlogged ? (
+      {report.restLeftOut ? <ResultBanner tone="info">{t("restLeftOut")}</ResultBanner> : null}
+      {report.withoutSalary.length > 0 ? (
         <ResultBanner tone="info">
-          {unlogged.cost === null
-            ? t("unloggedIncomplete", { people: unlogged.people })
-            : t("unlogged", { people: unlogged.people, amount: money(unlogged.cost) })}
+          {t("withoutSalary", { names: formatList(report.withoutSalary, locale) })}{" "}
+          <Link
+            href={ratesHref("salaries") as Route}
+            className="font-semibold underline underline-offset-2"
+          >
+            {t("missing.enterSalaries")}
+          </Link>
         </ResultBanner>
+      ) : null}
+      {report.holidaysMissing ? (
+        <ResultBanner tone="warning">{t("holidaysMissing")}</ResultBanner>
       ) : null}
     </>
   );
 
-  if (report.projects.length === 0) {
+  if (report.projects.length === 0 && report.rest.length === 0) {
     return (
       <div className="grid gap-4">
         <div className="rounded-[var(--radius-lg)] border border-dashed border-border bg-secondary/45 px-5 py-10 text-center">
@@ -193,7 +223,16 @@ export function MarginReport({
     <div className="grid gap-4">
       <div className="grid gap-3 md:grid-cols-3">
         <StatCard tone="neutral" label={t("stats.revenue")} value={money(totals.revenue)} />
-        <StatCard tone="neutral" label={t("stats.cost")} value={money(totals.cost)} />
+        <StatCard
+          tone="neutral"
+          label={t("stats.cost")}
+          value={money(totals.cost)}
+          helperText={
+            Number(totals.contribution) === 0
+              ? undefined
+              : t("stats.contribution", { amount: money(totals.contribution) })
+          }
+        />
         <StatCard
           tone={
             totals.margin === null ? "warning" : Number(totals.margin) < 0 ? "danger" : "success"
@@ -222,11 +261,29 @@ export function MarginReport({
         </div>
         {view === "projects"
           ? table(
-              report.projects.map((row) => ({ ...row, rowKey: row.projectId })),
+              [
+                ...report.projects.map((row) => ({
+                  ...{ ...row, rowKey: row.projectId, isRest: false },
+                  subject: <ReportProject {...row} />,
+                })),
+                ...report.rest.map((row) => ({
+                  ...{ ...row, rowKey: `rest:${row.costTypeId ?? ""}`, isRest: true },
+                  subject: (
+                    <span className="grid gap-0.5">
+                      <ReportSubject>{t("rest")}</ReportSubject>
+                      {row.costTypeName ? (
+                        <span className="text-xs text-muted-foreground">
+                          {t("restCostType", { name: row.costTypeName })}
+                        </span>
+                      ) : null}
+                    </span>
+                  ),
+                })),
+              ],
               {
                 id: "project",
                 header: t("columns.project"),
-                cell: (row) => <ReportProject {...row} />,
+                cell: (row) => row.subject,
               },
             )
           : view === "people"
@@ -249,6 +306,7 @@ export function MarginReport({
         {view === "people" && report.projects.some((row) => row.billingType === "FIXED_FEE") ? (
           <p className="text-xs text-muted-foreground">{t("fixedFeeNotInTable")}</p>
         ) : null}
+        <p className="max-w-3xl text-xs text-muted-foreground">{t("rule")}</p>
       </section>
     </div>
   );

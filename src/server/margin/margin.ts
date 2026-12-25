@@ -1,4 +1,6 @@
 import { findPeriodOn, type DatedPeriod } from "@/src/lib/rate-periods";
+import { schedulePeriodOn } from "@/src/lib/work-schedules";
+import { listSchedulePeriods } from "@/src/server/attendance/schedules";
 import {
   getRevenueItems,
   reportProjectWhere,
@@ -11,8 +13,20 @@ import {
   parseDay,
   toIsoDay as toDay,
 } from "@/src/server/client-billing/values";
+import {
+  basePayOf,
+  daysOf,
+  isEmployeeOn,
+  normOf,
+  profileOn,
+  salaryOn,
+  splitSalary,
+  type Employment,
+} from "@/src/server/cost-split";
 import { prisma } from "@/src/server/db/client";
-import { listSalaryPeriods, type SalaryPeriod } from "@/src/server/salaries";
+import { getHolidayCoverage } from "@/src/server/leave/holidays";
+import { getRestTargets } from "@/src/server/quick/rest-targets";
+import { listSalaryPeriods } from "@/src/server/salaries";
 
 import { listEmployerContributions, MARGIN_CURRENCY, toMonth } from "./settings";
 
@@ -20,6 +34,11 @@ import { listEmployerContributions, MARGIN_CURRENCY, toMonth } from "./settings"
 export type MarginFigures = {
   minutes: number;
   revenue: string;
+  /** What contractors charge, and the gross salary of employees. */
+  pay: string;
+  /** What the employer pays on top of the salaries. */
+  contribution: string;
+  /** The two together. */
   cost: string;
   /** Null while something is missing: half of the costs would look like a splendid margin. */
   margin: string | null;
@@ -36,6 +55,12 @@ export type MarginProjectRow = MarginFigures & {
   isInternal: boolean;
 };
 export type MarginMonthRow = MarginFigures & { month: string };
+/** Salary that is on no project: leave, sick days, time not logged, and people who log nothing. */
+export type MarginRestRow = MarginFigures & {
+  /** The cost type it goes to in QUiCK, when one is set. */
+  costTypeId: string | null;
+  costTypeName: string | null;
+};
 
 export type MarginReport = {
   from: string;
@@ -45,14 +70,17 @@ export type MarginReport = {
   /** Without the fixed-fee projects, whose fee belongs to nobody in particular. */
   people: MarginPersonRow[];
   projects: MarginProjectRow[];
+  /** Next to the projects, and in the totals. Empty in a report on some projects only. */
+  rest: MarginRestRow[];
   months: MarginMonthRow[];
   /** Fixed-fee projects are missing from the whole report, because it is about some people only. */
   fixedFeeLeftOut: boolean;
-  /**
-   * Salaries of employees who logged nothing in a month. In none of the figures above. The cost is null
-   * while a contribution or an exchange rate for it is missing.
-   */
-  unlogged: { cost: string | null; people: number } | null;
+  /** The rest of the salaries is missing from the whole report, because it is about some projects only. */
+  restLeftOut: boolean;
+  /** Employees who have neither a salary on record nor any hours, so the cost is without them. */
+  withoutSalary: string[];
+  /** Without the public holidays of a year, the norm hours are too many. */
+  holidaysMissing: boolean;
   missing: {
     /** Billable time without a client rate. */
     clientRateMinutes: number;
@@ -80,6 +108,13 @@ type MarginDb = Pick<
   | "monthlyExchangeRate"
 >;
 
+type MarginDeps = {
+  db?: MarginDb;
+  schedules?: typeof listSchedulePeriods;
+  holidays?: typeof getHolidayCoverage;
+  restTargets?: typeof getRestTargets;
+};
+
 const periodSelect = {
   select: { id: true, validFrom: true, validTo: true, hourlyRate: true, currencyCode: true },
 } as const;
@@ -88,65 +123,57 @@ const periodSelect = {
  * Revenue less pay, for whole months.
  *
  * A contractor costs what their timesheet says, or their rate on the day while the month is not
- * submitted yet. An employee costs their salary and the employer's contribution, divided over the
- * month's projects by hours, so paid leave is carried by the days that were worked. The running month
- * counts salary up to today, like the hours.
+ * submitted yet. An employee costs their salary, divided like in the QUiCK split: over the larger of
+ * the norm and the logged hours, with the rest on no project. The employer's contribution follows the
+ * salary. The running month counts salary and norm up to today.
  */
 export async function getMarginReport(
   filters: RevenueFilters,
   today: string,
-  deps: { db?: MarginDb } = {},
+  deps: MarginDeps = {},
 ): Promise<MarginReport> {
-  const db = deps.db ?? prisma;
+  const {
+    db = prisma,
+    schedules: loadSchedules = listSchedulePeriods,
+    holidays: loadHolidays = getHolidayCoverage,
+    restTargets: loadRestTargets = getRestTargets,
+  } = deps;
   const { from, to, memberIds = [] } = filters;
   const range = { gte: parseDay(`${from}-01`), lt: parseDay(`${nextMonth(to)}-01`) };
   const projectWhere = reportProjectWhere(filters);
   const limited = Object.keys(projectWhere).length > 0;
   const onlyMembers = memberIds.length > 0 ? { in: [...memberIds] } : undefined;
 
-  const [revenue, contributions, exchangeRates, entries] = await Promise.all([
-    getRevenueItems(filters, { db }),
-    listEmployerContributions({ db }),
-    db.monthlyExchangeRate.findMany({ where: { month: range } }),
-    // Never limited to a project: a salary is divided over everything its owner did that month.
-    db.timeEntry.groupBy({
-      by: [
-        "memberId",
-        "projectId",
-        "projectAssignmentId",
-        "localDate",
-        "source",
-        "lockedByTimesheetRevisionId",
-      ],
-      where: {
-        ...{ deletedAt: null, localDate: range },
-        ...(onlyMembers ? { memberId: onlyMembers } : {}),
-      },
-      _sum: { durationMinutes: true },
-    }),
-  ]);
+  const [revenue, contributions, exchangeRates, coverage, restTargetOf, entries] =
+    await Promise.all([
+      getRevenueItems(filters, { db }),
+      listEmployerContributions({ db }),
+      db.monthlyExchangeRate.findMany({ where: { month: range } }),
+      loadHolidays(`${from}-01`, daysOf(to).at(-1)!),
+      loadRestTargets(),
+      // Never limited to a project: a salary is divided over everything its owner did that month.
+      db.timeEntry.groupBy({
+        by: [
+          "memberId",
+          "projectId",
+          "projectAssignmentId",
+          "localDate",
+          "source",
+          "lockedByTimesheetRevisionId",
+        ],
+        where: {
+          ...{ deletedAt: null, localDate: range },
+          ...(onlyMembers ? { memberId: onlyMembers } : {}),
+        },
+        _sum: { durationMinutes: true },
+      }),
+    ]);
   const unique = (values: (string | null)[]) => [
     ...new Set(values.filter((value): value is string => value !== null)),
   ];
   const revisionIds = unique(entries.map((entry) => entry.lockedByTimesheetRevisionId));
 
-  const [projects, members, assignments, submitted] = await Promise.all([
-    db.project.findMany({
-      where: {
-        AND: [
-          projectWhere,
-          {
-            id: {
-              in: unique([
-                ...entries.map((entry) => entry.projectId),
-                ...revenue.items.map((item) => item.projectId),
-              ]),
-            },
-          },
-        ],
-      },
-      select: { id: true, name: true, colorToken: true, billingType: true, isInternal: true },
-    }),
+  const [members, assignments, submitted] = await Promise.all([
     db.member.findMany({
       where: {
         OR: [
@@ -164,7 +191,6 @@ export async function getMarginReport(
         ...{ id: true, displayName: true, firstName: true, lastName: true, email: true },
         ...{ currentProfile: true, deletedAt: true, defaultRatePeriods: periodSelect },
         profilePeriods: { select: { id: true, profile: true, validFrom: true, validTo: true } },
-        employmentSchedules: { select: { validFrom: true, validTo: true } },
       },
     }),
     db.projectAssignment.findMany({
@@ -177,10 +203,28 @@ export async function getMarginReport(
       _sum: { lineAmount: true },
     }),
   ]);
-  const salaries = await listSalaryPeriods(
-    db,
-    members.map((member) => member.id),
-  );
+  const listedIds = members.map((member) => member.id);
+  const [projects, salaries, schedules] = await Promise.all([
+    db.project.findMany({
+      where: {
+        AND: [
+          projectWhere,
+          {
+            id: {
+              in: unique([
+                ...entries.map((entry) => entry.projectId),
+                ...revenue.items.map((item) => item.projectId),
+                ...members.map((member) => restTargetOf(member.id).projectId),
+              ]),
+            },
+          },
+        ],
+      },
+      select: { id: true, name: true, colorToken: true, billingType: true, isInternal: true },
+    }),
+    listSalaryPeriods(db, listedIds),
+    loadSchedules(listedIds),
+  ]);
 
   // --- From here on it is arithmetic.
   const projectById = new Map(projects.map((project) => [project.id, project]));
@@ -194,15 +238,11 @@ export async function getMarginReport(
         profiles: member.profilePeriods.map(toPeriod),
         rates: member.defaultRatePeriods.map(toPeriod),
         archivedOn: member.deletedAt ? toDay(member.deletedAt) : null,
-        schedules: member.employmentSchedules.map(({ validFrom, validTo }) => ({
-          from: toDay(validFrom),
-          lastDay: validTo ? toDay(validTo) : null,
-        })),
+        schedules: schedules.get(member.id) ?? [],
         salary: salaries.get(member.id) ?? [],
       },
     ]),
   );
-  type Member = typeof memberById extends Map<string, infer Value> ? Value : never;
   const overrides = new Map(
     assignments.map(({ id, overrideRates }) => [id, overrideRates.map(toPeriod)]),
   );
@@ -212,7 +252,11 @@ export async function getMarginReport(
   const people = new Map<string, Tally>();
   const byProject = new Map<string, Tally>();
   const months = new Map<string, Tally>();
+  /** By cost type; the empty key is for salary without one. */
+  const rest = new Map<string, Tally>();
+  const costTypeNames = new Map<string, string>();
   let fixedFeeLeftOut = false;
+  let restLeftOut = false;
 
   /** Where a part of the work, the revenue or the cost counts. Nowhere when it is out of scope. */
   const talliesFor = (projectId: string, month: string, memberId: string | null) => {
@@ -228,6 +272,23 @@ export async function getMarginReport(
       tallyOf(byProject, projectId),
       tallyOf(months, month),
       ...(memberId && !fixedFee ? [tallyOf(people, memberId)] : []),
+    ];
+  };
+
+  /** The rest of a salary counts on a project when its cost type stands for that one only. */
+  const restTalliesFor = (memberId: string, month: string) => {
+    const { costType, projectId } = restTargetOf(memberId);
+    if (projectId) return talliesFor(projectId, month, memberId);
+    if (limited) {
+      restLeftOut = true;
+      return [];
+    }
+    if (costType) costTypeNames.set(costType.id, costType.name);
+    return [
+      total,
+      tallyOf(rest, costType?.id ?? ""),
+      tallyOf(months, month),
+      tallyOf(people, memberId),
     ];
   };
 
@@ -288,7 +349,7 @@ export async function getMarginReport(
     }
     const cents = Math.round((toCents(rate.hourlyRate) * minutes) / 60);
     const huf = money.convert(cents, rate.currencyCode, month);
-    for (const tally of tallies) tally.addCost(huf);
+    for (const tally of tallies) tally.addPay(huf);
   }
 
   for (const line of submitted) {
@@ -297,75 +358,68 @@ export async function getMarginReport(
     if (tallies.length === 0) continue;
     const cents = toCents(line._sum.lineAmount ?? 0);
     const huf = money.convert(cents, line.currencyCode, month);
-    for (const tally of tallies) tally.addCost(huf);
+    for (const tally of tallies) tally.addPay(huf);
   }
 
-  const contributionOn = (day: string) =>
+  const percentOn = (day: string) =>
     contributions.filter(({ month }) => `${month}-01` <= day).at(-1)?.percent;
+  const holidays = new Set(coverage.holidays.map(({ date }) => date));
 
-  /** What an employee costs in a month, up to today. */
-  const costOf = (member: Member, month: string) => {
-    const byCurrency = new Map<string, number>();
-    let contributionKnown = true;
-    const days = daysOf(month);
-    for (const day of days) {
-      const salary = day <= today ? salaryOn(member, day) : null;
-      if (!salary) continue;
-      const percent = contributionOn(day);
-      if (percent === undefined) contributionKnown = false;
-      const cents = (toCents(salary.amount) / days.length) * (1 + Number(percent ?? 0) / 100);
-      byCurrency.set(salary.currencyCode, (byCurrency.get(salary.currencyCode) ?? 0) + cents);
-    }
-    return { byCurrency, contributionKnown };
-  };
-
-  for (const [key, worked] of employed) {
-    const [memberId, month] = key.split(":") as [string, string];
-    const parts = [...worked].sort(([left], [right]) => left.localeCompare(right));
-    // Nothing of this month is on the page, so nothing of it is asked for either.
-    if (parts.every(([projectId]) => talliesFor(projectId, month, memberId).length === 0)) continue;
-
-    const member = memberById.get(memberId)!;
-    const { byCurrency, contributionKnown } = costOf(member, month);
-    if (!contributionKnown) contributionMonths.add(month);
-    const converted = [...byCurrency].map(([code, cents]) =>
-      money.convert(Math.round(cents), code, month),
-    );
-    const known = contributionKnown && !converted.includes(null);
-    const cost = converted.reduce<number>((sum, cents) => sum + (cents ?? 0), 0);
-
-    const allMinutes = parts.reduce((sum, [, part]) => sum + part.minutes, 0);
-    let minutesSoFar = 0;
-    let costSoFar = 0;
-    for (const [projectId, { minutes, unpaidDay }] of parts) {
-      minutesSoFar += minutes;
-      // Rounded on the running sum, so the parts add up to the whole.
-      const share = Math.round((cost * minutesSoFar) / allMinutes) - costSoFar;
-      costSoFar += share;
-      const tallies = talliesFor(projectId, month, memberId);
-      if (unpaidDay && tallies.length > 0) unknownSalaries.add(member.name);
-      for (const tally of tallies) {
-        tally.addCost(share);
-        if (!known || unpaidDay) tally.incomplete = true;
-      }
-    }
-  }
-
-  const unlogged = { cost: 0, known: true, people: new Set<string>() };
-  for (const member of limited ? [] : memberById.values()) {
+  const withoutSalary = new Set<string>();
+  for (const member of memberById.values()) {
     for (const month of monthsBetween(from, to)) {
-      if (employed.has(`${member.id}:${month}`)) continue;
-      const { byCurrency, contributionKnown } = costOf(member, month);
-      if (byCurrency.size === 0) continue;
-      if (!contributionKnown) {
-        contributionMonths.add(month);
-        unlogged.known = false;
+      const worked = employed.get(`${member.id}:${month}`);
+      let contributionKnown = true;
+      const pays = basePayOf(member, month, {
+        until: today,
+        percentOn: (day) => {
+          const percent = percentOn(day);
+          if (percent === undefined) contributionKnown = false;
+          return Number(percent ?? 0);
+        },
+      });
+
+      for (const [projectId, { unpaidDay }] of worked ?? []) {
+        if (!unpaidDay) continue;
+        const tallies = talliesFor(projectId, month, member.id);
+        if (tallies.length > 0) unknownSalaries.add(member.name);
+        for (const tally of tallies) tally.incomplete = true;
       }
-      unlogged.people.add(member.id);
-      for (const [code, cents] of byCurrency) {
-        const huf = money.convert(Math.round(cents), code, month);
-        if (huf === null) unlogged.known = false;
-        else unlogged.cost += huf;
+      if (pays.length === 0) {
+        if (!worked && !limited && isScheduledIn(member, month, today)) {
+          withoutSalary.add(member.name);
+        }
+        continue;
+      }
+
+      const hours = [...(worked ?? [])].map(([projectId, { minutes }]) => ({ projectId, minutes }));
+      const norm = normOf(member, month, { holidays, until: today });
+      for (const { currencyCode, grossCents, contributionCents } of pays) {
+        const split = (cents: number) =>
+          splitSalary({ grossCents: cents, currencyCode, worked: hours, normMinutes: norm });
+        const gross = split(grossCents);
+        const contribution = split(contributionCents);
+        const shares = gross.lines.map(({ projectId, cents }, index) => ({
+          tallies: talliesFor(projectId, month, member.id),
+          ...{ pay: cents, contribution: contribution.lines[index]!.cents },
+        }));
+        if (gross.restCents !== 0) {
+          shares.push({
+            tallies: restTalliesFor(member.id, month),
+            ...{ pay: gross.restCents, contribution: contribution.restCents },
+          });
+        }
+        for (const { tallies, pay, contribution: onTop } of shares) {
+          // Nothing is asked for a part that is not on the page.
+          if (tallies.length === 0) continue;
+          if (!contributionKnown) contributionMonths.add(month);
+          const payHuf = money.convert(pay, currencyCode, month);
+          const onTopHuf = money.convert(onTop, currencyCode, month);
+          for (const tally of tallies) {
+            tally.addPay(payHuf);
+            tally.addContribution(contributionKnown ? onTopHuf : null);
+          }
+        }
       }
     }
   }
@@ -387,17 +441,20 @@ export async function getMarginReport(
         };
       })
       .sort((left, right) => left.projectName.localeCompare(right.projectName, "hu")),
+    rest: [...rest]
+      .map(([costTypeId, tally]) => ({
+        costTypeId: costTypeId || null,
+        ...{ costTypeName: costTypeNames.get(costTypeId) ?? null, ...tally.figures() },
+      }))
+      .sort((left, right) =>
+        (left.costTypeName ?? "").localeCompare(right.costTypeName ?? "", "hu"),
+      ),
     months: [...months]
       .map(([month, tally]) => ({ month, ...tally.figures() }))
       .sort((left, right) => left.month.localeCompare(right.month)),
-    fixedFeeLeftOut,
-    unlogged:
-      unlogged.people.size > 0
-        ? {
-            cost: unlogged.known ? fromCents(unlogged.cost) : null,
-            people: unlogged.people.size,
-          }
-        : null,
+    ...{ fixedFeeLeftOut, restLeftOut },
+    withoutSalary: sortNames(withoutSalary),
+    holidaysMissing: coverage.missingYears.length > 0,
     missing: {
       clientRateMinutes,
       rates: sortNames(unknownRates),
@@ -412,22 +469,30 @@ class Tally {
   minutes = 0;
   incomplete = false;
   private revenue = 0;
-  private cost = 0;
+  private pay = 0;
+  private contribution = 0;
 
   addRevenue(cents: number | null) {
     if (cents === null) this.incomplete = true;
     else this.revenue += cents;
   }
 
-  addCost(cents: number | null) {
+  addPay(cents: number | null) {
     if (cents === null) this.incomplete = true;
-    else this.cost += cents;
+    else this.pay += cents;
+  }
+
+  addContribution(cents: number | null) {
+    if (cents === null) this.incomplete = true;
+    else this.contribution += cents;
   }
 
   figures(): MarginFigures {
-    const { minutes, revenue, cost, incomplete } = this;
+    const { minutes, revenue, pay, contribution, incomplete } = this;
+    const cost = pay + contribution;
     return {
       ...{ minutes, revenue: fromCents(revenue), cost: fromCents(cost) },
+      ...{ pay: fromCents(pay), contribution: fromCents(contribution) },
       margin: incomplete ? null : fromCents(revenue - cost),
       marginRatio: incomplete || revenue === 0 ? null : (revenue - cost) / revenue,
     };
@@ -466,40 +531,6 @@ class Exchange {
   }
 }
 
-type Profile = "EMPLOYEE" | "CONTRACTOR";
-
-/** Hours from an older system can be older than the first profile on record, which then holds for them. */
-function profileOn(
-  member: { profiles: (DatedPeriod & { profile: Profile })[]; currentProfile: Profile },
-  day: string,
-) {
-  const [first] = [...member.profiles].sort((left, right) =>
-    left.validFrom.localeCompare(right.validFrom),
-  );
-  if (first && day < first.validFrom) return first.profile;
-  return findPeriodOn(member.profiles, day)?.profile ?? member.currentProfile;
-}
-
-/**
- * Nobody ends the salary of somebody who leaves, but their work schedule or their account does end. A
- * day between two schedules is not paid either. A salary from before the first schedule is.
- */
-function salaryOn(
-  member: {
-    salary: SalaryPeriod[];
-    archivedOn: string | null;
-    schedules: { from: string; lastDay: string | null }[];
-  },
-  day: string,
-) {
-  const { archivedOn, schedules } = member;
-  if (archivedOn !== null && day > archivedOn) return null;
-  const employed =
-    schedules.every(({ from }) => day < from) ||
-    schedules.some(({ from, lastDay }) => from <= day && (lastDay === null || day <= lastDay));
-  return employed ? findPeriodOn(member.salary, day) : null;
-}
-
 function toPeriod<T extends { id: string; validFrom: Date; validTo: Date | null }>(
   period: T,
 ): Omit<T, keyof DatedPeriod> & DatedPeriod {
@@ -510,19 +541,17 @@ function toPeriod<T extends { id: string; validFrom: Date; validTo: Date | null 
   };
 }
 
+/** Under contract for some of the month, so somebody whose salary should be on record. */
+const isScheduledIn = (member: Employment, month: string, today: string) =>
+  daysOf(month).some(
+    (day) =>
+      day <= today && isEmployeeOn(member, day) && schedulePeriodOn(member.schedules, day) !== null,
+  );
+
 function monthsBetween(from: string, to: string) {
   const months: string[] = [];
   for (let month = from; month <= to; month = nextMonth(month)) months.push(month);
   return months;
-}
-
-function daysOf(month: string) {
-  const count =
-    (parseDay(`${nextMonth(month)}-01`).getTime() - parseDay(`${month}-01`).getTime()) / 86_400_000;
-  return Array.from(
-    { length: count },
-    (_, index) => `${month}-${String(index + 1).padStart(2, "0")}`,
-  );
 }
 
 const sortNames = (names: Set<string>) =>
