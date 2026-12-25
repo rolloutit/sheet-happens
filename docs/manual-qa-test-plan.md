@@ -5830,6 +5830,16 @@ created`, and no new cost type appears in QUiCK. Take it off both projects: it i
 - An invoice that is in QUiCK from NAV only gets the split: the same total and VAT, one line for each
   project, the tags as before. One that is not there is uploaded, and gets the split once QUiCK has read
   the amount. There is one item for it, also when it is sent again.
+- Upload the PDF of an accepted invoice in QUiCK by hand, and press `Send` here before QUiCK has read its
+  number. It is not uploaded again: that item gets the partner, the number and the split once QUiCK has
+  read the amount.
+- Give an item another number in QUiCK and press `Send`: nothing is uploaded, and the row shows that item with
+  its number, amount, date and file, with `This is it` (`Ez az`) and `Another invoice` (`Másik számla`) in
+  place of `Send`. Both ask first, and `Cancel` changes nothing.
+- `This is it` divides that item, leaves its number as it is, and the invoice is gone from the list.
+- `Another invoice` leaves that item alone. The next doubtful one is shown, and when there is none left, the
+  PDF is uploaded.
+- An invoice of the same amount every month is not asked about when its earlier ones are in Sheet Happens.
 - An invoice for two months waits until both are accepted, and is then divided by the hours of both.
 - An invoice checked in QUiCK with another split is not changed. It is listed as `Not divided`
   (`Nincs szétosztva`), with the reason.
