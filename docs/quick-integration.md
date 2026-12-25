@@ -132,7 +132,8 @@ the same since then.
 
 ### 4. Contractor invoices
 
-Built: `src/server/quick/invoices.ts` (finding, uploading) and `invoice-lines.ts` (the change to an item).
+Built: `src/server/quick/invoices.ts` (dividing, uploading), `find-invoice.ts` and `same-invoice.ts` (finding
+it, see "Looking for duplicates") and `invoice-lines.ts` (the change to an item).
 An invoice gets in the queue in two ways:
 
 - **When it is accepted**, in the same transaction, on the page or over MCP. Only with
@@ -161,11 +162,50 @@ What a person has to look at is shown on `Missing invoices`, and nothing is writ
 | `amount_differs`   | Another net amount or currency than on the timesheets                             |
 | `mixed_vat`        | More than one VAT rate: the hours do not say which part has which                 |
 | `details_differ`   | The same invoice under another partner or none, or with other signs in its number |
+| `maybe_there`      | An item that may be this one, and its file cannot tell. An admin decides          |
+| `number_differs`   | An item of the partner under another number, whose file is this invoice           |
+| `still_comparing`  | Comparing the files took longer than one attempt. The next one goes on            |
 | `several_items`    | More than one item with that partner and number                                   |
 | `excluded`         | Somebody took it out of the accounting                                            |
 | `locked_differs`   | Checked already, with another split. Not tried again until somebody asks          |
 
 The others are tried again: eight times within a day, then once a day.
+
+#### Looking for duplicates
+
+An item cannot be deleted over the API, so an invoice is uploaded only when nothing in QUiCK may be it. In
+doubt nothing is uploaded and an admin is asked. In this order:
+
+1. **The partner and the number.** That item is used.
+2. **The number, but another partner with the same amount, no partner, or other signs in it.** Asks
+   (`details_differ`).
+3. **An item without a number yet**, of the partner or of nobody, that got into QUiCK since the first day of
+   the invoice's month. Its file is fetched and compared:
+
+   | The file                                                           | What happens         |
+   | ------------------------------------------------------------------ | -------------------- |
+   | The same bytes, or our number, net amount and issuer are all on it | That item is used    |
+   | Read well, with neither our number nor our issuer on it            | Not this one         |
+   | Anything else: unreadable, no file, only a part of it fits         | Asks (`maybe_there`) |
+
+   "Read well" means that no page was left out, and our company is on it or QUiCK has another amount.
+   For a scan or a photo that amount does not count, because QUiCK may have misread it too.
+
+4. **An item of the partner with the same net amount, or none yet, under another number.** The same amount
+   every month is normal, so the numbers of the person's other invoices here are passed over. The rest is
+   asked about: `number_differs` when the file is this invoice, `maybe_there` when it cannot be told. A number
+   in QUiCK is never changed from here.
+
+What another document of ours was already booked on is never asked about. A PDF is read as in the search, with
+Tesseract for scans and photos (`docs/ocr.md`), and neither the file nor its text is stored.
+
+`Missing invoices` shows the item with two answers, kept in `quick_sends`:
+
+- **This is it**: that item is divided, whatever number or partner is on it. It can belong to one invoice
+  only. If its amount turns out to be another one, both answers are offered again.
+- **Another invoice**: it is not asked about again for this invoice, and the search goes on.
+
+What arrives in QUiCK _after_ our upload, from NAV or by hand, is not noticed.
 
 **A cancellation is not sent.** The invoice it cancels was never accepted here, so it may not be in QUiCK,
 and a cancellation alone would make the costs too low. It stays on the list for a person.
@@ -257,7 +297,7 @@ need both before their invoices can be sent.
 The QUiCK documentation says that uploading, editing the split and creating cost types all work over the
 API. Nothing has been written to it so far. The API has no way to delete an expense, so sending twice has to
 be prevented here. Reading was tried: the search finds a number by a part of it, on the incomplete list
-too, and a checked item says that its amounts cannot be edited.
+too, and a checked item says that its amounts cannot be edited. The link to the file of an item works too.
 
 To see in the first live run:
 

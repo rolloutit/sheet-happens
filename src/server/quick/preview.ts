@@ -32,6 +32,7 @@ import {
   type QuickPreviewLine,
 } from "./compare";
 import { employmentOf, employmentSelect, hoursOf } from "./employee-hours";
+import { confirmedItems, confirmedKey } from "./decisions";
 import { QuickError, type QuickErrorCode } from "./errors";
 import { costTypeIdOf, restCostTypeIdOf } from "./rest-targets";
 
@@ -147,6 +148,7 @@ export async function getQuickPreview(month: string, deps: QuickDeps = {}): Prom
     }),
   ]);
   const memberIds = members.map(({ id }) => id);
+  const confirmed = await confirmedItems(contractorIds);
   const projectIds = [...entries, ...snapshot].map(({ projectId }) => projectId);
   const [salaries, schedules, projects] = await Promise.all([
     listSalaryPeriods(prisma, memberIds),
@@ -272,7 +274,12 @@ export async function getQuickPreview(month: string, deps: QuickDeps = {}): Prom
     const invoiceNumber = sheet.invoices[0]?.invoiceNumber ?? null;
     const invoice =
       inQuick && partnerId !== null && invoiceNumber !== null
-        ? findInvoice(inQuick.expenses, partnerId, invoiceNumber)
+        ? findInvoice(
+            inQuick.expenses,
+            partnerId,
+            invoiceNumber,
+            confirmed.get(confirmedKey(row.id, invoiceNumber)),
+          )
         : null;
     const isShared =
       invoiceNumber !== null &&

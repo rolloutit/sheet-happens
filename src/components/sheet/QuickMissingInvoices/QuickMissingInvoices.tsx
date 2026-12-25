@@ -2,12 +2,17 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { Send } from "lucide-react";
+import { Check, Send, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
-import { formatDateTime, formatMoney, formatMonthLabel } from "@/src/lib/formatting";
-import type { QuickMissingInvoice } from "@/src/server/quick";
+import {
+  formatDateLabel,
+  formatDateTime,
+  formatMoney,
+  formatMonthLabel,
+} from "@/src/lib/formatting";
+import type { QuickMissingInvoice, QuickSuspect } from "@/src/server/quick";
 import { Badge, type BadgeProps } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import {
@@ -33,27 +38,46 @@ const SEND_TONES: Record<SendStatus, BadgeProps["tone"]> = {
   SKIPPED: "neutral",
 };
 
+/** `same` and `other` answer whether the item found in QUiCK is this invoice. */
+type Question = { kind: "send" | "same" | "other"; invoice: QuickMissingInvoice };
+
 /** The accepted contractor invoices that are not in QUiCK, or are not divided there. */
 export function QuickMissingInvoices({
   report,
   timezone,
   pairingHref,
   onSend,
+  onDecide,
 }: QuickMissingInvoicesProps) {
   const t = useTranslations("QuickSplit");
   const locale = useLocale();
   const { invoices, quickError, acceptedCount, sendsOnAccept } = report;
-  const [asked, setAsked] = useState<QuickMissingInvoice | null>(null);
+  const [asked, setAsked] = useState<Question | null>(null);
   const [result, setResult] = useState<Awaited<ReturnType<typeof onSend>> | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function send({ invoiceId }: QuickMissingInvoice) {
+  function answer({ kind, invoice: { invoiceId, suspect } }: Question) {
     setResult(null);
     startTransition(async () => {
-      const next = await onSend(invoiceId);
+      const next =
+        kind === "send" || !suspect
+          ? await onSend(invoiceId)
+          : await onDecide({ invoiceId, expenseId: suspect.expenseId, isSame: kind === "same" });
       startTransition(() => setResult(next));
     });
   }
+  const describe = (item: QuickSuspect) =>
+    [
+      item.partnerName,
+      item.invoiceNumber ?? t("invoices.suspect.noNumber"),
+      item.amount && item.currencyCode
+        ? formatMoney(item.amount, item.currencyCode, locale)
+        : t("invoices.suspect.noAmount"),
+      item.fulfilledOn ? formatDateLabel(item.fulfilledOn, locale) : null,
+      item.filename,
+    ]
+      .filter(Boolean)
+      .join(", ");
   const monthOf = (month: string) => formatMonthLabel(`${month}-01`, locale);
 
   if (invoices === null) {
@@ -155,11 +179,14 @@ export function QuickMissingInvoices({
           {
             id: "state",
             header: t("invoices.columns.state"),
-            cell: ({ reason, send }) => (
+            cell: ({ reason, send, suspect }) => (
               <span className="grid justify-items-start gap-1">
                 <span className="flex flex-wrap gap-2">
-                  <Badge tone="warning">{t(`comparison.${reason}`)}</Badge>
-                  {send ? (
+                  <Badge tone="warning">
+                    {suspect ? t("invoices.suspect.state") : t(`comparison.${reason}`)}
+                  </Badge>
+                  {/* While somebody has to decide, waiting for the next attempt means nothing. */}
+                  {send && !suspect ? (
                     <Badge tone={SEND_TONES[send.status]}>
                       {t(`invoices.send.${send.status}`)}
                     </Badge>
@@ -170,6 +197,12 @@ export function QuickMissingInvoices({
                     {t(`quickErrors.${send.lastError}`)}
                   </span>
                 ) : null}
+                {suspect ? (
+                  <span className="text-xs break-words text-foreground">
+                    <span className="font-semibold">{t("invoices.suspect.label")}</span>{" "}
+                    {describe(suspect)}
+                  </span>
+                ) : null}
               </span>
             ),
           },
@@ -178,7 +211,26 @@ export function QuickMissingInvoices({
             header: t("invoices.columns.send"),
             align: "right" as const,
             cell: (invoice) =>
-              invoice.canSend ? (
+              invoice.suspect ? (
+                <span className="flex flex-wrap justify-end gap-2">
+                  {(["same", "other"] as const).map((kind) => (
+                    <Button
+                      key={kind}
+                      type="button"
+                      size="sm"
+                      variant={kind === "same" ? "soft" : "ghost"}
+                      icon={kind === "same" ? Check : X}
+                      disabled={pending}
+                      aria-label={t(`invoices.suspect.${kind}.buttonFor`, {
+                        number: invoice.invoiceNumber,
+                      })}
+                      onClick={() => setAsked({ kind, invoice })}
+                    >
+                      {t(`invoices.suspect.${kind}.button`)}
+                    </Button>
+                  ))}
+                </span>
+              ) : invoice.canSend ? (
                 <Button
                   type="button"
                   size="sm"
@@ -186,7 +238,7 @@ export function QuickMissingInvoices({
                   icon={Send}
                   disabled={pending}
                   aria-label={t("invoices.sendOne", { number: invoice.invoiceNumber })}
-                  onClick={() => setAsked(invoice)}
+                  onClick={() => setAsked({ kind: "send", invoice })}
                 >
                   {t("invoices.sendButton")}
                 </Button>
@@ -202,12 +254,22 @@ export function QuickMissingInvoices({
         {asked ? (
           <DialogContent className="max-w-md" closeLabel={t("invoices.confirm.close")}>
             <DialogHeader>
-              <DialogTitle>{t("invoices.confirm.title")}</DialogTitle>
+              <DialogTitle>
+                {asked.kind === "send"
+                  ? t("invoices.confirm.title")
+                  : t(`invoices.suspect.${asked.kind}.title`)}
+              </DialogTitle>
               <DialogDescription>
-                {t("invoices.confirm.description", {
-                  ...{ number: asked.invoiceNumber, name: asked.memberName },
-                  amount: formatMoney(asked.amount, asked.currencyCode, locale),
-                })}
+                {t(
+                  asked.kind === "send"
+                    ? "invoices.confirm.description"
+                    : `invoices.suspect.${asked.kind}.description`,
+                  {
+                    ...{ number: asked.invoice.invoiceNumber, name: asked.invoice.memberName },
+                    amount: formatMoney(asked.invoice.amount, asked.invoice.currencyCode, locale),
+                    item: asked.invoice.suspect ? describe(asked.invoice.suspect) : "",
+                  },
+                )}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -217,8 +279,14 @@ export function QuickMissingInvoices({
                 </Button>
               </DialogClose>
               <DialogClose asChild>
-                <Button type="button" icon={Send} onClick={() => send(asked)}>
-                  {t("invoices.confirm.send")}
+                <Button
+                  type="button"
+                  icon={asked.kind === "same" ? Check : Send}
+                  onClick={() => answer(asked)}
+                >
+                  {asked.kind === "send"
+                    ? t("invoices.confirm.send")
+                    : t(`invoices.suspect.${asked.kind}.confirm`)}
                 </Button>
               </DialogClose>
             </DialogFooter>

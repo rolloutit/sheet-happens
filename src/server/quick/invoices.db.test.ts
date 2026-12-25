@@ -6,17 +6,19 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getCompanyInvoiceDetails } from "@/src/server/contracts/invoice-parties";
 import { prisma } from "@/src/server/db/client";
 import { invoiceNumberKey } from "@/src/server/invoices/invoice-number";
 import type { ObjectStorage } from "@/src/server/storage";
 import { acceptInvoiceForAdmin } from "@/src/server/timesheets/admin-review";
 
-import { requestInvoiceSend } from ".";
+import { decideQuickSuspect, getQuickMissingInvoices, requestInvoiceSend } from ".";
 import { processQuickSends, QUICK_AUTO_SEND_ENV } from "./sends";
 
 const MINUTE = 60_000;
 const HUF = { id: 1, name: "HUF" };
 const PARTNER = 81;
+let ourCompany = "";
 const VAT = { id: 27, name: "27%" };
 
 type Line = {
@@ -35,6 +37,8 @@ type Item = {
   excluded: boolean;
   incomplete: boolean;
   checked: boolean;
+  /** What stands in its file. Null for one without a file. */
+  file: string | null;
   lines: Line[];
 };
 let quick: {
@@ -51,7 +55,7 @@ const line = (net: number, type: number | null, rest: Partial<Line> = {}): Line 
 const add = (invoice_number: string | null, lines: Line[], rest: Partial<Item> = {}) => {
   const item: Item = {
     ...{ id: quick.nextId++, partner: PARTNER, invoice_number, lines },
-    ...{ excluded: false, incomplete: false, checked: false, ...rest },
+    ...{ excluded: false, incomplete: false, checked: false, file: null, ...rest },
   };
   quick.items.push(item);
   return item;
@@ -59,6 +63,7 @@ const add = (invoice_number: string | null, lines: Line[], rest: Partial<Item> =
 const detail = (item: Item) => ({
   id: item.id,
   partner: item.partner && { id: item.partner, name: "x" },
+  artifact_filename: item.file && "there.pdf",
   ...{ invoice_number: item.invoice_number, currency: HUF },
   excluded_from_accounting: item.excluded,
   assignments: item.lines.map((own) => ({
@@ -77,6 +82,21 @@ const detail = (item: Item) => ({
 const answer = async (input: string | URL | Request, init?: RequestInit) => {
   const { pathname, searchParams } = new URL(String(input));
   const body = () => JSON.parse(String(init!.body));
+  if (pathname.startsWith("/file/")) {
+    // The link is signed, and the token is not for the storage.
+    expect(init?.headers).toBeUndefined();
+    return new Response(
+      quick.items
+        .find(({ id }) => pathname === `/file/${id}`)!
+        .file!.replace("@OUR-COMPANY", ourCompany),
+    );
+  }
+  if (pathname === "/1/artifacts/expense/") {
+    const files = quick.items.filter(({ id, file }) => file && body().ids.includes(id));
+    return Response.json(
+      files.map(({ id }) => ({ expense_id: id, url: `https://files.example/file/${id}?signed=1` })),
+    );
+  }
   if (init?.method !== "GET") quick.writes.push(`${init?.method} ${pathname}`);
 
   if (pathname === "/2/expense-types/") return Response.json({ expense_types: quick.types });
@@ -89,7 +109,9 @@ const answer = async (input: string | URL | Request, init?: RequestInit) => {
     const [{ filename, content }] = body().expenses;
     expect([filename, Buffer.from(content, "base64").toString()]).toEqual(["e.pdf", "%PDF-test"]);
     // Nothing is read from it yet.
-    const { id } = add(null, [], { partner: null, incomplete: true });
+    const { id } = add(null, [], {
+      ...{ partner: null, incomplete: true, file: "%PDF-test" },
+    });
     return Response.json({ processed: [id] }, { status: 201 });
   }
   if (pathname === "/2/expenses/") {
@@ -140,10 +162,20 @@ const deps = {
   env,
   fetch: answer as unknown as typeof fetch,
   storage: () => ({ getObject }) as unknown as ObjectStorage,
+  // `?` stands for a part that could not be read.
+  readFile: async (bytes: Uint8Array) => {
+    const text = Buffer.from(bytes).toString();
+    return { text, isWhole: !text.includes("?") };
+  },
 };
+/** What is on an invoice of the contractor to our company. */
+const paper = (number: string, amount = "40 000") =>
+  `Szilvi Számlás e.v. 11111111-1-11, Vevő: @OUR-COMPANY, ${number}, összesen: ${amount} Ft`;
 
 describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK in Postgres", () => {
   const ids = { admin: "", member: "", atlas: "", vega: "", internal: "" };
+  /** The profile of our company is only there for these tests. */
+  let hasOwnCompany = false;
   let now = new Date("2023-07-20T10:00:00Z");
   const tick = (minutesLater = 0) => {
     now = new Date(now.getTime() + minutesLater * MINUTE);
@@ -267,6 +299,18 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
           },
         })
       ).id;
+    const company = await getCompanyInvoiceDetails();
+    hasOwnCompany = !company.name;
+    ourCompany = company.name ?? "Quick Invoice Test Kft.";
+    if (hasOwnCompany) {
+      await prisma.companyProfile.create({ data: { id: "system", legalName: ourCompany } });
+    }
+    await prisma.contractorProfile.create({
+      data: {
+        ...{ memberId: ids.member, businessName: "Szilvi Számlás e.v.", seat: "1111 Budapest" },
+        ...{ taxNumber: "11111111-1-11", updatedByMemberId: ids.admin },
+      },
+    });
     ids.atlas = await project("Qatlas");
     ids.vega = await project("Qvega");
     ids.internal = await project("Qinternal", true);
@@ -275,7 +319,12 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
     autoSend("true");
     getObject.mockClear();
     await cleanDocuments();
-    quick = { types: [{ id: 1, name: "Qatlas" }], items: [], writes: [], nextId: 500 };
+    quick = {
+      types: [{ id: 1, name: "Qatlas" }],
+      items: [],
+      writes: [],
+      nextId: quick?.nextId ?? 500,
+    };
     const { id: costTypeId } = await prisma.quickCostType.create({
       data: { name: "Qatlas", quickId: 1 },
     });
@@ -286,6 +335,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
   });
   afterAll(async () => {
     await cleanUp();
+    if (hasOwnCompany) await prisma.companyProfile.delete({ where: { id: "system" } });
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
     await prisma.$disconnect();
@@ -405,6 +455,235 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
     expect(quick.items).toEqual(before);
   });
 
+  describe("when it may be there already", () => {
+    /** Uploaded there by hand, and QUiCK has not read a number from it yet. */
+    const unread = (file: string | null, rest: Partial<Item> = {}) =>
+      add(null, [], { partner: null, incomplete: true, file, ...rest });
+    const uploads = () => quick.writes.filter((write) => write.includes("/expenses/create/"));
+    const decide = (invoiceId: string, expenseId: number, isSame: boolean) =>
+      decideQuickSuspect(
+        { invoiceId, expenseId, isSame },
+        { actorMemberId: ids.admin },
+        { ...deps, now },
+      );
+
+    it.each([
+      ["the same file", "%PDF-test", {}],
+      ["another file of the same invoice", paper("E-6"), {}],
+      ["the same file under the right partner", "%PDF-test", { partner: PARTNER }],
+    ])("takes %s that has no number yet", async (_name, file, rest) => {
+      const item = unread(file, rest);
+      await accepted("2023-06", "E-6", { atlas: 4 });
+      await tick();
+      expect(await row()).toMatchObject({ expenseId: item.id, lastError: "not_read_yet" });
+      item.lines = [line(40_000, null)];
+      expect(await tick(1)).toMatchObject({ sent: 1 });
+      expect(item).toMatchObject({ partner: PARTNER, invoice_number: "E-6" });
+      expect(uploads()).toEqual([]);
+    });
+
+    it.each([
+      ["from somebody else", "Other Kft., Vevő: @OUR-COMPANY, X-1, 9 000 Ft", {}],
+      ["of another partner", "?", { partner: 99 }],
+      ["that says it is not ours by its amount", null, { lines: [] }],
+    ])("uploads next to a file %s", async (_name, file, rest) => {
+      const item = unread(file, rest);
+      if (file === null) item.lines = [line(9_000, null)];
+      await accepted("2023-06", "E-6", { atlas: 4 });
+      await tick();
+      expect(uploads()).toHaveLength(1);
+    });
+
+    it.each([
+      ["maybe_there", "that cannot be read", () => unread("?")],
+      ["maybe_there", "without a file and an amount", () => unread(null)],
+      ["maybe_there", "with another number on it", () => unread(paper("E-7"))],
+      [
+        "maybe_there",
+        "of the same amount under another number",
+        () => add("E-66", [line(40_000, 1)], { file: paper("E-66") }),
+      ],
+      [
+        "number_differs",
+        "with a mistyped number",
+        () => add("E-G", [line(40_000, 1)], { file: paper("E-6") }),
+      ],
+      [
+        "number_differs",
+        "with a misread number and no amount yet",
+        () => add("E-G", [], { incomplete: true, file: "%PDF-test" }),
+      ],
+      ["maybe_there", "taken out of the accounting", () => unread("?", { excluded: true })],
+    ])("asks an admin: %s, an item %s", async (code, _name, prepare) => {
+      const item = prepare();
+      const before = structuredClone(quick.items);
+      await accepted("2023-06", "E-6", { atlas: 4 });
+      await tick();
+      expect(await row()).toMatchObject({
+        ...{ status: "PENDING", lastError: code, suspectExpenseId: item.id, expenseId: null },
+      });
+      expect(quick.writes).toEqual([]);
+      expect(quick.items).toEqual(before);
+    });
+
+    it("does not ask about other invoices of the same amount that are known here", async () => {
+      add("E-5", [line(40_000, 1)], { file: paper("E-5") });
+      await accepted("2023-05", "E-5", { atlas: 4 });
+      await accepted("2023-06", "E-6", { atlas: 4 });
+      await tick();
+      expect(uploads()).toHaveLength(1);
+    });
+
+    it("asks about the number of a rejected one, which may be this one corrected", async () => {
+      const item = add("E-5", [line(40_000, 1)]);
+      const { invoiceId } = await invoice("2023-05", "E-5", { atlas: 4 });
+      await prisma.contractorInvoice.update({
+        where: { id: invoiceId },
+        data: { status: "REJECTED" },
+      });
+      await accepted("2023-06", "E-6", { atlas: 4 });
+      await tick();
+      expect(await row()).toMatchObject({ suspectExpenseId: item.id });
+    });
+
+    it("divides the one an admin confirms, keeps its number, and lists it no more", async () => {
+      const item = add("E-G", [line(40_000, null)], { file: paper("E-6") });
+      const { invoiceId } = await accepted("2023-06", "E-6", { atlas: 3, vega: 1 });
+      await tick();
+      const listed = async () =>
+        (await getQuickMissingInvoices("2023-07-20", deps)).invoices!.filter(
+          ({ memberId }) => memberId === ids.member,
+        );
+      expect(await listed()).toMatchObject([
+        {
+          reason: "not_found",
+          suspect: { expenseId: item.id, invoiceNumber: "E-G", amount: "40000.00" },
+        },
+      ]);
+
+      await decide(invoiceId, item.id, true);
+      expect(await tick()).toMatchObject({ sent: 1 });
+      expect(booked(item)).toEqual({ Qatlas: [30_000, 8_100], Qvega: [10_000, 2_700] });
+      expect(item.invoice_number).toBe("E-G");
+      expect(uploads()).toEqual([]);
+      expect(await listed()).toEqual([]);
+      const logged = await prisma.auditLog.findFirstOrThrow({
+        where: { action: "quick_send.item_confirmed" },
+      });
+      expect(logged).toMatchObject({ actorMemberId: ids.admin, targetId: invoiceId });
+      expect(JSON.stringify(logged.after)).not.toMatch(/E-6|E-G|40000/);
+    });
+
+    it("asks about each one once, and uploads when all are ruled out", async () => {
+      const items = [
+        unread("?"),
+        add("E/6", [line(40_000, 1)]),
+        add("E-66", [line(40_000, 1)], { file: paper("E-66") }),
+      ];
+      const { invoiceId } = await accepted("2023-06", "E-6", { atlas: 4 });
+      const asked: (number | null)[] = [];
+      for (let round = 0; round < items.length; round += 1) {
+        await tick();
+        const { suspectExpenseId } = await row();
+        asked.push(suspectExpenseId);
+        expect(uploads()).toEqual([]);
+        await decide(invoiceId, suspectExpenseId!, false);
+      }
+      expect(asked.sort()).toEqual(items.map(({ id }) => id).sort());
+      await tick();
+      expect(uploads()).toHaveLength(1);
+      expect(await row()).toMatchObject({ suspectExpenseId: null, isOwnUpload: true });
+    });
+
+    it("asks about one whose file is gone", async () => {
+      const item = unread("x");
+      await accepted("2023-06", "E-6", { atlas: 4 });
+      const gone = (async (input: string | URL | Request, init?: RequestInit) =>
+        String(input).includes("/file/")
+          ? new Response(null, { status: 404 })
+          : answer(input, init)) as unknown as typeof fetch;
+      await processQuickSends({ now, deps: { ...deps, fetch: gone } });
+      expect(await row()).toMatchObject({ lastError: "maybe_there", suspectExpenseId: item.id });
+    });
+
+    it("gives one item to one invoice only", async () => {
+      const item = unread("?");
+      const may = await accepted("2023-05", "E-5", { atlas: 4 });
+      const june = await accepted("2023-06", "E-6", { atlas: 4 });
+      await tick();
+      const rows = () =>
+        prisma.quickSend.findMany({
+          where: { memberId: ids.member },
+          orderBy: { documentKey: "asc" },
+        });
+      expect((await rows()).map((send) => send.suspectExpenseId)).toEqual([item.id, item.id]);
+
+      await decide(may.invoiceId, item.id, true);
+      // Not asked any more, and an answer from a page that is still open is refused.
+      expect((await rows())[1]).toMatchObject({ suspectExpenseId: null, nextAttemptAt: now });
+      await expect(decide(june.invoiceId, item.id, true)).rejects.toMatchObject({
+        code: "not_found",
+      });
+      await tick();
+      expect(uploads()).toHaveLength(1);
+      const [first, second] = await rows();
+      expect(first!.expenseId).toBe(item.id);
+      expect(second!.expenseId).not.toBe(item.id);
+    });
+
+    it("lets a wrong confirmation be taken back", async () => {
+      const item = unread("?");
+      const { invoiceId } = await accepted("2023-06", "E-6", { atlas: 4 });
+      await tick();
+      await decide(invoiceId, item.id, true);
+      item.lines = [line(9_000, null)];
+      const before = structuredClone(item);
+      await tick();
+      expect(await row()).toMatchObject({
+        ...{ lastError: "amount_differs", suspectExpenseId: item.id },
+      });
+      await decide(invoiceId, item.id, false);
+      await tick();
+      expect(uploads()).toHaveLength(1);
+      expect(item).toEqual(before);
+      expect(await row()).toMatchObject({ confirmedExpenseId: null, isOwnUpload: true });
+    });
+
+    it("refuses an answer about an item that is not in question any more", async () => {
+      const item = unread("?");
+      const { invoiceId } = await accepted("2023-06", "E-6", { atlas: 4 });
+      await tick();
+      await expect(decide(invoiceId, item.id + 1, false)).rejects.toMatchObject({
+        code: "not_found",
+      });
+      await decide(invoiceId, item.id, false);
+      await expect(decide(invoiceId, item.id, true)).rejects.toMatchObject({ code: "not_found" });
+      expect(await row()).toMatchObject({ otherExpenseIds: [item.id], confirmedExpenseId: null });
+    });
+
+    it("finds its own upload when the answer to it was lost", async () => {
+      await accepted("2023-06", "E-6", { atlas: 4 });
+      const { id } = await row();
+      await prisma.quickSend.update({ where: { id }, data: { uploadStartedAt: now } });
+      const item = unread("%PDF-test");
+      await tick();
+      expect(await row()).toMatchObject({ expenseId: item.id });
+      expect(uploads()).toEqual([]);
+    });
+
+    it("uploads nothing while a file cannot be fetched", async () => {
+      unread("x");
+      await accepted("2023-06", "E-6", { atlas: 4 });
+      const failing = (async (input: string | URL | Request, init?: RequestInit) =>
+        String(input).includes("/file/")
+          ? new Response(null, { status: 503 })
+          : answer(input, init)) as unknown as typeof fetch;
+      await processQuickSends({ now, deps: { ...deps, fetch: failing } });
+      expect(await row()).toMatchObject({ lastError: "unavailable", uploadStartedAt: null });
+      expect(quick.writes).toEqual([]);
+    });
+  });
+
   it("uploads next to the invoice of somebody else with the same number", async () => {
     add("E-6", [line(70_000, 1)], { partner: 99 });
     await accepted("2023-06", "E-6", { atlas: 4 });
@@ -496,6 +775,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
     const contractor = { email: { endsWith: "@quick-invoice-test.example" } };
     await prisma.projectAssignment.deleteMany({ where: { member: contractor } });
     await prisma.project.deleteMany({ where: { slug: { startsWith: "quick-invoice-test-" } } });
+    await prisma.contractorProfile.deleteMany({ where: { member: contractor } });
     await prisma.member.deleteMany({ where: contractor });
     await prisma.quickSettings.deleteMany();
   }

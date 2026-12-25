@@ -21,6 +21,12 @@ export type QuickErrorCode =
   /** The item is under another partner or number, or under none. */
   | "details_differ"
   | "several_items"
+  /** An item that may be this invoice: its file cannot tell, or only the amount is the same. */
+  | "maybe_there"
+  /** The invoice is there under another number: its file is this one, or has this number on it. */
+  | "number_differs"
+  /** The files of the items are still being compared, which goes on with the next attempt. */
+  | "still_comparing"
   /** Of a payslip: the hours, the pairing or the file changed since an admin looked at the split. */
   | "split_changed"
   /** Of a payslip: a part of the salary has no cost type to go to. */
@@ -40,7 +46,11 @@ export type QuickErrorCode =
 
 /** Carries a code, not a sentence: the page turns it into the admin's language. */
 export class QuickError extends Error {
-  constructor(readonly code: QuickErrorCode) {
+  constructor(
+    readonly code: QuickErrorCode,
+    /** The item in QUiCK that an admin has to decide about. */
+    readonly suspectExpenseId: number | null = null,
+  ) {
     super(code);
     this.name = "QuickError";
   }

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, userEvent, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import type { QuickMissingInvoice, QuickMissingInvoices as Report } from "@/src/server/quick";
 import { QuickMissingInvoices } from ".";
@@ -12,7 +12,7 @@ const invoice = (
   ...{ invoiceId: invoiceNumber, timesheetId: `sheet-${invoiceNumber}`, invoiceNumber },
   ...{ memberId: memberName, memberName, isCancellation: false, month: "2026-11" },
   ...{ amount: "1200000.00", currencyCode: "HUF", acceptedAt: "2026-12-07T09:30:00.000Z" },
-  ...{ reason: "not_found", canSend: true, send: null, ...rest },
+  ...{ reason: "not_found", canSend: true, send: null, suspect: null, ...rest },
 });
 
 const report: Report = {
@@ -45,6 +45,7 @@ const meta = {
   component: QuickMissingInvoices,
   args: {
     ...{ report, timezone: "Europe/Budapest", pairingHref: "/admin/reports/quick/pairing" },
+    onDecide: fn(async () => ({ status: "success" as const, message: "Saved." })),
     onSend: fn(async () => ({
       ...{ status: "success" as const, message: "The invoice is waiting to be sent." },
     })),
@@ -82,6 +83,66 @@ export const SendsOne: Story = {
     await expect(args.onSend).toHaveBeenCalledWith("E-2026-11");
     await expect(await canvas.findByText("The invoice is waiting to be sent.")).toBeVisible();
   },
+};
+const suspect = {
+  ...{ expenseId: 7, invoiceNumber: "E-2026-l1", partnerName: "Béla Example e.v." },
+  ...{ amount: "1200000.00", currencyCode: "HUF", fulfilledOn: "2026-11-30" },
+  filename: "invoice-november.pdf",
+};
+/** It may be there already: nothing is uploaded until somebody has decided. */
+export const MayBeThere: Story = {
+  args: {
+    report: {
+      ...report,
+      invoices: [
+        invoice("E-2026-11", "Béla Example", {
+          send: { status: "PENDING", lastError: "number_differs" },
+          suspect,
+        }),
+        invoice("CS-4", "Csaba Example", {
+          send: { status: "PENDING", lastError: "maybe_there" },
+          suspect: {
+            ...{ expenseId: 8, invoiceNumber: null, partnerName: null, amount: null },
+            ...{ currencyCode: null, fulfilledOn: null, filename: "IMG_0042.jpg" },
+          },
+        }),
+      ],
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const table = within(canvas.getByRole("table"));
+    await expect(table.getByText(/E-2026-l1.*invoice-november.pdf/)).toBeVisible();
+    await expect(table.getByText(/no invoice number, no amount yet, IMG_0042.jpg/)).toBeVisible();
+    await expect(table.getAllByText("May already be there")).toHaveLength(2);
+    await expect(table.queryByText("Not found in QUiCK")).toBeNull();
+    await expect(canvas.queryByRole("button", { name: /^Send / })).toBeNull();
+
+    await userEvent.click(canvas.getByRole("button", { name: "E-2026-11: this is it in QUiCK" }));
+    const same = within(await screen.findByRole("dialog"));
+    await expect(same.getByText(/Nothing is uploaded/)).toBeVisible();
+    await userEvent.click(same.getByRole("button", { name: "Yes, this is it" }));
+    await expect(args.onDecide).toHaveBeenLastCalledWith({
+      ...{ invoiceId: "E-2026-11", expenseId: 7, isSame: true },
+    });
+
+    const other = await canvas.findByRole("button", {
+      name: "CS-4: the one in QUiCK is another invoice",
+    });
+    await waitFor(() => expect(other).toBeEnabled());
+    await userEvent.click(other);
+    const dialog = within(await screen.findByRole("dialog"));
+    await expect(dialog.getByText(/the PDF is uploaded/)).toBeVisible();
+    await userEvent.click(dialog.getByRole("button", { name: "Yes, another one" }));
+    await expect(args.onDecide).toHaveBeenLastCalledWith({
+      ...{ invoiceId: "CS-4", expenseId: 8, isSame: false },
+    });
+    await expect(args.onSend).not.toHaveBeenCalled();
+  },
+};
+export const MayBeThereOnPhone: Story = {
+  ...{ args: MayBeThere.args, globals: { locale: "hu" } },
+  parameters: { viewport: { defaultViewport: "mobile1" } },
 };
 export const SendsOnAccept: Story = {
   args: { report: { ...report, sendsOnAccept: true } },

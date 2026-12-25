@@ -50,16 +50,30 @@ export function checkInvoiceText(
     hours: InvoicedHours[];
   },
 ): InvoiceTextChecks {
-  const text = normalizeTypography(rawText);
   const plain = plainLetters(rawText);
+
+  return {
+    ...checkInvoiceIdentity(rawText, expected),
+    ...checkInvoiceDates(plain, expected),
+    ...checkInvoiceItems(plain, expected),
+  };
+}
+
+/** The part of the checks that tells which invoice it is. */
+export function checkInvoiceIdentity(
+  rawText: string,
+  expected: Pick<
+    Parameters<typeof checkInvoiceText>[1],
+    "buyer" | "seller" | "invoiceNumber" | "amount" | "currencyCode"
+  >,
+): Pick<InvoiceTextChecks, "buyer" | "seller" | "invoiceNumber" | "amount"> {
+  const text = normalizeTypography(rawText);
 
   return {
     buyer: checkParty(text, expected.buyer),
     seller: checkParty(text, expected.seller),
     invoiceNumber: hasInvoiceNumber(text, expected.invoiceNumber) ? "found" : "missing",
     amount: check(expected.amount, (amount) => hasAmount(text, amount, expected.currencyCode)),
-    ...checkInvoiceDates(plain, expected),
-    ...checkInvoiceItems(plain, expected),
   };
 }
 

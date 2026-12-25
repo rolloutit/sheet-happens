@@ -4509,7 +4509,10 @@
       "unexpected": "Váratlan hiba történt nálunk.",
       "split_changed": "A szétosztás megváltozott, mióta megnézted: módosultak az órák, a párosítás vagy a fájl. Nézd meg újra.",
       "rest_unpaired": "A bér projektre nem jutó részéhez nincs költségtípus. Állítsd be a párosításnál.",
-      "invalid_amount": "Írj be egy nullánál nagyobb összeget, legfeljebb két tizedesjeggyel."
+      "invalid_amount": "Írj be egy nullánál nagyobb összeget, legfeljebb két tizedesjeggyel.",
+      "maybe_there": "Addig nem töltjük fel, amíg el nem döntöd, hogy a QUiCK-ben lévő tétel ez a számla-e.",
+      "number_differs": "Más számmal már fent van a QUiCK-ben: az ottani fájl ez a számla. Nézd meg, melyik szám a helyes.",
+      "still_comparing": "Még tart a QUiCK-ben lévő fájlok összevetése ezzel a számlával. Magától folytatódik."
     },
     "gaps": {
       "title": "Hiányzik valami, ezért nem minden összegnek van költségtípusa:",
@@ -4646,7 +4649,27 @@
         "cancel": "Mégse",
         "send": "Küldés a QUiCK-be"
       },
-      "byHand": "Kézzel a QUiCK-ben"
+      "byHand": "Kézzel a QUiCK-ben",
+      "suspect": {
+        "state": "Lehet, hogy már fent van",
+        "label": "A QUiCK-ben:",
+        "noNumber": "nincs számlaszám",
+        "noAmount": "még nincs összeg",
+        "same": {
+          "button": "Ez az",
+          "buttonFor": "{number}: ez az a QUiCK-ben",
+          "title": "Ez ugyanaz a számla?",
+          "description": "{name}, {number}, {amount}. A QUiCK-ben: {item}. Nem töltünk fel semmit, ezt a tételt osztjuk szét az órák szerint. Ha már van rajta számlaszám vagy partner, azt nem írjuk át.",
+          "confirm": "Igen, ez az"
+        },
+        "other": {
+          "button": "Másik számla",
+          "buttonFor": "{number}: a QUiCK-ben lévő egy másik számla",
+          "title": "Ez egy másik számla?",
+          "description": "{name}, {number}, {amount}. A QUiCK-ben: {item}. Ahhoz a tételhez nem nyúlunk, és ennél a számlánál többet nem kérdezünk rá. Ha más hasonló tétel nincs, feltöltjük a PDF-et. A feltöltött számlát innen nem lehet törölni.",
+          "confirm": "Igen, másik"
+        }
+      }
     },
     "pairing": {
       "subtitle": "Melyik projekt és személy minek felel meg a QUiCK-ben. A párosítás csak itt mentődik, a QUiCK-ben semmi nem változik. Csak adminok látják.",
@@ -4703,7 +4726,9 @@
         "saved": "Párosítás mentve.",
         "fetched": "Költségtípusok lekérve.",
         "queued": "A számla küldésre vár. Egy-két percen belül sorra kerül.",
-        "payslipQueued": "A bérjegyzék küldésre vár. Egy-két percen belül sorra kerül, de a QUiCK feldolgozása után még fél óra is lehet, mire kész."
+        "payslipQueued": "A bérjegyzék küldésre vár. Egy-két percen belül sorra kerül, de a QUiCK feldolgozása után még fél óra is lehet, mire kész.",
+        "itemConfirmed": "Elmentve. Egy-két percen belül szétosztjuk azt a tételt.",
+        "itemRuledOut": "Elmentve. Egy-két percen belül folytatjuk a keresést."
       },
       "errors": {
         "notAllowed": "Ezt csak admin teheti meg.",

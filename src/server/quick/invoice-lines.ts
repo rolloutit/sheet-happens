@@ -44,23 +44,27 @@ export const isRead = ({ lines }: QuickExpenseDetail) =>
 export function planInvoiceChange(
   expense: QuickExpenseDetail,
   wanted: WantedInvoice,
+  /** An admin said that it is this invoice, so another number or partner on it is left as it is. */
+  { isConfirmed = false } = {},
 ): QuickExpenseChange | null {
   if (!isRead(expense)) throw new QuickError("not_read_yet");
   const { lines } = expense;
   const hasNumber = expense.invoiceNumber.trim() !== "";
   if (
-    (expense.partnerId !== null && expense.partnerId !== wanted.partnerId) ||
-    (hasNumber &&
-      invoiceNumberKey(expense.invoiceNumber) !== invoiceNumberKey(wanted.invoiceNumber))
+    !isConfirmed &&
+    ((expense.partnerId !== null && expense.partnerId !== wanted.partnerId) ||
+      (hasNumber &&
+        invoiceNumberKey(expense.invoiceNumber) !== invoiceNumberKey(wanted.invoiceNumber)))
   ) {
-    throw new QuickError("details_differ");
+    throw new QuickError("details_differ", expense.id);
   }
 
   const net = sum(lines.map(({ netCents }) => netCents));
   const expected = sum(wanted.shares.map(({ cents }) => cents));
   const isSameAmount = Math.abs(net - expected) <= (wanted.currencyCode === "HUF" ? 100 : 5);
   if (expense.currencyCode !== wanted.currencyCode || !isSameAmount) {
-    throw new QuickError("amount_differs");
+    // With the item, the admin can take a wrong answer back.
+    throw new QuickError("amount_differs", isConfirmed ? expense.id : null);
   }
 
   const change: QuickExpenseChange = {

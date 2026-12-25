@@ -8,4 +8,10 @@ export type QuickMissingInvoicesProps = {
   pairingHref: string;
   /** Asks for one invoice to be sent. */
   onSend: (invoiceId: string) => Promise<{ status: "success" | "error"; message: string }>;
+  /** Says whether the item found in QUiCK is this invoice. */
+  onDecide: (input: {
+    invoiceId: string;
+    expenseId: number;
+    isSame: boolean;
+  }) => Promise<{ status: "success" | "error"; message: string }>;
 };

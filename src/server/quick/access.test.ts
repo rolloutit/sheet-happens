@@ -58,7 +58,12 @@ describe("who can reach QUiCK", () => {
     const own = files.filter(({ file }) => file.startsWith("src/server/quick/"));
     const named = (pattern: RegExp) =>
       own.filter(({ source }) => pattern.test(source)).map(({ file }) => path.basename(file));
-    expect(named(/method: "(?!GET")/)).toEqual(["writer.ts"]);
+    expect(named(/method: "(?!GET")/)).toEqual(["files.ts", "writer.ts"]);
+    // Asking for the link of a file is a POST there too, and the only one in that file.
+    const { source: reader } = own.find(({ file }) => file.endsWith("/files.ts"))!;
+    expect(reader.match(/method: "POST"/g)).toHaveLength(1);
+    expect(reader.match(/baseUrl}\$?\{?\w+/g)).toEqual(["baseUrl}${LINKS_PATH"]);
+    expect(reader).toContain('LINKS_PATH = "/1/artifacts/expense/"');
     const importing = (name: string) =>
       named(new RegExp(`import (?!type)[^;]*from "\\./${name}"`)).sort();
     expect(importing("writer")).toEqual(["invoices.ts", "payslips.ts", "sends.ts"]);
