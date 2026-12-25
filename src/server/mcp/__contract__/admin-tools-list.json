@@ -204,6 +204,7 @@
                   ]
                 },
                 "description": { "type": "string" },
+                "billable": { "type": "boolean" },
                 "source": {
                   "type": "string",
                   "enum": ["GRID", "FORM", "TIMER", "DECLARED", "MCP"]
@@ -223,6 +224,7 @@
                 "startTime",
                 "endTime",
                 "description",
+                "billable",
                 "source",
                 "locked",
                 "updatedAt",
@@ -259,7 +261,7 @@
     {
       "name": "admin_report",
       "title": "Report hours and cost",
-      "description": "Total hours and internal cost for a period, grouped by person or by project: the same figures as the internal report on the Reports page.\n\nAt most 366 days. Amounts are one total per currency and are never converted or added together. `missingRateEntryCount` is how many entries had no valid rate, so their cost is missing from the amounts. Declared monthly hours are not part of reports; `declaredHoursLeftOut` says how many people and projects that concerns, and the figures are incomplete when it is not zero.",
+      "description": "Total hours and internal cost for a period, grouped by person or by project: the same figures as the internal report on the Reports page.\n\nAt most 366 days. Amounts are one total per currency and are never converted or added together. `missingRateEntryCount` is how many entries had no valid rate, so their cost is missing from the amounts. Declared monthly hours are not part of reports; `declaredHoursLeftOut` says how many people and projects that concerns, and the figures are incomplete when it is not zero. `nonBillableMinutes` is the part of the total the client is not billed for. It is still worked and paid time, so the amounts include it.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -303,6 +305,12 @@
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
             },
             "description": "Optional. Only these projects, by id from admin_get_directory. Omit for all."
+          },
+          "billing": {
+            "default": "all",
+            "description": "Only time the client is billed for, only the rest, or both.",
+            "type": "string",
+            "enum": ["all", "billable", "nonbillable"]
           }
         },
         "required": ["from", "to"],
@@ -409,6 +417,11 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "nonBillableMinutes": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -416,7 +429,8 @@
               "minutesText",
               "entryCount",
               "amounts",
-              "missingRateEntryCount"
+              "missingRateEntryCount",
+              "nonBillableMinutes"
             ],
             "additionalProperties": false
           },
@@ -1130,7 +1144,7 @@
     {
       "name": "admin_correct_entry",
       "title": "Correct someone's entry",
-      "description": "Correct the length or the description of one member's time entry. The member is notified with `reason` and sees on the entry who changed it.\n\nGive `durationMinutes`, `description` or both. Changing the length drops the entry's start and end time. The day and the project cannot be changed here. Weeks already closed for members can still be corrected; a month with a submitted timesheet cannot (`ENTRY_LOCKED`): reject the timesheet first. Declared hours go through `admin_correct_declared_hours`.\n\nReturns the entry before and after.",
+      "description": "Correct the length, the description or the billable flag of one member's time entry. The member is notified with `reason` and sees on the entry who changed it.\n\nGive at least one of `durationMinutes`, `description` and `billable`. Changing the length drops the entry's start and end time. The day and the project cannot be changed here. Weeks already closed for members can still be corrected; a month with a submitted timesheet cannot (`ENTRY_LOCKED`): reject the timesheet first. The one exception is a correction of `billable` alone, which no timesheet amount depends on. Declared hours go through `admin_correct_declared_hours`.\n\nReturns the entry before and after.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
@@ -1164,6 +1178,10 @@
             "minLength": 1,
             "maxLength": 1000,
             "description": "What the time was spent on. 1-1000 characters."
+          },
+          "billable": {
+            "type": "boolean",
+            "description": "Whether the client is billed for this time. Set false only when the member says so. It never affects logged hours or pay. Time on an internal project is never billable, whatever is sent."
           },
           "reason": {
             "type": "string",
@@ -1217,6 +1235,7 @@
                 ]
               },
               "description": { "type": "string" },
+              "billable": { "type": "boolean" },
               "source": { "type": "string", "enum": ["GRID", "FORM", "TIMER", "DECLARED", "MCP"] },
               "locked": { "type": "boolean" },
               "updatedAt": { "type": "string" }
@@ -1231,6 +1250,7 @@
               "startTime",
               "endTime",
               "description",
+              "billable",
               "source",
               "locked",
               "updatedAt"
@@ -1275,6 +1295,7 @@
                 ]
               },
               "description": { "type": "string" },
+              "billable": { "type": "boolean" },
               "source": { "type": "string", "enum": ["GRID", "FORM", "TIMER", "DECLARED", "MCP"] },
               "locked": { "type": "boolean" },
               "updatedAt": { "type": "string" }
@@ -1289,6 +1310,7 @@
               "startTime",
               "endTime",
               "description",
+              "billable",
               "source",
               "locked",
               "updatedAt"
@@ -1378,6 +1400,7 @@
                 ]
               },
               "description": { "type": "string" },
+              "billable": { "type": "boolean" },
               "source": { "type": "string", "enum": ["GRID", "FORM", "TIMER", "DECLARED", "MCP"] },
               "locked": { "type": "boolean" },
               "updatedAt": { "type": "string" }
@@ -1392,6 +1415,7 @@
               "startTime",
               "endTime",
               "description",
+              "billable",
               "source",
               "locked",
               "updatedAt"

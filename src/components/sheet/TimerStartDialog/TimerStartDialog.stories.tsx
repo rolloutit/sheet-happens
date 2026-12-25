@@ -22,6 +22,11 @@ const labels = {
   projectLabel: "Project",
   recent: "Recent",
   combobox: { search: "Search", searchPlaceholder: "Search...", empty: "No results" },
+  billable: {
+    toggle: "Billable to the client",
+    about: "When to use this",
+    explanation: "Turn this off if we don't bill this time to the client.",
+  },
   suggestions: {
     list: "Recent descriptions",
     count: (count: number) => `${count} suggestions`,
@@ -94,7 +99,7 @@ export const Default: Story = {
     await userEvent.click(within(dialog).getByRole("button", { name: /^start$/i }));
 
     // No project touched, so it starts against the first assignment.
-    await expect(args.onStart).toHaveBeenCalledWith("p-acme", "Refactor invoice export");
+    await expect(args.onStart).toHaveBeenCalledWith("p-acme", "Refactor invoice export", true);
   },
 };
 
@@ -108,7 +113,7 @@ export const WithRecentProjects: Story = {
     await userEvent.type(within(dialog).getByLabelText(/description/i), "Reconcile March run");
     await userEvent.click(within(dialog).getByRole("button", { name: /^start$/i }));
 
-    await expect(args.onStart).toHaveBeenCalledWith("p-orbit", "Reconcile March run");
+    await expect(args.onStart).toHaveBeenCalledWith("p-orbit", "Reconcile March run", true);
   },
 };
 

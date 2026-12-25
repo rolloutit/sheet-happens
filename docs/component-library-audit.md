@@ -129,7 +129,6 @@ Recommendation: do not implement all immediately. Add them only when real screen
 | Pager            | Ready  | Clamps page movement, renders a navigation landmark, accepts label overrides, supports sibling page ranges with ellipses, and has play tests.                  |
 | PasswordInput    | Ready  | Password field primitive with typed reveal labels, controlled/uncontrolled visibility, invalid state, and Field integration story coverage.                    |
 | Popover          | Ready  | Radix base with basic and aligned stories, escape close, focus return, and keyboard focus movement inside the content.                                         |
-| SectionHead      | Ready  | Good composition primitive.                                                                                                                                    |
 | SegmentedControl | Ready  | Radio semantics, arrow-key tests, disabled items, vertical orientation, and full-width mobile layout are covered.                                              |
 | Select           | Ready  | Replaced native select with a Radix-backed select while preserving the simple `options` API.                                                                   |
 | Skeleton         | Ready  | Useful variants. Add reduced-motion visual check later.                                                                                                        |

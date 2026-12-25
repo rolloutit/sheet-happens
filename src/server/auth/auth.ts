@@ -155,6 +155,17 @@ export const auth = betterAuth({
         },
         after: async (session: AuthSessionRecord, context: AuthHookContext) => {
           await markPasskeySessionAsSecondFactor(session, context);
+          // Only tells the inactive member list who is still around; it must not fail a sign-in.
+          if (typeof session.userId === "string") {
+            await prisma.member
+              .updateMany({
+                where: { authUserId: session.userId },
+                data: { lastSignInAt: new Date() },
+              })
+              .catch((error: unknown) => {
+                console.error("[auth] Failed to record the sign-in time.", error);
+              });
+          }
         },
       },
     },

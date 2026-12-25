@@ -5,6 +5,7 @@ import { BookOpen, Braces, FileText, Lock, Pencil, Plug, type LucideIcon } from 
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { MarkdownArticle } from "@/src/components/sheet/MarkdownArticle";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
@@ -15,7 +16,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/src/components/ui/Card";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { cn } from "@/src/lib/utils";
 import {
   mapMemberToShellProfile,
@@ -81,10 +81,8 @@ export default async function HelpPage({ searchParams }: HelpPageProps) {
       user={mapMemberToShellUser(member)}
     >
       <section className="mx-auto grid w-full max-w-[73.75rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <SectionHead
-          eyebrow={t("eyebrow")}
-          title={t("title")}
-          subtitle={t("subtitle")}
+        <PageIntro
+          description={t("subtitle")}
           actions={
             member.role === "ADMIN" ? (
               <Button asChild variant="soft" icon={Pencil}>
@@ -171,7 +169,9 @@ async function GiftReplayCard({ name }: { name: string }) {
     <Card variant="flat" density="lg" className="max-w-3xl">
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="grid gap-1">
-          <CardTitle className="text-lg">🎁 {t("title")}</CardTitle>
+          <CardTitle headingLevel={2} className="text-lg">
+            🎁 {t("title")}
+          </CardTitle>
           <CardDescription>{t("body")}</CardDescription>
         </div>
         <SickNoteGift mode="replay" name={name} />
@@ -198,7 +198,9 @@ async function ConnectorPanel({ resourceUrl }: { resourceUrl: string }) {
           <Badge tone="info" dot>
             {t("badge")}
           </Badge>
-          <CardTitle className="mt-3 text-xl">{t("title")}</CardTitle>
+          <CardTitle headingLevel={2} className="mt-3 text-xl">
+            {t("title")}
+          </CardTitle>
           <CardDescription>{t("description")}</CardDescription>
         </CardHeader>
         <CardContent className="gap-4">
@@ -212,7 +214,9 @@ async function ConnectorPanel({ resourceUrl }: { resourceUrl: string }) {
 
       <Card variant="flat" density="lg">
         <CardHeader className="block">
-          <CardTitle className="text-lg">{t("app.title")}</CardTitle>
+          <CardTitle headingLevel={2} className="text-lg">
+            {t("app.title")}
+          </CardTitle>
           <CardDescription>{t("app.description")}</CardDescription>
         </CardHeader>
         <CardContent className="gap-4">
@@ -227,7 +231,9 @@ async function ConnectorPanel({ resourceUrl }: { resourceUrl: string }) {
 
       <Card variant="flat" density="lg">
         <CardHeader className="block">
-          <CardTitle className="text-lg">{t("code.title")}</CardTitle>
+          <CardTitle headingLevel={2} className="text-lg">
+            {t("code.title")}
+          </CardTitle>
           <CardDescription>{t("code.description")}</CardDescription>
         </CardHeader>
         <CardContent className="gap-3">
@@ -242,13 +248,20 @@ async function ConnectorPanel({ resourceUrl }: { resourceUrl: string }) {
 
       <Card variant="flat" density="lg">
         <CardHeader className="block">
-          <CardTitle className="text-lg">{t("ownership.title")}</CardTitle>
+          <CardTitle headingLevel={2} className="text-lg">
+            {t("ownership.title")}
+          </CardTitle>
           <CardDescription>{t("ownership.body")}</CardDescription>
         </CardHeader>
         <CardContent className="gap-4">
           <p className="text-sm leading-6 text-muted-foreground">{t("ownership.disconnect")}</p>
           <div>
-            <Button asChild variant="soft" icon={Plug}>
+            <Button
+              asChild
+              variant="soft"
+              icon={Plug}
+              className="h-auto min-h-10 whitespace-normal py-2"
+            >
               <Link href={"/settings?section=connectedApps" as Route}>
                 {t("ownership.openConnectedApps")}
               </Link>
@@ -263,7 +276,7 @@ async function ConnectorPanel({ resourceUrl }: { resourceUrl: string }) {
 function ConnectorStepGroup({ title, steps }: { title: string; steps: string[] }) {
   return (
     <div className="grid gap-2">
-      <h4 className="text-sm font-semibold text-foreground">{title}</h4>
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       <ol className="grid list-decimal gap-1.5 pl-5 text-sm leading-6 text-muted-foreground [&_li::marker]:text-accent">
         {steps.map((step) => (
           <li key={step}>{step}</li>
@@ -295,7 +308,9 @@ function WelcomePanel({
           </Badge>
           {version ? <span className="text-xs text-muted-foreground">{version}</span> : null}
         </div>
-        <CardTitle className="text-xl">{title}</CardTitle>
+        <CardTitle headingLevel={2} className="text-xl">
+          {title}
+        </CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
@@ -324,7 +339,7 @@ function ManualPanel({
   return (
     <div className="grid gap-4">
       <div className="grid gap-1">
-        <h3 className="text-xl font-semibold">{labels.title}</h3>
+        <h2 className="text-xl font-semibold">{labels.title}</h2>
         <p className="text-sm leading-6 text-muted-foreground">{labels.subtitle}</p>
       </div>
       <div className="grid gap-4">
@@ -353,7 +368,13 @@ function ManualTopicCard({
   const accessLabel = topic.accessible ? labels.available : labels.restricted;
 
   return (
-    <Card variant={topic.accessible ? "flat" : "warning"} density="lg">
+    <Card
+      // Where the palette's link to this chapter lands, clear of the sticky header.
+      id={topic.id}
+      className="scroll-mt-24"
+      variant={topic.accessible ? "flat" : "warning"}
+      density="lg"
+    >
       <CardHeader className="block">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Badge tone={topic.accessible ? "success" : "warning"} dot>

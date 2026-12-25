@@ -278,6 +278,7 @@ describe("time_get_context", () => {
           projectName: "Atlas Platform",
           projectColor: "#0f766e",
           description: "Refactoring",
+          billable: true,
           startedAt,
         },
       }),

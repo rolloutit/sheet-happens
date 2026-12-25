@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
-import { SectionHead } from "@/src/components/ui/SectionHead";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { getDefaultPayslipMonth, getPayslipMonthOptions } from "@/src/lib/payslip-month-options";
 import {
   mapMemberToShellProfile,
@@ -50,11 +50,7 @@ export default async function AdminPayslipsPage({ searchParams }: AdminPayslipsP
       user={mapMemberToShellUser(admin)}
     >
       <section className="mx-auto grid w-full max-w-[92rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <SectionHead
-          eyebrow={t("admin.eyebrow")}
-          title={t("admin.title")}
-          subtitle={t("admin.subtitle")}
-        />
+        <PageIntro description={t("admin.subtitle")} />
 
         <PayslipFilterBar
           query={result.filters.query ?? ""}

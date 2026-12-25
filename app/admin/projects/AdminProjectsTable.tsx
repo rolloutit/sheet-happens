@@ -10,6 +10,7 @@ import {
   PauseCircle,
   Save,
   Search,
+  TrendingUp,
   UserPlus,
   WalletCards,
   X,
@@ -73,9 +74,13 @@ import {
   isProjectColorToken,
   type ProjectColorToken,
 } from "@/src/lib/project-colors";
+import { PayChangeLauncher, type PayChangeTarget } from "@/app/admin/rates/PayChangeLauncher";
+import type { SelectOption } from "@/src/lib/member-preferences";
+import { normalizeAmountInput } from "@/src/lib/rate-amount";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
 import { deleteSearchParamValue, setSearchParamList } from "@/src/lib/search-params";
 import { formatTimestamp } from "@/src/lib/formatting/dates";
+import { useHistoryParam } from "@/src/lib/use-history-param";
 import { useOverlayParam } from "@/src/lib/use-overlay-param";
 import { cn } from "@/src/lib/utils";
 import type {
@@ -113,19 +118,29 @@ import type {
   UpdateProjectActionInput,
 } from "./actions.types";
 import { nativeCheckboxClassName } from "./formStyles";
-import { PROJECT_BULK_ASSIGN_OVERLAY_VALUE, PROJECT_OVERLAY_PARAM } from "./project-overlays";
+import {
+  PROJECT_BULK_ASSIGN_OVERLAY_VALUE,
+  PROJECT_DETAIL_PARAM,
+  PROJECT_OVERLAY_PARAM,
+} from "./project-overlays";
+import { AssignmentClientRateFields } from "./AssignmentClientRateFields";
+import { ProjectBillingTypeField } from "./ProjectBillingTypeField";
 import { ProjectCreateButton } from "./ProjectCreateButton";
+import { ProjectFeesPanel } from "./ProjectFeesPanel";
 import { ProjectCreateDrawer } from "./ProjectCreateDrawer";
 import { ProjectColorField, ProjectColorSwatch } from "./ProjectColorField";
 
 export type AdminProjectsTableProps = {
   result: ProjectListResult;
+  /** The project `?project=` names: it may be on another page of the list, or archived. */
+  linkedProject: AdminProjectRow | null;
   projectOptions: AdminProjectOptionRow[];
   groups: AdminProjectGroupRow[];
   assignments: AdminProjectAssignmentRow[];
   assignmentRates: AdminAssignmentRateRow[];
   assignableMembers: ProjectAssignableMemberRow[];
   todayDate: string;
+  currencyOptions: readonly SelectOption[];
 };
 
 type ProjectTableRow = AdminProjectRow & Record<string, unknown>;
@@ -168,12 +183,14 @@ const assignmentProfileTone: Record<ProjectAssignmentMemberProfile, BadgeProps["
 
 export function AdminProjectsTable({
   result,
+  linkedProject,
   projectOptions,
   groups,
   assignments,
   assignmentRates,
   assignableMembers,
   todayDate,
+  currencyOptions,
 }: AdminProjectsTableProps) {
   const t = useTranslations("AdminProjects");
   const locale = useLocale();
@@ -186,7 +203,15 @@ export function AdminProjectsTable({
   const [editingProject, setEditingProject] = useState<AdminProjectRow | null>(null);
   const [editState, setEditState] = useState<ProjectActionState | null>(null);
   const [archivingProject, setArchivingProject] = useState<AdminProjectRow | null>(null);
-  const [detailProject, setDetailProject] = useState<AdminProjectRow | null>(null);
+  const [pickedProject, setPickedProject] = useState<AdminProjectRow | null>(null);
+  const [linkedProjectId, setLinkedProjectId] = useHistoryParam(PROJECT_DETAIL_PARAM);
+  // The refreshed row, not the copy from the click: an edit has to show in the open drawer. The copy
+  // is only for a project that a filter or a rename has moved off this page.
+  const detailProject = pickedProject
+    ? (rows.find((row) => row.id === pickedProject.id) ?? pickedProject)
+    : linkedProject?.id === linkedProjectId
+      ? linkedProject
+      : null;
   const [bulkDialogOpen, setBulkDialogOpen] = useOverlayParam(
     PROJECT_OVERLAY_PARAM,
     PROJECT_BULK_ASSIGN_OVERLAY_VALUE,
@@ -375,6 +400,9 @@ export function AdminProjectsTable({
                       {row.slug}
                     </code>
                     {row.isInternal ? <Badge tone="cta">{t("states.internal")}</Badge> : null}
+                    {row.billingType === "FIXED_FEE" ? (
+                      <Badge tone="info">{t("billing.badge")}</Badge>
+                    ) : null}
                     {row.groups.map((group) => (
                       <Badge key={group.id} tone="info">
                         <FolderOpen className="size-3" aria-hidden="true" />
@@ -439,7 +467,7 @@ export function AdminProjectsTable({
               project={project}
               isPending={(action) => isPending(project, action)}
               onOpenDetails={() => {
-                setDetailProject(project);
+                setPickedProject(project);
                 setAssignmentMessage(null);
                 setMessage(null);
               }}
@@ -485,6 +513,7 @@ export function AdminProjectsTable({
         assignmentRates={assignmentRates.filter((rate) => rate.projectId === detailProject?.id)}
         assignableMembers={assignableMembers}
         todayDate={todayDate}
+        currencyOptions={currencyOptions}
         actionState={assignmentMessage}
         pendingKey={assignmentPendingKey}
         projectPendingAction={Boolean(
@@ -492,7 +521,8 @@ export function AdminProjectsTable({
         )}
         onOpenChange={(open) => {
           if (!open) {
-            setDetailProject(null);
+            setPickedProject(null);
+            if (linkedProjectId) setLinkedProjectId(null);
             setAssignmentMessage(null);
           }
         }}
@@ -556,6 +586,9 @@ export function AdminProjectsTable({
           runAction(editingProject, "edit", () => updateProjectAction(input), {
             onResult: setEditState,
             onSuccess: () => {
+              setPickedProject((picked) =>
+                picked?.id === input.projectId ? withEdits(picked, input) : picked,
+              );
               setEditingProject(null);
               setEditState(null);
             },
@@ -1354,6 +1387,7 @@ function ProjectDetailDrawer({
   assignmentRates,
   assignableMembers,
   todayDate,
+  currencyOptions,
   actionState,
   pendingKey,
   projectPendingAction,
@@ -1369,6 +1403,7 @@ function ProjectDetailDrawer({
   assignmentRates: AdminAssignmentRateRow[];
   assignableMembers: ProjectAssignableMemberRow[];
   todayDate: string;
+  currencyOptions: readonly SelectOption[];
   actionState: ProjectAssignmentActionState | null;
   pendingKey: string | null;
   projectPendingAction: boolean;
@@ -1383,11 +1418,16 @@ function ProjectDetailDrawer({
   const locale = useLocale();
   const pickerLabels = usePickerLabels();
   const [editingAssignmentId, setEditingAssignmentId] = useState<string | null>(null);
+  const tPay = useTranslations("ClientBilling.dialog");
+  const [payTarget, setPayTarget] = useState<PayChangeTarget | null>(null);
+  const [paySaved, setPaySaved] = useState<string | null>(null);
   // The member picker stays uncontrolled inside the form; this mirror exists only so the hours
   // tracking option can name the default the chosen member would inherit.
   const [assignMemberId, setAssignMemberId] = useState("");
   const assignPending = project ? pendingKey === `${project.id}:assign` : false;
   const nextActive = project?.status !== "ACTIVE";
+  // The server refuses every change to an archived project, so none is offered.
+  const readOnly = project?.status === "ARCHIVED";
   const assignMemberDefaultTrackingMode =
     assignableMembers.find((member) => member.id === assignMemberId)?.defaultTrackingMode ?? null;
 
@@ -1397,7 +1437,10 @@ function ProjectDetailDrawer({
       onOpenChange={(open) => {
         // The drawer body unmounts on close, so the form resets itself; the mirror has to follow
         // or the next project opens naming the previous member's default.
-        if (!open) setAssignMemberId("");
+        if (!open) {
+          setAssignMemberId("");
+          setPaySaved(null);
+        }
         onOpenChange(open);
       }}
     >
@@ -1420,27 +1463,29 @@ function ProjectDetailDrawer({
                     </DrawerDescription>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 sm:justify-end">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    icon={Edit3}
-                    onClick={onEditProject}
-                  >
-                    {t("actions.edit")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    icon={nextActive ? CheckCircle2 : PauseCircle}
-                    loading={projectPendingAction}
-                    onClick={() => onSetProjectActive(nextActive)}
-                  >
-                    {nextActive ? t("actions.activate") : t("actions.deactivate")}
-                  </Button>
-                </div>
+                {readOnly ? null : (
+                  <div className="flex flex-wrap gap-2 sm:justify-end">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      icon={Edit3}
+                      onClick={onEditProject}
+                    >
+                      {t("actions.edit")}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      icon={nextActive ? CheckCircle2 : PauseCircle}
+                      loading={projectPendingAction}
+                      onClick={() => onSetProjectActive(nextActive)}
+                    >
+                      {nextActive ? t("actions.activate") : t("actions.deactivate")}
+                    </Button>
+                  </div>
+                )}
               </div>
             </DrawerHeader>
 
@@ -1449,6 +1494,9 @@ function ProjectDetailDrawer({
                 {getProjectStatusLabel(project.status, t)}
               </Badge>
               {project.isInternal ? <Badge tone="cta">{t("states.internal")}</Badge> : null}
+              {project.billingType === "FIXED_FEE" ? (
+                <Badge tone="info">{t("billing.badge")}</Badge>
+              ) : null}
               {project.groups.length === 0 ? (
                 <Badge tone="neutral">{t("states.ungrouped")}</Badge>
               ) : (
@@ -1465,7 +1513,7 @@ function ProjectDetailDrawer({
           <div className="grid max-h-[calc(100vh-9rem)] gap-6 overflow-y-auto px-5 py-5">
             {project.status !== "ACTIVE" ? (
               <div className="rounded-[var(--radius-lg)] border border-warning/35 bg-warning-soft px-4 py-3 text-sm leading-6 text-warning">
-                {t("detail.inactiveWarning")}
+                {readOnly ? t("detail.archivedNotice") : t("detail.inactiveWarning")}
               </div>
             ) : null}
 
@@ -1492,157 +1540,187 @@ function ProjectDetailDrawer({
               </div>
             </section>
 
-            <form
-              className="grid gap-4 rounded-[var(--radius-lg)] border border-border bg-background/45 p-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const formData = new FormData(event.currentTarget);
+            {project.isInternal ? null : (
+              <ProjectFeesPanel
+                key={project.id}
+                projectId={project.id}
+                fixedFee={project.billingType === "FIXED_FEE"}
+                readOnly={readOnly}
+                todayDate={todayDate}
+                currencyOptions={currencyOptions}
+              />
+            )}
 
-                onAssign({
-                  projectId: project.id,
-                  memberId: getAssignmentFormString(formData, "memberId"),
-                  validFrom: getAssignmentFormString(formData, "validFrom"),
-                  validTo: getAssignmentFormString(formData, "validTo"),
-                  active: formData.get("active") === "true",
-                  trackingMode: getTrackingModeFormValue(formData),
-                  notes: getAssignmentFormString(formData, "notes"),
-                });
-              }}
-            >
-              <div>
-                <h3 className="font-ui text-sm font-semibold text-foreground">
-                  {t("assignment.addTitle")}
-                </h3>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  {t("assignment.addDescription")}
-                </p>
-              </div>
-              <div className="grid gap-4 lg:grid-cols-[minmax(14rem,1.4fr)_minmax(9rem,0.7fr)_minmax(9rem,0.7fr)]">
+            {readOnly ? null : (
+              <form
+                className="grid gap-4 rounded-[var(--radius-lg)] border border-border bg-background/45 p-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const formData = new FormData(event.currentTarget);
+
+                  onAssign({
+                    projectId: project.id,
+                    memberId: getAssignmentFormString(formData, "memberId"),
+                    validFrom: getAssignmentFormString(formData, "validFrom"),
+                    validTo: getAssignmentFormString(formData, "validTo"),
+                    active: formData.get("active") === "true",
+                    trackingMode: getTrackingModeFormValue(formData),
+                    notes: getAssignmentFormString(formData, "notes"),
+                    clientHourlyRate: normalizeAmountInput(
+                      getAssignmentFormString(formData, "clientHourlyRate"),
+                    ),
+                    clientCurrencyCode: getAssignmentFormString(formData, "clientCurrencyCode"),
+                  });
+                }}
+              >
+                <div>
+                  <h3 className="font-ui text-sm font-semibold text-foreground">
+                    {t("assignment.addTitle")}
+                  </h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    {t("assignment.addDescription")}
+                  </p>
+                </div>
+                <div className="grid gap-4 lg:grid-cols-[minmax(14rem,1.4fr)_minmax(9rem,0.7fr)_minmax(9rem,0.7fr)]">
+                  <Field
+                    label={t("assignment.member")}
+                    required
+                    reserveMessageSpace
+                    error={actionState?.fieldErrors?.memberId}
+                  >
+                    {({ id, describedBy, invalid, required }) => (
+                      <Combobox
+                        id={id}
+                        name="memberId"
+                        label={t("assignment.member")}
+                        placeholder={t("assignment.chooseMember")}
+                        aria-describedby={describedBy}
+                        invalid={invalid}
+                        required={required}
+                        labels={pickerLabels.combobox}
+                        onValueChange={setAssignMemberId}
+                        options={assignableMembers.map((member) => ({
+                          value: member.id,
+                          label: member.name,
+                          // Profile and status drop to the second line so the trigger stays
+                          // readable, and both stay searchable.
+                          meta: `${getAssignmentProfileLabel(member.profile, t)}, ${getAssignmentStatusLabel(member.status, t)}`,
+                        }))}
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    label={t("assignment.validFrom")}
+                    required
+                    reserveMessageSpace
+                    error={actionState?.fieldErrors?.validFrom}
+                  >
+                    {({ id, describedBy, invalid, required }) => (
+                      <DatePicker
+                        id={id}
+                        name="validFrom"
+                        label={t("assignment.validFrom")}
+                        locale={locale}
+                        defaultValue={todayDate}
+                        aria-describedby={describedBy}
+                        invalid={invalid}
+                        required={required}
+                        labels={pickerLabels.date}
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    label={t("assignment.validTo")}
+                    reserveMessageSpace
+                    error={actionState?.fieldErrors?.validTo}
+                  >
+                    {({ id, describedBy, invalid }) => (
+                      <DatePicker
+                        id={id}
+                        name="validTo"
+                        label={t("assignment.validTo")}
+                        locale={locale}
+                        aria-describedby={describedBy}
+                        invalid={invalid}
+                        labels={pickerLabels.date}
+                      />
+                    )}
+                  </Field>
+                </div>
+
                 <Field
-                  label={t("assignment.member")}
-                  required
+                  label={t("trackingMode.overrideLabel")}
                   reserveMessageSpace
-                  error={actionState?.fieldErrors?.memberId}
-                >
-                  {({ id, describedBy, invalid, required }) => (
-                    <Combobox
-                      id={id}
-                      name="memberId"
-                      label={t("assignment.member")}
-                      placeholder={t("assignment.chooseMember")}
-                      aria-describedby={describedBy}
-                      invalid={invalid}
-                      required={required}
-                      labels={pickerLabels.combobox}
-                      onValueChange={setAssignMemberId}
-                      options={assignableMembers.map((member) => ({
-                        value: member.id,
-                        label: member.name,
-                        // Profile and status drop to the second line so the trigger stays
-                        // readable, and both stay searchable.
-                        meta: `${getAssignmentProfileLabel(member.profile, t)}, ${getAssignmentStatusLabel(member.status, t)}`,
-                      }))}
-                    />
-                  )}
-                </Field>
-                <Field
-                  label={t("assignment.validFrom")}
-                  required
-                  reserveMessageSpace
-                  error={actionState?.fieldErrors?.validFrom}
-                >
-                  {({ id, describedBy, invalid, required }) => (
-                    <DatePicker
-                      id={id}
-                      name="validFrom"
-                      label={t("assignment.validFrom")}
-                      locale={locale}
-                      defaultValue={todayDate}
-                      aria-describedby={describedBy}
-                      invalid={invalid}
-                      required={required}
-                      labels={pickerLabels.date}
-                    />
-                  )}
-                </Field>
-                <Field
-                  label={t("assignment.validTo")}
-                  reserveMessageSpace
-                  error={actionState?.fieldErrors?.validTo}
+                  hint={t("trackingMode.overrideHint")}
+                  error={actionState?.fieldErrors?.trackingMode}
                 >
                   {({ id, describedBy, invalid }) => (
-                    <DatePicker
+                    <Select
                       id={id}
-                      name="validTo"
-                      label={t("assignment.validTo")}
-                      locale={locale}
+                      name="trackingMode"
+                      label={t("trackingMode.overrideLabel")}
+                      defaultValue=""
                       aria-describedby={describedBy}
                       invalid={invalid}
-                      labels={pickerLabels.date}
+                      searchable={false}
+                      options={getTrackingModeOverrideOptions(assignMemberDefaultTrackingMode, t)}
                     />
                   )}
                 </Field>
-              </div>
 
-              <Field
-                label={t("trackingMode.overrideLabel")}
-                reserveMessageSpace
-                hint={t("trackingMode.overrideHint")}
-                error={actionState?.fieldErrors?.trackingMode}
-              >
-                {({ id, describedBy, invalid }) => (
-                  <Select
-                    id={id}
-                    name="trackingMode"
-                    label={t("trackingMode.overrideLabel")}
-                    defaultValue=""
-                    aria-describedby={describedBy}
-                    invalid={invalid}
-                    searchable={false}
-                    options={getTrackingModeOverrideOptions(assignMemberDefaultTrackingMode, t)}
+                {project.isInternal ? null : (
+                  <AssignmentClientRateFields
+                    key={assignMemberId}
+                    projectId={project.id}
+                    memberId={assignMemberId}
+                    currencyOptions={currencyOptions}
+                    errors={{
+                      hourlyRate: actionState?.fieldErrors?.clientHourlyRate,
+                      currencyCode: actionState?.fieldErrors?.clientCurrencyCode,
+                    }}
                   />
                 )}
-              </Field>
 
-              <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
-                <Field
-                  label={t("form.notes")}
-                  reserveMessageSpace
-                  error={actionState?.fieldErrors?.notes}
-                >
-                  {({ id, describedBy, invalid }) => (
-                    <Input
-                      id={id}
-                      name="notes"
-                      aria-describedby={describedBy}
-                      invalid={invalid}
-                      placeholder={t("assignment.notesPlaceholder")}
+                <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
+                  <Field
+                    label={t("form.notes")}
+                    reserveMessageSpace
+                    error={actionState?.fieldErrors?.notes}
+                  >
+                    {({ id, describedBy, invalid }) => (
+                      <Input
+                        id={id}
+                        name="notes"
+                        aria-describedby={describedBy}
+                        invalid={invalid}
+                        placeholder={t("assignment.notesPlaceholder")}
+                      />
+                    )}
+                  </Field>
+                  <label className="mb-6 inline-flex items-center gap-2 text-sm text-foreground">
+                    <input
+                      type="checkbox"
+                      name="active"
+                      value="true"
+                      defaultChecked
+                      className={nativeCheckboxClassName}
                     />
-                  )}
-                </Field>
-                <label className="mb-6 inline-flex items-center gap-2 text-sm text-foreground">
-                  <input
-                    type="checkbox"
-                    name="active"
-                    value="true"
-                    defaultChecked
-                    className={nativeCheckboxClassName}
-                  />
-                  {t("states.active")}
-                </label>
-              </div>
+                    {t("states.active")}
+                  </label>
+                </div>
 
-              <div className="flex justify-end">
-                <Button
-                  type="submit"
-                  icon={UserPlus}
-                  loading={assignPending}
-                  disabled={assignableMembers.length === 0}
-                >
-                  {t("actions.assignMember")}
-                </Button>
-              </div>
-            </form>
+                <div className="flex justify-end">
+                  <Button
+                    type="submit"
+                    icon={UserPlus}
+                    loading={assignPending}
+                    disabled={assignableMembers.length === 0}
+                  >
+                    {t("actions.assignMember")}
+                  </Button>
+                </div>
+              </form>
+            )}
 
             <div className="grid gap-3">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -1661,6 +1739,22 @@ function ProjectDetailDrawer({
                   </Link>
                 </Button>
               </div>
+
+              {paySaved ? (
+                <ResultBanner
+                  tone="success"
+                  onDismiss={() => setPaySaved(null)}
+                  dismissLabel={tPay("close")}
+                >
+                  {paySaved}
+                </ResultBanner>
+              ) : null}
+              <PayChangeLauncher
+                target={payTarget}
+                currencyOptions={currencyOptions}
+                onClose={() => setPayTarget(null)}
+                onSaved={setPaySaved}
+              />
 
               {assignments.length === 0 ? (
                 <div className="rounded-[var(--radius-lg)] border border-border bg-card p-6 text-center text-sm text-muted-foreground">
@@ -1709,34 +1803,54 @@ function ProjectDetailDrawer({
                           <span>{rateSource.detail}</span>
                           <span>{trackingMode.detail}</span>
                           {assignment.notes ? <span>{assignment.notes}</span> : null}
-                          <div className="flex flex-wrap justify-start gap-2 lg:justify-end">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              icon={Edit3}
-                              disabled={updatePending || closePending}
-                              onClick={() => setEditingAssignmentId(editing ? null : assignment.id)}
-                            >
-                              {editing ? t("actions.cancel") : t("actions.edit")}
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              icon={CalendarX2}
-                              loading={closePending}
-                              disabled={!canEndToday || updatePending}
-                              onClick={() =>
-                                onClose({
-                                  assignmentId: assignment.id,
-                                  validTo: todayDate,
-                                })
-                              }
-                            >
-                              {t("actions.endToday")}
-                            </Button>
-                          </div>
+                          {readOnly ? null : (
+                            <div className="flex flex-wrap justify-start gap-2 lg:justify-end">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                icon={TrendingUp}
+                                aria-label={tPay("openFor", { name: assignment.memberName })}
+                                onClick={() =>
+                                  setPayTarget({
+                                    memberId: assignment.memberId,
+                                    memberName: assignment.memberName,
+                                    assignmentId: assignment.id,
+                                  })
+                                }
+                              >
+                                {tPay("open")}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                icon={Edit3}
+                                disabled={updatePending || closePending}
+                                onClick={() =>
+                                  setEditingAssignmentId(editing ? null : assignment.id)
+                                }
+                              >
+                                {editing ? t("actions.cancel") : t("actions.edit")}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                icon={CalendarX2}
+                                loading={closePending}
+                                disabled={!canEndToday || updatePending}
+                                onClick={() =>
+                                  onClose({
+                                    assignmentId: assignment.id,
+                                    validTo: todayDate,
+                                  })
+                                }
+                              >
+                                {t("actions.endToday")}
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -1920,7 +2034,7 @@ function ProjectEditDialog({
   return (
     <Dialog open={Boolean(project)} onOpenChange={onOpenChange}>
       {project ? (
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-h-[calc(100vh-2rem)] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t("editDialog.title", { name: project.name })}</DialogTitle>
             <DialogDescription>{t("editDialog.description")}</DialogDescription>
@@ -1941,6 +2055,7 @@ function ProjectEditDialog({
                 startsOn: getProjectEditFormString(formData, "startsOn"),
                 endsOn: getProjectEditFormString(formData, "endsOn"),
                 isInternal: formData.get("isInternal") === "true",
+                billingType: formData.get("billingType") === "FIXED_FEE" ? "FIXED_FEE" : "HOURLY",
                 notes: getProjectEditFormString(formData, "notes"),
               });
             }}
@@ -2046,6 +2161,11 @@ function ProjectEditDialog({
               </span>
             </label>
 
+            <ProjectBillingTypeField
+              defaultValue={project.billingType}
+              error={actionState?.fieldErrors?.billingType}
+            />
+
             <Field
               label={t("form.notes")}
               reserveMessageSpace
@@ -2131,6 +2251,21 @@ function ArchiveProjectDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+/** The saved form over the row it was opened from, for a row the refreshed page no longer has. */
+function withEdits(project: AdminProjectRow, input: UpdateProjectActionInput): AdminProjectRow {
+  return {
+    ...project,
+    name: input.name.trim(),
+    slug: input.slug.trim() || project.slug,
+    colorToken: input.colorToken,
+    startsOn: input.startsOn || null,
+    endsOn: input.endsOn || null,
+    isInternal: input.isInternal,
+    billingType: input.billingType,
+    notes: input.notes.trim() || null,
+  };
 }
 
 function getAdminProjectRow(rows: AdminProjectRow[], row: ProjectTableRow) {

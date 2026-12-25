@@ -45,6 +45,12 @@ export function buildOpenApiDocument(baseUrl: string) {
             },
             { name: "projectId", in: "query", schema: { type: "string", format: "uuid" } },
             {
+              name: "billing",
+              in: "query",
+              description: "Only time billed to the client, only the rest, or both.",
+              schema: { type: "string", enum: ["all", "billable", "nonbillable"], default: "all" },
+            },
+            {
               name: "includeDeclared",
               in: "query",
               schema: { type: "string", enum: ["true", "false"], default: "false" },
@@ -165,7 +171,12 @@ export function buildOpenApiDocument(baseUrl: string) {
                   properties: {
                     file: { type: "string", contentMediaType: "application/pdf" },
                     invoiceNumber: { type: "string", minLength: 1, maxLength: 120 },
-                    declaredAmount: { type: "string", pattern: "^-?\\d+(\\.\\d{1,2})?$" },
+                    declaredAmount: {
+                      type: "string",
+                      pattern: "^-?\\d+(\\.\\d{1,2})?$",
+                      description:
+                        "The net amount, without VAT. A cancellation negates the rejected invoice's amount.",
+                    },
                     currencyCode: { type: "string", minLength: 3, maxLength: 3 },
                     invoiceRole: {
                       type: "string",
@@ -254,6 +265,7 @@ export function buildOpenApiDocument(baseUrl: string) {
             startTime: { type: ["string", "null"] },
             endTime: { type: ["string", "null"] },
             description: { type: "string" },
+            billable: { type: "boolean" },
             source: { type: "string", enum: ["GRID", "FORM", "TIMER", "MCP", "DECLARED"] },
             locked: { type: "boolean" },
             updatedAt: { type: "string", format: "date-time" },

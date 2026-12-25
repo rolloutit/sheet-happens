@@ -18,6 +18,7 @@ const actions = {
   deleteEntry: vi.fn(),
   moveEntry: vi.fn(),
   continueEntry: vi.fn(),
+  setEntryBillable: vi.fn(),
   stopTimer: vi.fn(),
   run: vi.fn(),
   notifyResult: vi.fn(),

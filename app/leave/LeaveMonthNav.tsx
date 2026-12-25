@@ -39,7 +39,7 @@ export function LeaveMonthNav({
   };
 
   return (
-    <nav aria-label={t("calendar.monthNav")} className="flex items-center gap-1">
+    <nav aria-label={t("calendar.monthNav")} className="flex flex-wrap items-center gap-1">
       <Button asChild variant="ghost" size="icon" aria-label={t("calendar.previousMonth")}>
         <Link href={hrefFor(shiftMonth(month, -1))} scroll={false}>
           <ChevronLeft aria-hidden="true" />

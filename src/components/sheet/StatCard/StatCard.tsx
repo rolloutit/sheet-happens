@@ -169,7 +169,7 @@ export function StatCard({
         )}
       />
       <CardHeader>
-        <CardTitle>{label}</CardTitle>
+        <CardTitle headingLevel={2}>{label}</CardTitle>
         {StatusIcon ? (
           <StatusIcon className={cn("size-5", toneText[tone])} aria-hidden="true" />
         ) : null}

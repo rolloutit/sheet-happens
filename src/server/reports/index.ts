@@ -7,6 +7,7 @@ export {
   ReportSnapshotError,
   resolveReportLineRate,
 } from "./reports";
+export { getEditedTimeEntryReportSnapshot } from "./edited-report";
 export {
   normalizeReportExportTitle,
   parseReportExportLocale,

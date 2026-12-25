@@ -1,0 +1,154 @@
+/// What the contract documents say about the company: one row, asked for once
+/// (docs/pay-changes-and-contracts.md). A null is a field nobody has filled in yet.
+model CompanyProfile {
+  id                    String   @id @default("system") @db.VarChar(32)
+  legalName             String?  @map("legal_name")
+  seat                  String?
+  registrationNumber    String?  @map("registration_number")
+  taxNumber             String?  @map("tax_number")
+  representativeName    String?  @map("representative_name")
+  representativeTitleHu String?  @map("representative_title_hu")
+  representativeTitleEn String?  @map("representative_title_en")
+  contactName           String?  @map("contact_name")
+  contactEmail          String?  @map("contact_email")
+  signingPlace          String?  @map("signing_place")
+  updatedByMemberId     String?  @map("updated_by_member_id") @db.Uuid
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy Member? @relation("CompanyProfileUpdatedBy", fields: [updatedByMemberId], references: [id], onDelete: SetNull)
+
+  @@map("company_profile")
+}
+
+/// The contractor's business data for their orders. Admin only; deleted when the member is
+/// anonymized. The audit log names the fields that changed, never their values.
+model ContractorProfile {
+  memberId              String    @id @map("member_id") @db.Uuid
+  businessName          String?   @map("business_name")
+  seat                  String?
+  /// Not every sole trader has one.
+  registrationNumber    String?   @map("registration_number")
+  taxNumber             String?   @map("tax_number")
+  contactName           String?   @map("contact_name")
+  contactEmail          String?   @map("contact_email")
+  frameworkContractDate DateTime? @map("framework_contract_date") @db.Date
+  /// Whether VAT comes on top of the fee. Null: nobody has said yet.
+  vatAdded              Boolean?  @map("vat_added")
+  /// `hu` or `en`: which language of an order opens first. Both are always made.
+  preferredLanguage     String?   @map("preferred_language") @db.VarChar(2)
+  updatedByMemberId     String?   @map("updated_by_member_id") @db.Uuid
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  member    Member  @relation("ContractorProfileOwner", fields: [memberId], references: [id], onDelete: Cascade)
+  updatedBy Member? @relation("ContractorProfileUpdatedBy", fields: [updatedByMemberId], references: [id], onDelete: SetNull)
+
+  @@map("contractor_profiles")
+}
+
+/// Who an employee is on paper, for the amendment of their contract. The most sensitive row about a
+/// person here: admin only, read by `src/server/contracts` alone, masked on screen, deleted when the
+/// member is anonymized. The audit log names the fields that changed, never their values.
+model EmployeeLegalProfile {
+  memberId             String    @id @map("member_id") @db.Uuid
+  legalName            String?   @map("legal_name")
+  birthPlace           String?   @map("birth_place")
+  birthDate            DateTime? @map("birth_date") @db.Date
+  motherName           String?   @map("mother_name")
+  /// TAJ, nine digits.
+  socialSecurityNumber String?   @map("social_security_number") @db.VarChar(9)
+  /// Adóazonosító jel, ten digits.
+  taxIdentifier        String?   @map("tax_identifier") @db.VarChar(10)
+  /// The day the employment contract itself was signed.
+  contractDate         DateTime? @map("contract_date") @db.Date
+  updatedByMemberId    String?   @map("updated_by_member_id") @db.Uuid
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  member    Member  @relation("EmployeeLegalProfileOwner", fields: [memberId], references: [id], onDelete: Cascade)
+  updatedBy Member? @relation("EmployeeLegalProfileUpdatedBy", fields: [updatedByMemberId], references: [id], onDelete: SetNull)
+
+  @@map("employee_legal_profiles")
+}
+
+/// The starting text of a project's orders, in both languages. No amount belongs here.
+model ProjectOrderTerms {
+  projectId         String   @id @map("project_id") @db.Uuid
+  clientName        String?  @map("client_name")
+  nameHu            String?  @map("name_hu")
+  nameEn            String?  @map("name_en")
+  taskHu            String?  @map("task_hu")
+  taskEn            String?  @map("task_en")
+  /// One service per line.
+  servicesHu        String?  @map("services_hu")
+  servicesEn        String?  @map("services_en")
+  handoverHu        String?  @map("handover_hu")
+  handoverEn        String?  @map("handover_en")
+  durationHu        String?  @map("duration_hu")
+  durationEn        String?  @map("duration_en")
+  expectedHoursHu   String?  @map("expected_hours_hu")
+  expectedHoursEn   String?  @map("expected_hours_en")
+  penaltyHu         String?  @map("penalty_hu")
+  penaltyEn         String?  @map("penalty_en")
+  otherTermsHu      String?  @map("other_terms_hu")
+  otherTermsEn      String?  @map("other_terms_en")
+  updatedByMemberId String?  @map("updated_by_member_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  updatedBy Member? @relation("ProjectOrderTermsUpdatedBy", fields: [updatedByMemberId], references: [id], onDelete: SetNull)
+
+  @@map("project_order_terms")
+}
+
+/// One version of a contract document: a contractor's order for one project, or an amendment of an
+/// employee's contract, which has no project. The amounts are the person's own pay; what the client
+/// pays has no column here on purpose. Admin only, read by `src/server/contracts`.
+model ContractDocument {
+  id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type                 DocumentType
+  memberId             String                 @map("member_id") @db.Uuid
+  projectAssignmentId  String?                @map("project_assignment_id") @db.Uuid
+  /// First day of the pay it is about, which is also what ties it to the rate period.
+  effectiveFrom        DateTime               @map("effective_from") @db.Date
+  version              Int
+  reference            String
+  status               ContractDocumentStatus @default(DRAFT)
+  /// On an order. A check in the migration keeps exactly one of this and the base salary.
+  hourlyRate           Decimal?               @map("hourly_rate") @db.Decimal(14, 2)
+  /// On an amendment: gross, a month.
+  baseSalary           Decimal?               @map("base_salary") @db.Decimal(14, 2)
+  currencyCode         String                 @map("currency_code") @db.Char(3)
+  /// The pay it replaces. Null on a first order.
+  previousHourlyRate   Decimal?               @map("previous_hourly_rate") @db.Decimal(14, 2)
+  previousBaseSalary   Decimal?               @map("previous_base_salary") @db.Decimal(14, 2)
+  previousCurrencyCode String?                @map("previous_currency_code") @db.Char(3)
+  /// The date printed on the document.
+  issuedOn             DateTime               @map("issued_on") @db.Date
+  /// The text as typed blocks. Both null when only a signed file was uploaded; an amendment is in
+  /// Hungarian only.
+  contentHu            Json?                  @map("content_hu")
+  contentEn            Json?                  @map("content_en")
+  /// `hu` or `en`: the other language was edited since this one was last checked.
+  checkLanguage        String?                @map("check_language") @db.VarChar(2)
+  /// Goes up with every save, so two open editors cannot overwrite each other.
+  revision             Int                    @default(1)
+  signedDocumentId     String?                @unique @map("signed_document_id") @db.Uuid
+  createdByMemberId    String                 @map("created_by_member_id") @db.Uuid
+  downloadedAt         DateTime?              @map("downloaded_at") @db.Timestamptz(6)
+  signedAt             DateTime?              @map("signed_at") @db.Timestamptz(6)
+  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  member            Member             @relation("ContractDocumentMember", fields: [memberId], references: [id], onDelete: Restrict)
+  projectAssignment ProjectAssignment? @relation(fields: [projectAssignmentId], references: [id], onDelete: Restrict)
+  signedDocument    Document?          @relation(fields: [signedDocumentId], references: [id], onDelete: SetNull)
+  createdBy         Member             @relation("ContractDocumentCreatedBy", fields: [createdByMemberId], references: [id], onDelete: Restrict)
+
+  /// The versions of an amendment have a partial unique index of their own, in the migration.
+  @@unique([projectAssignmentId, effectiveFrom, version])
+  @@index([memberId])
+  @@map("contract_documents")
+}

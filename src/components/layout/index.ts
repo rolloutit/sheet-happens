@@ -26,6 +26,8 @@ export type { BrandMarkProps, BrandMarkTone } from "./BrandMark";
 export { CommandPill } from "./CommandPill";
 export type { CommandPillProps } from "./CommandPill";
 export { CommandPalette } from "./CommandPalette";
+export { useRegisterCommands } from "./CommandRegistry";
+export type { PageCommand } from "./CommandRegistry";
 export type {
   CommandPaletteItem,
   CommandPaletteLabels,
@@ -42,6 +44,8 @@ export type {
   NotificationTone,
   ShellNotification,
 } from "./NotificationButton";
+export { PageIntro } from "./PageIntro";
+export type { PageIntroProps } from "./PageIntro";
 export { RunningTimerPill } from "./RunningTimerPill";
 export type { RunningTimerPillLabels, RunningTimerPillProps } from "./RunningTimerPill";
 export { RunningTimerProvider, useRunningTimer } from "./RunningTimerProvider";
@@ -51,6 +55,8 @@ export type {
   RunningTimerSnapshot,
   RunningTimerStopResult,
 } from "./RunningTimerProvider";
+export { ShellAttentionProvider, useShellAttention } from "./ShellAttentionProvider";
+export type { ShellAttention, ShellAttentionProviderProps } from "./ShellAttentionProvider";
 export { ThemeProvider, useTheme } from "./ThemeProvider";
 export type { ThemeProviderProps, UseThemeResult } from "./ThemeProvider";
 export { ThemeToggle } from "./ThemeToggle";

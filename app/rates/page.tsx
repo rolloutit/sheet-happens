@@ -2,9 +2,9 @@ import { GitBranch, LockKeyhole } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { Badge } from "@/src/components/ui/Badge";
 import { Card } from "@/src/components/ui/Card";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { formatDateLabel, formatRate } from "@/src/lib/formatting";
 import {
   mapMemberToShellProfile,
@@ -33,10 +33,8 @@ export default async function MyRatesPage() {
       user={mapMemberToShellUser(member)}
     >
       <section className="mx-auto grid w-full max-w-4xl gap-4 px-4 py-8 sm:px-6 lg:px-8">
-        <SectionHead
-          eyebrow={t("eyebrow")}
-          title={t("title")}
-          subtitle={isEmployee ? t("subtitle.employee") : t("subtitle.contractor")}
+        <PageIntro
+          description={isEmployee ? t("subtitle.employee") : t("subtitle.contractor")}
           actions={
             <Badge tone={isEmployee ? "warning" : "info"} dot>
               {isEmployee ? t("profiles.employee") : t("profiles.contractor")}

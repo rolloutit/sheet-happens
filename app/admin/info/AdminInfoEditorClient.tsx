@@ -126,7 +126,7 @@ export function AdminInfoEditorClient({
       <div className="grid gap-4 xl:grid-cols-2">
         <Card density="lg">
           <CardHeader className="block">
-            <CardTitle>{labels.editorTitle}</CardTitle>
+            <CardTitle headingLevel={2}>{labels.editorTitle}</CardTitle>
             <CardDescription>{labels.editorDescription}</CardDescription>
           </CardHeader>
           <CardContent>
@@ -167,7 +167,7 @@ export function AdminInfoEditorClient({
 
         <Card density="lg">
           <CardHeader className="block">
-            <CardTitle>{labels.previewTitle}</CardTitle>
+            <CardTitle headingLevel={2}>{labels.previewTitle}</CardTitle>
             <CardDescription>{labels.previewDescription}</CardDescription>
           </CardHeader>
           <CardContent>

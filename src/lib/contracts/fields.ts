@@ -1,0 +1,135 @@
+/**
+ * What a document needs to know about its parties and the project. One list per document, so the
+ * form, the check before a download and the gaps in the text can never disagree.
+ */
+
+export type ContractLanguage = "hu" | "en";
+export const CONTRACT_LANGUAGES = ["hu", "en"] as const satisfies readonly ContractLanguage[];
+
+/** A contractor's order for one project, or the amendment of an employee's contract. */
+export type ContractKind = "order" | "amendment";
+
+export const CONTRACT_FIELD_GROUPS = ["company", "contractor", "employee", "project"] as const;
+export type ContractFieldGroup = (typeof CONTRACT_FIELD_GROUPS)[number];
+export type ContractFieldKind =
+  | "text"
+  | "email"
+  | "date"
+  | "yesNo"
+  | "language"
+  | "paragraph"
+  | "list"
+  | "socialSecurityNumber"
+  | "taxIdentifier";
+
+type FieldDefinition = {
+  key: string;
+  kind: ContractFieldKind;
+  /** The document cannot be downloaded without it. */
+  required: boolean;
+};
+
+export const ORDER_FIELDS = [
+  { key: "company.legalName", kind: "text", required: true },
+  { key: "company.seat", kind: "text", required: true },
+  { key: "company.registrationNumber", kind: "text", required: true },
+  { key: "company.taxNumber", kind: "text", required: true },
+  { key: "company.representativeName", kind: "text", required: true },
+  { key: "company.representativeTitleHu", kind: "text", required: true },
+  { key: "company.representativeTitleEn", kind: "text", required: true },
+  { key: "company.contactName", kind: "text", required: true },
+  { key: "company.contactEmail", kind: "email", required: true },
+  { key: "company.signingPlace", kind: "text", required: true },
+
+  { key: "contractor.businessName", kind: "text", required: true },
+  { key: "contractor.seat", kind: "text", required: true },
+  { key: "contractor.registrationNumber", kind: "text", required: false },
+  { key: "contractor.taxNumber", kind: "text", required: true },
+  { key: "contractor.contactName", kind: "text", required: true },
+  { key: "contractor.contactEmail", kind: "email", required: true },
+  { key: "contractor.frameworkContractDate", kind: "date", required: true },
+  { key: "contractor.vatAdded", kind: "yesNo", required: true },
+  { key: "contractor.preferredLanguage", kind: "language", required: true },
+
+  { key: "project.nameHu", kind: "text", required: true },
+  { key: "project.nameEn", kind: "text", required: true },
+  { key: "project.clientName", kind: "text", required: false },
+  { key: "project.taskHu", kind: "paragraph", required: true },
+  { key: "project.taskEn", kind: "paragraph", required: true },
+  { key: "project.servicesHu", kind: "list", required: true },
+  { key: "project.servicesEn", kind: "list", required: true },
+  { key: "project.handoverHu", kind: "paragraph", required: true },
+  { key: "project.handoverEn", kind: "paragraph", required: true },
+  { key: "project.durationHu", kind: "text", required: true },
+  { key: "project.durationEn", kind: "text", required: true },
+  { key: "project.expectedHoursHu", kind: "text", required: true },
+  { key: "project.expectedHoursEn", kind: "text", required: true },
+  { key: "project.penaltyHu", kind: "paragraph", required: true },
+  { key: "project.penaltyEn", kind: "paragraph", required: true },
+  { key: "project.otherTermsHu", kind: "paragraph", required: true },
+  { key: "project.otherTermsEn", kind: "paragraph", required: true },
+] as const satisfies readonly FieldDefinition[];
+
+const EMPLOYEE_FIELDS = [
+  { key: "employee.legalName", kind: "text", required: true },
+  { key: "employee.birthPlace", kind: "text", required: true },
+  { key: "employee.birthDate", kind: "date", required: true },
+  { key: "employee.motherName", kind: "text", required: true },
+  { key: "employee.socialSecurityNumber", kind: "socialSecurityNumber", required: true },
+  { key: "employee.taxIdentifier", kind: "taxIdentifier", required: true },
+  { key: "employee.contractDate", kind: "date", required: true },
+] as const satisfies readonly FieldDefinition[];
+
+const CONTRACT_FIELDS = [...ORDER_FIELDS, ...EMPLOYEE_FIELDS];
+
+export type ContractFieldKey = (typeof CONTRACT_FIELDS)[number]["key"];
+export type OrderFieldKey = (typeof ORDER_FIELDS)[number]["key"];
+
+/**
+ * What is known, for the fields of one document. Null: never asked. An empty string: an optional
+ * field left blank on purpose.
+ */
+export type ContractDetails = Partial<Record<ContractFieldKey, string | null>>;
+
+const keysOf = <Key extends ContractFieldKey>(fields: readonly { key: Key }[]) =>
+  fields.map((field) => field.key) as [Key, ...Key[]];
+
+export const CONTRACT_FIELD_KEYS = keysOf(CONTRACT_FIELDS);
+export const ORDER_FIELD_KEYS = keysOf(ORDER_FIELDS);
+const EMPLOYEE_FIELD_KEYS = keysOf(EMPLOYEE_FIELDS);
+
+/** The amendment is in Hungarian only and names no contact, so it asks for less of the company. */
+const AMENDMENT_FIELD_KEYS = [
+  "company.legalName",
+  "company.seat",
+  "company.registrationNumber",
+  "company.taxNumber",
+  "company.representativeName",
+  "company.representativeTitleHu",
+  "company.signingPlace",
+  ...EMPLOYEE_FIELD_KEYS,
+] as const satisfies readonly ContractFieldKey[];
+
+export function contractFieldKeys(kind: ContractKind): readonly ContractFieldKey[] {
+  return kind === "order" ? ORDER_FIELD_KEYS : AMENDMENT_FIELD_KEYS;
+}
+
+export function contractField(key: ContractFieldKey): FieldDefinition {
+  return CONTRACT_FIELDS.find((field) => field.key === key)!;
+}
+
+export function contractFieldGroup(key: ContractFieldKey) {
+  return key.split(".")[0] as ContractFieldGroup;
+}
+
+/** Longest text a field takes. */
+export function contractFieldLimit(key: ContractFieldKey) {
+  const { kind } = contractField(key);
+  return kind === "paragraph" || kind === "list" ? 4000 : 300;
+}
+
+/** Lines in one row of a document, and so in one detail: a text with more could not be read back. */
+export const CONTRACT_FIELD_MAX_LINES = 100;
+
+/** The largest signed PDF. Under the 12 MB a Server Action takes, with room for the rest of the form. */
+export const SIGNED_COPY_MAX_BYTES = 10 * 1024 * 1024;

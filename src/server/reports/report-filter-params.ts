@@ -1,4 +1,5 @@
 import { defaultLocale, resolveLocale } from "@/src/i18n/locales";
+import { parseBillingFilter, type BillingFilter } from "@/src/lib/billable";
 import { firstSearchParam, formDataStrings, listSearchParam } from "@/src/lib/search-params";
 import {
   addDays,
@@ -22,6 +23,7 @@ export type ReportSearchParams = {
   group?: string | string[];
   member?: string | string[];
   view?: string | string[];
+  billing?: string | string[];
 };
 
 export type ParsedReportSearchParams = {
@@ -34,6 +36,7 @@ export type ParsedReportSearchParams = {
   projectIds: string[];
   projectGroupIds: string[];
   memberIds: string[];
+  billing: BillingFilter;
   timezone: string;
 };
 
@@ -48,6 +51,7 @@ export function parseReportSearchParams(
     projectIds: listSearchParam(searchParams.project),
     projectGroupIds: listSearchParam(searchParams.group),
     memberIds: listSearchParam(searchParams.member),
+    billing: parseBillingFilter(firstSearchParam(searchParams.billing)),
   };
   const fallbackAnchor = parseAnchorDate(rawAnchor, "month", today);
 
@@ -95,6 +99,7 @@ export function reportSearchParamsFromFormData(formData: FormData): ReportSearch
     group: formDataStrings(formData, "group"),
     member: formDataStrings(formData, "member"),
     view: formString(formData, "view"),
+    billing: formString(formData, "billing"),
   };
 }
 
@@ -130,6 +135,8 @@ export function reportExportFieldsFromFilters(
   for (const projectId of filters.projectIds) fields.push(["project", projectId]);
   for (const projectGroupId of filters.projectGroupIds) fields.push(["group", projectGroupId]);
   for (const memberId of filters.memberIds) fields.push(["member", memberId]);
+
+  if (filters.billing !== "all") fields.push(["billing", filters.billing]);
 
   return fields;
 }

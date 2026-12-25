@@ -40,6 +40,7 @@ function entry(
     durationMinutes: overrides.durationMinutes ?? 120,
     description: overrides.description ?? "Feature work",
     source: overrides.source ?? "GRID",
+    billable: overrides.billable ?? true,
     timezone: overrides.timezone ?? overrides.member?.timezone ?? "Europe/Budapest",
     createdAt: overrides.createdAt ?? new Date("2026-07-10T10:00:00.000Z"),
     member: {
@@ -326,6 +327,38 @@ describe("report snapshots", () => {
     });
   });
 
+  /** Declared hours are billable unless the project is internal, so the filter leaves out only those. */
+  it.each([
+    ["billable", false],
+    ["nonbillable", true],
+  ] as const)(
+    "counts only the declarations the %s filter would show",
+    async (billing, isInternal) => {
+      const db = {
+        timeEntry: { findMany: vi.fn().mockResolvedValue([]) },
+        project: { findMany: vi.fn().mockResolvedValue([]) },
+        projectGroup: { findMany: vi.fn().mockResolvedValue([]) },
+        member: { findMany: vi.fn().mockResolvedValue([]) },
+        monthlyHourDeclaration: { findMany: vi.fn().mockResolvedValue([]) },
+      };
+
+      await getTimeEntryReportSnapshot(
+        {
+          periodStart: dateOnly("2026-09-01"),
+          periodEnd: dateOnly("2026-09-30"),
+          projectGroupIds: ["group-1"],
+          billing,
+        },
+        { db, now: () => new Date("2026-10-01T12:00:00.000Z") },
+      );
+
+      expect(db.monthlyHourDeclaration.findMany.mock.calls[0]?.[0].where.project).toEqual({
+        groupProjects: { some: { projectGroupId: { in: ["group-1"] } } },
+        isInternal,
+      });
+    },
+  );
+
   it("discloses nothing when nothing was declared", async () => {
     const db = {
       timeEntry: { findMany: vi.fn().mockResolvedValue([]) },
@@ -374,6 +407,63 @@ describe("report snapshots", () => {
    * failure would be quiet: a clause left as `equals` returns nothing for two selections,
    * and a label list out of order would name the wrong project in the PDF header.
    */
+  it("filters by the effective billable value, in the query and on the lines", () => {
+    const period = {
+      periodStart: dateOnly("2026-07-01"),
+      periodEnd: dateOnly("2026-07-31"),
+      mode: "INTERNAL" as const,
+      view: "USER" as const,
+    };
+    const where = (billing: "all" | "billable" | "nonbillable") =>
+      buildReportTimeEntryWhere(normalizeReportFilters({ ...period, billing }));
+
+    expect(where("all")).not.toHaveProperty("billable");
+    expect(where("all")).not.toHaveProperty("OR");
+    expect(where("billable")).toMatchObject({ billable: true, project: { isInternal: false } });
+    expect(where("nonbillable")).toMatchObject({
+      OR: [{ billable: false }, { project: { isInternal: true } }],
+    });
+
+    const snapshot = buildReportSnapshot({
+      filters: normalizeReportFilters(period),
+      generatedAt: new Date("2026-07-31T12:00:00.000Z"),
+      entries: [
+        entry({ id: "billed", durationMinutes: 60 }),
+        entry({ id: "switched-off", durationMinutes: 30, billable: false }),
+        entry({ id: "internal", durationMinutes: 15, project: { id: "ops", isInternal: true } }),
+      ],
+    });
+
+    expect(snapshot.lines.map((line) => [line.id, line.billable])).toEqual(
+      expect.arrayContaining([
+        ["billed", true],
+        ["switched-off", false],
+        ["internal", false],
+      ]),
+    );
+    expect(snapshot.summary).toMatchObject({ totalMinutes: 105, nonBillableMinutes: 45 });
+  });
+
+  it("costs a non-billable hour like any other, because it is still paid", () => {
+    const amounts = [true, false].map((billable) => {
+      const snapshot = buildReportSnapshot({
+        filters: normalizeReportFilters({
+          periodStart: dateOnly("2026-07-01"),
+          periodEnd: dateOnly("2026-07-31"),
+          mode: "INTERNAL",
+          view: "USER",
+        }),
+        generatedAt: new Date("2026-07-31T12:00:00.000Z"),
+        entries: [entry({ billable })],
+      });
+
+      return snapshot.mode === "INTERNAL" ? snapshot.summary.currencyTotals : null;
+    });
+
+    expect(amounts[0]).toHaveLength(1);
+    expect(amounts[1]).toEqual(amounts[0]);
+  });
+
   it("matches any of several projects, groups and members", () => {
     const filters = normalizeReportFilters({
       periodStart: dateOnly("2026-07-01"),

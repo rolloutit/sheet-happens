@@ -3,10 +3,13 @@ import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 
 import { isSupportedCurrencyCode } from "@/src/lib/member-preferences";
+import { getMissingSellerDetails } from "@/src/server/contracts/invoice-parties";
 import { prisma } from "@/src/server/db/client";
 import type { Prisma } from "@/src/server/db/generated/client";
 import { getObjectStorage, type ObjectStorage } from "@/src/server/storage";
 import { formatDateOnly, getMonthStart, normalizeDateOnly } from "@/src/server/time-tracking";
+
+import { invoiceNumberKey } from "./invoice-number";
 
 export const CONTRACTOR_INVOICE_MAX_BYTES = 10 * 1024 * 1024;
 
@@ -95,6 +98,11 @@ export async function uploadContractorInvoice(
     periodStart,
   });
 
+  // Without them nobody can tell whether the invoice names its issuer correctly.
+  if ((await getMissingSellerDetails(input.memberId)).length > 0) {
+    throw new ContractorInvoiceUploadError("Contractor business details are missing.");
+  }
+
   const objectKey = buildContractorInvoiceObjectKey({
     memberId: input.memberId,
     periodStart,
@@ -174,6 +182,8 @@ export async function uploadContractorInvoice(
         revisionCurrencyCode: timesheet.currentRevision.currencyCode,
         targetInvoice: workflow.targetInvoice,
       });
+
+      await requireUnusedInvoiceNumber(tx, { memberId: input.memberId, invoiceNumber });
 
       const document = await tx.document.create({
         data: {
@@ -310,6 +320,26 @@ export async function uploadContractorInvoice(
   } catch (error) {
     await storage.deleteObject(objectRef).catch(() => undefined);
     throw error;
+  }
+}
+
+/**
+ * An issuer may use an invoice number once, whatever became of the invoice that had it. Only the
+ * contractor's own invoices count: two companies can both have a `2026/1`, and that is shown to the
+ * admin instead (`getInvoiceChecksForAdmin`).
+ */
+export async function requireUnusedInvoiceNumber(
+  tx: Prisma.TransactionClient,
+  input: { memberId: string; invoiceNumber: string },
+) {
+  const key = invoiceNumberKey(input.invoiceNumber);
+  const earlier = await tx.contractorInvoice.findMany({
+    where: { timesheet: { contractorMemberId: input.memberId }, status: { not: "DELETED" } },
+    select: { invoiceNumber: true },
+  });
+
+  if (earlier.some((invoice) => invoiceNumberKey(invoice.invoiceNumber) === key)) {
+    throw new ContractorInvoiceUploadError("Invoice number was already used.");
   }
 }
 

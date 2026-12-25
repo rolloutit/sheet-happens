@@ -162,12 +162,28 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - End time must be after start time.
         - Changing the project or date can fail if the assignment is no longer valid.
 
+        ### One line, from any page
+
+        - Press \`⌘K\` (\`Ctrl+K\`) and type the time, the project and what you did: \`2h30 atlas code review\`.
+        - The row shows what will be saved. Enter saves it, and the message that follows can undo it.
+        - The beginning of the project's name is enough. If more than one fits, each has its own row.
+        - It is logged for today, unless you write a day beside the time or at the end: \`yesterday\`, \`monday\` or \`12.21\` (month, then day). A weekday means the last one.
+        - Write the time with a unit or a colon, or as a decimal: \`2h\`, \`45m\`, \`2:30\`, \`1.5\`.
+
         ### Timer
 
         - Start the timer for an assigned project and description.
         - Stop the timer when the work is done.
         - Stopping creates a normal time entry.
         - If the project becomes unavailable while the timer runs, stopping can fail and the error explains what needs admin attention.
+
+        ### Billable time
+
+        - Every entry is billable to the client unless you turn the \`$\` off, in the entry form, on the timer, or in a row's menu.
+        - Turn it off for time the client is not billed for, for example onboarding, internal meetings or fixing our own mistake.
+        - Time that is not billable still counts towards your hours and your pay.
+        - Time on an internal project is never billable, so the switch is not shown there.
+        - If you are not sure, leave it on.
 
         ### Quick actions
 
@@ -232,7 +248,7 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         ### Invoice upload
 
         - Upload the invoice only after timesheet approval.
-        - Enter invoice metadata, including invoice number, amount, issue date, and currency.
+        - Enter invoice metadata, including invoice number, net amount (without VAT), issue date, and currency.
         - Review the rendered PDF preview before submitting the invoice step.
         - The metadata is helpful, but the PDF remains the legal document.
 
@@ -483,6 +499,13 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Use pagination for older records; filters run on the server.
         - An inactive employee can remain in historical records, but the monthly missing overview is based on active employees.
         - If upload fails, check the System page for object-storage health and configuration.
+
+        ### Send to QUiCK
+
+        - Open **Reports**, then **QUiCK**, then **Payslips**, and choose the month.
+        - Check the gross salary that was read from the PDF, or type it in, then open the split. It follows the logged hours.
+        - **Approve and send** books exactly what you saw. Nothing is sent without it.
+        - A replaced PDF has to be approved again.
       `,
     },
     {
@@ -515,6 +538,13 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Assignment start and end dates control logging eligibility.
         - A member can log only inside the project and assignment validity windows.
         - Bulk assignment is useful when multiple people need the same project access.
+        - A client rate can be entered while assigning someone. It is optional and only administrators see it.
+
+        ### How the client pays
+
+        - A project is either hourly or fixed fee. New projects are hourly.
+        - A fixed-fee project lists its instalments in the project details, each with a date and an amount.
+        - People on a fixed-fee project need no client rate. If one is entered, it is billed on top of the fee.
 
         ### Search and filters
 
@@ -541,6 +571,8 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
 
         Rates resolve the monetary value of tracked time for timesheets and internal reporting. Incorrect rates can block submission or create mixed-currency months.
 
+        The **Rates and pay** page has four tabs: **Hourly rates**, **Client rates**, **Orders**, and **Base salaries and amendments**. The address names the open tab, so a link leads straight to it.
+
         ### Central rates
 
         - A central rate belongs to a member and date period.
@@ -553,7 +585,22 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Contractor project overrides can differ from the central rate.
         - Overrides apply only to the selected project.
         - Other projects continue to use the central rate.
-        - Overrides are useful when a contractor has a special project-specific billing rate.
+        - Use an override when the contractor is paid a different rate on that project. What the client pays is a client rate, not an override.
+
+        ### Client rates
+
+        - The **Client rates** tab shows what the client pays per hour, by person and project. Only administrators see it; the person it is about never does.
+        - The filters show the assignments with no client rate and those unchanged for a year.
+        - **History** lists the past and planned rates, and a wrong entry can be removed there.
+        - A client rate is optional. Hours on an hourly project without one are counted on the administrator dashboard.
+
+        ### Changing pay
+
+        - **Change pay** opens from this page, from a project's member list, and from the actions menu on the People page.
+        - One window holds the internal rate and the client rate. Fill in only what changes; the two can start on different days.
+        - Both are saved together. If one is refused, neither is saved.
+        - A change can be entered ahead of time and takes effect on its date.
+        - Employees have one internal rate for every project, so theirs is changed as the default rate.
 
         ### Currency rules
 
@@ -636,6 +683,7 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
 
         - Use date range filters to select the reporting period.
         - Filter by member, project, and project group.
+        - Filter by billing to see only billable or only non-billable time. The summary splits the hours either way.
         - Use server-side filtering for large datasets.
         - Review active filters before exporting.
 
@@ -646,10 +694,30 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Group filters help summarize related projects.
         - Missing rates should stay visible as missing, not silently become zero.
 
+        ### Revenue
+
+        - The **Revenue** tab shows what the clients pay for whole months, by person, project and month. Only administrators see it.
+        - It uses the client rate that was valid on the day of the work, so correcting a past rate also changes past revenue.
+        - Monthly declared hours are included here, unlike in the hours report. A declared month is counted at the rate of its first day.
+        - Hours on an hourly project without a client rate are shown separately and are missing from the revenue.
+        - A project fee counts in the month of its date. For fixed-fee projects the page also shows how much one hour brought in.
+        - Each currency has its own total. They are never converted or added together.
+
+        ### Margin
+
+        - The **Margin** tab shows what is left of the revenue after the people are paid, in forints. Only administrators see it.
+        - A contractor costs what their submitted timesheet says, or their internal rate until it is submitted.
+        - An employee costs their base salary and the employer contribution. A project gets as much of it as its share of the contracted hours of the month, or of all logged hours when there are more. The QUiCK split uses the same rule.
+        - What is left (leave, sick days, time not logged) is in the row **Salary not on a project**, or on the project whose QUiCK cost type is set for it.
+        - Enter the employer contribution and the monthly exchange rates at the bottom of the page.
+        - A row says **Incomplete** until every rate, salary and exchange rate it needs is entered. The page lists what is missing.
+        - Bonuses, benefits and overhead are not included.
+
         ### Exports
 
         - Cost-free exports hide hourly rates and calculated amounts.
         - Internal exports include rates and amounts and should be shared carefully.
+        - The export dialog warns when the PDF would contain non-billable time and can leave it out. The PDF itself never marks a line as non-billable.
         - PDF export uses Typst in the application runtime.
         - CSV or tabular exports should be checked for the same filters used on screen.
 
@@ -844,12 +912,28 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - A záró időnek későbbinek kell lennie a kezdő időnél.
         - Projekt vagy dátum módosításakor a mentés elbukhat, ha a hozzárendelés már nem érvényes.
 
+        ### Egy sorban, bármelyik oldalról
+
+        - Nyomd meg a \`⌘K\` (\`Ctrl+K\`) billentyűt, és írd be az időt, a projektet és hogy mit csináltál: \`2h30 atlas code review\`.
+        - A sor mutatja, mi kerül mentésre. Az Enter menti, az utána megjelenő üzenetben pedig visszavonhatod.
+        - A projekt nevének az eleje is elég. Ha több projektre illik, mindegyik külön sort kap.
+        - A mai napra kerül, hacsak nem írsz napot az idő mellé vagy a sor végére: \`tegnap\`, \`hétfő\` vagy \`12.21\`. A hét napja mindig a legutóbbit jelenti.
+        - Az időt mértékegységgel, kettősponttal vagy tizedes számként írd: \`2h\`, \`45 perc\`, \`2:30\`, \`1,5\`.
+
         ### Időmérő
 
         - Indítsd el az időmérőt egy hozzárendelt projektre és leírásra.
         - Állítsd le, amikor kész a munka.
         - Leállításkor normál időbejegyzés jön létre.
         - Ha a projekt futás közben elérhetetlenné válik, a leállítás hibára futhat, és az üzenet jelzi, miben kell admin segítség.
+
+        ### Számlázható idő
+
+        - Minden bejegyzés számlázható az ügyfélnek, hacsak ki nem kapcsolod a \`$\` jelet az űrlapon, az időmérőn vagy a sor menüjében.
+        - Akkor kapcsold ki, ha az időt nem számlázzuk ki az ügyfélnek, például betanulásnál, belső egyeztetésnél vagy saját hiba javításánál.
+        - A nem számlázható idő a munkaidődbe és a díjazásodba ugyanúgy beleszámít.
+        - Belső projekten az idő sosem számlázható, ezért ott nincs kapcsoló.
+        - Ha nem vagy biztos benne, hagyd bekapcsolva.
 
         ### Gyors műveletek
 
@@ -914,7 +998,7 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         ### Számlafeltöltés
 
         - Számlát csak jóváhagyott timesheet után tölts fel.
-        - Add meg a számla metaadatait, például számlaszámot, összeget, kiállítási dátumot és pénznemet.
+        - Add meg a számla metaadatait, például számlaszámot, nettó (ÁFA nélküli) összeget, kiállítási dátumot és pénznemet.
         - Beküldés előtt ellenőrizd a renderelt PDF előnézetet.
         - A metadata hasznos, de a PDF marad a jogi dokumentum.
 
@@ -1166,6 +1250,13 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Régebbi rekordoknál lapozz; a szűrés a szerveren fut.
         - Az inaktív alkalmazott a történeti listában maradhat, de a havi hiánylista csak aktív alkalmazottakból készül.
         - Feltöltési hiba esetén a Rendszer oldalon ellenőrizd az objektumtár állapotát és konfigurációját.
+
+        ### Küldés a QUiCK-be
+
+        - Nyisd meg a **Riportok**, azon belül a **QUiCK**, majd a **Bérjegyzékek** fület, és válaszd ki a hónapot.
+        - Ellenőrizd a PDF-ből kiolvasott bruttó bért, vagy írd be, aztán nyisd meg a szétosztást. Ez a rögzített órákat követi.
+        - A **Jóváhagyás és küldés** pontosan azt könyveli, amit láttál. Enélkül semmi nem megy el.
+        - Kicserélt PDF-et újra jóvá kell hagyni.
       `,
     },
     {
@@ -1198,6 +1289,13 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - A kezdő és záró dátum határozza meg az időrögzítési jogosultságot.
         - A tag csak a projekt és a hozzárendelés érvényességi ablakán belül tud időt rögzíteni.
         - A tömeges hozzárendelés ismétlődő beállításoknál hasznos.
+        - Hozzárendeléskor ügyféldíj is megadható. Nem kötelező, és csak adminok látják.
+
+        ### Hogyan fizet az ügyfél
+
+        - Egy projekt óradíjas vagy projektdíjas. Az új projekt óradíjas.
+        - A projektdíjas projekt adatlapján vannak a díjrészletek, dátummal és összeggel.
+        - Projektdíjas projekten nem kell ügyféldíj. Ha mégis van, a projektdíjon felül számít.
 
         ### Keresés és szűrők
 
@@ -1224,6 +1322,8 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
 
         Az óradíjak határozzák meg a rögzített idő pénzbeli értékét timesheethez és belső riporthoz. Rossz óradíj blokkolhatja a beküldést vagy vegyes pénznemű hónapot okozhat.
 
+        A **Díjak és bérek** oldalon négy fül van: **Óradíjak**, **Ügyféldíjak**, **Megrendelők**, valamint **Alapbérek és szerződésmódosítások**. A cím mutatja, melyik van nyitva, így a link egyenesen oda vezet.
+
         ### Központi óradíjak
 
         - A központi díj egy taghoz és dátumidőszakhoz tartozik.
@@ -1236,7 +1336,22 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Kontraktor projektfelülírás eltérhet a központi díjtól.
         - A felülírás csak a kiválasztott projektre vonatkozik.
         - Más projektek továbbra is a központi díjat használják.
-        - Akkor hasznos, ha egy kontraktornak projektspecifikus billing díja van.
+        - Akkor használd, ha a kontraktor az adott projekten más díjat kap. Amit az ügyfél fizet, az ügyféldíj, nem felülírás.
+
+        ### Ügyféldíjak
+
+        - Az **Ügyféldíjak** fül mutatja, mennyit fizet az ügyfél óránként, személyenként és projektenként. Csak adminok látják, az érintett soha.
+        - A szűrők megmutatják, hol nincs ügyféldíj, és hol nem változott egy éve.
+        - Az **Előzmények** a korábbi és a tervezett díjakat sorolja fel, a hibás bejegyzés ott törölhető.
+        - Az ügyféldíj nem kötelező. Az óradíjas projekten díj nélkül rögzített órák az admin irányítópulton látszanak.
+
+        ### Díj módosítása
+
+        - A **Díj módosítása** erről az oldalról, a projekt taglistájából és az Emberek oldal műveleti menüjéből nyílik.
+        - Egy ablakban van a belső óradíj és az ügyféldíj. Csak azt töltsd ki, ami változik; a kettő eltérő napon is indulhat.
+        - A kettőt egyszerre mentjük. Ha az egyik nem menthető, a másik sem változik.
+        - A változás előre is beírható, és a megadott napon lép életbe.
+        - Az alkalmazottnak egy belső óradíja van minden projektre, ezért azt a központi óradíjnál kell módosítani.
 
         ### Pénznem szabályok
 
@@ -1319,6 +1434,7 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
 
         - Dátumtartománnyal válaszd ki a riport időszakát.
         - Szűrj tagra, projektre és projektcsoportra.
+        - A számlázhatóság szűrővel csak a számlázható vagy csak a nem számlázható idő látszik. Az összesítő mindig külön mutatja a kettőt.
         - Nagy adatmennyiségnél szerveroldali szűrés fut.
         - Export előtt ellenőrizd az aktív szűrőket.
 
@@ -1329,10 +1445,30 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Csoportszűrők kapcsolódó projektek összesítését segítik.
         - Hiányzó díj maradjon hiányzóként látható, ne váljon csendben nullává.
 
+        ### Bevétel
+
+        - A **Bevétel** fül azt mutatja, mennyit fizetnek az ügyfelek egész hónapokra, személyenként, projektenként és havonta. Csak adminok látják.
+        - A munka napján érvényes ügyféldíjjal számol, ezért egy régi díj javítása a régi bevételt is módosítja.
+        - A havonta bevallott órák itt benne vannak, a munkaidő-riportban nincsenek. A bevallott hónap az első napján érvényes díjjal számít.
+        - Az óradíjas projekten ügyféldíj nélkül rögzített órák külön látszanak, és hiányoznak a bevételből.
+        - A projektdíj a dátuma szerinti hónapban számít. Projektdíjas projektnél az is látszik, mennyi bevétel jutott egy órára.
+        - Minden pénznemnek külön összege van. Nem váltjuk át és nem adjuk össze őket.
+
+        ### Árrés
+
+        - Az **Árrés** fül azt mutatja, mennyi marad a bevételből az emberek kifizetése után, forintban. Csak adminok látják.
+        - Egy alvállalkozó költsége a beadott timesheetje, a beadásig pedig a belső óradíja szerint számított összeg.
+        - Egy alkalmazott költsége az alapbére és a munkáltatói járulék. Egy projektre annyi jut belőle, amennyi része a havi munkaidőnek, vagy ha többet rögzített, az összes órájának. A QUiCK-szétosztás is így számol.
+        - Ami marad (szabadság, betegség, nem rögzített idő), az a **Projektre nem jutó bér** sorban van, vagy azon a projekten, amelyiknek a QUiCK-költségtípusa be van állítva hozzá.
+        - A munkáltatói járulékot és a havi árfolyamokat az oldal alján lehet megadni.
+        - Egy sor addig **Hiányos**, amíg minden szükséges díj, bér és árfolyam nincs megadva. Az oldal felsorolja, mi hiányzik.
+        - A bónusz, a béren kívüli juttatás és a rezsi nincs benne.
+
         ### Exportok
 
         - A költségmentes export elrejti az óradíjakat és számított összegeket.
         - A belső export díjakat és összegeket tartalmaz, ezért körültekintően oszd meg.
+        - Az export ablak figyelmeztet, ha a PDF-be nem számlázható idő is kerülne, és ki is hagyhatod. Maga a PDF sosem jelöl tételt nem számlázhatónak.
         - A PDF export Typst-tel készül az alkalmazás runtime-ban.
         - CSV vagy táblázatos exportnál ugyanazokat a szűrőket kell ellenőrizni, mint a képernyőn.
 

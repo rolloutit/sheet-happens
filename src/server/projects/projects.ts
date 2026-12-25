@@ -13,6 +13,7 @@ const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 
 export type ProjectLifecycleStatus = "ACTIVE" | "INACTIVE" | "ARCHIVED";
+export type ProjectBillingType = "HOURLY" | "FIXED_FEE";
 export type ProjectListSearchParams = Record<string, string | string[] | undefined>;
 export type ProjectStatusFilter = Exclude<ProjectLifecycleStatus, "ARCHIVED"> | "";
 export type ProjectTypeFilter = "internal" | "external" | "";
@@ -39,6 +40,8 @@ export type ProjectInput = {
   startsOn?: Date | null;
   endsOn?: Date | null;
   isInternal?: boolean;
+  /** How the client pays. Admin only: member pages never get it. */
+  billingType?: ProjectBillingType;
   notes?: string | null;
 };
 
@@ -48,6 +51,8 @@ export type CreateProjectInput = ProjectInput & {
 };
 
 export type UpdateProjectInput = ProjectInput & {
+  /** Required here: leaving it out would turn a fixed-fee project back into an hourly one. */
+  billingType: ProjectBillingType;
   projectId: string;
   actorMemberId: string;
   requestMetadata?: ProjectRequestMetadata;
@@ -80,6 +85,7 @@ export type AdminProjectRow = {
   startsOn: string | null;
   endsOn: string | null;
   isInternal: boolean;
+  billingType: ProjectBillingType;
   notes: string | null;
   assignmentCount: number;
   groupCount: number;
@@ -143,6 +149,7 @@ type ProjectManagementTransaction = {
         startsOn: Date | null;
         endsOn: Date | null;
         isInternal: boolean;
+        billingType: ProjectBillingType;
         notes: string | null;
         createdByMemberId: string;
         updatedByMemberId: string;
@@ -159,6 +166,7 @@ type ProjectManagementTransaction = {
         startsOn: Date | null;
         endsOn: Date | null;
         isInternal: boolean;
+        billingType: ProjectBillingType;
         notes: string | null;
         deletedAt: Date | null;
         updatedByMemberId: string;
@@ -191,6 +199,7 @@ type ProjectSelect = {
   startsOn: true;
   endsOn: true;
   isInternal: true;
+  billingType: true;
   notes: true;
   deletedAt: true;
 };
@@ -204,6 +213,7 @@ type ProjectRecord = {
   startsOn: Date | null;
   endsOn: Date | null;
   isInternal: boolean;
+  billingType: ProjectBillingType;
   notes: string | null;
   deletedAt: Date | null;
 };
@@ -270,6 +280,7 @@ type NormalizedProjectInput = {
   startsOn: Date | null;
   endsOn: Date | null;
   isInternal: boolean;
+  billingType: ProjectBillingType;
   notes: string | null;
 };
 
@@ -288,6 +299,7 @@ const projectSelect = {
   startsOn: true,
   endsOn: true,
   isInternal: true,
+  billingType: true,
   notes: true,
   deletedAt: true,
 } satisfies ProjectSelect;
@@ -407,6 +419,25 @@ export async function listProjectDirectoryForAdmin(
       internalProjects,
     },
   };
+}
+
+/**
+ * One project by id, whatever page of the directory it is on. Unlike the directory this also finds
+ * an archived one, which is a project with both `ARCHIVED` and `deletedAt` set.
+ */
+export async function getProjectForAdmin(
+  projectId: string,
+  deps: { db?: ProjectManagementDb } = {},
+): Promise<AdminProjectRow | null> {
+  const db = deps.db ?? (prisma as unknown as ProjectManagementDb);
+  const projects = await db.project.findMany({
+    where: { id: projectId, OR: [{ deletedAt: null }, { status: "ARCHIVED" }] },
+    orderBy: [{ name: "asc" }],
+    select: projectListSelect,
+  });
+  const project = (projects as ProjectListRecord[]).at(0);
+
+  return project ? mapProjectToAdminRow(project) : null;
 }
 
 export async function listProjectOptionsForAdmin(
@@ -762,6 +793,7 @@ function normalizeProjectInput(input: ProjectInput): NormalizedProjectInput {
     startsOn,
     endsOn,
     isInternal: Boolean(input.isInternal),
+    billingType: input.billingType ?? "HOURLY",
     notes,
   };
 }
@@ -876,6 +908,7 @@ function mapProjectToAdminRow(project: ProjectListRecord): AdminProjectRow {
     startsOn: project.startsOn ? formatDateOnly(project.startsOn) : null,
     endsOn: project.endsOn ? formatDateOnly(project.endsOn) : null,
     isInternal: project.isInternal,
+    billingType: project.billingType,
     notes: project.notes,
     assignmentCount: project._count.assignments,
     groupCount: groups.length,

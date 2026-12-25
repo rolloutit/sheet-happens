@@ -15,17 +15,40 @@ model Document {
   deletedByMemberId  String?        @map("deleted_by_member_id") @db.Uuid
 
   attendanceExport  AttendanceExport?
+  contractDocument  ContractDocument?
   contractorInvoice ContractorInvoice?
   hoursDeclaration  MonthlyHourDeclaration?
   leave             Leave?
   owner             Member?                 @relation("DocumentOwner", fields: [ownerMemberId], references: [id], onDelete: SetNull)
   payslip           Payslip?
   reportExport      ReportExport?
+  text              DocumentText?
 
   @@index([type, status])
   @@index([ownerMemberId, type])
   @@index([createdAt])
   @@map("documents")
+}
+
+/// What `⌘K` searches of a file's content (docs/universal-search.md §6), written by a background job.
+/// Not the text: its distinct words, folded and in alphabetical order. Only ever read through a join
+/// with the live document, so a deleted file is out of the search at once.
+model DocumentText {
+  documentId       String             @id @map("document_id") @db.Uuid
+  status           DocumentTextStatus
+  /// ` alma korte szilva `: every word has a space on both sides. Empty unless `READY`.
+  words            String             @default("")
+  extractorVersion Int                @map("extractor_version")
+  attempts         Int                @default(1)
+  /// A short code, never a message: a message can name the file.
+  error            String?
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([words(ops: raw("gin_trgm_ops"))], map: "document_texts_words_idx", type: Gin)
+  @@map("document_texts")
 }
 
 model ContractorInvoice {

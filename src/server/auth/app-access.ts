@@ -313,6 +313,17 @@ export async function requireActiveAppMemberForAction(): Promise<ActiveAppAccess
   return state;
 }
 
+/**
+ * Whether the member passes `requireAdminAppMemberForAction`, for a surface everyone may use but
+ * that shows an admin more. An admin without an authenticator app is treated as a plain member.
+ */
+export function hasAdminAccess(state: ActiveAppAccess): boolean {
+  return (
+    state.member.role === "ADMIN" &&
+    (isSecuritySetupOptionalInDev() || state.authUser.twoFactorEnabled)
+  );
+}
+
 export async function requireAdminAppMemberForAction(): Promise<ActiveAppAccess> {
   const state = await requireActiveAppMemberForAction();
 
@@ -380,6 +391,7 @@ export function mapMemberToShellProfile(member: Pick<AppMember, "currentProfile"
 export function mapMemberToShellUser(
   member: Pick<
     AppMember,
+    | "id"
     | "displayName"
     | "firstName"
     | "lastName"
@@ -395,6 +407,7 @@ export function mapMemberToShellUser(
     member.email;
 
   return {
+    id: member.id,
     name,
     email: member.email,
     role: member.role === "ADMIN" ? "Admin" : "Member",

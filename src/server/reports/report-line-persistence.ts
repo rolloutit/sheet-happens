@@ -72,6 +72,7 @@ export async function saveAdminReportLineEdits(
           localDate: true,
           durationMinutes: true,
           description: true,
+          billable: true,
           source: true,
           startedAt: true,
           endedAt: true,
@@ -118,7 +119,9 @@ export async function saveAdminReportLineEdits(
               removed: true as const,
               description: entry.description,
               durationMinutes: 0,
+              billable: entry.billable,
               durationChanged: false,
+              billableOnly: false,
             };
           }
 
@@ -126,9 +129,20 @@ export async function saveAdminReportLineEdits(
           const durationMinutes = edit.durationMinutes ?? entry.durationMinutes;
           const durationChanged = durationMinutes !== entry.durationMinutes;
 
-          if (description === entry.description && !durationChanged) return null;
+          const billable = edit.billable ?? entry.billable;
+          const recordedChanged = durationChanged || description !== entry.description;
 
-          return { entry, removed: false as const, description, durationMinutes, durationChanged };
+          if (!recordedChanged && billable === entry.billable) return null;
+
+          return {
+            entry,
+            removed: false as const,
+            description,
+            durationMinutes,
+            billable,
+            durationChanged,
+            billableOnly: !recordedChanged,
+          };
         })
         .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
 
@@ -136,21 +150,32 @@ export async function saveAdminReportLineEdits(
         return emptyResult();
       }
 
-      if (changedEntries.some(({ entry }) => entry.lockedByTimesheetRevisionId)) {
+      /*
+       * Whether the client is billed is no part of a timesheet: neither the submitted lines nor the
+       * contractor's pay read it. It is usually settled when the client invoice is put together,
+       * after the month was submitted, so that correction alone passes a lock. Anything else on the
+       * same entry does not.
+       */
+      const recordedChanges = changedEntries.filter(({ billableOnly }) => !billableOnly);
+
+      if (recordedChanges.some(({ entry }) => entry.lockedByTimesheetRevisionId)) {
         throw new ReportLinePersistenceError(
           "ENTRY_LOCKED",
           "A submitted timesheet locks one or more selected entries.",
         );
       }
 
-      await assertPeriodsOpen(tx, changedEntries);
-      await assertDailyTotals(tx, changedEntries);
+      if (recordedChanges.length > 0) {
+        await assertPeriodsOpen(tx, recordedChanges);
+        await assertDailyTotals(tx, recordedChanges);
+      }
 
       for (const {
         entry,
         removed,
         description,
         durationMinutes,
+        billable,
         durationChanged,
       } of changedEntries) {
         const before = serializeEntry(entry);
@@ -200,6 +225,7 @@ export async function saveAdminReportLineEdits(
           data: {
             description,
             durationMinutes,
+            billable,
             startedAt: durationChanged ? null : entry.startedAt,
             endedAt: durationChanged ? null : entry.endedAt,
             updatedByMemberId: input.actorMemberId,
@@ -221,6 +247,7 @@ export async function saveAdminReportLineEdits(
               ...before,
               description,
               durationMinutes,
+              billable,
               startedAt: durationChanged ? null : (entry.startedAt?.toISOString() ?? null),
               endedAt: durationChanged ? null : (entry.endedAt?.toISOString() ?? null),
               adminModifiedAt: now.toISOString(),
@@ -288,7 +315,13 @@ function normalizeEdits(edits: ReportLineEdit[]) {
       next.durationMinutes = edit.durationMinutes;
     }
 
-    if (next.description !== undefined || next.durationMinutes !== undefined) {
+    if (edit.billable !== undefined) next.billable = edit.billable;
+
+    if (
+      next.description !== undefined ||
+      next.durationMinutes !== undefined ||
+      next.billable !== undefined
+    ) {
       normalized.set(next.id, next);
     }
   }
@@ -402,6 +435,7 @@ function serializeEntry(entry: {
   localDate: Date;
   durationMinutes: number;
   description: string;
+  billable: boolean;
   startedAt: Date | null;
   endedAt: Date | null;
   adminModifiedAt: Date | null;
@@ -415,6 +449,7 @@ function serializeEntry(entry: {
     localDate: entry.localDate.toISOString().slice(0, 10),
     durationMinutes: entry.durationMinutes,
     description: entry.description,
+    billable: entry.billable,
     startedAt: entry.startedAt?.toISOString() ?? null,
     endedAt: entry.endedAt?.toISOString() ?? null,
     adminModifiedAt: entry.adminModifiedAt?.toISOString() ?? null,

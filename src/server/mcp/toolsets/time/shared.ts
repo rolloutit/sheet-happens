@@ -36,6 +36,7 @@ export type McpEntryView = {
   startTime: string | null;
   endTime: string | null;
   description: string;
+  billable: boolean;
   source: MemberTimeEntryRow["source"];
   locked: boolean;
   updatedAt: string;
@@ -52,6 +53,7 @@ export function toEntryView(row: MemberTimeEntryRow, actor: McpActor): McpEntryV
     startTime: row.startTime,
     endTime: row.endTime,
     description: row.description,
+    billable: row.billable,
     source: row.source,
     /*
      * A declared month's entry is reported `locked` whatever the timesheet says. It is corrected on
@@ -167,8 +169,9 @@ function durationTextForSoftLimit() {
 export function entryLine(entry: McpEntryView) {
   const clock = entry.startTime && entry.endTime ? ` ${entry.startTime}-${entry.endTime}` : "";
   const locked = entry.locked ? " [locked]" : "";
+  const notBillable = entry.billable ? "" : " [not billable]";
 
-  return `${entry.date}${clock}  ${entry.durationText}  ${entry.projectName}  ${entry.description}${locked}  (${entry.id})`;
+  return `${entry.date}${clock}  ${entry.durationText}  ${entry.projectName}  ${entry.description}${notBillable}${locked}  (${entry.id})`;
 }
 
 export function timerLine(timer: RunningTimerView | null, elapsedMinutes: number, actor: McpActor) {

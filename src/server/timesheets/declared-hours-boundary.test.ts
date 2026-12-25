@@ -141,6 +141,7 @@ function reportEntry(
     localDate: overrides.localDate ?? dateOnly("2026-09-10"),
     durationMinutes: overrides.durationMinutes ?? 120,
     description: "Atlas work",
+    billable: true,
     // `ReportTimeEntrySource` cannot express DECLARED by design — the filter is what guarantees it
     // never arrives — so the stub widens it to prove the filter, not the type.
     source: overrides.source as never,

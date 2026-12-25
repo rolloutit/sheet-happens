@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { foldCases } from "./text-search.cases";
 import { findFoldedMatch, foldForSearch, foldedIncludes } from "./text-search";
 
 describe("foldForSearch", () => {
+  it.each(foldCases)("folds %j", (text, folded) => {
+    expect(foldForSearch(text).folded).toBe(folded);
+  });
+
   it("lower-cases and strips Hungarian accents", () => {
     expect(foldForSearch("Árajánlat EGYEZTETÉS").folded).toBe("arajanlat egyeztetes");
     expect(foldForSearch("Őrült ütemű ír kód").folded).toBe("orult utemu ir kod");

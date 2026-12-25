@@ -3,6 +3,7 @@ import { firstSearchParam, listSearchParam, uniqueValues } from "@/src/lib/searc
 import { prisma } from "@/src/server/db/client";
 import { openRejectedTimesheetMonth } from "@/src/server/time-tracking/reopenings";
 import type { Prisma } from "@/src/server/db/generated/client";
+import { queueAcceptedInvoice } from "@/src/server/quick/sends";
 import {
   formatDateOnly,
   normalizeDateOnly,
@@ -948,6 +949,15 @@ export async function acceptInvoiceForAdmin(input: ReviewInvoiceInput, deps: { n
       },
     });
 
+    await queueAcceptedInvoice(
+      tx,
+      {
+        memberId: invoice.timesheet.contractorMemberId,
+        invoiceNumber: invoice.invoiceNumber,
+      },
+      now,
+    );
+
     const metadata = buildInvoiceReviewMetadata(invoice);
 
     await createTimesheetEvent(tx, {
@@ -1260,6 +1270,7 @@ async function getInvoiceForReview(tx: Prisma.TransactionClient, input: ReviewIn
       timesheet: {
         select: {
           id: true,
+          contractorMemberId: true,
           status: true,
           periodStart: true,
           periodEnd: true,

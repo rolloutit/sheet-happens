@@ -86,6 +86,7 @@ export const getContextTool: McpTool = {
                 projectId: context.runningTimer.projectId,
                 projectName: context.runningTimer.projectName,
                 description: context.runningTimer.description,
+                billable: context.runningTimer.billable,
                 startedAt: context.runningTimer.startedAt,
                 elapsedMinutes: elapsedMinutesFor(context.runningTimer.startedAt),
               }

@@ -148,6 +148,83 @@ Design rule: v1 avoids currency conversion. It can support multiple currencies g
 contractor monthly timesheet revision has exactly one currency. Currency changes are only allowed at
 month boundaries.
 
+## Client Rates
+
+What the client pays for a person's hour, or for a whole project. Admin only: never shown to the
+person it is about, and separate from the internal rates above
+(`docs/client-rates-and-billable-hours.md`).
+
+- One effective-dated client rate timeline per project assignment. Optional.
+- A project is `hourly` or `fixed_fee`. A fixed-fee project has instalments (project fees), and its
+  assignments may still carry a client rate, billed on top of the fee.
+- An hourly, non-internal project with billable time and no client rate on that day is reported as a
+  missing rate. A fixed-fee project is not.
+- A declared month is dated the 1st. For someone who joined later in it, the rate of their first day
+  on the project counts.
+- An archived person or project still takes a client rate, so the last hours can be priced. The
+  internal rate can no longer change there.
+- A new rate closes the one before it. The internal rule that a new currency starts on the first of a
+  month does not apply here; it protects contractor timesheets.
+- Client rates do not feed timesheets, contractor pay, the hours report, MCP or REST.
+- The revenue report (`/admin/reports/revenue`) is worked out live from them, so correcting a past
+  rate changes past revenue. It covers whole months, includes declared hours, counts a project fee in
+  the month of its date, and never adds two currencies together.
+- The margin report (`/admin/reports/margin`) takes the cost of the people from that revenue and shows it
+  in forints: submitted timesheets or internal rates for contractors, base salary and employer
+  contribution for employees, divided by the rule of the QUiCK report below. What is left of a salary
+  counts in the total cost, on the project its QUiCK cost type stands for or in a row of its own. The
+  contribution and the monthly exchange rates are entered by an admin, are used for nothing else, and a
+  row with anything missing shows no margin.
+- The QUiCK report (`/admin/reports/quick`) divides a finished month's gross salaries by
+  `hours on a project ÷ max(norm hours, all logged hours)`, and contractor fees by the submitted
+  timesheet. It lists the accepted invoices that are not in QUiCK, and an admin can send one from there.
+  Accepting a contractor invoice sends it too, when that is switched on.
+  A payslip is sent only after an admin has confirmed its gross salary and approved the split, and exactly
+  that is booked. The approval is pay data and is taken back when the file is replaced. What is checked in QUiCK is
+  never changed, and a cancellation is never sent. See [QUiCK integration](quick-integration.md).
+- Only `src/server/client-billing` reads them. `access.test.ts` there lists the few admin files that
+  may import it, so a new caller has to be added on purpose.
+- "Change pay" saves an internal and a client rate in one transaction: both or neither. The two may
+  start on different days.
+
+## Subcontractor Orders
+
+The signed paper behind a contractor's internal rate on one project
+(`docs/pay-changes-and-contracts.md`). Admin only; the contractor does not see it in the app.
+
+- One order per assignment and pay start, in versions, always in Hungarian and English.
+- draft → downloaded → signed, or void. A draft follows the rate; from `downloaded` on, text and
+  amounts never change, and an edit makes a new version.
+- The rate applies whether or not its order is signed. A missing or unsigned order is listed as open
+  work, never a block.
+- The amounts and the effective date come from the rate and cannot be typed over.
+- Orders of ended assignments, archived projects and archived people stay listed, apart from the open
+  work, because they are records.
+- An order never contains, or has a field for, the client rate.
+- Anonymizing a member deletes their business data and drafts. Finished and signed orders stay as
+  records, for 5 years after the contract ended; nothing deletes them by itself yet.
+
+## Base Salaries And Contract Amendments
+
+An employee's gross monthly base salary over time, and the signed paper behind each change of it. Admin
+only, like the orders above, and with the same life: versions, draft → downloaded → signed, or void.
+
+- One effective-dated timeline per employee. It is separate from the internal hourly rate, which the
+  employee can see and which a salary change leaves alone.
+- An amendment belongs to a person and the first day of a salary, has no project, and is in Hungarian
+  only.
+- It states the salary it replaces. The first salary on record therefore needs no amendment, and the
+  first change asks once for the earlier amount.
+- Removing a salary lets the one before it run on. An amendment already made for it is kept, and its
+  draft can no longer be finished.
+- A finished document that states another new or earlier pay than the app has now is marked in the list,
+  orders included. One uploaded from elsewhere is only compared on its new pay.
+- Becoming a contractor ends the salary on that day and drops a planned one. After a new hire the next
+  salary is a first one again, with nothing to amend.
+- The employee's identifiers live in `employee_legal_profiles`, read only by `src/server/contracts`.
+  They are masked on screen until asked for, appear in no audit row, log, report, MCP or REST answer,
+  and are deleted when the member is anonymized.
+
 ## Time Tracking
 
 Tracking mode:
@@ -177,6 +254,10 @@ Time entry:
 - Has a local work date, timezone, optional start/end instants, duration in minutes, description, and
   input source: grid, form, timer, or declared.
 - Project is mandatory.
+- Is billable to the client by default; the member can switch that off per entry. Time on an internal
+  project is never billable. The flag is about the client only: worked hours, timesheets and the
+  contractor's pay do not read it, and it is not in a timesheet snapshot
+  (`docs/client-rates-and-billable-hours.md`).
 - The source records are not individually approved.
 - Warnings such as more than 8 hours/day, overlaps, or very long sessions are data quality signals,
   not hard database blocks.
@@ -191,7 +272,8 @@ Editable period rule:
 - Users can edit open periods. A date is open only when **both** locks below are open.
 - Once a contractor submits a monthly timesheet, that member/month is locked.
 - Locked source time entries cannot be edited by the member.
-- Admin rejection or admin unlock is required for corrections.
+- Admin rejection or admin unlock is required for corrections. One exception: an admin may correct
+  only the billable flag of a locked entry, because no amount in the timesheet depends on it.
 - **Weekly time lock** (`docs/weekly-time-lock.md`): from 2027-01-05 00:00 Budapest, a week
   (Mon–Sun) closes at Monday 24:00 Budapest, the same instant for every member.
   A closed date refuses every write path (`DATE_CLOSED`): create, edit (old and new date), move,
@@ -314,7 +396,28 @@ Invoice roles:
 Admin invoice review:
 
 - Side-by-side timesheet snapshot and PDF preview.
-- No automatic match detection in v1.
+- `getInvoiceChecksForAdmin` reads the text of the PDF and says whether it holds our company's and
+  the contractor's name, address and tax number (from the details saved for the orders), the invoice
+  number as it was entered, and the timesheet's total. It also looks for the date of issue, the time
+  of the work (needed only when the invoice was issued after the month), the name of the service, the
+  hourly rate, and the timesheet's hours, in total or by project. One unit and one total in place of
+  the hours counts as a fault, and the admin is told so. The words for these are known in some twenty
+  languages (`invoice-words.ts`), because it is the foreign invoices that go wrong. VAT, reverse
+  charge and exemptions are left out on purpose. It advises: the admin decides, nothing is
+  accepted or refused by it, nothing is stored, and no file leaves the app. It finds a value
+  anywhere on the invoice and does not judge whether the invoice is lawful. A scan is read with OCR
+  (`ocr.md`) when the PDF's own text does not answer everything, and the admin is told so.
+- Our company's name, address and tax number are set by an admin on `/settings` (`company_profile`).
+  Without a saved name, the employer's of the attendance record is used.
+- A contractor cannot upload an invoice until their own business name, address and tax number are
+  known. They are asked once, in place of the upload form, and only for what is missing. They can
+  never change a detail that is there: it could be made to fit any invoice, and the orders print it.
+  Until an admin confirms or changes what a contractor entered, the review page says so
+  (`contractor_profiles.updated_by_member_id` is the contractor).
+- An invoice number can be used once by one contractor, whatever became of the earlier invoice
+  unless it was deleted. An upload with a used number is refused; case, spaces and the kind of dash
+  do not make it another number. The same number from **another** contractor is only shown to the
+  admin, because two issuers can both have a `2026/1`.
 - Admin can accept invoice set, reject invoice set with mandatory reason, or leave without status
   change.
 - Rejection reason is visible to the contractor.
@@ -348,6 +451,7 @@ Report filters:
 - Project.
 - Project group.
 - Member.
+- Billing: all, billable or non-billable time.
 - View mode: user view or project view.
 
 Export modes:
@@ -397,6 +501,9 @@ instance to dispatch at a time. Persisted cursors and idempotency recover delaye
 restart. This deliberately replaces the specification's external-scheduler recommendation while
 the application is deployed as a small internal service.
 
+A second loop of the same kind reads uploaded files for the search (`src/server/search/files`,
+`docs/universal-search.md` §6). It has a lock of its own, so a slow file never delays a reminder.
+
 Missing-hours flags are derived:
 
 - Active assignment exists for member/project/week.
@@ -410,6 +517,7 @@ One generic document metadata model should cover:
 - Contractor invoices.
 - Report exports.
 - Payslips.
+- Signed subcontractor orders.
 
 The database stores metadata and object-storage keys, not binary file blobs.
 
@@ -749,6 +857,29 @@ Server-side rules must enforce:
 - Payslips are included in v1.
 - Referenced business records use soft deletion by default. Hard delete is allowed only for
   unreferenced setup mistakes with extra admin care.
+- Members with no sign of life for 12 months are offered for archiving, never archived automatically
+  (`src/server/users/inactive-members.ts`). Hours, a sign-in, leave, an audited action or being
+  brought back all count as a sign of life.
+  - Every admin gets one digest on the first workday of the month, 9:00 company time, with the last
+    project and the date of the last hours. A member stays in it, with the time growing, until
+    archived or snoozed for a year.
+  - `/admin/people/inactive` archives only a member with no open work schedule and no unpaid
+    timesheet. The ordinary archive action on `/admin/people` has no such condition.
+- Archived members are offered for anonymization once their records no longer have to be kept
+  (`src/server/users/anonymization-due.ts`), on `/admin/people/inactive` and in the same monthly
+  digest. An admin decides, or snoozes the question for a year; nothing is anonymized automatically.
+  - The period is 8 years (`RETENTION_YEARS`), for employees and contractors alike, from the end of
+    the calendar year of the last hours, timesheet period, payslip period, contractor invoice, leave
+    or work schedule, whichever is latest: last hours in March 2026 means offered from 1 January 2035. A work schedule counts by its end, or by the archiving when it was never closed. With none
+    of these, the year of archiving counts. An invoice counts by its upload, because its own date is not
+    stored. The accountant has yet to confirm the period.
+  - Never offered: a member the app shows as employed before 1 January 2025, because pension rules
+    require keeping those records. That is an employee profile period, a work schedule or a payslip
+    starting before that day, or earlier hours or leave of someone whose first profile is employee.
+    Employment that was never entered with its real start is not recognized, so the page asks the
+    admin to check.
+  - An erasure request before the period ends is an admin's own decision on `/admin/people`, which
+    does not apply this rule.
 - GDPR erasure is anonymization (`src/server/users/anonymize.ts`): an admin runs it on an archived
   member from `/admin/people`, once, with no way back.
   - The member row stays under a numbered pseudonym ("Volt munkatárs #7"), so hours, timesheets,
@@ -763,8 +894,9 @@ Server-side rules must enforce:
     records, the name is inside the file; only the file name is replaced), report PDFs and
     attendance workbooks already generated, free text such as time-entry descriptions and
     rejection reasons, database and storage backups, and anything already in Google Calendar,
-    Slack or an inbox. How long payslips and invoices may be kept is a legal question the app does
-    not answer.
+    Slack or an inbox. The app never deletes payslips and invoices by itself.
+  - The words the search knows of those kept files are deleted, and the files are never indexed again,
+    so nobody finds them by the name inside.
 - Contractor monthly timesheets are single-currency. Currency-changing rates must begin on a month
   boundary.
 - Invoice uploads collect invoice number, declared amount, and currency as untrusted review metadata.

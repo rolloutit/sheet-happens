@@ -4,6 +4,7 @@ import {
   deleteSearchParamValue,
   firstSearchParam,
   formDataStrings,
+  idSearchParam,
   listSearchParam,
   setSearchParamList,
   uniqueValues,
@@ -21,6 +22,21 @@ describe("firstSearchParam", () => {
   it("falls back to an empty string", () => {
     expect(firstSearchParam(undefined)).toBe("");
     expect(firstSearchParam([])).toBe("");
+  });
+});
+
+describe("idSearchParam", () => {
+  const id = "01890a5d-ac96-774b-bcce-b302099a8057";
+
+  it("reads a record id", () => {
+    expect(idSearchParam(` ${id} `)).toBe(id);
+    expect(idSearchParam([id, "x"])).toBe(id);
+  });
+
+  it("refuses anything Postgres would error on", () => {
+    for (const value of [undefined, "", "1", `${id}0`, `${id}' OR 1=1`]) {
+      expect(idSearchParam(value)).toBeNull();
+    }
   });
 });
 

@@ -106,9 +106,7 @@ type ProjectAssignmentDb = {
   projectAssignment: {
     findMany(args: {
       where: {
-        project: {
-          deletedAt: null;
-        };
+        project: { deletedAt: null } | { id: string; deletedAt: { not: null } };
       };
       orderBy: Array<Record<string, "asc" | "desc">>;
       select: ProjectAssignmentListSelect;
@@ -363,15 +361,16 @@ export async function listProjectAssignableMembersForAdmin(
   return members.map(mapMemberToAssignableRow);
 }
 
+/** Of every live project, or of the one archived project named. */
 export async function listProjectAssignmentsForAdmin(
-  deps: { db?: ProjectAssignmentDb } = {},
+  deps: { archivedProjectId?: string; db?: ProjectAssignmentDb } = {},
 ): Promise<AdminProjectAssignmentRow[]> {
   const db = deps.db ?? (prisma as unknown as ProjectAssignmentDb);
   const assignments = await db.projectAssignment.findMany({
     where: {
-      project: {
-        deletedAt: null,
-      },
+      project: deps.archivedProjectId
+        ? { id: deps.archivedProjectId, deletedAt: { not: null } }
+        : { deletedAt: null },
     },
     orderBy: [{ active: "desc" }, { validFrom: "desc" }],
     select: {

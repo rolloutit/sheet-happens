@@ -6,7 +6,8 @@ import type { PdfTextItem } from "./pdf-text";
  * located by its text, its value is the numeric run on the same baseline to its right.
  *
  * Pure and deterministic. Only the three leave numbers, the period and the employee's name leave
- * this module; the tax id on the name line, salary and address are never kept.
+ * this module; the tax id on the name line, salary and address are never kept. The gross salary has a
+ * reader of its own, `gross-salary.ts`, which only the QUiCK integration may call.
  */
 
 export type PayslipLeaveFigures = {
@@ -31,14 +32,14 @@ export type PayslipLeaveParseFailure =
 export type PayslipLeaveParseResult =
   { ok: true; figures: PayslipLeaveFigures } | { ok: false; reason: PayslipLeaveParseFailure };
 
-type Fragment = { text: string; x: number; end: number; y: number };
+export type Fragment = { text: string; x: number; end: number; y: number };
 
 /** Items on one baseline are within this many units of each other. */
 const SAME_BASELINE = 1.5;
 /** A value sits within this many units of its label's baseline. */
-const VALUE_BASELINE = 2;
+export const VALUE_BASELINE = 2;
 /** The farthest a value may sit to the right of its label. */
-const VALUE_MAX_DISTANCE = 200;
+export const VALUE_MAX_DISTANCE = 200;
 /** Items closer than this are one word that the PDF split. */
 const GLUE_GAP = 2.5;
 /** How far above "Eddig felhasznált:" the "Összes:" label sits at most. */
@@ -60,12 +61,12 @@ const MONTHS = [
   "december",
 ];
 
-function normalizeText(value: string) {
+export function normalizeText(value: string) {
   return value.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
 /** Items on the same baseline and touching are joined, so a label split into pieces is whole. */
-function buildFragments(items: readonly PdfTextItem[]): Fragment[] {
+export function buildFragments(items: readonly PdfTextItem[]): Fragment[] {
   const usable = items.filter(
     (item) => item.str.trim() !== "" && Number.isFinite(item.x) && Number.isFinite(item.y),
   );
@@ -101,7 +102,7 @@ function buildFragments(items: readonly PdfTextItem[]): Fragment[] {
   return fragments.map((fragment) => ({ ...fragment, text: fragment.text.trim() }));
 }
 
-function findLabels(fragments: readonly Fragment[], label: string) {
+export function findLabels(fragments: readonly Fragment[], label: string) {
   return fragments.filter((fragment) => normalizeText(fragment.text) === label);
 }
 
@@ -130,7 +131,7 @@ export function parseDaysToHalfDays(text: string): number | null {
   return Number.isInteger(half) ? half : null;
 }
 
-function readPeriod(fragments: readonly Fragment[]) {
+export function readPeriod(fragments: readonly Fragment[]) {
   const matches = fragments
     .map((fragment) => {
       const match = /^(\d{4})\.\s*(\p{L}+)$/u.exec(fragment.text);
@@ -145,7 +146,7 @@ function readPeriod(fragments: readonly Fragment[]) {
 }
 
 /** The employee line is "Name (10 digits)"; the employer's tax number has a different shape. */
-function readName(fragments: readonly Fragment[]) {
+export function readName(fragments: readonly Fragment[]) {
   const names = fragments
     .map((fragment) => /^(.+?)\s*\((\d{10})\)$/u.exec(fragment.text)?.[1]?.trim())
     .filter((name): name is string => Boolean(name));

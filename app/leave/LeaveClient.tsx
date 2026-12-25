@@ -3,16 +3,17 @@
 import { CalendarDays, List, Plus } from "lucide-react";
 import type { Route } from "next";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { LeaveCalendar } from "@/src/components/sheet/LeaveCalendar";
 import { notify } from "@/src/components/sheet/Toast";
 import { Button } from "@/src/components/ui/Button";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { SegmentedControl } from "@/src/components/ui/SegmentedControl";
 import { formatList } from "@/src/lib/formatting";
 import type { SchedulePeriod } from "@/src/lib/work-schedules";
 import type { AllowanceSummary } from "@/src/server/leave/allowance";
+import { useHistoryParam } from "@/src/lib/use-history-param";
 import { useOverlayParam } from "@/src/lib/use-overlay-param";
 import { createLeaveAction } from "./actions";
 import { AllowanceOverview } from "./AllowanceOverview";
@@ -72,7 +73,8 @@ export function LeaveClient({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [createOpen, setCreateOpen] = useOverlayParam("new", "leave");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // In the URL, so that one leave can be linked to.
+  const [selectedId, setSelectedId] = useHistoryParam("leave");
   const calendarLabels = useLeaveCalendarLabels(`${month}-01`);
 
   // The dialog looks its leave up in the latest props, so an uploaded note shows up in place.
@@ -107,9 +109,8 @@ export function LeaveClient({
 
   return (
     <section className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:px-6 lg:px-8">
-      <SectionHead
-        title={t("page.title")}
-        subtitle={t("page.subtitle")}
+      <PageIntro
+        description={t("page.subtitle")}
         actions={
           <Button type="button" icon={Plus} onClick={() => setCreateOpen(true)}>
             {t("actions.add")}

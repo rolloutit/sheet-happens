@@ -70,6 +70,7 @@ export function getActionResultMessage(
     "databaseUnavailable",
     "failed",
     "bulkChanged",
+    "contractorDetailsConfirmed",
   ]);
 
   return knownResults.has(result) ? t(`actionResults.${result}`) : null;

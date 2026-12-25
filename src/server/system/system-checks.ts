@@ -10,6 +10,12 @@ import {
   type LeaveSlackChannelSetting,
 } from "@/src/server/leave-sync";
 import { renderTypstDocument } from "@/src/server/pdf";
+import {
+  indexableDocuments,
+  MAX_ATTEMPTS,
+  waitingDocuments,
+} from "@/src/server/search/files/indexer";
+import { isOcrAvailable } from "@/src/server/search/files/ocr";
 import { getObjectStorage, type ObjectStorage } from "@/src/server/storage";
 
 export type SystemCheckStatus = "pass" | "warning" | "fail";
@@ -22,7 +28,9 @@ export type SystemCheckId =
   | "googleOAuth"
   | "typst"
   | "notificationDispatcher"
-  | "leaveSync";
+  | "leaveSync"
+  | "fileIndex"
+  | "ocr";
 
 export type SystemCheckCode =
   | "ok"
@@ -43,7 +51,10 @@ export type SystemCheckCode =
   | "leaveSyncDisabled"
   | "leaveSyncInvalidConfig"
   | "leaveSyncNoSlackChannel"
-  | "leaveSyncFailures";
+  | "leaveSyncFailures"
+  | "fileIndexFailures"
+  | "ocrDisabled"
+  | "ocrUnavailable";
 
 export type SystemCheckDetail = {
   label: string;
@@ -73,6 +84,8 @@ export type RunSystemChecksDeps = {
   notificationJobs?: Pick<typeof prisma.jobRun, "findFirst">;
   leaveSyncs?: Pick<typeof prisma.leaveExternalSync, "count">;
   leaveSlackChannel?: () => Promise<LeaveSlackChannelSetting>;
+  documents?: Pick<typeof prisma.document, "count">;
+  ocrAvailable?: () => Promise<boolean>;
   storage?: ObjectStorage;
   typstRenderer?: typeof renderTypstDocument;
   now?: Date;
@@ -108,6 +121,8 @@ export async function runSystemChecks(deps: RunSystemChecksDeps = {}): Promise<S
   const now = deps.now ?? new Date();
   const checkedAt = now.toISOString();
 
+  const ocrAvailable = deps.ocrAvailable ?? (() => isOcrAvailable(env as NodeJS.ProcessEnv));
+
   const checks = await Promise.all([
     runApplicationConfigCheck({ env, checkedAt, now }),
     runDatabaseCheck({ env, checkedAt, db: deps.db }),
@@ -126,6 +141,8 @@ export async function runSystemChecks(deps: RunSystemChecksDeps = {}): Promise<S
       leaveSyncs: deps.leaveSyncs,
       leaveSlackChannel: deps.leaveSlackChannel,
     }),
+    runFileIndexCheck({ checkedAt, now, documents: deps.documents, ocrAvailable }),
+    runOcrCheck({ env, checkedAt, ocrAvailable }),
   ]);
 
   return {
@@ -256,6 +273,56 @@ export async function runLeaveSyncCheck(input: {
     }
 
     return { status: "pass", code: "ok", details };
+  });
+}
+
+/** How far the search has got with reading the uploaded files, and how many it could not read. */
+export async function runFileIndexCheck(input: {
+  checkedAt: string;
+  now: Date;
+  documents?: Pick<typeof prisma.document, "count">;
+  ocrAvailable: () => Promise<boolean>;
+}): Promise<SystemCheckResult> {
+  return timeCheck("fileIndex", input.checkedAt, async () => {
+    const documents = input.documents ?? prisma.document;
+    const canReadPictures = await input.ocrAvailable();
+    const [searchable, withoutText, waiting, failed] = await Promise.all([
+      documents.count({ where: { ...indexableDocuments, text: { is: { status: "READY" } } } }),
+      documents.count({ where: { ...indexableDocuments, text: { is: { status: "NO_TEXT" } } } }),
+      documents.count({ where: waitingDocuments(input.now, { canReadPictures }) }),
+      documents.count({
+        where: {
+          ...indexableDocuments,
+          text: { is: { status: "FAILED", attempts: { gte: MAX_ATTEMPTS } } },
+        },
+      }),
+    ]);
+    const details: SystemCheckDetail[] = [
+      { label: "searchableFiles", value: String(searchable) },
+      { label: "filesWithoutText", value: String(withoutText) },
+      { label: "waitingFiles", value: String(waiting) },
+      { label: "unreadableFiles", value: String(failed) },
+    ];
+
+    return failed > 0
+      ? { status: "warning", code: "fileIndexFailures", details }
+      : { status: "pass", code: "ok", details };
+  });
+}
+
+/** Whether scans and photos can be read. Without it everything else about the search still works. */
+export async function runOcrCheck(input: {
+  env: SystemCheckEnv;
+  checkedAt: string;
+  ocrAvailable: () => Promise<boolean>;
+}): Promise<SystemCheckResult> {
+  return timeCheck("ocr", input.checkedAt, async () => {
+    if (input.env.OCR_DISABLED === "true") {
+      return { status: "warning", code: "ocrDisabled", details: [] };
+    }
+    return (await input.ocrAvailable())
+      ? { status: "pass", code: "ok", details: [] }
+      : { status: "warning", code: "ocrUnavailable", details: [] };
   });
 }
 

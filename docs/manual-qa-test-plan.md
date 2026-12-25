@@ -1261,6 +1261,7 @@ Expected result:
 - The invoice panel is only available after admin approval.
 - The PDF upload succeeds and the page confirms the invoice was uploaded.
 - The timesheet status changes to invoiced.
+- The amount field asks for the net amount, without VAT, and starts with the approved total.
 - The invoice summary shows invoice number, amount, file name, upload time, and uploaded status.
 - Uploading a second invoice for the same approved revision is blocked.
 - The audit log contains an `invoice.uploaded` row.
@@ -1313,10 +1314,63 @@ Expected result:
 - The uploaded PDF is visible to the admin before acceptance.
 - The admin can compare the PDF manually with the approved timesheet totals.
 - The review page shows whether the declared invoice amount matches the system amount.
+- An invoice uploaded with its gross amount (net + 27% VAT) also says `Matches`, with a line that names
+  the net amount and the VAT. Any other difference says `Mismatch`.
 - Accepting the invoice changes the timesheet status to accepted.
 - The invoice status changes to accepted and can no longer be reviewed again.
 - The audit log contains an `invoice.accepted` row.
 - The timesheet event history contains an invoice accepted event.
+
+### Uploaded Invoice Is Checked Against The Parties And Earlier Invoices
+
+Set up: as `{ADMIN_EMAIL}`, fill in `https://{DOMAIN_NAME}/settings?section=company`.
+
+1. As `{CONTRACTOR_EMAIL}`, upload an invoice made out to our company, with a new number, the date of
+   issue, the month of the work, the timesheet's hours, hourly rate and net amount on it.
+2. As `{ADMIN_EMAIL}`, open the invoiced timesheet and read `Automatic check`.
+3. Repeat with an invoice made out to another company.
+4. Repeat with an invoice whose PDF shows another net amount than the timesheet, leaving the amount
+   in the upload form as it was filled in.
+5. Repeat step 1 with a scan of the invoice.
+6. As the contractor, upload an invoice in another month with a number that was used before, then
+   the same number in lower case.
+7. Upload an invoice with a number another contractor already used.
+8. Upload invoices in English and in another language, with the hours of the timesheet on them: once
+   as one total, once by project.
+9. Upload an invoice with `1 pc` and the total in place of the hours.
+10. Upload an invoice that was issued in the next month and does not say when the work was done.
+
+Expected result:
+
+- Step 2: every line says OK, and the summary says everything was found.
+- Step 3: the buyer's lines say `check this`.
+- Step 4: the timesheet amount says `check this`, although the entered amount still matches.
+- Step 5: the same as step 2, with a note that the invoice was read by text recognition.
+- Step 6: both uploads are refused with a message about the used number. The timesheet stays approved.
+- Step 7: the upload works, and the admin sees who used the number, with a link to that month.
+- Step 8: the date of issue, the service, the hours and the hourly rate say OK on each.
+- Step 9: the hours and the rate say `check this`, and a sentence tells the admin to ask for an
+  invoice with the hours on it.
+- Step 10: the date of the work says `check this`.
+- Where our company's details are not filled in, the line says there is nothing to compare with, and
+  the panel links to the settings.
+- Accepting and rejecting stay possible whatever the check says.
+
+### Contractor Adds Their Business Details Before The First Invoice
+
+1. As a contractor without business details, open an approved month on `https://{DOMAIN_NAME}/timesheets`.
+2. Enter `none` as the tax number and save, then enter the real details and save.
+3. Upload an invoice.
+4. As `{ADMIN_EMAIL}`, open that timesheet, compare the details in `Automatic check` with the invoice
+   and click `Looks right`.
+5. As the contractor, open the next approved month.
+
+Expected result:
+
+- Step 1: the page asks for the business name, registered office and tax number. There is no upload form.
+- Step 2: `none` is refused. After the real details, the upload form appears.
+- Step 4: the panel shows what the contractor entered. After the click the note is gone.
+- Step 5: the upload form is there at once.
 
 ### Admin Can Mark Accepted Invoice As Paid
 
@@ -2096,7 +2150,7 @@ Run these tests as `{ADMIN_EMAIL}` with TOTP enabled and verified.
 
 Expected result:
 
-- The Rates admin page opens without errors.
+- The `Rates and pay` admin page opens without errors.
 - Members are listed with profile, status, current central rate, and override count.
 - The page remains usable on laptop width without horizontal page overflow.
 
@@ -4294,6 +4348,19 @@ surfaces, and every table on it goes through `DataTable` in responsive mode — 
   table semantics at all.
 - All of the above reads correctly in Hungarian and English, in both themes.
 
+### Contractor Pages On A Phone
+
+At 360px and 412px wide, signed in as a contractor and then as an admin, in both languages:
+
+- `/dashboard` never scrolls sideways. The contractor's cards end at the same right margin as they
+  start on the left, and only the monthly timesheet stepper scrolls, inside its own card, to all
+  five steps.
+- `/settings` never scrolls sideways. In the profile card the read-only badge drops below the name
+  when they do not fit on one line, and the name, e-mail and profile rows end inside the card; a
+  very long e-mail wraps.
+- `/timesheets` (contractor only) never scrolls sideways. The month buttons scroll inside their own
+  card, and so does the stepper.
+
 ## Dashboard Greeting Uses The First Name
 
 The dashboard heading greets the signed-in member by the first name stored on their member record,
@@ -4905,6 +4972,10 @@ Set-up: as for "Leave Allowance And Work Schedules". Sign in as an admin.
 - Pick a year and several months: one table per month, a column per employee employed in it (admins
   with the employee profile included) in Hungarian name order, sticky date column on a narrow
   window. Weekends are grey; a public holiday is red and labelled "public holiday".
+- Scroll down past a table's header: the names stay under the app header, each over its own column,
+  until the table's last row has gone by. On a narrow window scroll the table sideways: the names
+  move with the columns and "Date" stays on the left. With several months open each table shows its
+  own names. Check both themes.
 - Cells: a 40 h employee shows 09:00–17:00, Bence Nagy 09:00–13:00; a full-day leave shows
   "Vacation" / "Sick leave"; a half day shows the worked half's times with "½ vacation" or "½ sick
   leave"; a morning and an afternoon leave on the same day show both halves. A 32 h employee's
@@ -5075,8 +5146,293 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
   opens without animation.
 - Both languages and both themes, the dialogs and the gift on a phone.
 
+## Jump Anywhere (`⌘K`)
+
+Plan: `docs/universal-search.md`, steps 1 to 6. Pages, functions, data, time entries, notes, the
+content of files, the manual, stepping into a person or project, and recent items. Run as an admin, an employee and a contractor, in Hungarian and English.
+
+### Opening
+
+1. On any page press `⌘K` (`Ctrl+K` on Windows and Linux): the palette opens with the field focused.
+   It also opens while typing in a filter field. Press it again, or `Esc`: it closes and the focus is
+   back where it was.
+2. The header pill opens it too and shows the key of this machine. On a phone a magnifier button
+   stands in for the pill, and the header still fits with a timer running.
+3. With a drawer or dialog open the shortcut does nothing, so half-typed data is not lost.
+
+### Finding
+
+4. With nothing typed the list is short: functions, then pages. On `/time` that page's own commands
+   come first, with their keys.
+5. Type `oradij`, `rates`, `projektet`, `szabi`: each finds its page or function, without accents, in
+   either language and with a Hungarian ending. `invite member` and `member invite` give the same row.
+6. Type `payslips` as an admin who is an employee: two rows, one marked `Admin`.
+7. Type nonsense: the list says that nothing matches. Reopen: the field is empty.
+8. As a contractor search for `invite`, `people`, `audit`, `accountant`: nothing admin-only appears.
+
+### Running
+
+9. `↑`/`↓` and `Enter` open a row, a click does the same, and `⌘Enter` or `⌘`-click opens a page in a
+   new tab.
+10. From the dashboard run `New entry`, `Start timer`, `Add leave`, and as an admin `Invite member`,
+    `New project`, `New project group`, `Bulk assign`, `Add leave for someone`: each lands on its page
+    with the form open, and closing the form does not reopen it on reload.
+11. Start a timer: the palette offers `Stop timer` instead, and running it stops the timer in place.
+12. On `/settings` jump to another section: it changes without leaving the page. On a phone the page
+    scrolls to the section.
+13. `Light theme`, `Dark theme`, `System theme` and the language switch act at once. `Sign out` asks
+    first.
+
+### Data, as an admin
+
+14. Type a name without accents: the person, their assignments, rates, payslips or timesheets, and
+    leave come in groups **below** the pages and functions, and no row already on screen moves.
+15. Add a month in either language (`lena december`, `lena bérjegyzék nov`): only that month is left.
+    Try an invoice number, a payslip's file name and a status (`kifizetve`, `rejected`).
+16. Open one row of each group: a person opens their page, a project its details, a group its
+    members, rates that person's drawer, a payslip the **filtered list and not the PDF**, a timesheet
+    and an invoice the review page, a leave the filtered leave list. Close a drawer and reload: it
+    stays closed.
+17. An inactive person and an archived project are found, last in their group, with a label. The
+    archived project's drawer has nothing to edit, assign or end.
+    An archived person is found as well, labelled `archived`: `Enter` opens their page with the notice on
+    top, and `Tab` lists no `Edit details`, `Rates`, `Leave` or report. An anonymized person is not found
+    at all, and a non-admin finds none of these people.
+18. With more than five hits the heading says how many there are. `Open all … in the list`, where it is
+    offered, opens a list that holds all of them.
+19. Search for a word from a leave note: the row says `found in the note` and does not quote it. No row
+    ever shows an amount or says that a leave is sick leave.
+20. The last row searches the audit log for what was typed.
+21. As an admin **without** an authenticator app (where one is required): only your own data is found.
+
+### Data, as everyone else
+
+22. As an employee: your own leave by note, month and `szabadság` / `betegszabadság` (opens its
+    details), and your own payslips by month.
+23. As a contractor: your own timesheets and invoices by month, number, status and rejection reason.
+24. As either, search for a colleague's name, a project, and a word from a colleague's leave note:
+    nothing is found.
+25. Turn the network off and type: pages and functions still work, and one line says that the data
+    search failed.
+
+### Time entries and notes
+
+26. As anyone, type a word from the description of your own entry, without accents and with a Hungarian
+    ending (`egyeztetést`): it is under `My time entries`. A project's name and a month find your
+    entries too. `Enter` opens that day on `/time`.
+27. Log the same description on the same project on three days: one row, with `3×` and the last date,
+    and it opens the last day. Delete an entry: it is no longer counted.
+28. As an admin, type a colleague's name and a word from their entry: the row names the person and the
+    project, and opens that person's day in the reports. As that colleague's teammate, nothing of
+    theirs is found.
+29. Correct someone's entry as an admin with a reason, then search for a word of the reason: the admin
+    finds it with `found in the correction reason`; the member does not find it by that word.
+30. Declare a month with a note: the member finds it by the note, the project and the month, and an
+    admin by the person as well. The time entry behind it is not listed a second time.
+31. As an admin, search for a word from each of these: the reason of a reopened week, of a profile
+    change, of a rejected or unlocked timesheet, the note on a rate and on a leave allowance. Each row
+    says where the word was found and does not quote it. A member finds none of them, except the
+    rejection reason written to them.
+32. Export a report to PDF and send the attendance record to the accountant: the report is found by its
+    title and opens with the same filters, the send by its subject, month and recipient. A sick-note
+    send is not found.
+
+### Files
+
+33. Upload a contractor invoice (PDF). Within a minute its contractor and an admin find it by a word
+    that is only inside the PDF: the row says `found in the file`, quotes nothing and shows no amount.
+    A name and such a word together (`lena parking`) find that person's file only.
+34. As an admin, do the same with a payslip, a declared month's proof and a sick note in PDF.
+35. As an employee, find your own payslip by a word or an amount in it. Then search for your tax id, TAJ
+    number and bank account, together and in groups: nothing is found, for an admin either.
+36. **As a member, search for a word that is only in a colleague's payslip, invoice, proof or sick note:
+    nothing is found.** Open the address of such a file, copied from an admin's browser: it is refused.
+37. Delete a payslip or replace a sick note: the old file's words stop finding it at once. Archive a
+    member, then anonymize them: no file of theirs is found by its content any more.
+38. Upload a password-protected PDF and a photo without any text: each is still found by person and month.
+    `/admin/system` counts them under `Files without text`, and warns only about files that could not
+    be read after several attempts.
+    - Attach a sharp, straight phone photo of a printed sick note, and upload a scanned invoice (PDF). In a
+      few minutes each is found by a printed word in it, by its owner and an admin, and by nobody else.
+    - Search for the TAJ number, the birth date and any other number on the photographed note: nothing is
+      found by them. On the scanned invoice an amount is found.
+    - `/admin/system` shows `Reading scans and photos` as passed. A tilted, blurred or handwritten note may
+      stay without text; that is not a defect (`docs/ocr.md`).
+
+### Stepping in, as an admin
+
+39. Find an employee and press `Tab`: their overview, edit form, rates, payslips, leave, this month's report and
+    projects are listed, the name stands beside the field, and the field is empty. For a contractor
+    there are timesheets instead of payslips and leave. Open each: the page shows that person only.
+40. Type inside: only this list is filtered. `Tab` on one of the projects lists its people. An
+    assignment that has ended is last, marked `inactive`.
+41. `Backspace` in the empty field goes back one level at a time and restores what was typed. Holding it
+    down to clear a text does not step out. The name beside the field does the same on click and on
+    `Enter`.
+42. `Tab` on a row without an arrow moves to the close button, as in any dialog. On a phone the arrow at
+    the end of the row steps in.
+
+### Recently opened
+
+43. Open a person, a payslip and a leave from the palette, then press `⌘K`: they are on top under
+    `Recently opened`, the last one first and selected, each with its kind. At most five are shown.
+44. Rename a project that is listed there and open the palette again: it has the new name. Archive a
+    member who is listed: they are gone from it.
+45. As a member, open one of your own months: it is listed. In the browser's storage there is only a type
+    and an id, no name.
+46. Sign out and sign in as somebody else in the same browser, then as yourself: nothing is listed.
+47. A page, a function, a time entry and `Open all … in the list` are not remembered.
+
+### Manual
+
+48. Type a word from the title of a chapter in either language (`óradíjak`, `notifications`): it is under
+    `Manual`, below the data. `Enter` opens the Help page at that chapter, from the Help page as well.
+49. As an employee and as a contractor, search for `audit` and `people and access`: no admin chapter is
+    found, and neither profile finds the chapter written for the other.
+
+### Logging time in one line
+
+50. On the dashboard type `2h30`, the beginning of one of your projects and a description: a row under
+    `Log time` shows the description, 2.5 h, the project and today. `Enter` saves it and a message says
+    so; `/time` has the entry. Do it again on `/time` itself: the day shows it at once.
+51. Press `Undo` in the message: the entry is gone.
+52. Type only the first word of a name that two of your projects share: each has a row, and `Enter`
+    saves the selected one.
+53. Add `tegnap`, `hétfő` or a date such as `12.21` beside the time or at the end: the row shows that day.
+    In the middle of the description such a word stays part of it.
+54. Leave out the description, then the project: a grey row says what is missing and `Enter` does
+    nothing. The same for a day on leave, in a submitted month or in a closed week, with the reason.
+55. Type a project you are not assigned to: it is neither offered nor named. A project with declared
+    hours says that it declares monthly.
+56. `8 atlas`, `2026 december` and other searches that start with a number offer nothing to save.
+
+## Billable Time
+
+Every entry is billable to the client unless its `$` is switched off. The setting is about the client
+only: hours, timesheets and pay are the same either way. Design:
+`docs/client-rates-and-billable-hours.md`.
+
+### Logging
+
+- In the entry dialog, `Billable to the client` is on for a new entry. The info button beside it
+  explains when to turn it off, on hover, on click and on a tap; Escape closes the explanation and
+  leaves the dialog open.
+- Save an entry with it off: its row in Days carries a struck-through `$` that a screen reader reads
+  as `Not billable`. The row menu switches it back and forth. The day, week and month totals do not
+  change.
+- Switch the `$` off in the timer bar and start: the running row carries the mark, and so does the
+  entry after stopping. The bar is back to billable for the next timer. Continuing a row, copying a
+  day and duplicating a week keep the source entry's setting; so does deleting and undoing.
+- With an internal project selected there is no switch, in the dialog or the timer bar.
+- A closed week or a submitted month refuses the change, like any other edit.
+- A contractor's timesheet preview and amount are the same before and after switching an entry off.
+
+### Reports
+
+- `/admin/reports` splits the total into billable and non-billable hours when there are any of the
+  latter. Time on an internal project counts as non-billable.
+- The billing filter shows all, only billable or only non-billable time. It is in the URL as
+  `billing`, survives switching view and period, and `Clear` resets it.
+- In edit mode each line has the `$`, except on internal projects. Under a billing filter, a line
+  that no longer matches moves to the removed lines, from where it can be put back, and saving does
+  not delete it.
+- Save a change of the `$` alone on an entry of a submitted month: it goes through with a reason, the
+  member is notified, and the audit log shows `billable` before and after. The timesheet's own figures
+  do not move. Change the hours of the same entry as well: the save is refused as locked.
+- The export dialog says how many non-billable hours the PDF would hold and can leave them out; the
+  preview and the downloaded file follow. The PDF never says that a line is not billable.
+
+### Agents and API
+
+- Over MCP, `time_create_entry`, `time_update_entry` and `timer_start` accept `billable`, and entries
+  come back with it. `admin_report` filters with `billing` and returns the non-billable minutes.
+- `GET /api/v1/hours` returns `billable` per entry; `billing=nonbillable` filters the page and the
+  range total alike, and an unknown value answers `400`.
+
+## Person Page
+
+Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light and dark.
+
+### Getting there
+
+- `⌘K`, a name, `Enter`: the person's page opens, with their name as the title. On `/admin/people` the
+  name leads to the same page, and the pencil still opens the edit drawer. An anonymized
+  row's name is not a link.
+- `Edit details` opens the edit drawer. The browser's Back returns to the page.
+- An old link to `/admin/people?member=<id>` still opens the drawer.
+
+### What it shows
+
+- An employee: hours, projects, rate, payslips, leave. A contractor: timesheets and invoices instead of
+  payslips and leave. Somebody who changed profile: the paperwork of both.
+- The hours of this and the last month equal the month's report for that person, plus the declared
+  hours, which are named separately.
+- Ended projects are last and marked, with their dates. An archived project says so.
+- A contractor's timesheet shows the hours and amount of its review page. Reject one and have the
+  contractor change an entry without submitting again: the Hours section moves, the row does not.
+- A planned rate is listed with its first day under the current one.
+- The vacation balance equals the one on `/admin/leave`. A leave's note is under its
+  days, a long one wrapped.
+- Client rates and project fees appear nowhere.
+- `Needs attention` names what is waiting (a submitted timesheet, a missing payslip, an unsigned order,
+  a missing sick note), and each line opens the place to deal with it. Deal with one and return: the
+  line is gone. With nothing to do it says so.
+- Change an employee's base salary on `/admin/rates` without making an amendment: their page says from
+  which day the new salary has none, and the line opens the list of amendments. Start a draft, download
+  it, then upload the signed copy: the line changes each time and is gone at the end. The amount is
+  never on the page, and somebody with only a first salary has no such line.
+- An inactive person's page opens and asks for nothing new. It still lists a timesheet that waits.
+- Filter `/admin/people` to archived and open one: a large notice on top says "Archived person" and since
+  when. There is no `Edit details`, and no link to rates or leave. The hours are of the last months with
+  any, and every project is ended. The notice leads back to the archived people; restore the person there,
+  and their page is the usual one again.
+- Open and reload the page, then look at `/admin/audit`: there is no new entry.
+- On a phone the sections stand under each other and nothing scrolls sideways.
+
+### Who cannot see it
+
+- As a member and as a contractor, open a colleague's address, your own, and one with a made-up id: all
+  three end on the same "Admin access required" page.
+- As an admin, open `/admin/people/nonsense`, a made-up id, and the address of an
+  anonymized person: "Person not found", without a name or an email.
+
+## Page Titles
+
+The sticky header names the page; the page itself does not say it again.
+
+- Open every item of the menu, then Settings, Help, My rates and the notifications page, in Hungarian and
+  in English. The name and the scope (`Admin`, `Everyone`, …) are in the header only. The page starts with
+  one short description, with its figures and buttons in the same row on a wide screen and below it on
+  a phone.
+- `/notifications` says `Notifications` in the header, not `Dashboard`.
+- `Revenue` and `Margin` are named by the open tab under `Reports`.
+- A page about one thing keeps its own title: a person, a submitted timesheet, an order or a contract
+  amendment (with the type of the document above the name), and `Inactive members`. The header then shows
+  the section it belongs to.
+- On a phone a long name, such as `Munkaidő-nyilvántartás`, wraps in the header and is not cut off.
+- With a screen reader, every page has exactly one heading of level 1, and no level is skipped.
+
+## Admin Pages On A Phone And The Security Card
+
+At 320px and 375px wide, signed in as an admin who is also an employee, in Hungarian and English:
+
+- `/admin/leave` never scrolls sideways. The payslip reconciliation button breaks into two lines when its
+  label is too long, and the allowance table scrolls inside its own box.
+- In the calendar view of `/admin/leave` and on `/leave`, step to another month: the "This month" button
+  goes below the arrows when it does not fit, and the page still does not scroll sideways.
+- `/admin/reports` never scrolls sideways with any period, by user and by project. The period and view
+  switches wrap, the weekly bars scroll inside their own card, and long names in the lists end in `…`.
+- `/admin/system` never scrolls sideways. Long variable names break inside their box.
+- `/help?tab=connector` never scrolls sideways, in Hungarian either.
+
+In Settings, under `Security and sign-in`, the first card is fully in the chosen language. In Hungarian it
+says `Biztonság`, `Védett`, `Bejelentkezési módok` and `Kezeld a bejelentkezési módokat és a fiókod
+védelmét.`, with no English text on it.
+
 ## Regression Checklist For Every Release
 
+- A person found with `⌘K` opens their page, with `Edit details` leading to the edit drawer; nobody but an
+  admin can open it.
 - An employee can record vacation and sick leave from yesterday on, a half day only on a single
   date, and never an overlap.
 - Colleagues see each other's leave as `Away` only; the sick note is reachable by its owner and
@@ -5291,3 +5647,194 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
 - An admin's agent can correct a member's entry or approve a timesheet only after the client asks for
   confirmation; the member is notified, and the audit log shows the change came through the agent.
 - After an admin is demoted, the same connected app loses the team tools on its next request.
+- On the first workday of the month at 9:00 company time every admin gets one `Inactive members`
+  notification, listing each member with no sign of life for 12 months, their last project and the
+  date of their last hours. Nothing is sent when the list is empty, or on any other day.
+- `/admin/people/inactive` archives a listed member after the usual confirmation. The button is
+  disabled while the member has an open work schedule or an unpaid timesheet.
+- `Don't ask for a year` moves the member to the second list for every admin and keeps them out of the
+  next digests; `Ask again` puts them back.
+- An archived member whose last hours, timesheet, payslip, invoice and leave, and the end of their work
+  schedule, are all from 8 full years ago or more appears under `Can be anonymized` on `/admin/people/inactive` and in the same monthly
+  notification, which is also sent when only such members exist. The button opens the usual dialog
+  that asks for the name; an employee the app shows as employed before 2025 is never listed.
+- `Don't ask for a year` on such a member keeps them on the page, with the date and who asked, but out
+  of the notification; `Ask again` ends it.
+- While at least one inactive member waits for a decision, an admin sees a round `!` on `People` in the
+  sidebar (open, collapsed and in the mobile menu) and on the `Inactive members` button. Snoozing or
+  archiving the last one removes both; a snoozed member alone shows neither, and a member never sees it.
+- `⌘K` opens on every signed-in page, finds pages and functions in both languages, and shows a
+  non-admin nothing that belongs to admins.
+- A line such as `2h30 atlas code review` in `⌘K` logs time on the member's own project, on any page, and
+  can be undone. A closed, submitted or leave day is refused before `Enter`.
+- `⌘K` finds a file by a word inside it: an admin anybody's, everyone else only their own. No tax id,
+  TAJ number or bank account finds a payslip or a sick note.
+- An entry switched off with the `$` stays non-billable through edit, timer stop, copy and undo, its
+  hours and the contractor's pay do not change, and the report's billing filter and the PDF export
+  agree on which lines it leaves out.
+- `Change pay` opens from `/admin/rates`, a project's member list and the People row menu. A change to
+  the internal and the client rate is saved together, each from its own date; when one is refused, the
+  message appears beside it and neither is saved.
+- `Client rates` on `/admin/rates?tab=client-rates` lists the current rate and the next planned change per person and
+  project; the filters show the missing and the year-old ones, and a wrong entry can be removed from
+  the history.
+- A member sees no client rate, billing type or project fee on any page, not even about themself.
+- A fixed-fee project lists its instalments on the project, and its people are not reported as
+  missing a client rate. The admin dashboard counts last month's billable hours that have none.
+- Someone archived last month, or on a project archived since, is still listed in `Client rates` with
+  their recent billable hours. `Change pay` opens there with the client rate only, and saving it
+  clears the dashboard warning.
+- While assigning people from a project's drawer, the client rate empties when another person is
+  picked. Switching the project to a fixed fee from the open drawer shows the instalments at once.
+- In a low browser window the `Edit project` dialog scrolls, and `Save changes` can be reached.
+- `Orders` on `/admin/rates?tab=orders` lists every contractor pay with its order: missing, draft, not signed or
+  signed. After a contractor's internal rate changes, the app offers an order for each affected project.
+- `Create order` asks only for the details nobody has given yet, and asks for none the next time. What
+  is left blank shows as a dashed gap in the text; clicking it opens the form at that field.
+- On the order page every text can be rewritten in place, rows can be added, moved and removed, and
+  `Bold` works on a selection. The amounts and the start date have a lock and cannot be typed over.
+- The text saves by itself. Editing one language asks to check the other. With the same order open in
+  two windows, the older one is told to reload and does not overwrite the newer.
+- `Finish and download` is disabled while a gap is left. After it the text can no longer change and
+  four files are offered: Word and PDF, Hungarian and English, each with the same text as the page,
+  including ő and ű, and with the new rate, its start and the rate it replaces.
+- A pay change updates an open draft and leaves a finished order as it was.
+- A signed PDF can be uploaded to a finished order or without one, only after confirming the amount and
+  the date. The row then says `Signed`, and the PDF opens from there. `Manage` takes a signed copy for
+  every finished order, also for a corrected version and for an earlier rate.
+- When an assignment ends, its orders move to the `Ended` filter and can still be opened there.
+- A member gets "not found" for the order page, its files and the signed PDF, also for their own order.
+- `Change pay` for an employee starts with the gross monthly base salary. The first time it also asks
+  what the salary was until then and since when; the next change does not. The hourly rate stays as it was.
+- After a salary change the app offers a contract amendment. `Base salaries and amendments` on
+  `/admin/rates?tab=salaries` shows who has no salary entered and whose amendment is missing, a draft, not signed or
+  signed. The first salary on record says `Not needed`.
+- The first amendment asks for birth data, mother's name, TAJ, tax identifier and the date of the
+  contract; the next one asks for none. A mistyped TAJ or tax identifier is refused, and a saved one is
+  masked until `Show` is clicked.
+- The date fields of that form have a year and a month select above the calendar. Choose a birth date in
+  1990: open the year, type `1990`, press Enter, choose the month, click the day. A birth date cannot be
+  in the future. The arrows still step month by month and the selects follow. Repeat at 390 px and with
+  the keyboard only.
+- The amendment is in Hungarian only, with the family name first, the old and the new salary, the new one
+  also in words, and the first day. Clauses can be added and removed, except those with an amount or a date.
+- Under `Manage` a mistyped salary can be removed; the one before it runs on.
+- After a finished amendment, enter a raise from before its first day: the list says that the amendment
+  states another earlier salary, and the offer after the save opens it for a new version.
+- An employee who becomes a contractor has no salary from that day. Hired again, their next salary says
+  `Not needed`.
+- Anonymizing an employee counts the finished amendments among the files that keep the name.
+- No salary, TAJ or tax identifier appears for a member anywhere, nor in the audit log's details.
+- `/admin/reports` has two tabs, `Hours` and `Revenue`. `Revenue` opens on last month and shows revenue,
+  billable and non-billable hours, with a table by person, project, month, or person and project.
+- Pick a month with a client rate change in the middle: `Person and project` lists both rates with their
+  hours, and the revenue matches the invoice of that month.
+- Billable hours without a client rate are shown separately, with a link to enter the rates. For
+  an older period the link also lists people who have since left the project.
+- `This year` leaves out project fees dated after the current month.
+- A fixed-fee project shows its fees in the period, the hours spent and the revenue per hour. With a
+  member filter, fees are left out and the page says so.
+- Declared monthly hours are included. If the client rate changed during a declared month, the page
+  names the person, the project and the month.
+- EUR and HUF revenue stay two separate totals.
+- A member who opens `/admin/reports/revenue` is turned away.
+- `/admin/reports` has a third tab, `Margin`: revenue, cost and margin in forints by project, person and
+  month, with the same months and filters as `Revenue`.
+- For a submitted month the cost of a contractor matches their timesheet, also after their rate changes.
+- An employee contracted for 160 hours in a month logs 80 on one project and 40 on another: the projects
+  get a half and a quarter of the gross salary under `Pay`, and the row `Salary not on a project`
+  (`Projektre nem jutó bér`) gets the last quarter. `Contribution` (`Járulék`) is divided the same way.
+  With more hours logged than contracted, nothing is left for that row. An internal project shows a cost
+  and a negative margin.
+- For a finished month without a bonus, `Pay` of an employee's projects is what the `QUiCK` tab shows for
+  them under `Calculated`, to the forint.
+- On `QUiCK` → `Pairing`, set a cost type for the rest of somebody's salary: the row is under the name of
+  that type. Choose a type that stands for one project only: the rest counts on that project instead.
+- `Cost` at the top is `Pay` and `Contribution` together, with the salaries that are on no project, and says
+  how much of it is contribution. `By person` shows the whole salary of an employee.
+- In the running month, salary and contracted hours count up to today.
+- Remove an exchange rate or the contribution at the bottom of the page: the rows it affects say
+  `Incomplete`, and the page names what is missing with a link to enter it. Enter it again and the margin
+  is back.
+- An exchange rate of 0, letters, or a contribution above 100 is refused with a message at the field.
+- The salary of an employee who logged nothing in a month is in the row `Salary not on a project`, and they
+  are listed with it under `By person`.
+- An employee without a base salary on record and without hours is named in a note with a link. The margin
+  is still shown.
+- With a project filter, the row is gone and the page says so.
+- The page says which rule divides the salaries.
+- An employee who left and was hired again has no cost for the months between the two work schedules.
+- An employee whose salary starts in the middle of a month and who declares that month as one number is
+  not listed under missing pay.
+- Two admins open the page. One saves October's exchange rate, then the other saves only November's:
+  October's stays.
+- With a member filter, fixed-fee projects are left out and the page says so.
+- A member who opens `/admin/reports/margin` is turned away.
+- The menu item `Rates and pay` (`Díjak és bérek`) opens `/admin/rates`, which has four tabs:
+  `Hourly rates`, `Client rates`, `Orders`, and `Base salaries and amendments`. Each shows one list, the
+  address names the open one (`?tab=`), and reload, Back and a copied link open the same tab. On a phone
+  the tabs wrap and all four are visible.
+- Every link to missing data opens its own tab: client rates from the dashboard, `Revenue` and `Margin`,
+  orders from a person's page and an invoice check, and `Margin` names missing hourly rates and missing
+  base salaries separately. `Back` on an order or amendment returns to its tab.
+- On a desktop the tab bar of `Rates and pay` spans the page with a line under it, and the open tab is
+  marked on that line. Scroll down: the bar stays under the header. Pick another tab from there: the new
+  list starts at its top, right under the bar. On a phone the bar scrolls away with the page.
+- Open `Client rates` from the dashboard link to the missing ones, scroll down and pick `Client rates` in
+  the bar: the filter is back on `All` and the list starts at its top. Move between the tabs with the
+  keyboard while the bar sticks: the focus ring is whole on every side.
+- `/admin/reports` has a fourth tab, `QUiCK`, with `Preview`, `Payslips`, `Missing invoices` and `Pairing`.
+  Without `QUICK_API_TOKEN` all four open and say that QUiCK is not connected, and the preview shows the split
+  without a comparison.
+- `Pairing`: `Fetch the cost types` lists what QUiCK has, with the time of the last fetch. The buttons that
+  fill in the same names only change the form; nothing is saved until `Save`.
+- Choose `Create new…` for two projects with the same new name and save: both show the same type as `To be
+created`, and no new cost type appears in QUiCK. Take it off both projects: it is gone from the list.
+- `Preview` of a past month with a payslip: the gross salary is the one booked in QUiCK, and the lines add
+  up to it. Somebody who logged nothing is in full on their own rest cost type, or on the general one.
+- A month booked by the same rule says `Matches`. Another amount or cost type says `Differs`, with the
+  difference on each line. `Not matching` hides those that match.
+- A contractor is divided by the submitted timesheet, also after an entry changes. Hours without a submitted
+  timesheet are named above the list.
+- The month picker does not offer the running month. A member who opens any of the four
+  pages is turned away.
+- `Missing invoices` (`Hiányzó számlák`) lists the contractor invoices accepted for the last six months that
+  are not in QUiCK, newest month first. The number opens the timesheet. An invoice that QUiCK marks as
+  incomplete is there, so it is not listed.
+- Take somebody's partner off in `Pairing`: their invoices are listed as `Not paired with a partner`, with a
+  note that they may be in QUiCK.
+- Accept an invoice with a token set but without `QUICK_SEND_ACCEPTED_INVOICES`: it is not sent anywhere,
+  and shows up in the list. The page says that invoices do not go on their own.
+- `Payslips` (`Bérjegyzékek`) lists the payslips uploaded for the chosen month, with the gross salary read
+  from the PDF. Compare it with the PDF. When it says that it could not be read, the field is empty and can
+  be typed in. The month picker stays on this page.
+- `See split` (`Szétosztás`) shows what each cost type would get, and the lines add up to the gross salary.
+  A project without a cost type is marked `To be created`. `Cancel` changes nothing, also in `Pairing`.
+- Look at a split, then change that person's hours in another window, then press `Approve and send`: it is
+  refused, and says to look again.
+- Somebody without a partner has no `See split`, and the page links to the pairing.
+- After every step above, nothing has changed in QUiCK.
+- The steps below write to QUiCK, where an item cannot be deleted over the API. Do them only with an
+  invoice or a payslip that was approved for it.
+- `Approve and send` (`Jóváhagyás és küldés`): the row says `Waiting to be sent`, with who approved it and
+  when. A payslip that is not in QUiCK is uploaded, and within half an hour it has the partner, the initials
+  and month as its number, the last day of the month, the 10th as due date, and the approved lines without VAT.
+- A payslip that was entered in QUiCK by hand with the same total only gets the split. With another total it
+  is not changed, and the row says so. One that is checked there is never changed.
+- Change the hours after the approval: what is booked stays as approved, until it is approved again.
+- Replace the PDF of a payslip that was sent: the approval is gone, and the page says that QUiCK keeps the
+  old PDF.
+- The audit log says whose payslip of which month was approved, without an amount.
+- `Send` (`Küldés`) on an invoice asks first, with the person, the number and the amount. `Cancel` sends
+  nothing. After `Send to QUiCK` the row says `Waiting to be sent`.
+- An invoice that is in QUiCK from NAV only gets the split: the same total and VAT, one line for each
+  project, the tags as before. One that is not there is uploaded, and gets the split once QUiCK has read
+  the amount. There is one item for it, also when it is sent again.
+- An invoice for two months waits until both are accepted, and is then divided by the hours of both.
+- An invoice checked in QUiCK with another split is not changed. It is listed as `Not divided`
+  (`Nincs szétosztva`), with the reason.
+- A project that is not paired and has no similar name in QUiCK gets a cost type of its name, and shows it
+  in `Pairing`. With a similar name nothing is created, and the row asks to choose in the pairing.
+- A cancellation has no `Send`, and says `By hand in QUiCK` (`Kézzel a QUiCK-ben`).
+- With `QUICK_SEND_ACCEPTED_INVOICES=true` an invoice is sent within some minutes after it is accepted, and
+  the page says so.

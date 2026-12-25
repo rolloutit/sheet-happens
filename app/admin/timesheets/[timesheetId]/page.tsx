@@ -15,8 +15,10 @@ import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { StatusPill } from "@/src/components/sheet/StatusPill";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
@@ -28,8 +30,8 @@ import {
   CardTitle,
 } from "@/src/components/ui/Card";
 import { Field } from "@/src/components/ui/Field";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { Textarea } from "@/src/components/ui/Textarea";
+import { INVOICE_VAT_PERCENT, matchInvoiceAmount } from "@/src/lib/invoice-amount";
 import {
   mapMemberToShellProfile,
   mapMemberToShellUser,
@@ -62,6 +64,7 @@ import {
   getStatusLabel,
   toTimesheetPreviewStatus,
 } from "../formatting";
+import { InvoiceChecks, InvoiceChecksLoading } from "./InvoiceChecks";
 
 export const dynamic = "force-dynamic";
 
@@ -97,6 +100,7 @@ export default async function AdminTimesheetReviewPage({
   return (
     <AppShell
       current="review"
+      pageHeading="body"
       role="admin"
       profile={mapMemberToShellProfile(admin)}
       user={mapMemberToShellUser(admin)}
@@ -109,10 +113,9 @@ export default async function AdminTimesheetReviewPage({
           </Link>
         </Button>
 
-        <SectionHead
-          eyebrow={t("eyebrow")}
+        <PageIntro
           title={t("detail.title", { name: review.contractorName })}
-          subtitle={t("detail.subtitle", {
+          description={t("detail.subtitle", {
             month: formatMonthLabel(review.periodStart, locale),
           })}
         />
@@ -509,13 +512,18 @@ function InvoiceReviewCard({
                   )}
                   {comparison?.matches ? t("invoice.match") : t("invoice.mismatch")}
                 </div>
-                {!comparison?.matches ? (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {t("invoice.difference", { amount: comparison?.difference ?? "-" })}
-                  </p>
+                {comparison?.note ? (
+                  <p className="mt-2 text-xs text-muted-foreground">{comparison.note}</p>
                 ) : null}
               </div>
             </div>
+
+            {/* Streamed: reading the PDF must not hold up the review. */}
+            {canReviewInvoice || canMarkPaid ? (
+              <Suspense fallback={<InvoiceChecksLoading />}>
+                <InvoiceChecks invoiceId={invoice.id} timesheetId={review.id} />
+              </Suspense>
+            ) : null}
 
             <div className="grid gap-4 xl:grid-cols-[minmax(0,0.72fr)_minmax(22rem,1fr)]">
               <div className="grid gap-3 rounded-[var(--radius-lg)] border border-border bg-background/45 p-4">
@@ -915,22 +923,36 @@ function getInvoiceComparison(
   locale: string,
   t: AdminTimesheetsTranslator,
 ) {
-  const systemAmount = Number(review.totalAmount);
-  const invoiceAmount = Number(invoice.declaredAmount);
-  const sameCurrency = review.currencyCode === invoice.currencyCode;
-  const difference = sameCurrency ? invoiceAmount - systemAmount : null;
+  const match = matchInvoiceAmount(
+    { amount: review.totalAmount, currencyCode: review.currencyCode },
+    { amount: invoice.declaredAmount, currencyCode: invoice.currencyCode },
+  );
+  const systemTotal = formatMoney(review.totalAmount, review.currencyCode, locale);
+  const difference = formatMoney(
+    (Number(invoice.declaredAmount) - Number(review.totalAmount)).toFixed(2),
+    review.currencyCode,
+    locale,
+  );
 
   return {
-    systemTotal: formatMoney(review.totalAmount, review.currencyCode, locale),
+    systemTotal,
     invoiceTotal: formatMoney(invoice.declaredAmount, invoice.currencyCode, locale),
-    matches: sameCurrency && Math.abs(difference ?? 0) < 0.005,
-    difference:
-      difference === null
-        ? t("invoice.currencyDifference", {
-            system: review.currencyCode,
-            invoice: invoice.currencyCode,
-          })
-        : formatMoney(difference.toFixed(2), review.currencyCode, locale),
+    matches: match === "net" || match === "gross",
+    note: {
+      net: null,
+      gross: t("invoice.grossEntered", {
+        net: systemTotal,
+        vat: difference,
+        rate: INVOICE_VAT_PERCENT,
+      }),
+      different: t("invoice.difference", { amount: difference }),
+      currency: t("invoice.difference", {
+        amount: t("invoice.currencyDifference", {
+          system: review.currencyCode,
+          invoice: invoice.currencyCode,
+        }),
+      }),
+    }[match],
   };
 }
 

@@ -15,6 +15,7 @@ model Payslip {
   publishedBy Member?  @relation("PayslipPublishedBy", fields: [publishedByMemberId], references: [id], onDelete: SetNull)
 
   leaveBalanceStatement LeaveBalanceStatement?
+  quickApproval         QuickPayslipApproval?
 
   @@unique([employeeMemberId, periodStart])
   @@index([periodStart])

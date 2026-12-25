@@ -23,6 +23,7 @@ import { createProjectAction } from "./actions";
 import type { ProjectActionState, ProjectFormField } from "./actions.types";
 import { nativeCheckboxClassName } from "./formStyles";
 import { ProjectColorField } from "./ProjectColorField";
+import { ProjectBillingTypeField } from "./ProjectBillingTypeField";
 
 const initialState: ProjectActionState = {
   status: "idle",
@@ -202,6 +203,11 @@ export function ProjectCreateForm({ onDirtyChange, onCreated }: ProjectCreateFor
               </span>
             </span>
           </label>
+          <ProjectBillingTypeField
+            id={fieldId("billingType")}
+            defaultValue={defaults.billingType === "FIXED_FEE" ? "FIXED_FEE" : "HOURLY"}
+            error={state.fieldErrors?.billingType}
+          />
           <Field id={fieldId("notes")} label={t("form.notes")} error={state.fieldErrors?.notes}>
             {({ id, describedBy, invalid }) => (
               <Textarea

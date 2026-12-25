@@ -4,6 +4,7 @@ import {
 } from "@/src/server/attendance/schedules";
 import { prisma } from "@/src/server/db/client";
 import type { Prisma } from "@/src/server/db/generated/client";
+import { endBaseSalaryForProfileChange } from "@/src/server/salaries";
 
 export type MemberProfileTransitionProfile = "EMPLOYEE" | "CONTRACTOR";
 
@@ -100,7 +101,7 @@ export type ScheduleMemberProfileTransitionDeps = {
   now?: () => Date;
   /**
    * Keeps the work schedule in step with the profile: becoming a contractor ends the employment
-   * period, becoming an employee opens one for review. Defaults to the real implementation only
+   * period and the base salary, becoming an employee opens one for review. Defaults to the real implementation only
    * with the real database; a test that injects `db` opts in by passing it.
    */
   syncSchedule?: (
@@ -115,7 +116,7 @@ export type ScheduleMemberProfileTransitionDeps = {
   ) => Promise<void>;
 };
 
-async function syncScheduleWithProfile(
+export async function syncScheduleWithProfile(
   tx: MemberProfileTransitionTransaction,
   input: {
     memberId: string;
@@ -128,6 +129,7 @@ async function syncScheduleWithProfile(
   const client = tx as unknown as Prisma.TransactionClient;
   if (input.profile === "CONTRACTOR") {
     await endScheduleForProfileChange(client, input);
+    await endBaseSalaryForProfileChange(client, input, { actorMemberId: input.actorMemberId });
   } else {
     await startScheduleForProfileChange(client, input);
   }

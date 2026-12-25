@@ -8,3 +8,11 @@ test("sends an anonymous visitor from the root to the login screen", async ({ pa
   await expect(page).toHaveURL(/\/login\?callbackURL=%2Fdashboard$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
+
+test("keeps the tab of a link through the login screen", async ({ page }) => {
+  await page.goto("/admin/rates?tab=salaries");
+
+  await expect(page).toHaveURL(
+    `/login?callbackURL=${encodeURIComponent("/admin/rates?tab=salaries")}`,
+  );
+});

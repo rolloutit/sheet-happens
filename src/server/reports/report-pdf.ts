@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 
+import type { BillingFilter } from "@/src/lib/billable";
 import { prisma } from "@/src/server/db/client";
 import type { Prisma } from "@/src/server/db/generated/client";
 import { renderTypstDocument, type RenderTypstDocumentInput } from "@/src/server/pdf";
@@ -21,6 +22,7 @@ export type ReportPdfExportFilters = {
   projectIds: string[];
   projectGroupIds: string[];
   memberIds: string[];
+  billing: BillingFilter;
   durationDisplayFormat: DurationDisplayFormat;
 };
 

@@ -28,7 +28,7 @@ export function AnonymizeMemberDialog({
   onClose,
   onConfirm,
 }: {
-  member: AdminPersonRow;
+  member: Pick<AdminPersonRow, "id" | "name">;
   pending: boolean;
   onClose: () => void;
   onConfirm: (acceptUnsentSickNotes: boolean) => void;
@@ -77,6 +77,7 @@ export function AnonymizeMemberDialog({
               {t("anonymizeDialog.documents", {
                 payslips: preview?.payslips ?? 0,
                 invoices: preview?.invoices ?? 0,
+                contracts: preview?.contracts ?? 0,
               })}
             </li>
           </ul>

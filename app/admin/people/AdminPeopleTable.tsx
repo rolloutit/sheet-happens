@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   UserX,
   X,
+  TrendingUp,
   UserMinus,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -47,6 +48,8 @@ import { Input } from "@/src/components/ui/Input";
 import { Pager } from "@/src/components/ui/Pager";
 import type { MemberPreferenceOptions } from "@/src/lib/member-preferences";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
+import { personHref } from "@/src/lib/person-links";
+import { useHistoryParam } from "@/src/lib/use-history-param";
 import { deleteSearchParamValue, setSearchParamList } from "@/src/lib/search-params";
 import { cn } from "@/src/lib/utils";
 import type { AdminPersonRow, PeopleListResult } from "@/src/server/users";
@@ -63,13 +66,18 @@ import {
   softDeleteMemberAction,
 } from "./actions";
 import type { AdminPeopleActionState } from "./actions.types";
+import { PayChangeLauncher, type PayChangeTarget } from "../rates/PayChangeLauncher";
 import { AnonymizeMemberDialog } from "./AnonymizeMemberDialog";
+import { ArchiveMemberDialog } from "./ArchiveMemberDialog";
 import { InviteMemberButton } from "./InviteMemberButton";
 import { InviteMemberDrawer } from "./InviteMemberDrawer";
+import { MEMBER_PARAM } from "./invite-overlay";
 import { MemberEditDrawer } from "./MemberEditDrawer";
 
 export type AdminPeopleTableProps = {
   result: PeopleListResult;
+  /** The member `?member=` names, who may be on another page of the list. */
+  linkedMember: AdminPersonRow | null;
   currentMemberId: string;
   preferenceOptions: MemberPreferenceOptions;
   todayDate: string;
@@ -99,6 +107,7 @@ type FilterFormState = {
 
 export function AdminPeopleTable({
   result,
+  linkedMember,
   currentMemberId,
   preferenceOptions,
   todayDate,
@@ -110,10 +119,13 @@ export function AdminPeopleTable({
   const rows = result.rows;
   const [message, setMessage] = useState<AdminPeopleActionState | null>(null);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
-  const [editingMember, setEditingMember] = useState<AdminPersonRow | null>(null);
+  const [pickedMember, setPickedMember] = useState<AdminPersonRow | null>(null);
+  const [linkedMemberId, setLinkedMemberId] = useHistoryParam(MEMBER_PARAM);
+  const editingMember = pickedMember ?? (linkedMember?.id === linkedMemberId ? linkedMember : null);
   const [archivingMember, setArchivingMember] = useState<AdminPersonRow | null>(null);
   const [anonymizingMember, setAnonymizingMember] = useState<AdminPersonRow | null>(null);
   const [resettingTotpMember, setResettingTotpMember] = useState<AdminPersonRow | null>(null);
+  const [payTarget, setPayTarget] = useState<PayChangeTarget | null>(null);
   const [, startTransition] = useTransition();
 
   function runAction(
@@ -219,8 +231,15 @@ export function AdminPeopleTable({
         onClear={clearFilters}
         onRemove={removeFilter}
       />
+      <PayChangeLauncher
+        target={payTarget}
+        currencyOptions={preferenceOptions.currencies}
+        onClose={() => setPayTarget(null)}
+        onSaved={(saved) => setMessage({ status: "success", message: saved })}
+      />
       <PeopleTable
         rows={rows}
+        personHref={(row) => (getAdminPersonRow(rows, row)?.anonymized ? null : personHref(row.id))}
         labels={{
           caption: t("table.caption"),
           ariaLabel: t("table.ariaLabel"),
@@ -263,7 +282,7 @@ export function AdminPeopleTable({
           edit: (row) => t("table.editMember", { name: row.name }),
         }}
         onEdit={(row) => {
-          setEditingMember(getAdminPersonRow(rows, row));
+          setPickedMember(getAdminPersonRow(rows, row));
           setMessage(null);
         }}
         rowActions={(row) => (
@@ -293,6 +312,10 @@ export function AdminPeopleTable({
                 runAction(row, "reactivate", () => reactivateMemberAction(row.id))
               }
               onRestore={() => runAction(row, "restore", () => restoreArchivedMemberAction(row.id))}
+              onChangePay={() => {
+                setPayTarget({ memberId: row.id, memberName: row.name });
+                setMessage(null);
+              }}
               anonymized={Boolean(getAdminPersonRow(rows, row)?.anonymized)}
               onAnonymize={() => {
                 setAnonymizingMember(getAdminPersonRow(rows, row));
@@ -367,7 +390,9 @@ export function AdminPeopleTable({
         preferenceOptions={preferenceOptions}
         todayDate={todayDate}
         onOpenChange={(open) => {
-          if (!open) setEditingMember(null);
+          if (open) return;
+          setPickedMember(null);
+          if (linkedMemberId) setLinkedMemberId(null);
         }}
         onResult={setMessage}
         onSaved={() => router.refresh()}
@@ -602,6 +627,7 @@ function PersonActionsMenu({
   onReactivate,
   onRestore,
   onArchive,
+  onChangePay,
   anonymized,
   onAnonymize,
 }: {
@@ -617,10 +643,12 @@ function PersonActionsMenu({
   onReactivate: () => void;
   onRestore: () => void;
   onArchive: () => void;
+  onChangePay: () => void;
   anonymized: boolean;
   onAnonymize: () => void;
 }) {
   const t = useTranslations("AdminPeople");
+  const tPay = useTranslations("ClientBilling.dialog");
 
   // Nothing is left to do with a pseudonym.
   if (anonymized) return null;
@@ -667,6 +695,10 @@ function PersonActionsMenu({
       </DropdownTrigger>
       <DropdownContent align="end">
         <DropdownLabel>{t("actions.menuLabel")}</DropdownLabel>
+        <DropdownItem onSelect={onChangePay}>
+          <TrendingUp className="size-4" aria-hidden="true" />
+          {tPay("open")}
+        </DropdownItem>
         {!isSelf ? (
           <DropdownItem disabled={isPending("role")} onSelect={() => onChangeRole(nextRole)}>
             <ShieldCheck className="size-4" aria-hidden="true" />
@@ -720,56 +752,6 @@ function PersonActionsMenu({
         ) : null}
       </DropdownContent>
     </Dropdown>
-  );
-}
-
-function ArchiveMemberDialog({
-  member,
-  pending,
-  onOpenChange,
-  onConfirm,
-}: {
-  member: AdminPersonRow | null;
-  pending: boolean;
-  onOpenChange: (open: boolean) => void;
-  onConfirm: (member: AdminPersonRow) => void;
-}) {
-  const t = useTranslations("AdminPeople");
-
-  return (
-    <Dialog open={Boolean(member)} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {member
-              ? t("archiveDialog.titleNamed", { name: member.name })
-              : t("archiveDialog.title")}
-          </DialogTitle>
-          <DialogDescription>{t("archiveDialog.description")}</DialogDescription>
-        </DialogHeader>
-        <div className="rounded-[var(--radius-md)] border border-destructive/30 bg-destructive-soft px-3 py-2 text-sm text-destructive">
-          {t("archiveDialog.warning")}
-        </div>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="ghost" disabled={pending}>
-              {t("actions.cancel")}
-            </Button>
-          </DialogClose>
-          <Button
-            type="button"
-            variant="danger"
-            icon={Archive}
-            loading={pending}
-            onClick={() => {
-              if (member) onConfirm(member);
-            }}
-          >
-            {t("actions.archiveMember")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 

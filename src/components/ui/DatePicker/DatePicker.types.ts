@@ -1,6 +1,6 @@
 import type { HTMLAttributes } from "react";
 
-import type { CalendarLabels } from "../Calendar";
+import type { CalendarLabels, CalendarNavigation } from "../Calendar";
 
 export type DatePickerLabels = CalendarLabels & {
   /** Clears the selection. Defaults to `"Clear"`. */
@@ -33,6 +33,8 @@ export type DatePickerProps = Omit<
   min?: string;
   max?: string;
   disabledDates?: (value: string) => boolean;
+  /** `"years"` adds year and month selects, for a date that can be decades away. */
+  navigation?: CalendarNavigation;
   labels?: DatePickerLabels;
   id?: string;
   disabled?: boolean;

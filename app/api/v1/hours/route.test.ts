@@ -48,6 +48,7 @@ const entry = {
   startTime: null,
   endTime: null,
   description: "Review",
+  billable: true,
   source: "GRID",
   locked: false,
   updatedAt: "2026-11-03T10:00:00.000Z",
@@ -136,6 +137,16 @@ describe("GET /api/v1/hours — auth", () => {
 });
 
 describe("GET /api/v1/hours — own hours", () => {
+  it("filters the page and the range total by billing, and refuses an unknown value", async () => {
+    const response = await get("from=2026-11-01&to=2026-11-10&billing=nonbillable");
+
+    expect(response.status).toBe(200);
+    expect(listMemberTimeEntries.mock.calls[0]?.[0]).toMatchObject({ billing: "nonbillable" });
+    expect(sumTimeEntries.mock.calls[0]?.[0]).toMatchObject({ billing: "nonbillable" });
+
+    expect((await get("from=2026-11-01&to=2026-11-10&billing=free")).status).toBe(400);
+  });
+
   it("returns the caller's entries with page and range totals", async () => {
     const response = await get("from=2026-11-01&to=2026-11-10&limit=50&cursor=abc");
 
@@ -145,6 +156,7 @@ describe("GET /api/v1/hours — own hours", () => {
       memberId: OWN_ID,
       from: new Date("2026-11-01T00:00:00.000Z"),
       to: new Date("2026-11-10T00:00:00.000Z"),
+      billing: "all",
       includeDeclared: false,
       cursor: "abc",
       limit: 50,

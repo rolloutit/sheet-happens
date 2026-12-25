@@ -1,3 +1,4 @@
+import { matchesBilling, type BillingFilter } from "@/src/lib/billable";
 import type {
   ReportCostFreeGroup,
   ReportCostFreeLine,
@@ -18,6 +19,8 @@ export type ReportLineEdit = {
   id: string;
   description?: string;
   durationMinutes?: number;
+  /** Ignored on an internal project, which is never billed. */
+  billable?: boolean;
   /**
    * Leaves the line out of this report and its export. Like every other overlay it changes nothing
    * recorded until the admin explicitly saves the edits back — and saved back, it deletes the time
@@ -76,6 +79,10 @@ export function parseReportLineEdits(value: unknown): ReportLineEdit[] {
       edit.durationMinutes = record.durationMinutes;
     }
 
+    if (typeof record.billable === "boolean") {
+      edit.billable = record.billable;
+    }
+
     if (record.removed === true) {
       edit.removed = true;
     }
@@ -83,6 +90,7 @@ export function parseReportLineEdits(value: unknown): ReportLineEdit[] {
     if (
       edit.description !== undefined ||
       edit.durationMinutes !== undefined ||
+      edit.billable !== undefined ||
       edit.removed !== undefined
     ) {
       edits.set(edit.id, edit);
@@ -111,9 +119,7 @@ function applyCostFreeEdits(
   snapshot: ReportCostFreeSnapshot,
   editsById: Map<string, ReportLineEdit>,
 ): ReportCostFreeSnapshot {
-  const lines = keepLines(snapshot.lines, editsById).map((line) =>
-    applyBaseEdit(line, editsById.get(line.id)),
-  );
+  const lines = editLines(snapshot.lines, editsById, snapshot.filters.billing);
   const summary = buildBaseSummary(lines);
 
   return {
@@ -128,16 +134,13 @@ function applyInternalEdits(
   snapshot: ReportInternalSnapshot,
   editsById: Map<string, ReportLineEdit>,
 ): ReportInternalSnapshot {
-  const lines = keepLines(snapshot.lines, editsById).map((line) => {
-    const edited = applyBaseEdit(line, editsById.get(line.id));
-
-    return {
-      ...edited,
-      amount: edited.rate
-        ? calculateLineAmount(edited.durationMinutes, edited.rate.hourlyRate)
-        : null,
-    } satisfies ReportInternalLine;
-  });
+  const lines = editLines(snapshot.lines, editsById, snapshot.filters.billing).map(
+    (line) =>
+      ({
+        ...line,
+        amount: line.rate ? calculateLineAmount(line.durationMinutes, line.rate.hourlyRate) : null,
+      }) satisfies ReportInternalLine,
+  );
   const baseSummary = buildBaseSummary(lines);
   const currencyTotals = buildCurrencyTotals(lines);
   const missingRateLineCount = lines.filter((line) => !line.rate).length;
@@ -157,12 +160,20 @@ function applyInternalEdits(
   };
 }
 
-/** Drops the removed lines first, so every total below is rebuilt from what is left. */
-function keepLines<TLine extends ReportLineBase>(
+/**
+ * Applies the overlays and drops what no longer belongs: the removed lines, and those whose billable
+ * correction took them out of the billing filter. Dropped before anything is summed, so a report of
+ * billable time never carries a line that was just marked as not billable.
+ */
+function editLines<TLine extends ReportLineBase>(
   lines: TLine[],
   editsById: Map<string, ReportLineEdit>,
+  billing: BillingFilter,
 ) {
-  return lines.filter((line) => !editsById.get(line.id)?.removed);
+  return lines
+    .filter((line) => !editsById.get(line.id)?.removed)
+    .map((line) => applyBaseEdit(line, editsById.get(line.id)))
+    .filter((line) => matchesBilling(line.billable, billing));
 }
 
 function applyBaseEdit<TLine extends ReportLineBase>(line: TLine, edit?: ReportLineEdit): TLine {
@@ -172,6 +183,7 @@ function applyBaseEdit<TLine extends ReportLineBase>(line: TLine, edit?: ReportL
     ...line,
     description: edit.description ?? line.description,
     durationMinutes: edit.durationMinutes ?? line.durationMinutes,
+    billable: line.project.isInternal ? false : (edit.billable ?? line.billable),
   };
 }
 
@@ -185,6 +197,10 @@ function buildBaseSummary(lines: ReportLineBase[]): ReportSummaryBase {
     peopleCount,
     projectCount: new Set(lines.map((line) => line.project.id)).size,
     averageMinutesPerPerson: peopleCount === 0 ? 0 : Math.round(totalMinutes / peopleCount),
+    nonBillableMinutes: lines.reduce(
+      (total, line) => total + (line.billable ? 0 : line.durationMinutes),
+      0,
+    ),
   };
 }
 

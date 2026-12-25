@@ -2,6 +2,7 @@ import { firstSearchParam, listSearchParam } from "@/src/lib/search-params";
 import { anyOf } from "@/src/server/db/any-of";
 import { prisma } from "@/src/server/db/client";
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
+import { getTodayIsoInTimezone } from "@/src/server/time-tracking/dates";
 import type { Prisma } from "@/src/server/db/generated/client";
 import type { PersonRowState, PersonTableRow } from "@/src/components/sheet/PeopleTable";
 import type { TrackingMode } from "@/src/server/time-tracking";
@@ -64,6 +65,8 @@ export type AdminPersonRow = PersonTableRow & {
   weeklyTargetMinutes: number | null;
   /** Personal data erased: a pseudonym that cannot be restored. */
   anonymized: boolean;
+  /** The day they were archived in Budapest, `YYYY-MM-DD`; only on somebody who is. */
+  archivedOn?: string;
 };
 
 export type PeopleStats = {
@@ -108,39 +111,7 @@ export async function listPeopleForAdmin(
 
   const members = await prisma.member.findMany({
     where,
-    select: {
-      id: true,
-      authUserId: true,
-      email: true,
-      firstName: true,
-      lastName: true,
-      displayName: true,
-      role: true,
-      status: true,
-      currentProfile: true,
-      defaultCurrencyCode: true,
-      timezone: true,
-      locale: true,
-      defaultTrackingMode: true,
-      weeklyTargetMinutes: true,
-      deletedAt: true,
-      anonymizedAt: true,
-      profilePeriods: {
-        where: {
-          validFrom: {
-            gt: today,
-          },
-        },
-        orderBy: {
-          validFrom: "asc",
-        },
-        take: 1,
-        select: {
-          profile: true,
-          validFrom: true,
-        },
-      },
-    },
+    select: buildPersonSelect(today),
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { email: "asc" }],
     skip,
     take: safeFilters.pageSize,
@@ -158,6 +129,62 @@ export async function listPeopleForAdmin(
       invitedMembers,
     },
   };
+}
+
+/**
+ * One member as the list shows them, whatever page they are on. `null` for an archived one unless
+ * asked for: they can be looked at, not edited.
+ */
+export async function getPersonForAdmin(
+  memberId: string,
+  { includeArchived = false }: { includeArchived?: boolean } = {},
+): Promise<AdminPersonRow | null> {
+  await requireAdminAppMemberForAction();
+  const member = await prisma.member.findFirst({
+    where: {
+      id: memberId,
+      ...(includeArchived ? {} : { deletedAt: null, status: { not: "DELETED" } }),
+    },
+    select: buildPersonSelect(getTodayDateOnly()),
+  });
+
+  return member && mapMemberToPersonRow(member);
+}
+
+function buildPersonSelect(today: Date) {
+  return {
+    id: true,
+    authUserId: true,
+    email: true,
+    firstName: true,
+    lastName: true,
+    displayName: true,
+    role: true,
+    status: true,
+    currentProfile: true,
+    defaultCurrencyCode: true,
+    timezone: true,
+    locale: true,
+    defaultTrackingMode: true,
+    weeklyTargetMinutes: true,
+    deletedAt: true,
+    anonymizedAt: true,
+    profilePeriods: {
+      where: {
+        validFrom: {
+          gt: today,
+        },
+      },
+      orderBy: {
+        validFrom: "asc",
+      },
+      take: 1,
+      select: {
+        profile: true,
+        validFrom: true,
+      },
+    },
+  } satisfies Prisma.MemberSelect;
 }
 
 export function normalizePeopleFilters(searchParams: PeopleListSearchParams = {}): PeopleFilters {
@@ -246,6 +273,9 @@ export function mapMemberToPersonRow(member: PeopleMemberRow): AdminPersonRow {
     defaultTrackingMode: member.defaultTrackingMode,
     weeklyTargetMinutes: member.weeklyTargetMinutes,
     anonymized: Boolean(member.anonymizedAt),
+    ...(member.deletedAt
+      ? { archivedOn: getTodayIsoInTimezone("Europe/Budapest", member.deletedAt) }
+      : {}),
     hasAuthUser: Boolean(member.authUserId),
   };
 }

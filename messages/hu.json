@@ -17,7 +17,9 @@
     "previousMonth": "Előző hónap",
     "nextMonth": "Következő hónap",
     "previousYear": "Előző év",
-    "nextYear": "Következő év"
+    "nextYear": "Következő év",
+    "year": "Év",
+    "month": "Hónap"
   },
   "AppShell": {
     "brand": {
@@ -30,9 +32,124 @@
     "collapseSidebar": "Oldalsáv összecsukása",
     "expandSidebar": "Oldalsáv kinyitása",
     "language": "Nyelv",
-    "soon": "Hamarosan",
     "command": {
-      "label": "Ugrás bárhová..."
+      "label": "Ugrás bárhová...",
+      "open": "Keresés megnyitása",
+      "title": "Ugrás bárhová",
+      "description": "Oldalak, funkciók és adatok keresése. A nyilakkal léphetsz, az Enter megnyitja a kijelölt sort.",
+      "descriptionInside": "A Tab megmutatja, mi tartozik a kijelölt emberhez vagy projekthez, az üres mezőben a Backspace visszalép.",
+      "search": "Oldal, funkció vagy adat keresése",
+      "results": "Találatok",
+      "resultCount": "{count} találat",
+      "empty": "Nincs találat.",
+      "close": "Bezárás",
+      "hints": {
+        "move": "mozgás",
+        "open": "megnyitás",
+        "newTab": "megnyitás új lapon",
+        "inside": "belépés",
+        "back": "visszalépés"
+      },
+      "groups": {
+        "actions": "Funkciók",
+        "pages": "Oldalak"
+      },
+      "settingsSection": "Beállítások: {section}",
+      "actions": {
+        "newEntry": "Új bejegyzés",
+        "startTimer": "Időmérő indítása",
+        "recordLeave": "Szabadság felvitele",
+        "recordLeaveAdmin": "Szabadság felvitele másnak",
+        "inviteMember": "Tag meghívása",
+        "newProject": "Új projekt",
+        "newGroup": "Új projektcsoport",
+        "bulkAssign": "Tömeges hozzárendelés",
+        "themeLight": "Világos téma",
+        "themeDark": "Sötét téma",
+        "themeSystem": "Rendszer szerinti téma",
+        "languageHu": "Váltás magyarra",
+        "languageEn": "Váltás angolra"
+      },
+      "pages": {
+        "inactivePeople": "Inaktív emberek",
+        "revenue": "Bevételi riport",
+        "margin": "Árrés riport",
+        "manual": "Súgó: Kézikönyv",
+        "connector": "Súgó: Claude connector",
+        "api": "Súgó: REST API",
+        "quick": "QUiCK szétosztás"
+      },
+      "searching": "Keresés...",
+      "failed": "Az adatok keresése most nem sikerült. Az oldalak és funkciók így is elérhetők.",
+      "firstOf": "{group}: az első {shown}, összesen {total}",
+      "showAll": "Mind a {total} megnyitása listában",
+      "auditLog": "Keresés a naplóban: {query}",
+      "auditLogGroup": "Napló",
+      "dataGroups": {
+        "my-leave": "Saját szabadságok",
+        "my-payslip": "Saját bérjegyzékek",
+        "my-timesheet": "Saját timesheetek",
+        "my-invoice": "Saját számlák",
+        "my-declared-hours": "Saját bevallott órák",
+        "my-time-entry": "Saját időbejegyzések",
+        "person": "Emberek",
+        "project": "Projektek",
+        "project-group": "Projektcsoportok",
+        "assignment": "Hozzárendelések",
+        "rate": "Óradíjak",
+        "payslip": "Bérjegyzékek",
+        "timesheet": "Timesheetek",
+        "invoice": "Számlák",
+        "leave": "Szabadságok",
+        "allowance": "Szabadságkeretek",
+        "declared-hours": "Bevallott órák",
+        "report-export": "Exportált riportok",
+        "attendance-export": "Könyvelőnek küldött nyilvántartások",
+        "time-entry": "Időbejegyzések",
+        "manual-topic": "Kézikönyv"
+      },
+      "badges": {
+        "inactive": "inaktív",
+        "archived": "archivált",
+        "invited": "meghívva"
+      },
+      "found": {
+        "note": "találat a megjegyzésben",
+        "description": "találat a leírásban",
+        "rejectionReason": "találat az elutasítás okában",
+        "correctionReason": "találat a javítás okában",
+        "reopeningReason": "találat a megnyitás okában",
+        "profileChangeReason": "találat a profilváltás okában",
+        "history": "találat az előzmények egyik indoklásában",
+        "file": "találat a fájlban"
+      },
+      "lastOn": "utoljára: {date}",
+      "noDescription": "Leírás nélkül",
+      "recent": "Legutóbb megnyitva",
+      "searchInside": "Szűrés ebben a listában",
+      "insideFailed": "Ezt a listát most nem sikerült betölteni.",
+      "back": "Vissza innen: {name}",
+      "inside": {
+        "overview": "Áttekintés",
+        "edit": "Adatok szerkesztése",
+        "details": "Adatlap",
+        "rates": "Óradíjak",
+        "payslips": "Bérjegyzékek",
+        "timesheets": "Timesheetek",
+        "leave": "Szabadságok",
+        "report": "E havi riport"
+      },
+      "quickEntry": {
+        "group": "Idő rögzítése",
+        "save": "↵ mentés",
+        "today": "ma",
+        "projectMissing": "Írd az idő után, melyik projekt, majd hogy mit csináltál.",
+        "descriptionMissing": "Írd a projekt után, hogy mit csináltál.",
+        "saved": "Időbejegyzés mentve.",
+        "undo": "Visszavonás",
+        "undone": "Időbejegyzés visszavonva.",
+        "failed": "Az időbejegyzést nem sikerült menteni vagy visszavonni."
+      }
     },
     "scope": {
       "all": "Mindenki",
@@ -56,7 +173,8 @@
       "reports": "Riportok",
       "projects": "Projektek",
       "people": "Emberek",
-      "rates": "Óradíjak",
+      "peopleAttention": "inaktív tag vár döntésre",
+      "rates": "Díjak és bérek",
       "declaredHours": "Bevallott órák",
       "audit": "Napló",
       "system": "Rendszer",
@@ -373,8 +491,6 @@
     }
   },
   "Help": {
-    "eyebrow": "Súgó",
-    "title": "Súgó és kézikönyv",
     "subtitle": "Admin által karbantartott üdvözlő szöveg és forráskódban karbantartott termékkézikönyv.",
     "tabs": {
       "label": "Súgó tartalom",
@@ -483,8 +599,6 @@
     }
   },
   "AdminInfo": {
-    "eyebrow": "Admin",
-    "title": "Információs oldal",
     "subtitle": "A Súgóban megjelenő admin által karbantartott üdvözlő tartalom szerkesztése. A Kézikönyv fül forráskódban karbantartott.",
     "actions": {
       "openHelp": "Súgó megnyitása"
@@ -522,8 +636,6 @@
     }
   },
   "Dashboard": {
-    "eyebrow": "Mindenki",
-    "title": "Irányítópult",
     "greeting": "Szia, {name}!",
     "member": {
       "subtitle": "{status} · {month} · {week}",
@@ -818,6 +930,11 @@
             "tooLarge": "Az igazolások együtt túl nagyok egy e-mailhez: töltsd le a zipet, és küldd el több részletben."
           }
         }
+      },
+      "missingClientRates": {
+        "title": "Hiányzó ügyféldíj",
+        "description": "{month}: {hours} számlázható időnek nincs ügyféldíja ({count} személy és projekt páros).",
+        "action": "Díjak pótlása"
       }
     },
     "timesheetStatus": {
@@ -833,8 +950,6 @@
     }
   },
   "Timesheets": {
-    "eyebrow": "Kontraktori folyamat",
-    "title": "Timesheetek",
     "subtitle": "Havi kontraktori timesheet előnézet a rögzített idő alapján.",
     "revision": "{number}. revízió",
     "summary": {
@@ -895,6 +1010,7 @@
       "invoiceFileTooLarge": "A PDF számla túl nagy.",
       "invoicePdfRequired": "Csak PDF számla tölthető fel.",
       "invoiceNumberRequired": "Add meg a számlaszámot.",
+      "invoiceNumberUsed": "Ezt a számlaszámot már használtad egy korábbi számlán. Minden számlának saját sorszáma kell legyen.",
       "invoiceAmountInvalid": "Adj meg érvényes pozitív számlaösszeget.",
       "invoiceCancellationAmountInvalid": "A sztornó számla összege az elutasított számla negatív összege kell legyen.",
       "invoiceCancellationCurrencyInvalid": "A sztornó számla pénznemének egyeznie kell az elutasított számla pénznemével.",
@@ -903,7 +1019,11 @@
       "contractorRequired": "Számlát csak kontraktor tölthet fel.",
       "notAllowed": "Nincs jogosultságod feltölteni ezt a számlát.",
       "databaseUnavailable": "Az adatbázis nem elérhető. Próbáld újra később.",
-      "invoiceFailed": "A számlát nem sikerült feltölteni."
+      "invoiceFailed": "A számlát nem sikerült feltölteni.",
+      "businessDetailsSaved": "A cégadataid elmentve. Most már feltöltheted a számlát.",
+      "businessDetailsMissing": "A számla feltöltése előtt add meg a céged adatait.",
+      "businessDetailsInvalid": "Ellenőrizd a cégadatokat: mindegyik kötelező, és az adószámot teljes egészében add meg.",
+      "businessDetailsFailed": "A cégadatokat nem sikerült menteni. Próbáld újra."
     },
     "breakdown": {
       "title": "Projekt bontás",
@@ -961,6 +1081,8 @@
       "invoiceNumber": "Számlaszám",
       "invoiceNumberPlaceholder": "Számlaszám",
       "declaredAmount": "Számla összege",
+      "netAmount": "Számla nettó összege",
+      "netAmountHint": "ÁFA nélkül, ahogy a jóváhagyott timesheeten szerepel.",
       "currency": "Pénznem",
       "file": "PDF számla",
       "fileHint": "Csak PDF, legfeljebb {sizeMb} MB.",
@@ -985,6 +1107,16 @@
         "cancelled": "Sztornózva",
         "deleted": "Törölve"
       }
+    },
+    "businessDetails": {
+      "title": "Előbb add meg a céged adatait",
+      "description": "Úgy írd be, ahogy a számláidon szerepel. Csak egyszer kérjük, és a számláid ellenőrzéséhez meg a megrendelőidhez használjuk. Később egy admin tudja módosítani.",
+      "fields": {
+        "name": "Vállalkozás neve",
+        "address": "Székhely",
+        "taxNumber": "Adószám"
+      },
+      "save": "Mentés és tovább a feltöltéshez"
     }
   },
   "TimesheetActions": {
@@ -1015,6 +1147,7 @@
       "invoiceFileTooLarge": "A PDF számla túl nagy.",
       "invoicePdfRequired": "Csak PDF számla tölthető fel.",
       "invoiceNumberRequired": "Add meg a számlaszámot.",
+      "invoiceNumberUsed": "Ezt a számlaszámot már használtad egy korábbi számlán. Minden számlának saját sorszáma kell legyen.",
       "invoiceAmountInvalid": "Adj meg pozitív számlaösszeget.",
       "invoiceCurrencyInvalid": "A számla pénzneme nem támogatott.",
       "invoiceStorageMissing": "Ebben a környezetben nincs beállítva a számlatárolás.",
@@ -1023,8 +1156,6 @@
     }
   },
   "AdminTimesheets": {
-    "eyebrow": "Admin",
-    "title": "Timesheet jóváhagyás",
     "subtitle": "Beküldött kontraktori timesheetek ellenőrzése havi snapshot alapján.",
     "revision": "{number}. revízió",
     "summary": {
@@ -1158,16 +1289,17 @@
     },
     "invoice": {
       "title": "Számla egyeztetés",
-      "description": "A feltöltött PDF összevetése a jóváhagyott timesheet végösszegével. Nincs automatikus egyeztetés.",
+      "description": "A feltöltött PDF összevetése a jóváhagyott timesheet végösszegével. Az app csak segít az ellenőrzésben, te döntesz.",
       "awaitingDescription": "A kontraktor jóváhagyás után töltheti fel a számlát.",
       "empty": "Még nincs feltöltött számla.",
-      "systemTotal": "Rendszer végösszeg",
-      "invoiceTotal": "Számla végösszege",
+      "systemTotal": "Rendszer végösszeg (nettó)",
+      "invoiceTotal": "Feltöltéskor beírt összeg",
       "matchState": "Egyezés",
       "match": "Egyezik",
       "mismatch": "Eltérés",
       "difference": "Különbözet: {amount}",
       "currencyDifference": "Rendszer: {system}, számla: {invoice}",
+      "grossEntered": "A bruttó összeget írták be: {net} nettó + {vat} ÁFA ({rate}%).",
       "metadata": "Számla adatai",
       "relatedDocuments": "Kapcsolódó számladokumentumok",
       "file": "Fájl",
@@ -1175,6 +1307,53 @@
       "fileSize": "Fájlméret",
       "rejectionReason": "Elutasítás oka",
       "compareHint": "Elfogadás előtt manuálisan ellenőrizd a PDF-et. Az elfogadás csak azt rögzíti, hogy a feltöltött számlát ellenőrizték.",
+      "checks": {
+        "title": "Automatikus ellenőrzés",
+        "loading": "A számla beolvasása folyamatban",
+        "summary": {
+          "problems": "{count, plural, other {# dolgot}} érdemes megnézned a számlán.",
+          "clear": "Minden keresett adat szerepel a számlán.",
+          "incomplete": "Nem találtam hibát, de nem mindent tudtam ellenőrizni."
+        },
+        "noText": "Ebből a PDF-ből nem sikerült szöveget kiolvasni, például mert jelszó védi, vagy rossz minőségű a szkennelés. A számlát neked kell átnézned.",
+        "groups": {
+          "buyer": "Vevő (a mi cégünk)",
+          "seller": "Kiállító (a kontraktor)",
+          "invoice": "Számla"
+        },
+        "facts": {
+          "name": "Név",
+          "address": "Cím",
+          "taxNumber": "Adószám",
+          "invoiceNumber": "Megadott számlaszám",
+          "issueDate": "Kiállítás kelte",
+          "performanceDate": "Teljesítés ideje, ha eltér a kelttől",
+          "service": "Szolgáltatás megnevezése",
+          "hours": "Timesheet órái, összesen vagy projektenként",
+          "hourlyRate": "Óradíj",
+          "amount": "Timesheet összege (nettó)",
+          "unique": "Új számlaszám"
+        },
+        "status": {
+          "found": "rendben",
+          "missing": "ellenőrizd",
+          "unknown": "nincs mihez hasonlítani"
+        },
+        "lumpSum": "A számlán az órák helyett 1 egység és egy végösszeg áll. Kérj olyan számlát, amelyen a timesheet órái és az óradíj is szerepel.",
+        "usedBySame": "{name} ezt a számlaszámot már használta: <link>{month}</link>.",
+        "usedByOther": "{name} is használt ilyen számlaszámot: <link>{month}</link>. Két külön kiállítónál ez lehet véletlen egyezés.",
+        "limits": "Azt nézi, hogy az adatok szerepelnek-e a PDF szövegében. Azt nem, hogy a megfelelő helyen állnak-e, és hogy a számla minden jogszabálynak megfelel-e.",
+        "pictures": {
+          "read": "A számla vagy egy része kép, ezért gépi felismerés olvasta el. Ez félreolvashat egy-egy számjegyet, ezért az összeget, az órákat és a számlaszámot nézd meg te is.",
+          "unread": "A számla egy része kép, és azt nem sikerült elolvasni. Ami ott áll, az itt hiányzónak látszik."
+        },
+        "unconfirmed": {
+          "text": "A saját cégadatait a kontraktor adta meg, és még senki nem nézte át. Ha hibás, a Díjak és bérek oldalon, a Megrendelők fülön javíthatod.",
+          "confirm": "Átnéztem, rendben"
+        },
+        "fillInBuyer": "A saját cégünk adatai hiányoznak, ezért ez a rész nem ellenőrizhető. Add meg őket itt: <link>Beállítások, Cégadatok</link>.",
+        "fillInSeller": "A kontraktor hiányzó adatait a <link>Díjak és bérek</link> oldalon, a megrendelőjénél adhatod meg: Kezelés, majd Adatok szerkesztése."
+      },
       "openPdf": "PDF megnyitása",
       "pdfTitle": "Feltöltött számla PDF: {filename}",
       "accept": "Számla elfogadása",
@@ -1225,7 +1404,8 @@
       "invoiceRevisionChanged": "A számla nem az aktuális timesheet revízióhoz tartozik.",
       "notAllowed": "Nincs jogosultságod ellenőrizni ezt a timesheetet.",
       "databaseUnavailable": "Az adatbázis nem elérhető. Próbáld újra később.",
-      "failed": "A timesheet ellenőrzési művelet sikertelen."
+      "failed": "A timesheet ellenőrzési művelet sikertelen.",
+      "contractorDetailsConfirmed": "A kontraktor cégadatai átnézve."
     }
   },
   "DashboardCards": {
@@ -1273,8 +1453,6 @@
     }
   },
   "AdminPeople": {
-    "eyebrow": "Admin",
-    "title": "Emberek",
     "subtitle": "Hívj meg kontraktorokat és alkalmazottakat, kezeld a hozzáférést, és tartsd karban az időkövetéshez szükséges profildataikat.",
     "stats": {
       "members": "Tagok",
@@ -1401,7 +1579,7 @@
       "description": "Az illető az alkalmazásban mindenhol sorszámozott volt munkatárs lesz. Utána senki nem tudja visszakeresni, ki volt.",
       "deleted": "Törlődik: az e-mail-cím, a kép, a belépési adatok, a távollétek megjegyzései{count, plural, =0 {} other { és # táppénzes papír}}.",
       "kept": "Név nélkül megmarad: a munkaidő, az elszámolások, a riportok, a díjak és a távollétek dátuma.",
-      "documents": "Számviteli bizonylatként megmarad, a fájlokban továbbra is a névvel: {payslips} bérjegyzék, {invoices} számla.",
+      "documents": "Számviteli bizonylatként megmarad, a fájlokban továbbra is a névvel: {payslips} bérjegyzék, {invoices} számla, {contracts} megrendelő vagy szerződésmódosítás.",
       "warning": "Ez nem vonható vissza. A munkaidő-bejegyzések szabadon írt leírása és a már exportált vagy elküldött fájlok nem változnak.",
       "unsent": "{count} táppénzes papír még nem ment el a könyvelőnek. Törlés ennek ellenére.",
       "typeName": "A megerősítéshez írd be: „{name}”",
@@ -1451,6 +1629,136 @@
       "reason": "Indok",
       "submit": "Visszanyitás 24 órára",
       "defaultReason": "Órakorrekció céljából"
+    },
+    "inactive": {
+      "title": "Inaktív tagok",
+      "attention": "döntésre vár",
+      "subtitle": "Akik legalább egy éve nem rögzítettek órát, és azóta be sem léptek, szabadságuk sem volt. A hónap első munkanapján minden admin értesítést kap róluk.",
+      "back": "Vissza az emberekhez",
+      "waiting": "Döntésre vár",
+      "waitingEmpty": "Nincs döntésre váró inaktív tag.",
+      "snoozed": "Egy évig nem kérdezünk róluk",
+      "columns": {
+        "person": "Személy",
+        "lastEntry": "Utolsó óra",
+        "project": "Utolsó projekt",
+        "state": "Állapot",
+        "snoozedUntil": "Eddig",
+        "lastRecord": "Utolsó adat",
+        "retentionEnd": "Megőrzés vége"
+      },
+      "monthsAgo": "{count, plural, other {# hónapja}}",
+      "neverLogged": "Soha nem rögzített órát",
+      "added": "Felvéve: {date}",
+      "openSchedule": "Nyitott munkarend",
+      "openScheduleHint": "Az Emberek oldalon előbb írd be a munkaviszony végét.",
+      "openTimesheets": "{count, plural, other {# lezáratlan timesheet}}",
+      "archive": "Archiválás",
+      "archiveNamed": "{name} archiválása",
+      "snooze": "Egy évig ne kérdezze",
+      "snoozeNamed": "Egy évig ne kérdezze: {name}",
+      "endSnooze": "Kérdezze újra",
+      "endSnoozeNamed": "Kérdezze újra: {name}",
+      "snoozedBy": "Kérte: {name}",
+      "snoozedUntil": "{date}-ig nem kérdezünk róla.",
+      "anonymizable": "Anonimizálható",
+      "anonymizableHint": "Archivált tagok, akiknek az adatait már nem kell megőrizni: az utolsó adatuk éve óta eltelt {years} teljes év. Kimarad, akiről az alkalmazás tudja, hogy 2025 előtt már munkaviszonyban állt, mert az ő adatai a nyugdíjához kellenek. A korábbi munkaviszonyról az alkalmazás nem feltétlenül tud, ezért ezt előbb ellenőrizd.",
+      "noRecord": "Nincs adat",
+      "archivedOn": "Archiválva: {date}",
+      "records": {
+        "hours": "Munkaidő",
+        "timesheet": "Timesheet",
+        "payslip": "Bérjegyzék",
+        "invoice": "Számla",
+        "leave": "Szabadság",
+        "employment": "Munkarend vége"
+      },
+      "anonymize": "Anonimizálás",
+      "anonymizeNamed": "{name} anonimizálása"
+    }
+  },
+  "PersonPage": {
+    "back": "Vissza az emberekhez",
+    "edit": "Adatok szerkesztése",
+    "archived": {
+      "title": "Archivált ember",
+      "since": "Archiválva: {date}",
+      "body": "Az adatai megmaradtak: itt megnézhetők, de nem módosíthatók.",
+      "restore": "Visszaállítás az archivált emberek listájából"
+    },
+    "notFound": {
+      "title": "Nincs ilyen személy",
+      "body": "Ezen a címen nincs senki, vagy már anonimizálták.",
+      "back": "Vissza az emberekhez"
+    },
+    "attention": {
+      "title": "Teendők",
+      "none": "Az oldal ellenőrzései nem találtak teendőt.",
+      "timesheet": {
+        "approve": "{month}: a timesheet jóváhagyásra vár",
+        "invoice": "{month}: a számla ellenőrzésre vár",
+        "pay": "{month}: kifizetésre vár"
+      },
+      "timesheetMissing": "{month}: van rögzített óra, de nincs timesheet",
+      "payslipMissing": "{month}: hiányzik a bérjegyzék",
+      "weekMissing": "A lezárt héten ({week}) nincs rögzített idő: {projects}",
+      "sickNoteMissing": "{count, plural, other {# orvosi igazolás hiányzik}}",
+      "leavePending": "{count, plural, other {# szabadság vár feldolgozásra}}",
+      "allowanceUnset": "Nincs megadva szabadságkeret a {year}. évre",
+      "scheduleReview": "A munkarendet automatikusan töltöttük ki, ellenőrizni kell",
+      "rateMissing": "Nincs megadva belső óradíj",
+      "orders": "{count, plural, other {# megrendelő hiányzik, nincs aláírva vagy más óradíjat tartalmaz}}",
+      "amendment": {
+        "missing": "{date} naptól új alapbér: nincs feltöltött szerződésmódosítás",
+        "draft": "{date} naptól új alapbér: a szerződésmódosítás még csak vázlat",
+        "unsigned": "{date} naptól új alapbér: nincs feltöltve az aláírt szerződésmódosítás",
+        "differs": "{date} naptól új alapbér: a szerződésmódosításban más összeg szerepel"
+      }
+    },
+    "hours": {
+      "title": "Órák",
+      "declared": "Ebből bevallott: {hours}",
+      "report": "Riport: {month}"
+    },
+    "projects": {
+      "title": "Projektek",
+      "empty": "Egyetlen projekthez sincs hozzárendelve.",
+      "since": "{date} naptól",
+      "internal": "Belső",
+      "archived": "Archivált projekt",
+      "upcoming": "Jövőbeli",
+      "ended": "Lezárult"
+    },
+    "pay": {
+      "title": "Belső óradíj",
+      "link": "Óradíjak megnyitása",
+      "central": "Központi óradíj",
+      "centralApplies": "A központi óradíj érvényes",
+      "missing": "Hiányzik",
+      "since": "{date} naptól",
+      "next": "{date} naptól: {rate}"
+    },
+    "leave": {
+      "title": "Szabadságok",
+      "link": "Minden szabadság",
+      "allowance": "Szabadságkeret, {year}",
+      "days": "{count} nap",
+      "upcoming": "Mostani és közelgő",
+      "upcomingEmpty": "Nincs közelgő szabadság.",
+      "past": "Legutóbbi",
+      "pastEmpty": "Még nem volt szabadság.",
+      "noteMissing": "Hiányzik az igazolás"
+    },
+    "timesheets": {
+      "title": "Timesheetek és számlák",
+      "link": "Minden timesheet ({count})",
+      "empty": "Még nincs timesheet.",
+      "invoice": "Számla: {number}, {status}"
+    },
+    "payslips": {
+      "title": "Bérjegyzékek",
+      "link": "Minden bérjegyzék ({count})",
+      "empty": "Még nincs bérjegyzék."
     }
   },
   "AdminPeopleActions": {
@@ -1524,11 +1832,16 @@
         "monthSubmitted": "Ennek a hónapnak a timesheetje be van küldve. A hónap megnyitásához utasítsd el a timesheetet.",
         "failed": "Nem sikerült visszanyitni. Próbáld újra."
       }
+    },
+    "inactive": {
+      "snoozed": "{name}: {date}-ig nem kérdezünk róla.",
+      "snoozeEnded": "{name} újra szerepel a havi értesítésben.",
+      "notInactive": "Ez a tag már nem szerepel az inaktívak között. Frissítsd az oldalt.",
+      "openSchedule": "Előbb zárd le a munkarendjét az Emberek oldalon.",
+      "openTimesheets": "Előbb rendezd a lezáratlan timesheetjeit."
     }
   },
   "AdminProjects": {
-    "eyebrow": "Admin",
-    "title": "Projektek",
     "subtitle": "Hozz létre munkacélokat, kezeld az aktív állapotukat, és őrizd meg az archivált projekteket a történeti riportokhoz.",
     "stats": {
       "projects": "Projektek",
@@ -1730,12 +2043,13 @@
       "newAssignments": "Új hozzárendelések",
       "duplicates": "Duplikációk",
       "selectedPairs": "Kiválasztott párok",
-      "rateHint": "Az itt hozzárendelt kontraktorok a központi óradíjukat használják, amíg nincs projektfelülírás az Óradíjak képernyőn.",
+      "rateHint": "Az itt hozzárendelt kontraktorok a központi óradíjukat használják, amíg nincs projektfelülírás a Díjak és bérek oldalon.",
       "allDuplicates": "Minden kiválasztott pár átfed egy meglévő hozzárendeléssel ebben a dátumtartományban."
     },
     "detail": {
       "eyebrow": "Projekt",
       "inactiveWarning": "Ez a projekt nem aktív. Admin munkához látható marad, de új időbejegyzési választásokhoz nem használható.",
+      "archivedNotice": "Ez a projekt archivált: csak megnézhető, módosítani nem lehet.",
       "assignments": "Hozzárendelések",
       "groups": "Csoportok",
       "updated": "Frissítve",
@@ -1796,6 +2110,13 @@
       "description": "A kitöltött adatok nem lesznek elmentve.",
       "confirm": "Elvetés",
       "cancel": "Szerkesztés folytatása"
+    },
+    "billing": {
+      "label": "Hogyan fizet az ügyfél",
+      "hourly": "Óradíjjal",
+      "fixedFee": "Projektdíjjal",
+      "hint": "Projektdíjnál nem jelezzük a hiányzó ügyféldíjat. Csak adminok látják.",
+      "badge": "Projektdíjas"
     }
   },
   "AdminProjectsActions": {
@@ -1872,13 +2193,23 @@
       "descriptionMax": "A leírás legfeljebb 1000 karakter lehet.",
       "projectGroupIdMissing": "Hiányzik a projektcsoport azonosítója.",
       "chooseProject": "Válassz projektet.",
-      "trackingModeInvalid": "Válaszd ki, hogyan rögzíti az órákat ez a hozzárendelés."
+      "trackingModeInvalid": "Válaszd ki, hogyan rögzíti az órákat ez a hozzárendelés.",
+      "billingTypeInvalid": "Válaszd ki, hogyan fizet az ügyfél.",
+      "clientRateFormat": "Nullánál nagyobb összeget adj meg, legfeljebb 2 tizedessel.",
+      "clientRateInternal": "Belső projektnek nincs ügyféldíja.",
+      "supportedCurrency": "Válassz támogatott pénznemet."
     }
   },
   "AdminRates": {
-    "eyebrow": "Admin",
-    "title": "Óradíjak",
-    "subtitle": "Kezeld a belső óradíjakat személyenként, időszakonként és kontraktor projektfelülírásként.",
+    "subtitle": "Mennyit kapnak az emberek, mennyit fizet az ügyfél, és milyen aláírt papír van róla.",
+    "tabs": {
+      "label": "Díjak és bérek",
+      "hourly-rates": "Óradíjak"
+    },
+    "internal": {
+      "title": "Belső óradíjak",
+      "description": "Kezeld a belső óradíjakat személyenként, időszakonként és kontraktor projektfelülírásként."
+    },
     "stats": {
       "withRate": "Van díja",
       "missingRate": "Nincs díja",
@@ -1999,9 +2330,456 @@
       "rateEndAfterStart": "Az óradíj befejezési dátuma későbbi kell legyen a kezdési dátumnál."
     }
   },
+  "ClientBilling": {
+    "dialog": {
+      "open": "Díj módosítása",
+      "openFor": "{name} díjának módosítása",
+      "title": "Díj módosítása: {name}",
+      "description": "Csak azt töltsd ki, ami változik. Mindent egyszerre mentünk.",
+      "loading": "A mostani díjak betöltése...",
+      "retry": "Újra",
+      "close": "Bezárás",
+      "cancel": "Mégse",
+      "save": "Módosítás mentése",
+      "scope": "Mi változik",
+      "defaultRate": "Központi óradíj, minden projekten, amelynek nincs sajátja",
+      "internalTitle": "Belső óradíj",
+      "internalHint": "Amit mi fizetünk. Az illető látja az Óradíjaim oldalon.",
+      "internalEmployee": "Alkalmazottnak egy belső óradíja van, minden projektre. A módosításához válaszd a központi óradíjat.",
+      "internalArchived": "A személy vagy a projekt archivált, ezért már csak az ügyféldíj módosítható.",
+      "clientTitle": "Ügyféldíj",
+      "clientHint": "Amit az ügyfél fizet. Csak adminok látják.",
+      "clientInternalProject": "Belső projektet senkinek sem számlázunk, ezért nincs ügyféldíja.",
+      "clientNeedsProject": "Az ügyféldíj projekthez tartozik. A módosításához válassz fent egy projektet.",
+      "current": "Jelenlegi díj ezen a napon: {rate}",
+      "currentDefault": "Jelenlegi díj ezen a napon: {rate}, a központi óradíj",
+      "currentNone": "Ezen a napon még nincs díj",
+      "previousOffer": "Legutóbb ezen a projekten: {rate}",
+      "usePrevious": "Legyen ennyi",
+      "planned": "Már van egy későbbi módosítás: {rate}, {date} naptól. Az új díj addig érvényes.",
+      "newRate": "Új óradíj",
+      "from": "Mikortól",
+      "currency": "Pénznem",
+      "affects": "Ezeken a projekteken is változik: {projects}",
+      "affectsNone": "Minden projektnek saját díja van, ezért egyiken sem változik.",
+      "unaffected": "Marad a saját díja: {projects}",
+      "note": "Megjegyzés",
+      "notePlaceholder": "Miért változik?",
+      "nothing": "Adj meg legalább egy új összeget.",
+      "amountInvalid": "Nullánál nagyobb összeget adj meg, legfeljebb 2 tizedessel.",
+      "dateRequired": "Válassz dátumot.",
+      "salaryTitle": "Alapbér",
+      "salaryHint": "Bruttó havi összeg, a munkaszerződés szerint. Csak adminok látják.",
+      "newSalary": "Új bruttó havi alapbér",
+      "currentSalary": "Jelenlegi alapbér ezen a napon: {pay}",
+      "currentSalaryNone": "Ezen a napon még nincs alapbér",
+      "plannedSalary": "Már van egy későbbi módosítás: {pay}, {date} naptól. Az új alapbér addig érvényes.",
+      "previousTitle": "Mennyi volt addig?",
+      "previousHint": "A szerződésmódosításba a korábbi alapbér is bekerül, és ezt még nem ismerjük. Csak egyszer kérjük. Ha az új összeg az első alapbér, hagyd üresen.",
+      "previousSalary": "Korábbi bruttó havi alapbér",
+      "previousFrom": "Mikor kezdődött"
+    },
+    "rates": {
+      "title": "Ügyféldíjak",
+      "description": "Mennyit fizet az ügyfél óránként, személyenként és projektenként. Csak adminok látják. A változás előre is beírható.",
+      "caption": "Ügyféldíjak személyenként és projektenként",
+      "search": "Keresés név vagy projekt szerint",
+      "filter": "Mutasd",
+      "filters": {
+        "all": "Mind",
+        "missing": "Hiányzó díj",
+        "stale": "Egy éve változatlan"
+      },
+      "columns": {
+        "person": "Személy",
+        "project": "Projekt",
+        "current": "Ügyféldíj",
+        "next": "Következő változás"
+      },
+      "empty": "Még nincs olyan ügyfélprojekt, amelyen dolgozik valaki.",
+      "emptyFiltered": "Nincs a szűrésnek megfelelő sor.",
+      "missing": "Hiányzik",
+      "coveredByFee": "A projektdíj fedezi",
+      "fixedFee": "Projektdíjas",
+      "ended": "Lezárult",
+      "since": "{date} óta",
+      "stale": "Több mint egy éves",
+      "uncovered": "{hours} díj nélkül",
+      "next": "{rate}, {date} naptól",
+      "noNext": "-",
+      "history": "Előzmények",
+      "historyFor": "Ügyféldíj előzményei: {name}, {project}",
+      "historyEmpty": "Még nincs beírva ügyféldíj.",
+      "periodOpen": "{from} óta",
+      "period": "{from} – {to}",
+      "addedBy": "Beírta: {name}",
+      "remove": "Törlés",
+      "removeFor": "A(z) {date} napon kezdődő díj törlése",
+      "removeTitle": "Törlöd ezt az ügyféldíjat?",
+      "removeBody": "{rate}, {period}. Ha van előtte másik díj, az folytatódik a helyén. A naplóban nyoma marad.",
+      "removeConfirm": "Díj törlése",
+      "cancel": "Mégse"
+    },
+    "fees": {
+      "title": "Projektdíj",
+      "description": "Az egész projektre megállapodott részletek. Csak adminok látják.",
+      "date": "Dátum",
+      "amount": "Összeg",
+      "currency": "Pénznem",
+      "note": "Megjegyzés",
+      "notePlaceholder": "Például: első mérföldkő",
+      "add": "Részlet hozzáadása",
+      "empty": "Még nincs részlet.",
+      "loading": "Részletek betöltése...",
+      "remove": "Törlés",
+      "removeFor": "A(z) {date} napi részlet törlése",
+      "removeTitle": "Törlöd ezt a részletet?",
+      "removeBody": "{amount}, {date}. A naplóban nyoma marad.",
+      "removeConfirm": "Részlet törlése",
+      "cancel": "Mégse",
+      "hourlyLeftover": "Ez a projekt már óradíjas, ezért ezek a részletek nem számítanak bele, és újat sem lehet hozzáadni."
+    },
+    "assign": {
+      "title": "Ügyféldíj (nem kötelező)",
+      "hint": "Mennyit fizet az ügyfél óránként a hozzárendelés első napjától. Csak adminok látják.",
+      "rate": "Ügyféloldali óradíj",
+      "currency": "Pénznem",
+      "previous": "Legutóbb ezen a projekten: {rate}",
+      "usePrevious": "Legyen ennyi"
+    },
+    "success": {
+      "payChanged": "A díj módosítását elmentettük.",
+      "clientRateRemoved": "Az ügyféldíjat töröltük.",
+      "feeAdded": "A részletet hozzáadtuk.",
+      "feeRemoved": "A részletet töröltük.",
+      "salaryRemoved": "Az alapbért töröltük."
+    },
+    "errors": {
+      "loadFailed": "Nem sikerült betölteni a díjakat. Próbáld újra.",
+      "failed": "Nem sikerült a mentés. Frissítsd az oldalt, és próbáld újra.",
+      "fixFields": "Néhány érték nem megfelelő. Ellenőrizd őket, és próbáld újra.",
+      "notAllowed": "Ezt csak kétlépcsős belépést használó admin teheti meg.",
+      "not_found": "Ez a személy, projekt vagy díj már nem létezik. Frissítsd az oldalt.",
+      "hourly_project": "Ez óradíjas projekt. Előbb állítsd projektdíjasra, utána adhatsz hozzá részletet.",
+      "internal_project": "Belső projektet senkinek sem számlázunk, ezért nem lehet ügyféldíja vagy projektdíja.",
+      "internal_unchanged": "A belső óradíj azon a napon már ennyi.",
+      "client_unchanged": "Az ügyféldíj azon a napon már ennyi.",
+      "submitted_month": "Attól a naptól már van leadott timesheet a régi belső óradíjjal. Válassz későbbi dátumot.",
+      "nothing_to_change": "Adj meg legalább egy új összeget.",
+      "scope_mismatch": "A választott projekt nem ehhez a személyhez tartozik. Frissítsd az oldalt.",
+      "invalid_amount": "Nullánál nagyobb összeget adj meg, legfeljebb 2 tizedessel.",
+      "invalid_currency": "Válassz támogatott pénznemet.",
+      "invalid_date": "Válassz érvényes dátumot.",
+      "contractor_only": "Projektenként eltérő belső óradíja csak kontraktornak lehet.",
+      "currency_future_month": "A belső óradíj új pénzneme csak egy következő hónap első napján kezdődhet.",
+      "currency_month_start": "A belső óradíj új pénznemének a hónap első napján kell kezdődnie.",
+      "overlap": "Abban az időszakban már van belső óradíj.",
+      "salary_not_an_employee": "Alapbére csak alkalmazottnak lehet.",
+      "salary_unchanged": "Az alapbér azon a napon már ennyi.",
+      "salary_previous_known": "A korábbi alapbért már ismerjük. Töltsd be újra az ablakot.",
+      "salary_previous_invalid": "A korábbi alapbérnek az új előtt kell kezdődnie, és más összegnek kell lennie."
+    },
+    "perMonth": "{amount}/hó"
+  },
+  "Contracts": {
+    "fields": {
+      "groups": {
+        "company": "A cégünk",
+        "contractor": "Az alvállalkozó",
+        "project": "A projekt",
+        "employee": "Az alkalmazott"
+      },
+      "company": {
+        "legalName": "Cégnév",
+        "seat": "Székhely",
+        "registrationNumber": "Cégjegyzékszám",
+        "taxNumber": "Adószám",
+        "representativeName": "Képviselő neve",
+        "representativeTitleHu": "Képviselő beosztása magyarul",
+        "representativeTitleEn": "Képviselő beosztása angolul",
+        "contactName": "Kapcsolattartó neve",
+        "contactEmail": "Kapcsolattartó e-mail-címe",
+        "signingPlace": "Keltezés helye"
+      },
+      "contractor": {
+        "businessName": "Vállalkozás neve",
+        "seat": "Székhely",
+        "registrationNumber": "Nyilvántartási szám",
+        "taxNumber": "Adószám",
+        "contactName": "Kapcsolattartó neve",
+        "contactEmail": "Kapcsolattartó e-mail-címe",
+        "frameworkContractDate": "Keretszerződés kelte",
+        "vatAdded": "Az óradíjhoz jön áfa?",
+        "preferredLanguage": "Melyik nyelven dolgozik?"
+      },
+      "project": {
+        "nameHu": "Projekt neve magyarul",
+        "nameEn": "Projekt neve angolul",
+        "clientName": "Ügyfél neve a megrendelőn",
+        "taskHu": "Feladat magyarul",
+        "taskEn": "Feladat angolul",
+        "servicesHu": "Szolgáltatások magyarul",
+        "servicesEn": "Szolgáltatások angolul",
+        "handoverHu": "Eredmények átadása magyarul",
+        "handoverEn": "Eredmények átadása angolul",
+        "durationHu": "Időtartam magyarul",
+        "durationEn": "Időtartam angolul",
+        "expectedHoursHu": "Várható óraszám magyarul",
+        "expectedHoursEn": "Várható óraszám angolul",
+        "penaltyHu": "Kötbér magyarul",
+        "penaltyEn": "Kötbér angolul",
+        "otherTermsHu": "Egyéb rendelkezések magyarul",
+        "otherTermsEn": "Egyéb rendelkezések angolul"
+      },
+      "values": {
+        "yes": "Igen, + áfa",
+        "no": "Nem, alanyi adómentes vagy külföldi",
+        "hu": "Magyar",
+        "en": "Angol"
+      },
+      "hints": {
+        "list": "Soronként egy tétel.",
+        "clientName": "Hagyd üresen, ha az ügyfél ne szerepeljen.",
+        "optional": "Nem kötelező."
+      },
+      "employee": {
+        "legalName": "Teljes név",
+        "birthPlace": "Születési hely",
+        "birthDate": "Születési dátum",
+        "motherName": "Anyja neve",
+        "socialSecurityNumber": "TAJ-szám",
+        "taxIdentifier": "Adóazonosító jel",
+        "contractDate": "Munkaszerződés kelte"
+      }
+    },
+    "details": {
+      "titleMissing": "Hiányzó adatok a {kind, select, amendment {szerződésmódosításhoz} other {megrendelőhöz}}",
+      "titleAll": "{kind, select, amendment {A szerződésmódosítások adatai} other {A megrendelők adatai}}",
+      "descriptionMissing": "Ezeket egyszer kell megadni, a következő {kind, select, amendment {szerződésmódosításhoz} other {megrendelőhöz}} már nem kérjük. Amit most nem tudsz, hagyd üresen.",
+      "descriptionAll": "{subject}. A változás az új {kind, select, amendment {szerződésmódosításokra} other {megrendelőkre}} érvényes, a már megnyitott vázlatok szövege nem változik.",
+      "choose": "Válassz",
+      "emailInvalid": "Ez nem érvényes e-mail-cím.",
+      "save": "Adatok mentése",
+      "saveAndContinue": "Mentés és tovább",
+      "cancel": "Mégse",
+      "close": "Bezárás",
+      "socialSecurityNumberInvalid": "Ez nem érvényes TAJ-szám. Nézd meg újra a 9 számjegyet.",
+      "taxIdentifierInvalid": "Ez nem érvényes adóazonosító jel. Nézd meg újra a 10 számjegyet.",
+      "show": "Megmutatás",
+      "showFor": "Megmutatás: {field}"
+    },
+    "list": {
+      "title": "{kind, select, amendment {Alapbérek és szerződésmódosítások} other {Megrendelők}}",
+      "description": "{kind, select, amendment {Az alkalmazottak bruttó havi alapbére, és hogy a változásához van-e aláírt szerződésmódosítás. Csak adminok látják.} other {Melyik alvállalkozói óradíjhoz van aláírt megrendelő, és melyikhez hiányzik. Csak adminok látják.}}",
+      "caption": "{kind, select, amendment {Alapbérek és szerződésmódosítások személyenként} other {Megrendelők személyenként és projektenként}}",
+      "search": "{kind, select, amendment {Keresés név szerint} other {Keresés név vagy projekt szerint}}",
+      "filter": "Mutasd",
+      "filters": {
+        "all": "Mind",
+        "missing": "Hiányzik",
+        "unsigned": "Nincs aláírva",
+        "ended": "Lezárt"
+      },
+      "columns": {
+        "person": "Személy",
+        "project": "Projekt",
+        "pay": "{kind, select, amendment {Alapbér} other {Belső óradíj}}",
+        "status": "{kind, select, amendment {Módosítás} other {Megrendelő}}"
+      },
+      "empty": "{kind, select, amendment {Még nincs alkalmazott.} other {Még nincs olyan alvállalkozó, akinek óradíja lenne egy projekten.}}",
+      "emptyFiltered": "Nincs a szűrésnek megfelelő sor.",
+      "since": "{date} naptól",
+      "upcoming": "Jövőbeli",
+      "states": {
+        "missing": "Hiányzik",
+        "draft": "Vázlat",
+        "unsigned": "Aláírásra vár",
+        "signed": "Aláírva",
+        "unknown": "Nincs alapbér",
+        "original": "Nem kell"
+      },
+      "amountDiffers": "{kind, select, amendment {A módosításban} other {A megrendelőn}} {pay} szerepel",
+      "previousDiffers": "{kind, select, amendment {A módosításban más korábbi alapbér szerepel, mint itt} other {A megrendelőn más korábbi óradíj szerepel, mint itt}}",
+      "create": "{kind, select, amendment {Módosítás készítése} other {Megrendelő készítése}}",
+      "continue": "Vázlat folytatása",
+      "upload": "Aláírt feltöltése",
+      "openSigned": "Aláírt PDF",
+      "manage": "Kezelés",
+      "actionFor": "{action}: {subject}",
+      "originalHint": "Ez az első ismert alapbér",
+      "payUnknown": "Még nincs megadva",
+      "enterSalary": "Alapbér megadása",
+      "changeSalary": "Alapbér módosítása"
+    },
+    "manage": {
+      "title": "{kind, select, amendment {Alapbér és módosítások} other {Megrendelők}}: {subject}",
+      "description": "{kind, select, amendment {Az összes ismert alapbér és szerződésmódosítás.} other {Az összes megrendelő ehhez a személyhez és projekthez.}}",
+      "empty": "{kind, select, amendment {Még nincs szerződésmódosítás.} other {Még nincs megrendelő.}}",
+      "editDetails": "Adatok szerkesztése",
+      "uploadOther": "{kind, select, amendment {Máshol készült módosítás feltöltése} other {Máshol készült megrendelő feltöltése}}",
+      "uploadSigned": "Aláírt példány feltöltése",
+      "item": "{pay}, {date} naptól",
+      "version": "{version}. változat",
+      "statuses": {
+        "DRAFT": "Vázlat",
+        "DOWNLOADED": "Aláírásra vár",
+        "SIGNED": "Aláírva",
+        "VOID": "Érvénytelen"
+      },
+      "open": "Megnyitás",
+      "openSigned": "Aláírt PDF",
+      "removeSigned": "Aláírt példány törlése",
+      "removeTitle": "Törlöd az aláírt példányt?",
+      "removeBody": "A feltöltött PDF végleg törlődik. A naplóban nyoma marad.",
+      "removeConfirm": "Példány törlése",
+      "cancel": "Mégse",
+      "close": "Bezárás",
+      "documents": "Szerződésmódosítások",
+      "salaries": "Alapbérek",
+      "noSalaries": "Még nincs alapbér megadva.",
+      "salaryRange": "{pay}, {from} – {to}",
+      "addEarlier": "Korábbi alapbér megadása",
+      "removeSalary": "Törlés",
+      "removeSalaryTitle": "Törlöd ezt az alapbért?",
+      "removeSalaryBody": "A helyén az előtte lévő alapbér él tovább. Ha már készült hozzá szerződésmódosítás, az nem törlődik.",
+      "removeSalaryConfirm": "Alapbér törlése"
+    },
+    "upload": {
+      "title": "{kind, select, amendment {Aláírt szerződésmódosítás feltöltése} other {Aláírt megrendelő feltöltése}}",
+      "description": "{subject}: {pay}, {date} naptól.",
+      "file": "Aláírt PDF",
+      "fileHint": "PDF, legfeljebb 10 MB.",
+      "confirm": "Megnéztem: a PDF-en is {pay} és {date} szerepel.",
+      "submit": "Feltöltés",
+      "cancel": "Mégse",
+      "close": "Bezárás"
+    },
+    "offer": {
+      "title": "{kind, select, amendment {Készüljön szerződésmódosítás az új alapbérhez?} other {Készüljön megrendelő az új óradíjhoz?}}",
+      "description": "{kind, select, amendment {{name} alapbére megváltozott, és még nincs hozzá szerződésmódosítás.} other {{name} óradíja megváltozott. Ezeken a projekteken még nincs hozzá megrendelő.}}",
+      "row": "{pay}, {date} naptól",
+      "create": "Készítés",
+      "upload": "Feltöltés",
+      "newVersion": "Megnyitás",
+      "later": "Most nem",
+      "close": "Bezárás"
+    },
+    "editor": {
+      "eyebrow": "{kind, select, amendment {Munkaszerződés-módosítás} other {Megrendelő}}",
+      "title": "{subject}",
+      "back": "Vissza a díjakhoz és bérekhez",
+      "intro": "Kattints a szövegbe, és írd át. A zárolt összegek és dátumok {kind, select, amendment {az alapbérből} other {az óradíjból}} jönnek, azokat itt nem lehet átírni.",
+      "introFinished": "{kind, select, amendment {Ez a szerződésmódosítás} other {Ez a megrendelő}} kész, a szövege már nem változik. Ha módosítani kell, készíts belőle új változatot.",
+      "introVoid": "{kind, select, amendment {Ez a szerződésmódosítás} other {Ez a megrendelő}} érvénytelen, csak a szövege olvasható.",
+      "languages": "A megrendelő nyelve",
+      "hu": "Magyar",
+      "en": "Angol",
+      "issuedOn": "Kelt",
+      "bold": "Félkövér",
+      "saving": "Mentés...",
+      "saved": "Mentve",
+      "unsaved": "Még nincs mentve",
+      "saveFailed": "Nem sikerült menteni",
+      "retry": "Újra",
+      "reload": "Friss változat betöltése",
+      "gapsLeft": "{count} adat hiányzik, addig nem tölthető le.",
+      "fillGaps": "Hiányzó adatok megadása",
+      "check": {
+        "hu": "Az angol szöveg változott. Nézd át, hogy a magyar is ugyanazt mondja-e.",
+        "en": "A magyar szöveg változott. Nézd át, hogy az angol is ugyanazt mondja-e."
+      },
+      "checked": "Átnéztem",
+      "stale": "{kind, select, amendment {Ezen a napon már nem változik az alapbér.} other {Ezen a napon már nem kezdődik új óradíj.}} Töröld ezt a vázlatot, és készíts újat a Díjak és bérek oldalon.",
+      "keepTerms": "A projekt szövegének megjegyzése",
+      "keepTermsHint": "A projekt következő megrendelői ezzel a szöveggel indulnak.",
+      "finish": "Véglegesítés és letöltés",
+      "finishTitle": "{kind, select, amendment {Kész a szerződésmódosítás?} other {Kész a megrendelő?}}",
+      "finishBody": "A véglegesítés után a szöveg és az összeg már nem változik, és letöltheted Wordben vagy PDF-ben. Módosításhoz új változat készül.",
+      "finishConfirm": "Véglegesítés",
+      "downloads": "Letöltés",
+      "download": {
+        "hu": {
+          "docx": "Magyar Word",
+          "pdf": "Magyar PDF"
+        },
+        "en": {
+          "docx": "Angol Word",
+          "pdf": "Angol PDF"
+        },
+        "only": {
+          "docx": "Word",
+          "pdf": "PDF"
+        }
+      },
+      "newVersion": "Új változat készítése",
+      "openSigned": "Aláírt PDF",
+      "withdrawDraft": "Vázlat törlése",
+      "withdrawFinished": "Érvénytelenítés",
+      "withdrawDraftTitle": "Törlöd a vázlatot?",
+      "withdrawDraftBody": "A vázlat szövege végleg elvész.",
+      "withdrawFinishedTitle": "{kind, select, amendment {Érvényteleníted a szerződésmódosítást?} other {Érvényteleníted a megrendelőt?}}",
+      "withdrawFinishedBody": "Aláírt példány ezután nem tölthető fel hozzá. {kind, select, amendment {Az alapbérhez új szerződésmódosítás} other {Az óradíjhoz új megrendelő}} kell majd.",
+      "cancel": "Mégse",
+      "close": "Bezárás"
+    },
+    "sheet": {
+      "label": {
+        "hu": "{kind, select, amendment {A szerződésmódosítás szövege} other {A megrendelő magyar szövege}}",
+        "en": "A megrendelő angol szövege"
+      },
+      "textOf": "{place}, {number}. szövegrész",
+      "titleText": "Cím",
+      "paragraph": "Záró szöveg",
+      "signature": "{number}. aláírás",
+      "partyName": "{number}. fél neve",
+      "partyRole": "{number}. fél szerepe",
+      "rowLabel": "{number}. sor neve",
+      "unnamedRow": "{number}. sor",
+      "locked": "{kind, select, amendment {Az alapbérből jön, itt nem írható át} other {Az óradíjból jön, itt nem írható át}}",
+      "gap": "Hiányzik: {field}",
+      "moveUp": "{row} feljebb",
+      "moveDown": "{row} lejjebb",
+      "removeRow": "{row} törlése",
+      "addLine": "Új bekezdés ide: {row}",
+      "addRow": "Új sor",
+      "newRow": "Új sor",
+      "introduction": "Bevezető szöveg",
+      "clause": "{number}. pont",
+      "removeClause": "{number}. pont törlése",
+      "addClause": "Új pont"
+    },
+    "success": {
+      "detailsSaved": "Az adatokat elmentettük.",
+      "finished": "A dokumentum kész, letöltheted.",
+      "withdrawn": "A dokumentumot visszavontuk.",
+      "termsKept": "A projekt következő megrendelői ezzel a szöveggel indulnak.",
+      "signedUploaded": "Az aláírt példányt feltöltöttük.",
+      "signedRemoved": "Az aláírt példányt töröltük."
+    },
+    "errors": {
+      "not_allowed": "Ehhez admin jogosultság kell.",
+      "not_found": "Ez a dokumentum már nincs meg. Frissítsd az oldalt.",
+      "not_a_contractor": "Megrendelő csak alvállalkozónak készülhet.",
+      "no_pay": "Ezen a napon nem kezdődik új óradíj ezen a projekten. Frissítsd az oldalt.",
+      "conflict": "Valaki közben módosította ezt a dokumentumot. Töltsd be a friss változatot.",
+      "not_a_draft": "Ez a dokumentum már kész. A módosításhoz készíts új változatot.",
+      "wrong_status": "Ez a dokumentum közben megváltozott. Frissítsd az oldalt.",
+      "gaps_left": "Még hiányzik adat a szövegből, addig nem véglegesíthető.",
+      "value_missing": "Az összeg és a dátumok nem maradhatnak ki a szövegből.",
+      "invalid_content": "A szöveget nem sikerült menteni. Töltsd újra az oldalt.",
+      "invalid_field": "Az egyik adat hibás vagy túl hosszú. Nézd át az űrlapot.",
+      "invalid_date": "Válassz érvényes dátumot.",
+      "file_type": "Csak PDF tölthető fel.",
+      "file_size": "A fájl túl nagy, legfeljebb 10 MB lehet.",
+      "not_confirmed": "Jelöld be, hogy az összeg és a dátum egyezik.",
+      "render_failed": "A PDF nem készült el. Próbáld újra.",
+      "failed": "Nem sikerült. Próbáld újra.",
+      "not_an_employee": "Szerződésmódosítás csak alkalmazottnak készülhet.",
+      "no_salary_change": "Ezen a napon nem változik az alapbér. Frissítsd az oldalt.",
+      "invalid_identifier": "A TAJ-szám vagy az adóazonosító jel hibás. Nézd meg újra a számjegyeket."
+    }
+  },
   "AdminDeclaredHours": {
-    "eyebrow": "Admin",
-    "title": "Bevallott órák",
     "subtitle": "Havonta bevallott órák minden munkatársra. Itt nézhető át, ki mit vallott be, és innen javítható egy szám a munkatárs helyett — indoklással.",
     "months": {
       "previous": "Előző hónap",
@@ -2101,8 +2879,6 @@
     }
   },
   "AdminAudit": {
-    "eyebrow": "Admin",
-    "title": "Napló",
     "subtitle": "Tekintsd át a biztonsági, tag-, projekt-, óradíj- és időkövetési változásokat az append-only audit naplóból.",
     "stats": {
       "matching": "Találat",
@@ -2248,7 +3024,30 @@
         "sick_note_export__send_failed": "Az orvosi igazolások küldése sikertelen",
         "announcement__seen": "Újdonság megnézve",
         "member__anonymized": "Anonimizálva",
-        "mcp__admin_read": "Csapatadatok olvasása AI-agenttel"
+        "mcp__admin_read": "Csapatadatok olvasása AI-agenttel",
+        "member__inactivity_snoozed": "Inaktivitási kérdés elnémítva",
+        "member__inactivity_snooze_ended": "Inaktivitási kérdés újra bekapcsolva",
+        "client_rate__created": "Ügyféldíj hozzáadva",
+        "client_rate__updated": "Ügyféldíj javítva",
+        "client_rate__deleted": "Ügyféldíj törölve",
+        "project_fee__created": "Részlet hozzáadva",
+        "project_fee__deleted": "Részlet törölve",
+        "base_salary__created": "Alapbér rögzítve",
+        "base_salary__updated": "Alapbér javítva",
+        "base_salary__deleted": "Alapbér törölve",
+        "employer_contribution__created": "Munkáltatói járulék rögzítve",
+        "employer_contribution__updated": "Munkáltatói járulék javítva",
+        "employer_contribution__deleted": "Munkáltatói járulék törölve",
+        "exchange_rate__created": "Árfolyam rögzítve",
+        "exchange_rate__updated": "Árfolyam javítva",
+        "exchange_rate__deleted": "Árfolyam törölve",
+        "quick_cost_types__fetched": "QUiCK költségtípusok lekérve",
+        "quick_cost_types__created": "Költségtípus létrehozva a QUiCK-ben",
+        "quick_pairing__project_changed": "Projekt QUiCK-párosítása módosítva",
+        "quick_pairing__member_changed": "Személy QUiCK-párosítása módosítva",
+        "quick_pairing__settings_changed": "QUiCK általános beállításai módosítva",
+        "quick_send__sent": "Elküldve a QUiCK-be",
+        "quick_send__requested": "Küldés kérve a QUiCK-be"
       },
       "targets": {
         "transferred_workday": "Áthelyezett munkanap",
@@ -2280,7 +3079,14 @@
         "sick_note_month": "Havi orvosi igazolások",
         "sick_note_export": "Orvosi igazolások küldése",
         "announcement": "Újdonság",
-        "mcp_connection": "Összekötött alkalmazás"
+        "mcp_connection": "Összekötött alkalmazás",
+        "client_rate_period": "Ügyféldíj",
+        "project_fee": "Projektdíj",
+        "base_salary_period": "Alapbér",
+        "employer_contribution": "Munkáltatói járulék",
+        "exchange_rate": "Árfolyam",
+        "quick_pairing": "QUiCK-párosítás",
+        "quick_send": "QUiCK-küldés"
       }
     },
     "client": {
@@ -2320,8 +3126,6 @@
     }
   },
   "AdminSystem": {
-    "eyebrow": "Admin",
-    "title": "Rendszerellenőrzés",
     "subtitle": "Deployment konfiguráció és külső szolgáltatások ellenőrzése manuális tesztelés előtt.",
     "actions": {
       "refresh": "Frissítés",
@@ -2365,6 +3169,12 @@
         },
         "leaveSync": {
           "title": "Szabadság-szinkron (Google Naptár, Slack)"
+        },
+        "fileIndex": {
+          "title": "Fájlok tartalmának keresése"
+        },
+        "ocr": {
+          "title": "Szkennelt fájlok és fotók olvasása"
         }
       }
     },
@@ -2387,7 +3197,10 @@
       "leaveSyncDisabled": "Sem a Google Naptár, sem a Slack nincs beállítva, így a rögzített szabadság nem jelenik meg a Sheet Happensen kívül.",
       "leaveSyncInvalidConfig": "Egy szinkron-csatorna csak részben van beállítva; amíg a változói hiányosak, ki van kapcsolva.",
       "leaveSyncNoSlackChannel": "A Slack csatlakoztatva van, de még egy admin sem választott csatornát, így semmi nem kerül ki. Válassz egyet a Beállítások → Értesítések alatt.",
-      "leaveSyncFailures": "Néhány szabadságot minden újrapróbálkozás után sem sikerült kiküldeni. A hibás sorok a leave_external_syncs táblában vannak."
+      "leaveSyncFailures": "Néhány szabadságot minden újrapróbálkozás után sem sikerült kiküldeni. A hibás sorok a leave_external_syncs táblában vannak.",
+      "fileIndexFailures": "Néhány feltöltött fájlt többszöri próbálkozás után sem sikerült beolvasni, ezért a tartalmuk nem kereshető. Az érintett sorok a document_texts táblában vannak.",
+      "ocrDisabled": "A szkennelt fájlok és fotók olvasása ki van kapcsolva (OCR_DISABLED). Csak név, hónap és fájlnév alapján találhatók meg.",
+      "ocrUnavailable": "Nincs telepítve a Tesseract a magyar és az angol nyelvvel, vagy a pdftoppm. A szkennelt fájlok és a fotók csak név, hónap és fájlnév alapján találhatók meg."
     },
     "details": {
       "checkedAt": "Ellenőrizve",
@@ -2404,7 +3217,11 @@
       "slack": "Slack",
       "workspaceDomains": "Workspace-domainek",
       "slackChannel": "Slack-csatorna",
-      "failedSyncs": "Sikertelen szinkronok"
+      "failedSyncs": "Sikertelen szinkronok",
+      "searchableFiles": "Kereshető fájlok",
+      "filesWithoutText": "Szöveg nélküli fájlok (fotó, szkennelt vagy jelszavas)",
+      "waitingFiles": "Beolvasásra vár",
+      "unreadableFiles": "Olvashatatlan fájlok"
     },
     "duration": "{durationMs} ms",
     "missingEnv": "Hiányzik: {names}"
@@ -2599,11 +3416,6 @@
     },
     "commands": {
       "group": "Időkövetés",
-      "title": "Parancspaletta",
-      "description": "Az oldal minden művelete, név szerint kereshető.",
-      "search": "Parancsok keresése",
-      "empty": "Nincs találat",
-      "trigger": "Parancspaletta megnyitása",
       "goToToday": "Ugrás a mai napra",
       "newEntry": "Új bejegyzés",
       "startTimer": "Időmérő indítása",
@@ -2659,6 +3471,15 @@
       "closedThrough": "A hetek hétfő éjfélkor (budapesti idő) zárulnak. Lezárva eddig: {date}.",
       "dayClosed": "A hét lezárva – kérd egy admin visszanyitását"
     }
+  },
+  "Billable": {
+    "toggle": "Számlázható az ügyfélnek",
+    "about": "Mikor kapcsold ki?",
+    "explanation": "Kapcsold ki, ha ezt az időt nem számlázzuk ki az ügyfélnek, például betanulásnál, belső egyeztetésnél vagy saját hiba javításánál. A munkaidődbe és a díjazásodba ugyanúgy beleszámít. Ha nem vagy biztos benne, hagyd bekapcsolva.",
+    "offNote": "Ezt az időt nem számlázzuk ki az ügyfélnek.",
+    "notBillable": "Nem számlázható",
+    "markBillable": "Legyen számlázható",
+    "markNotBillable": "Ne legyen számlázható"
   },
   "TimeTrackingActions": {
     "success": {
@@ -2767,8 +3588,6 @@
     }
   },
   "MyRates": {
-    "eyebrow": "Profil",
-    "title": "Saját óradíjaim",
     "subtitle": {
       "employee": "A saját belső óradíjad időszakonként. Csak a saját óradíjadat látod.",
       "contractor": "A központi és projektenkénti óradíjaid időszakonként. Csak a saját óradíjaidat látod."
@@ -2800,8 +3619,6 @@
     "privacy": "Ez az oldal csak a saját óradíjaidat mutatja. Mások óradíjai nem láthatók."
   },
   "NotificationsPage": {
-    "eyebrow": "Fiók",
-    "title": "Értesítések",
     "subtitle": "A fiókodhoz kapcsolódó munkafolyamatok, emlékeztetők és teendők.",
     "all": "Összes",
     "unread": "Olvasatlan",
@@ -2814,8 +3631,6 @@
   },
   "Settings": {
     "page": {
-      "eyebrow": "Profil",
-      "title": "Profil és beállítások",
       "subtitle": "Kezeld a fiókodat, a bejelentkezés biztonságát, a megjelenést és az időzónát."
     },
     "sections": {
@@ -2826,7 +3641,8 @@
       "apiTokens": "API-tokenek",
       "preferences": "Beállítások",
       "notifications": "Értesítések",
-      "payroll": "Könyvelő"
+      "payroll": "Könyvelő",
+      "company": "Cégadatok"
     },
     "profile": {
       "title": "Profil",
@@ -3034,7 +3850,8 @@
         "TIME_REOPENED": "Idő visszanyitva",
         "WEEK_CLOSED_SUMMARY": "Heti zárási összesítő",
         "CLOSED_WEEK_MISSING_DIGEST": "Hiányzó órák a lezárt héten",
-        "SICK_NOTE_REMINDER": "Orvosi igazolás emlékeztető"
+        "SICK_NOTE_REMINDER": "Orvosi igazolás emlékeztető",
+        "INACTIVE_MEMBERS_DIGEST": "Inaktív tagok"
       },
       "typeDescriptions": {
         "TIMESHEET_SUBMITTED": "Az aktív adminokat értesíti, amikor egy kontraktor beküld vagy újraküld egy timesheetet jóváhagyásra.",
@@ -3053,7 +3870,8 @@
         "TIME_REOPENED": "A tagot és minden admint értesít, amikor lezárt időt nyitnak vissza (admin vagy timesheet-elutasítás): ki, kinek, mely napokat, meddig és miért.",
         "WEEK_CLOSED_SUMMARY": "Minden követett projekttel rendelkező tagnak elküldi a lezárt hét óráit projektenként.",
         "CLOSED_WEEK_MISSING_DIGEST": "Kedd reggel minden adminnak elküldi, ki hagyott üresen követett projektet az épp lezárt héten.",
-        "SICK_NOTE_REMINDER": "Elkéri a munkavállalótól a betegszabadsághoz tartozó orvosi igazolást, amíg fel nem tölti."
+        "SICK_NOTE_REMINDER": "Elkéri a munkavállalótól a betegszabadsághoz tartozó orvosi igazolást, amíg fel nem tölti.",
+        "INACTIVE_MEMBERS_DIGEST": "A hónap első munkanapján 9:00-kor minden adminnak elküldi, ki nem adott életjelet legalább egy éve, és melyik archivált tag anonimizálható, mert lejárt a megőrzési idő. Ha nincs ilyen tag, nem megy ki."
       },
       "leave": {
         "title": "Havi szabadság-emlékeztető",
@@ -3098,6 +3916,7 @@
       "memberHint": "Az alábbi passkey vagy authenticator alkalmazásos vezérlőkkel teljesítheted ezt a követelményt."
     },
     "states": {
+      "set": "Beállítva",
       "connected": "Kapcsolva",
       "enabled": "Bekapcsolva",
       "available": "Elérhető",
@@ -3114,6 +3933,12 @@
       "remove": "Eltávolítás",
       "save": "Mentés",
       "continue": "Folytatás"
+    },
+    "methodList": {
+      "title": "Biztonság",
+      "protected": "Védett",
+      "sectionTitle": "Bejelentkezési módok",
+      "description": "Kezeld a bejelentkezési módokat és a fiókod védelmét."
     },
     "methods": {
       "magicLink": {
@@ -3277,11 +4102,19 @@
           "zip": "Az összes igazolás egyetlen tömörített mellékletben, sok igazolásnál áttekinthetőbb."
         }
       }
+    },
+    "company": {
+      "title": "Cégadatok",
+      "description": "A mi cégünk adatai. Ezek kerülnek a megrendelőkre, és ezekkel vetjük össze, hogy a kontraktorok számlája nekünk szól-e.",
+      "fields": {
+        "name": "Cégnév",
+        "address": "Székhely",
+        "taxNumber": "Adószám"
+      },
+      "save": "Mentés"
     }
   },
   "AdminReports": {
-    "eyebrow": "Admin",
-    "title": "Riportok és export",
     "subtitle": "Szűrd a rögzített időt, ellenőrizd az összesítőket, és készíts elő megosztható riport exportot.",
     "export": {
       "action": "PDF export",
@@ -3312,7 +4145,10 @@
       "timezoneLabel": "Időzóna",
       "cancel": "Mégse",
       "close": "Bezárás",
-      "download": "PDF letöltése"
+      "download": "PDF letöltése",
+      "nonBillableTitle": "{hours} nem számlázható idő is benne van",
+      "nonBillableBody": "A PDF nem jelöli meg ezeket a tételeket. Ha az ügyfélnek küldöd, érdemes kihagyni őket.",
+      "nonBillableLeaveOut": "Nem számlázható tételek kihagyása"
     },
     "filters": {
       "start": "Kezdő",
@@ -3332,7 +4168,11 @@
       "memberAll": "Minden tag",
       "moreValues": "+{count} további",
       "apply": "Szűrés",
-      "clear": "Törlés"
+      "clear": "Törlés",
+      "billing": "Számlázhatóság",
+      "billing_all": "Minden óra",
+      "billing_billable": "Csak számlázható",
+      "billing_nonbillable": "Csak nem számlázható"
     },
     "period": {
       "month": "Hónap",
@@ -3353,7 +4193,8 @@
       "totalHours": "Összes óra",
       "period": "Időszak",
       "people": "Fő",
-      "projects": "Projekt"
+      "projects": "Projekt",
+      "billingSplit": "{billable} számlázható, {nonBillable} nem számlázható"
     },
     "charts": {
       "time": "Órák az időszakban",
@@ -3380,7 +4221,8 @@
       "restoreLine": "Visszaállítás: {name} {date} napi bejegyzése vissza a riportba",
       "removedTitle": "{count} tétel eltávolítva a riportból",
       "removedDescription": "Nem szerepel a riportban, az összesítésekben és az exportban. A rögzített idő nem változik, amíg nem mented a módosításokat a rögzített időbe.",
-      "allRemoved": "A riport minden tételét eltávolítottad. Az exporthoz állíts vissza legalább egyet."
+      "allRemoved": "A riport minden tételét eltávolítottad. Az exporthoz állíts vissza legalább egyet.",
+      "billableToggle": "{name} {date} napi bejegyzése számlázható az ügyfélnek"
     },
     "persistence": {
       "unsavedTitle": "{count} mentetlen riportmódosítás",
@@ -3389,7 +4231,7 @@
       "discard": "Módosítások eldobása",
       "cancel": "Mégse",
       "dialogTitle": "Mented a riport módosításait a rögzített időbe?",
-      "dialogDescription": "Ez véglegesen módosít {count} időbejegyzést. A zárolt timesheet-időszakok nem módosíthatók.",
+      "dialogDescription": "Ez véglegesen módosít {count} időbejegyzést. Zárolt timesheet-időszakban csak a számlázhatóság módosítható.",
       "reasonLabel": "Javítás indoka",
       "reasonPlaceholder": "Írd le, miért kell módosítani a rögzített időt",
       "memberVisibility": "Az érintett munkatársak látni fogják, ki és mikor módosította a bejegyzést, valamint ezt az indokot is.",
@@ -3453,6 +4295,423 @@
       "declaredHours": "Nem tartalmazza a másik cég rendszerében havonta bevallott órákat: {members, plural, other {# munkatárs}}, {projects, plural, other {# projekt}}."
     }
   },
+  "RevenueReport": {
+    "subtitle": "Mennyit fizetnek az ügyfelek egy időszak óráiért, az ügyféldíjak és a projektdíjak alapján. Csak adminok látják.",
+    "tabs": {
+      "label": "Riportok",
+      "hours": "Munkaidő",
+      "revenue": "Bevétel",
+      "margin": "Árrés",
+      "quick": "QUiCK"
+    },
+    "filters": {
+      "from": "Első hónap",
+      "to": "Utolsó hónap",
+      "project": "Projekt",
+      "projectAll": "Minden projekt",
+      "group": "Projektcsoport",
+      "groupAll": "Minden csoport",
+      "member": "Tag",
+      "memberAll": "Minden tag",
+      "apply": "Szűrés",
+      "clear": "Törlés",
+      "presets": {
+        "lastMonth": "Előző hónap",
+        "thisMonth": "Ez a hónap",
+        "thisYear": "Idei év",
+        "lastYear": "Tavalyi év"
+      }
+    },
+    "stats": {
+      "revenue": "Bevétel",
+      "currencies": "A pénznemeket nem adjuk össze.",
+      "billable": "Számlázható órák",
+      "nonBillable": "Nem számlázható órák"
+    },
+    "breakdown": "Bontás",
+    "views": {
+      "people": "Személyenként",
+      "projects": "Projektenként",
+      "months": "Havonta",
+      "lines": "Személy és projekt"
+    },
+    "captions": {
+      "people": "Bevétel személyenként",
+      "projects": "Bevétel projektenként",
+      "months": "Bevétel havonta",
+      "lines": "Bevétel személyenként és projektenként"
+    },
+    "columns": {
+      "person": "Személy",
+      "project": "Projekt",
+      "month": "Hónap",
+      "rates": "Ügyféldíj",
+      "billable": "Számlázható",
+      "nonBillable": "Nem számlázható",
+      "missing": "Díj nélkül",
+      "revenue": "Bevétel",
+      "fees": "Díjak az időszakban",
+      "hours": "Ráfordított órák",
+      "effectiveRate": "Egy órára jutó bevétel"
+    },
+    "fixedFee": "Projektdíjas",
+    "internal": "Belső",
+    "missingRates": "{hours} számlázható időhöz nincs ügyféldíj, ezért ez hiányzik a bevételből. A „Személy és projekt” nézet mutatja, kié.",
+    "enterRates": "Díjak beírása",
+    "declaredRateChange": "Egy számban bevallott hónap közben változott az ügyféldíj. Az egész hónapot a korábbi díjjal számoltuk: {months}.",
+    "declaredMonth": "{name}, {project} ({month})",
+    "feesLeftOut": "A projektdíj nem egy emberhez tartozik, ezért tagra szűrt riportban nem szerepel.",
+    "feesNotInTable": "A projektdíj nem egy emberhez tartozik, ezért ebben a táblázatban nem szerepel.",
+    "fixedFees": {
+      "title": "Projektdíjas projektek",
+      "description": "Az időszakra eső díjak, a projektre fordított összes óra, és mennyi bevétel jutott egy órára.",
+      "none": "Nincs díj az időszakban"
+    },
+    "empty": {
+      "title": "Ebben az időszakban nincs semmi",
+      "description": "Nincs a szűrésnek megfelelő óra vagy projektdíj.",
+      "feesLeftOut": "Nincs a szűrésnek megfelelő óra. A projektdíjak tagra szűrt riportban nem szerepelnek."
+    }
+  },
+  "MarginReport": {
+    "subtitle": "Mennyi marad a bevételből, miután kifizettük azokat, akik dolgoztak érte. Minden forintban. Csak adminok látják.",
+    "stats": {
+      "revenue": "Bevétel",
+      "cost": "Költség",
+      "contribution": "ebből munkáltatói járulék: {amount}",
+      "margin": "Árrés",
+      "ratio": "a bevétel {percent}-a"
+    },
+    "incomplete": "Hiányos",
+    "breakdown": "Bontás",
+    "views": {
+      "projects": "Projektenként",
+      "people": "Személyenként",
+      "months": "Havonta"
+    },
+    "captions": {
+      "projects": "Árrés projektenként",
+      "people": "Árrés személyenként",
+      "months": "Árrés havonta"
+    },
+    "columns": {
+      "project": "Projekt",
+      "person": "Személy",
+      "month": "Hónap",
+      "hours": "Órák",
+      "revenue": "Bevétel",
+      "pay": "Díj és bér",
+      "contribution": "Járulék",
+      "margin": "Árrés",
+      "ratio": "Árrés %"
+    },
+    "missing": {
+      "title": "Hiányzik valami, ezért néhány árrés még nem látható:",
+      "clientRates": "{hours} számlázható időhöz nincs ügyféldíj.",
+      "enterClientRates": "Ügyféldíjak beírása",
+      "rates": "Nem ismert az óradíja: {names}.",
+      "enterRates": "Óradíjak beírása",
+      "salaries": "Nem ismert az alapbére: {names}.",
+      "enterSalaries": "Alapbérek beírása",
+      "contribution": "Nincs megadva munkáltatói járulék: {months}.",
+      "exchange": "Nincs megadva árfolyam: {rates}.",
+      "exchangeRate": "{currency} ({month})",
+      "enterSettings": "Beírás lent"
+    },
+    "rest": "Projektre nem jutó bér",
+    "restCostType": "QUiCK-költségtípus: {name}",
+    "restLeftOut": "A riport projektre van szűrve, ezért a projektre nem jutó bér nincs benne.",
+    "withoutSalary": "Nincs megadva alapbér: {names}. Órát sem rögzítettek, így a költségben nincs benne a bérük.",
+    "holidaysMissing": "Egy vagy több év ünnepnapjai nem ismertek, ezért a havi munkaidő a valósnál több, a projektekre jutó bér pedig kevesebb lehet.",
+    "rule": "Az alkalmazottak bruttó bére a rögzített órák szerint oszlik meg, ugyanúgy, mint a QUiCK-szétosztásban: a havi munkaidőhöz mérve, vagy ha valaki annál többet rögzített, az összes órájához. A maradék (szabadság, betegség, nem rögzített idő) a „Projektre nem jutó bér” sorba kerül, vagy arra a projektre, amelyiké a hozzá beállított QUiCK-költségtípus. A korábbi hónapok is így számolódnak.",
+    "fixedFeeLeftOut": "A projektdíj nem egy emberhez tartozik, ezért a projektdíjas projektek a tagra szűrt riportban nem szerepelnek.",
+    "fixedFeeNotInTable": "A projektdíjas projektek nincsenek ebben a táblázatban, mert a díjuk nem egy emberhez tartozik.",
+    "empty": {
+      "title": "Ebben az időszakban nincs semmi",
+      "description": "Nincs a szűrésnek megfelelő óra vagy bevétel."
+    },
+    "settings": {
+      "title": "Munkáltatói járulék és árfolyamok",
+      "description": "Csak az árrés kiszámításához kell. A számlázott és a kifizetett összegeket nem módosítja.",
+      "contribution": {
+        "title": "Munkáltatói járulék",
+        "description": "Amit a cég a bruttó béren felül fizet. A kiválasztott hónaptól a következő változásig érvényes.",
+        "empty": "Még nincs megadva járulék.",
+        "from": "{month} hónaptól",
+        "month": "Kezdő hónap",
+        "percent": "Járulék (%)",
+        "add": "Járulék mentése",
+        "invalid": "0 és 100 közötti számot írj be, legfeljebb két tizedesjeggyel.",
+        "remove": "Törlés",
+        "removeFor": "A járulék törlése ({month} hónaptól)",
+        "removeQuestion": "Törlöd a járulékot, ami ettől a hónaptól érvényes: {month}? Az előtte lévő érvényes tovább.",
+        "removeConfirm": "Igen, törlöm",
+        "cancel": "Mégse"
+      },
+      "exchange": {
+        "title": "Árfolyamok",
+        "description": "Hány forintot ért egy egység az adott hónapban, például az MNB havi átlaga szerint. Az időszak hónapjai és pénznemei szerepelnek itt.",
+        "none": "Ebben az időszakban nincs más pénznemű összeg.",
+        "rate": "{currency}, {month}",
+        "save": "Árfolyamok mentése",
+        "invalid": "0-nál nagyobb számot írj be, legfeljebb négy tizedesjeggyel."
+      }
+    },
+    "success": {
+      "contributionSaved": "Munkáltatói járulék elmentve.",
+      "contributionRemoved": "Munkáltatói járulék törölve.",
+      "ratesSaved": "Árfolyamok elmentve."
+    },
+    "errors": {
+      "notAllowed": "Ezt csak admin teheti meg.",
+      "fixFields": "Nézd át a megjelölt mezőket.",
+      "not_found": "Ezt már törölték.",
+      "invalid_percent": "0 és 100 közötti számot írj be, legfeljebb két tizedesjeggyel.",
+      "invalid_rate": "0-nál nagyobb számot írj be, legfeljebb négy tizedesjeggyel.",
+      "invalid_month": "Válassz hónapot.",
+      "failed": "Nem sikerült elmenteni. Próbáld újra."
+    }
+  },
+  "QuickSplit": {
+    "subtitle": "Hogyan oszlik meg egy lezárt hónap bére és alvállalkozói díja a QUiCK költségtípusai között a rögzített órák alapján, és mi van most a QUiCK-ben. Ez az oldal csak olvas a QUiCK-ből. Csak adminok látják.",
+    "tabs": {
+      "label": "QUiCK",
+      "preview": "Előnézet",
+      "payslips": "Bérjegyzékek",
+      "invoices": "Hiányzó számlák",
+      "pairing": "Párosítás"
+    },
+    "month": "Hónap",
+    "loading": "Betöltés a QUiCK-ből…",
+    "notCompared": "A szétosztás látszik, de nincs mivel összevetni.",
+    "quickErrors": {
+      "not_configured": "A QUiCK nincs összekötve: hiányzik a hozzáférési token.",
+      "unauthorized": "A QUiCK nem fogadta el a hozzáférési tokent.",
+      "rate_limited": "A QUiCK most túl sok kérést kapott. Próbáld újra egy perc múlva.",
+      "unavailable": "A QUiCK most nem érhető el. Próbáld újra később.",
+      "invalid_response": "A QUiCK olyan választ adott, amit nem lehet feldolgozni.",
+      "rejected": "A QUiCK nem fogadta el, amit kapott.",
+      "unclear": "Nem biztos, hogy megérkezett a QUiCK-be, ezért nem küldjük el újra. Nézd meg ott, és ha nincs meg, töltsd fel kézzel.",
+      "cost_type_gone": "Az egyik költségtípus már nincs a QUiCK-ben. Válassz másikat a párosításnál.",
+      "invalid_name": "Adj nevet az új költségtípusnak, legfeljebb 100 karakterrel.",
+      "unknown_cost_type": "A kiválasztott költségtípus már nem létezik. Töltsd újra az oldalt.",
+      "unknown_partner": "A kiválasztott partner nincs a QUiCK-ben. Töltsd újra az oldalt.",
+      "not_found": "Ez már nem létezik, vagy közben megváltozott. Töltsd újra az oldalt.",
+      "partner_unpaired": "Ehhez a személyhez nincs QUiCK-partner párosítva. Állítsd be a párosításnál. Ha a QUiCK még nem ismeri, az első számláját vagy bérjegyzékét ott kell feltölteni.",
+      "project_unpaired": "Az egyik projekthez nem egyértelmű a költségtípus. Válaszd ki a párosításnál.",
+      "not_read_yet": "A QUiCK még nem dolgozta fel a feltöltött fájlt, vagy nem engedi módosítani. Később újra megpróbáljuk. Ha számla, és ott sosem jelenik meg az összeg, írd be ott kézzel, és mi szétosztjuk.",
+      "amount_differs": "A QUiCK-ben más összeg vagy pénznem szerepel, mint amit itt jóváhagytak. Nézd meg, melyik a helyes.",
+      "mixed_vat": "A számlán többféle áfakulcs van, ezért kézzel kell szétosztani a QUiCK-ben.",
+      "details_differ": "Van a QUiCK-ben olyan tétel, ami ez lehet, de más partnerrel vagy számmal, vagy ezek hiányoznak róla. Javítsd ott vagy a párosításnál.",
+      "several_items": "Ezzel a partnerrel és számmal több tétel is van a QUiCK-ben. Nézd meg, melyik kell.",
+      "excluded": "A QUiCK-ben kivették a könyvelésből ezt a tételt, ezért nem nyúlunk hozzá.",
+      "locked_differs": "A QUiCK-ben már leellenőrizték, de másképp van szétosztva, mint itt. Nem módosítjuk.",
+      "unexpected": "Váratlan hiba történt nálunk.",
+      "split_changed": "A szétosztás megváltozott, mióta megnézted: módosultak az órák, a párosítás vagy a fájl. Nézd meg újra.",
+      "rest_unpaired": "A bér projektre nem jutó részéhez nincs költségtípus. Állítsd be a párosításnál.",
+      "invalid_amount": "Írj be egy nullánál nagyobb összeget, legfeljebb két tizedesjeggyel."
+    },
+    "gaps": {
+      "title": "Hiányzik valami, ezért nem minden összegnek van költségtípusa:",
+      "projects": "Nincs költségtípusa ezeknek a projekteknek: {names}.",
+      "salaryCostType": "Nincs beállítva, melyik költségtípusra menjen a bérek projektre nem jutó része.",
+      "openPairing": "Párosítás megnyitása"
+    },
+    "holidaysMissing": "Ennek az évnek az ünnepnapjai nem ismertek, ezért a havi munkaidő a valósnál több lehet.",
+    "withoutTimesheet": "Rögzített órákat, de nincs beküldött timesheetje, ezért nincs mit szétosztani: {names}.",
+    "empty": {
+      "title": "Nincs mit szétosztani",
+      "description": "Ebben a hónapban nincs se bér, se beküldött timesheet."
+    },
+    "views": {
+      "label": "Kik látszanak",
+      "all": "Mindenki ({count})",
+      "open": "Ami nem egyezik ({count})"
+    },
+    "allMatch": "Mindenkinél egyezik a szétosztás azzal, ami a QUiCK-ben van.",
+    "kinds": {
+      "EMPLOYEE": "Alkalmazott",
+      "CONTRACTOR": "Alvállalkozó"
+    },
+    "comparison": {
+      "matches": "Egyezik",
+      "differs": "Eltér",
+      "not_found": "Nem található a QUiCK-ben",
+      "no_partner": "Nincs partnerhez párosítva",
+      "incomplete": "Hiányzó költségtípus",
+      "no_invoice": "Nincs feltöltött számla",
+      "shared_invoice": "A számla több hónapra szól",
+      "other_currency": "Más pénznemben van a QUiCK-ben",
+      "not_checked": "Nincs összevetve",
+      "not_split": "Nincs szétosztva"
+    },
+    "amountMissing": "A bruttó bér nem ismert",
+    "amountFrom": {
+      "payslip": "{amount} a QUiCK-ben lévő bérjegyzék szerint",
+      "base_salary": "{amount} alapbér, amíg nincs bérjegyzék",
+      "timesheet": "{amount} a beküldött timesheet szerint"
+    },
+    "hours": "{hours} rögzítve",
+    "hoursOfNorm": "{hours} rögzítve, a havi munkaidő {norm}",
+    "invoice": "Számla: {number}",
+    "tableOf": "{name} költségei költségtípusonként",
+    "columns": {
+      "costType": "Költségtípus",
+      "calculated": "Számolt",
+      "booked": "QUiCK-ben",
+      "difference": "Eltérés"
+    },
+    "rest": "projektre nem jutó rész",
+    "noCostType": "Nincs költségtípus",
+    "unknown": "Nem ismert",
+    "states": {
+      "pending": "Még létre kell hozni",
+      "missing": "Már nincs a QUiCK-ben"
+    },
+    "payslips": {
+      "subtitle": "A feltöltött bérjegyzékek küldése a QUiCK-be, az órák alapján szétosztva. A bruttó bért és a szétosztást te hagyod jóvá, magától semmi nem megy el. Csak adminok látják.",
+      "empty": "Ehhez a hónaphoz nincs feltöltött bérjegyzék.",
+      "notChecked": "Ezért nem tudjuk, melyik bérjegyzék van már ott.",
+      "noPartner": "Akihez nincs partner párosítva, annak a bérjegyzékét nem lehet elküldeni.",
+      "table": "A hónap bérjegyzékei",
+      "columns": {
+        "person": "Személy",
+        "gross": "Bruttó bér",
+        "state": "Állapot",
+        "split": "Szétosztás"
+      },
+      "grossOf": "{name} bruttó bére",
+      "source": {
+        "read": "a PDF-ből olvastuk, ellenőrizd",
+        "unread": "nem tudtuk kiolvasni a PDF-ből, írd be",
+        "approved": "jóváhagyva",
+        "typed": "te írtad be"
+      },
+      "inQuick": {
+        "found": "Megvan a QUiCK-ben",
+        "not_found": "Nem található a QUiCK-ben",
+        "no_partner": "Nincs partnerhez párosítva"
+      },
+      "send": {
+        "PENDING": "Küldésre vár",
+        "SENT": "Elküldve",
+        "FAILED": "Nem sikerült elküldeni",
+        "SKIPPED": "Nem küldjük"
+      },
+      "approved": "Jóváhagyta: {name}, {time}",
+      "replaced": "A küldés után másik PDF került fel. Hagyd jóvá újra: az összegeket frissítjük, de a QUiCK-ben a régi PDF marad.",
+      "look": "Szétosztás",
+      "lookAt": "{name} bérjegyzékének szétosztása",
+      "confirm": {
+        "title": "{name} bérjegyzéke",
+        "description": "Bruttó bér: {amount}.",
+        "table": "Szétosztás költségtípusokra",
+        "amount": "Összeg",
+        "newTypes": "Ami még nincs a QUiCK-ben, azt a projekt nevével létrehozzuk ott.",
+        "effect": "Pontosan ezt könyveljük, akkor is, ha az órák később változnak. Ha a bérjegyzék már ott van, csak kiegészítjük és szétosztjuk, különben feltöltjük a PDF-et is. A feltöltött tételt innen nem lehet törölni.",
+        "approve": "Jóváhagyás és küldés"
+      }
+    },
+    "invoices": {
+      "subtitle": "Azok az elfogadott alvállalkozói számlák, amelyek nincsenek a QUiCK-ben, vagy ott vannak, de a szétosztásuk nem sikerült. A partner és a számlaszám alapján keressük őket. Csak adminok látják.",
+      "checked": "{count, plural, =0 {Nincs elfogadott számla} other {# elfogadott számla}} a {from} és {to} közötti hónapokra.",
+      "missing": "Ebből {count} nincs a QUiCK-ben.",
+      "nothingMissing": "Mindegyik megvan a QUiCK-ben.",
+      "notChecked": "Ezért nem tudjuk, melyik számla hiányzik.",
+      "noPartner": "Akihez nincs partner párosítva, annak a számláját nem tudjuk megkeresni, ezért lehet, hogy megvan.",
+      "table": "A QUiCK-ből hiányzó elfogadott számlák",
+      "cancellation": "Sztornó",
+      "columns": {
+        "invoice": "Számla",
+        "accepted": "Elfogadva",
+        "amount": "Összeg",
+        "state": "Állapot",
+        "send": "Küldés"
+      },
+      "send": {
+        "PENDING": "Küldésre vár",
+        "SENT": "Már elküldtük",
+        "FAILED": "Nem sikerült elküldeni",
+        "SKIPPED": "Nem küldjük"
+      },
+      "notSplit": "{count} ott van, de nincs szétosztva az órák szerint.",
+      "sendsOnAccept": "Az alvállalkozói számla elfogadáskor magától megy a QUiCK-be.",
+      "sendsByHand": "Az elfogadott számlák maguktól nem mennek a QUiCK-be. Egyesével küldheted őket.",
+      "sendButton": "Küldés",
+      "sendOne": "{number} küldése a QUiCK-be",
+      "confirm": {
+        "title": "Elküldöd a QUiCK-be?",
+        "description": "{name}, {number}, {amount}. Ha már ott van, csak szétosztjuk az órák szerint, különben feltöltjük a PDF-et is. A feltöltött számlát innen nem lehet törölni.",
+        "close": "Ablak bezárása",
+        "cancel": "Mégse",
+        "send": "Küldés a QUiCK-be"
+      },
+      "byHand": "Kézzel a QUiCK-ben"
+    },
+    "pairing": {
+      "subtitle": "Melyik projekt és személy minek felel meg a QUiCK-ben. A párosítás csak itt mentődik, a QUiCK-ben semmi nem változik. Csak adminok látják.",
+      "save": "Mentés",
+      "list": {
+        "title": "A QUiCK listái",
+        "synced": "{count} költségtípus, utoljára lekérve: {date}.",
+        "never": "A költségtípusok még nincsenek lekérve a QUiCK-ből.",
+        "fetch": "Költségtípusok lekérése",
+        "partnersMissing": "Amíg ez így van, a meglévő párosítás megmarad, de új partner nem választható."
+      },
+      "general": {
+        "title": "Általános beállítások",
+        "description": "Ezek akkor számítanak, ha a személynek vagy a projektnek nincs saját költségtípusa.",
+        "salaryCostType": "Bérek",
+        "salaryCostTypeHint": "Ide megy a bér projektre nem jutó része: szabadság, betegség és nem rögzített idő.",
+        "internalCostType": "Belső projektek",
+        "internalCostTypeHint": "Ide mennek a belső projekteken rögzített órák."
+      },
+      "projects": {
+        "title": "Projektek",
+        "description": "Az órák költsége arra a költségtípusra megy, amit itt választasz. Több projekt is mehet ugyanarra.",
+        "suggest": "{count, plural, one {# azonos nevű költségtípus kitöltése} other {# azonos nevű költségtípus kitöltése}}",
+        "internal": "Belső",
+        "costTypeOf": "{project} költségtípusa",
+        "internalType": "A belső projekteké: {name}"
+      },
+      "people": {
+        "title": "Emberek",
+        "description": "A partner mondja meg, melyik bérjegyzék vagy számla kié. Alkalmazottnál az is beállítható, hova menjen a bér projektre nem jutó része. Aki nem rögzít órát, annak a teljes bére oda megy.",
+        "suggest": "{count, plural, one {# azonos nevű partner kitöltése} other {# azonos nevű partner kitöltése}}",
+        "employee": "Alkalmazott",
+        "contractor": "Alvállalkozó",
+        "partnerOf": "{name} partnere",
+        "noPartner": "Nincs partner",
+        "searchPartner": "Partner keresése…",
+        "noPartnerFound": "Nincs ilyen partner",
+        "restOf": "{name} projektre nem jutó bére",
+        "generalRest": "Általános: {name}",
+        "generalRestUnset": "Általános (nincs beállítva)"
+      },
+      "field": {
+        "none": "Nincs költségtípus",
+        "create": "Új létrehozása…",
+        "search": "Költségtípus keresése…",
+        "noneFound": "Nincs ilyen költségtípus",
+        "newName": "Az új költségtípus neve",
+        "newNameOf": "{field}: az új költségtípus neve",
+        "createHint": "A QUiCK-ben még nem jön létre, csak meg van jelölve létrehozásra.",
+        "pending": "Még létre kell hozni a QUiCK-ben",
+        "missing": "Már nincs a QUiCK-ben"
+      },
+      "success": {
+        "saved": "Párosítás mentve.",
+        "fetched": "Költségtípusok lekérve.",
+        "queued": "A számla küldésre vár. Egy-két percen belül sorra kerül.",
+        "payslipQueued": "A bérjegyzék küldésre vár. Egy-két percen belül sorra kerül, de a QUiCK feldolgozása után még fél óra is lehet, mire kész."
+      },
+      "errors": {
+        "notAllowed": "Ezt csak admin teheti meg.",
+        "fixFields": "Ellenőrizd a megadott adatokat.",
+        "failed": "Nem sikerült. Próbáld újra."
+      }
+    }
+  },
   "SettingsActions": {
     "success": {
       "avatarUpdated": "Profilkép frissítve.",
@@ -3469,7 +4728,8 @@
       "apiTokenRevoked": "API-token visszavonva.",
       "leaveSlackChannelUpdated": "A szabadságok mostantól a #{channel} csatornába kerülnek ki.",
       "leaveSlackChannelCleared": "A szabadságok már nem kerülnek ki a Slackre.",
-      "payrollSettingsUpdated": "A könyvelő beállításai elmentve."
+      "payrollSettingsUpdated": "A könyvelő beállításai elmentve.",
+      "companyDetailsUpdated": "A cégadatok elmentve."
     },
     "errors": {
       "avatarRequired": "Válassz profilképet.",
@@ -3532,7 +4792,9 @@
           "sickNoteAttachmentMode": "Orvosi igazolások: csatolás"
         },
         "INVALID_ATTACHMENT_MODE": "Válaszd ki, hogyan menjenek az igazolások: külön fájlokként vagy egy zip-fájlban."
-      }
+      },
+      "companyDetailsInvalid": "Ellenőrizd a cégadatokat: mindegyik kötelező, és az adószámot teljes egészében add meg.",
+      "companyDetailsUpdateFailed": "A cégadatokat nem sikerült menteni."
     }
   },
   "Payslips": {
@@ -3550,8 +4812,6 @@
       "clear": "Szűrők törlése"
     },
     "employee": {
-      "eyebrow": "Alkalmazotti dokumentumok",
-      "title": "Bérjegyzékeim",
       "subtitle": "A havi bérjegyzékeid, a legfrissebbtől visszafelé.",
       "latest": "Legfrissebb",
       "history": "Korábbi hónapok",
@@ -3577,8 +4837,6 @@
       "title": "{filename} előnézete"
     },
     "admin": {
-      "eyebrow": "Admin",
-      "title": "Bérjegyzékek",
       "subtitle": "Havi bérjegyzékek feltöltése és kezelése alkalmazottanként. A Sheet Happens nem számol bért.",
       "filters": {
         "employee": "Alkalmazott",
@@ -3664,7 +4922,6 @@
       "AFTERNOON": "Délután"
     },
     "page": {
-      "title": "Szabadság",
       "subtitle": "Itt rögzítheted a szabadságodat és a betegszabidat, és láthatod, ki mikor van távol a csapatból."
     },
     "views": {
@@ -3796,7 +5053,6 @@
       "sickNoteRequired": "A már lezárult betegszabadsághoz töltsd fel az orvosi igazolást."
     },
     "admin": {
-      "title": "Szabadságok",
       "subtitle": "Az alkalmazottak távollétei. Pipáld ki, amit már feldolgoztál.",
       "pending": "{count, plural, one {# szabadság vár feldolgozásra} other {# szabadság vár feldolgozásra}}",
       "allProcessed": "Minden szabadság feldolgozva.",
@@ -4059,7 +5315,6 @@
     }
   },
   "Attendance": {
-    "title": "Munkaidő-nyilvántartás",
     "subtitle": "A könyvelőnek szóló havi nyilvántartás a munkarendekből, a szabadságokból és a munkaszüneti napokból.",
     "year": "Év",
     "months": "Hónapok",

@@ -86,6 +86,7 @@ const storedRow = {
   startTime: null as string | null,
   endTime: null as string | null,
   description: "Reviewed the migration plan",
+  billable: true,
   source: "MCP" as const,
   locked: false,
   updatedAt: "2026-03-04T10:00:00.000Z",
@@ -129,6 +130,16 @@ describe("time_update_entry", () => {
     });
   });
 
+  it("takes the billable flag as the only change", async () => {
+    const { handler } = register(updateEntryTool);
+
+    await handler({ entryId: "entry-1", billable: false });
+
+    expect(updateCall()).toMatchObject({ timeEntryId: "entry-1", billable: false });
+    expect(updateCall()).not.toHaveProperty("description");
+    expect(updateCall()).not.toHaveProperty("timingMode");
+  });
+
   it("sends no timingMode when only the description changes", async () => {
     const { handler } = register(updateEntryTool);
 
@@ -145,6 +156,7 @@ describe("time_update_entry", () => {
     // And nothing else the caller did not mention.
     expect(call).not.toHaveProperty("localDate");
     expect(call).not.toHaveProperty("projectId");
+    expect(call).not.toHaveProperty("billable");
   });
 
   it("sends INTERVAL with both ends when given a start and an end", async () => {

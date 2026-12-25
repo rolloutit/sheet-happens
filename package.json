@@ -52,7 +52,9 @@
     "test": "vitest run --config vitest.config.ts",
     "test:watch": "vitest --config vitest.config.ts",
     "test:browser": "vitest run --config vitest.browser.config.ts",
-    "test:pdf": "RUN_TYPST_SMOKE=1 vitest run --config vitest.config.ts src/server/pdf src/server/reports",
+    "test:db": "DATABASE_URL=\"$(node scripts/dev-db.mjs test-url)\" RUN_DB_TESTS=1 vitest run --config vitest.config.ts --no-file-parallelism .db.test.ts",
+    "test:ocr": "RUN_OCR_TESTS=1 vitest run --config vitest.config.ts src/server/search/files",
+    "test:pdf": "RUN_TYPST_SMOKE=1 vitest run --config vitest.config.ts src/server/pdf src/server/reports src/server/contracts",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "test-storybook": "vitest run --config vitest.storybook.config.ts",
@@ -65,7 +67,7 @@
     "e2e:a11y": "playwright test --grep @a11y",
     "e2e:failed": "playwright test --last-failed",
     "verify:fast": "pnpm typecheck && pnpm lint && pnpm test",
-    "verify": "pnpm typecheck && pnpm lint && pnpm format && pnpm test && pnpm build-storybook && pnpm test-storybook && pnpm test:visual:static && pnpm e2e"
+    "verify": "pnpm typecheck && pnpm lint && pnpm format && pnpm test && pnpm build-storybook && pnpm test-storybook && pnpm test:visual:static && pnpm test:db && pnpm e2e"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1193.0",
@@ -83,6 +85,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "docx": "^9.19.0",
     "dotenv": "^18.0.10",
     "exceljs": "^4.4.0",
     "lucide-react": "^1.94.0",

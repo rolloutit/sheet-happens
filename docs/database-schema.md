@@ -100,6 +100,7 @@ Recommended logical enums:
 - `project_status`: `active`, `inactive`, `archived`
 - `entry_source`: `grid`, `form`, `timer`, `declared`
 - `tracking_mode`: `tracked`, `declared`
+- `project_billing_type`: `hourly`, `fixed_fee`
 - `timesheet_status`: `submitted`, `rejected`, `approved`, `invoiced`, `invoice_rejected`,
   `accepted`, `paid`
 - `timesheet_event_type`: `submitted`, `approved`, `rejected`, `unlocked`, `resubmitted`,
@@ -154,6 +155,8 @@ Key columns:
 - `inactivated_at timestamptz null`
 - `deleted_at timestamptz null`
 - `anonymized_at timestamptz null`, `anonymous_number integer null unique`
+- `last_sign_in_at timestamptz null`
+- `inactivity_snoozed_until date null`, `inactivity_snoozed_by_member_id uuid null references members(id)`
 - `created_at timestamptz not null`
 - `updated_at timestamptz not null`
 - `created_by_member_id uuid null references members(id)`
@@ -242,6 +245,7 @@ Key columns:
 - `starts_on date null`
 - `ends_on date null`
 - `is_internal boolean not null default false`
+- `billing_type project_billing_type not null default 'hourly'`
 - `notes text null`
 - `created_at timestamptz not null`
 - `updated_at timestamptz not null`
@@ -382,6 +386,214 @@ Domain rule:
 - Only contractor assignments should have rows here. Enforce in service logic because it requires
   checking profile history.
 
+### client_rate_periods
+
+What the client pays per hour for one assignment. Admin only, and separate from
+`assignment_rate_periods`, which is the contractor's own pay.
+
+Key columns:
+
+- `id uuid primary key`
+- `project_assignment_id uuid not null references project_assignments(id)`
+- `valid_from date not null`
+- `valid_to date null` (exclusive)
+- `hourly_rate numeric(14,2) not null`
+- `currency_code char(3) not null`
+- `created_at timestamptz not null`
+- `created_by_member_id uuid not null references members(id)`
+- `note text null`
+
+Constraints:
+
+- `hourly_rate > 0`
+- `valid_to is null or valid_to > valid_from`
+- unique `(project_assignment_id, valid_from)`
+- no overlapping periods per assignment; enforced in service logic
+
+### base_salary_periods
+
+An employee's gross monthly base salary over time. Admin only, read by `src/server/salaries`.
+
+- `id uuid primary key`
+- `member_id uuid not null references members(id)`
+- `valid_from date not null`, `valid_to date null` (exclusive)
+- `monthly_amount numeric(14,2) not null`, `currency_code char(3) not null`
+- `note text null`, `created_by_member_id`, `created_at`
+
+Constraint: unique `(member_id, valid_from)`. Periods of one member never overlap.
+
+### employer_contribution_rates
+
+What the employer pays on top of a gross salary. Admin only, read by `src/server/margin`.
+
+- `id uuid primary key`
+- `valid_from date not null unique`: the first of a month, holds until the next row
+- `percent numeric(5,2) not null`, from 0 to 100
+- `created_by_member_id`, `created_at`
+
+### monthly_exchange_rates
+
+Forints for one unit of a currency in a month, for the margin report only.
+
+- `id uuid primary key`
+- `month date not null`: the first of the month
+- `currency_code char(3) not null`
+- `huf_rate numeric(12,4) not null`, above 0
+- `updated_by_member_id`, `created_at`, `updated_at`
+
+Constraint: unique `(month, currency_code)`.
+
+### quick_cost_types
+
+The cost types of QUiCK, kept so the pairing works while QUiCK is down. Admin only, like the six tables
+below, and read by `src/server/quick`.
+
+- `id uuid primary key`
+- `quick_id integer null unique`: null for one that is still to be created in QUiCK
+- `name text not null`
+- `pending_key text null unique`: the normalized name of one to be created, so two people get the same row
+- `missing_since timestamptz null`: set when QUiCK no longer lists it
+- `created_by_member_id`
+
+Constraint: `pending_key` is set exactly when `quick_id` is null. A type to be created is deleted with the
+last pairing or payslip approval that uses it.
+
+### quick_project_pairings
+
+- `project_id uuid primary key references projects(id)`
+- `cost_type_id uuid not null references quick_cost_types(id)`
+
+### quick_member_pairings
+
+- `member_id uuid primary key references members(id)`
+- `partner_id integer null`, `partner_name text null`: both or neither
+- `rest_cost_type_id uuid null`: for the part of the salary on no project; null means the general one
+
+Deleted when the person is anonymized, because the partner's name is a personal name.
+
+### quick_settings
+
+One row, `id = 'system'`: `salary_cost_type_id`, `internal_cost_type_id` and `cost_types_synced_at`.
+
+### quick_sends
+
+The documents to be booked in QUiCK, one row for each. Admin only. Invoices get here when they are
+accepted or an admin asks for one, payslips when an admin approves them. See
+[`quick-integration.md`](quick-integration.md).
+
+- `id uuid primary key`
+- `kind text not null`: `invoice` or `payslip`
+- `member_id uuid not null references members(id)`: whose document it is
+- `document_key text not null`: the normalized invoice number, or the month of the payslip
+- `status text not null`: `pending`, `sent`, `failed` (tried once a day) or `skipped`
+- `requested_at timestamptz not null`: a request during an attempt keeps the row due
+- `attempt_count`, `next_attempt_at`, `last_attempt_at`
+- `last_error text null`: a code, never an answer of QUiCK. On a skipped one it says what differs there
+- `upload_started_at timestamptz null`: set before the upload; while it is set, nothing is uploaded again
+- `expense_id integer null`: the item in QUiCK
+- `is_own_upload boolean not null default false`: whether that item was uploaded from here
+- `sent_at timestamptz null`
+
+Unique: `(kind, member_id, document_key)`. No amount is stored.
+
+### quick_payslip_approvals
+
+What an admin approved of a payslip, to be booked as it stands. Pay data, admin only: never in the audit
+log, the search, MCP or the REST API. Deleted with the payslip, and when another file replaces it.
+
+- `payslip_id uuid primary key references payslips(id)`
+- `gross_amount numeric(14,2) not null`, above 0
+- `currency_code char(3) not null default 'HUF'`
+- `approved_at timestamptz not null`, `approved_by_member_id uuid null`
+
+### quick_payslip_shares
+
+- `payslip_id uuid not null references quick_payslip_approvals(payslip_id)`
+- `cost_type_id uuid not null references quick_cost_types(id)`
+- `amount numeric(14,2) not null`, above 0
+
+Primary key: `(payslip_id, cost_type_id)`. The shares of a payslip add up to its gross amount.
+
+### project_fees
+
+Instalments of a fixed-fee project. Admin only.
+
+Key columns:
+
+- `id uuid primary key`
+- `project_id uuid not null references projects(id)`
+- `fee_date date not null`
+- `amount numeric(14,2) not null`
+- `currency_code char(3) not null`
+- `note text null`
+- `created_at timestamptz not null`
+- `created_by_member_id uuid not null references members(id)`
+
+Constraints:
+
+- `amount > 0`
+
+Indexes:
+
+- `(project_id, fee_date)`
+
+## Contract Tables
+
+Admin only (but a contractor fills in what is missing of their own business name, seat and tax number
+before their first invoice), read by `src/server/contracts` (`docs/pay-changes-and-contracts.md`). A null detail is one
+nobody has filled in yet; an empty string is an optional one left blank on purpose.
+
+### company_profile
+
+One row (`id = 'system'`) with what the documents say about the company: legal name, seat,
+registration and tax number, representative and title (HU, EN), contact, place of signing.
+
+### contractor_profiles
+
+One row per contractor (`member_id` is the primary key, cascade): business name, seat, registration and
+tax number, contact, `framework_contract_date`, `vat_added`, `preferred_language` (`hu` | `en`, which
+tab opens first). Deleted when the member is anonymized. The audit log names changed fields, never
+their values.
+
+### employee_legal_profiles
+
+One row per employee (`member_id` is the primary key, cascade): legal name, place and date of birth,
+mother's name, `social_security_number` (TAJ, 9 digits), `tax_identifier` (10 digits), `contract_date`.
+Deleted when the member is anonymized. The audit log names changed fields, never their values.
+
+### project_order_terms
+
+One row per project (`project_id` is the primary key, cascade): the starting text of its orders in both
+languages. No amounts.
+
+### contract_documents
+
+One version of a contract document: `type` is `subcontractor_order` or `employment_amendment`.
+
+Key columns:
+
+- `id uuid primary key`
+- `type document_type not null`
+- `member_id uuid not null references members(id)`
+- `project_assignment_id uuid null references project_assignments(id)`, null for an amendment
+- `effective_from date not null`, the first day of the pay it is about
+- `version integer not null`, `reference text not null`
+- `status contract_document_status not null`: `draft`, `downloaded`, `signed`, `void`
+- `hourly_rate`, `currency_code`, `previous_hourly_rate`, `previous_currency_code`: the contractor's
+  own pay. What the client pays has no column here on purpose.
+- `base_salary`, `previous_base_salary`: the same for an amendment
+- `issued_on date not null`
+- `content_hu jsonb null`, `content_en jsonb null`: typed blocks; null for an order made elsewhere
+- `check_language`, `revision integer not null`
+- `signed_document_id uuid null unique references documents(id)`
+- `created_by_member_id`, `downloaded_at`, `signed_at`, `created_at`, `updated_at`
+
+Constraints:
+
+- unique `(project_assignment_id, effective_from, version)`
+- unique `(member_id, effective_from, version)` where `project_assignment_id is null`
+- check: an hourly rate with an assignment, or a base salary without one, never both or neither
+
 ## Time Tracking Tables
 
 ### time_entries
@@ -401,6 +613,8 @@ Key columns:
 - `duration_minutes integer not null`
 - `description text not null default ''`
 - `source entry_source not null`
+- `billable boolean not null default true` — whether the client is billed for it. Time on an internal
+  project never is, whatever the flag says (`isEffectivelyBillable`). Not part of a timesheet snapshot.
 - `locked_by_timesheet_revision_id uuid null references timesheet_revisions(id)`
 - `created_at timestamptz not null`
 - `updated_at timestamptz not null`
@@ -422,6 +636,9 @@ Indexes:
 - `(project_assignment_id, local_date)`
 - `(locked_by_timesheet_revision_id)`
 - partial index on non-deleted rows
+- GIN trigram on `fold_text(description)` and on `fold_text(admin_modification_reason)`, both on
+  non-deleted rows, for `⌘K` (`universal-search.md` §5). Raw SQL in the migration: Prisma cannot
+  declare an index on an expression
 
 Not hard constraints:
 
@@ -443,6 +660,7 @@ Key columns:
 - `project_id uuid not null references projects(id)`
 - `project_assignment_id uuid not null references project_assignments(id)`
 - `description text not null default ''`
+- `billable boolean not null default true` — carried onto the entry the stop creates
 - `started_at timestamptz not null`
 - `timezone text not null`
 - `created_at timestamptz not null`
@@ -753,6 +971,24 @@ Indexes:
 - `(type, status)`
 - `(owner_member_id, type)`
 - `(created_at)`
+
+### document_texts
+
+What the search knows of a file's content (`docs/universal-search.md` §6). Filled by a background job;
+deleting all of it only means that every file is read again.
+
+- `document_id uuid primary key references documents(id)` (cascade on delete)
+- `status document_text_status not null`: `ready`, `no_text` (nothing readable, password) or `failed`
+- `words text not null default ''`: the distinct words, folded, in alphabetical order, each between
+  spaces. No tax id, TAJ number or bank account from a payslip, and no number from a sick note.
+- `extractor_version integer not null`
+- `attempts integer not null default 1`
+- `error text null`: a short code, never a message. A `ready` row has one when a scanned page is missing
+  from its words
+- `created_at timestamptz not null`
+- `updated_at timestamptz not null`
+
+Index: GIN trigram on `words`.
 
 ### contractor_invoices
 

@@ -1,0 +1,169 @@
+/// A cost type (költségtípus) of QUiCK: what an amount is booked on there, one per client project. Also
+/// the last fetched list of them, so the pairing works while QUiCK does not answer.
+model QuickCostType {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// QUiCK's own id. Null while the type only exists here and is still to be created there.
+  quickId           Int?      @unique @map("quick_id")
+  name              String    @db.VarChar(100)
+  /// The folded name while the type is still to be created, so two people cannot add it twice.
+  pendingKey        String?   @unique @map("pending_key") @db.VarChar(100)
+  /// Since when QUiCK no longer lists it.
+  missingSince      DateTime? @map("missing_since") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  /// Null when it came from QUiCK.
+  createdByMemberId String?   @map("created_by_member_id") @db.Uuid
+
+  createdBy          Member?               @relation("QuickCostTypeCreatedBy", fields: [createdByMemberId], references: [id], onDelete: SetNull)
+  projects           QuickProjectPairing[]
+  restOfMembers      QuickMemberPairing[]
+  salaryOfSettings   QuickSettings[]       @relation("QuickSalaryCostType")
+  internalOfSettings QuickSettings[]       @relation("QuickInternalCostType")
+  payslipShares      QuickPayslipShare[]
+
+  @@map("quick_cost_types")
+}
+
+/// The cost type a project's hours are booked on. Several projects may share one.
+model QuickProjectPairing {
+  projectId         String   @id @map("project_id") @db.Uuid
+  costTypeId        String   @map("cost_type_id") @db.Uuid
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedByMemberId String?  @map("updated_by_member_id") @db.Uuid
+
+  costType  QuickCostType @relation(fields: [costTypeId], references: [id], onDelete: Restrict)
+  project   Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  updatedBy Member?       @relation("QuickProjectPairingUpdatedBy", fields: [updatedByMemberId], references: [id], onDelete: SetNull)
+
+  @@index([costTypeId])
+  @@map("quick_project_pairings")
+}
+
+/// Who somebody is in QUiCK, and where the part of their salary goes that is on no project.
+model QuickMemberPairing {
+  memberId          String   @id @map("member_id") @db.Uuid
+  partnerId         Int?     @map("partner_id")
+  /// As QUiCK spells it, so the pairing can be shown while QUiCK does not answer.
+  partnerName       String?  @map("partner_name")
+  /// Null for the general salary cost type.
+  restCostTypeId    String?  @map("rest_cost_type_id") @db.Uuid
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedByMemberId String?  @map("updated_by_member_id") @db.Uuid
+
+  member       Member         @relation("QuickMemberPairing", fields: [memberId], references: [id], onDelete: Cascade)
+  restCostType QuickCostType? @relation(fields: [restCostTypeId], references: [id], onDelete: Restrict)
+  updatedBy    Member?        @relation("QuickMemberPairingUpdatedBy", fields: [updatedByMemberId], references: [id], onDelete: SetNull)
+
+  @@index([restCostTypeId])
+  @@map("quick_member_pairings")
+}
+
+/// One row, `system`. Every write of the pairing locks it, so two of them never interleave.
+model QuickSettings {
+  id                 String    @id @default("system") @db.VarChar(32)
+  /// Where the rest of a salary goes unless the person has a cost type of their own.
+  salaryCostTypeId   String?   @map("salary_cost_type_id") @db.Uuid
+  /// Where the hours on internal projects go unless the project has a cost type of its own.
+  internalCostTypeId String?   @map("internal_cost_type_id") @db.Uuid
+  costTypesSyncedAt  DateTime? @map("cost_types_synced_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedByMemberId  String?   @map("updated_by_member_id") @db.Uuid
+
+  internalCostType QuickCostType? @relation("QuickInternalCostType", fields: [internalCostTypeId], references: [id], onDelete: Restrict)
+  salaryCostType   QuickCostType? @relation("QuickSalaryCostType", fields: [salaryCostTypeId], references: [id], onDelete: Restrict)
+  updatedBy        Member?        @relation("QuickSettingsUpdatedBy", fields: [updatedByMemberId], references: [id], onDelete: SetNull)
+
+  @@map("quick_settings")
+}
+
+/// A document to be booked in QUiCK: one row for each, however often it is asked for.
+///
+/// QUiCK cannot delete an expense, so nothing may be uploaded twice. The upload is written down before
+/// it is made, and a row with one is only looked for in QUiCK from then on. No amount is kept here: for
+/// an invoice it is worked out again at each attempt, for a payslip it is on the approval.
+model QuickSend {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind            QuickSendKind
+  /// Whose invoice or payslip it is.
+  memberId        String          @map("member_id") @db.Uuid
+  /// The number of the invoice as numbers are compared, so one for several months is one row. For a
+  /// payslip its month, like `2026-11`.
+  documentKey     String          @map("document_key")
+  status          QuickSendStatus @default(PENDING)
+  /// The last time it was asked for. A request during an attempt is not lost with the end of that one.
+  requestedAt     DateTime        @map("requested_at") @db.Timestamptz(6)
+  attemptCount    Int             @default(0) @map("attempt_count")
+  nextAttemptAt   DateTime        @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  lastAttemptAt   DateTime?       @map("last_attempt_at") @db.Timestamptz(6)
+  /// A code of `QuickErrorCode`, never an answer of QUiCK.
+  lastError       String?         @map("last_error") @db.VarChar(40)
+  /// Set before the upload, and taken back only when QUiCK refused it.
+  uploadStartedAt DateTime?       @map("upload_started_at") @db.Timestamptz(6)
+  /// The expense in QUiCK, uploaded from here or found there.
+  expenseId       Int?            @map("expense_id")
+  /// Whether that expense was uploaded from here. What stands on one is ours to fill in; on any other
+  /// only the split is.
+  isOwnUpload     Boolean         @default(false) @map("is_own_upload")
+  sentAt          DateTime?       @map("sent_at") @db.Timestamptz(6)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  member Member @relation("QuickSendMember", fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@unique([kind, memberId, documentKey])
+  @@index([status, nextAttemptAt])
+  @@index([memberId])
+  @@map("quick_sends")
+}
+
+/// What an admin approved of a payslip: its gross salary and what each cost type gets of it. This is
+/// booked as it stands, however the hours change later. Pay data: never in the audit log, the search,
+/// MCP or the REST API. Deleted when another file replaces the payslip.
+model QuickPayslipApproval {
+  payslipId          String   @id @map("payslip_id") @db.Uuid
+  grossAmount        Decimal  @map("gross_amount") @db.Decimal(14, 2)
+  currencyCode       String   @default("HUF") @map("currency_code") @db.Char(3)
+  approvedAt         DateTime @map("approved_at") @db.Timestamptz(6)
+  approvedByMemberId String?  @map("approved_by_member_id") @db.Uuid
+
+  payslip    Payslip             @relation(fields: [payslipId], references: [id], onDelete: Cascade)
+  approvedBy Member?             @relation("QuickPayslipApprovedBy", fields: [approvedByMemberId], references: [id], onDelete: SetNull)
+  shares     QuickPayslipShare[]
+
+  @@index([approvedByMemberId])
+  @@map("quick_payslip_approvals")
+}
+
+/// The shares of one approval add up to its gross salary.
+model QuickPayslipShare {
+  payslipId  String  @map("payslip_id") @db.Uuid
+  costTypeId String  @map("cost_type_id") @db.Uuid
+  amount     Decimal @db.Decimal(14, 2)
+
+  approval QuickPayslipApproval @relation(fields: [payslipId], references: [payslipId], onDelete: Cascade)
+  costType QuickCostType        @relation(fields: [costTypeId], references: [id], onDelete: Restrict)
+
+  @@id([payslipId, costTypeId])
+  @@index([costTypeId])
+  @@map("quick_payslip_shares")
+}
+
+enum QuickSendKind {
+  INVOICE @map("invoice")
+  PAYSLIP @map("payslip")
+
+  @@map("quick_send_kind")
+}
+
+enum QuickSendStatus {
+  /// Waiting for its first attempt or a retry.
+  PENDING @map("pending")
+  /// Booked in QUiCK with its split.
+  SENT    @map("sent")
+  /// Gave up after the last retry, and is tried once a day from then on.
+  FAILED  @map("failed")
+  /// Left alone on purpose, like an item somebody already checked in QUiCK.
+  SKIPPED @map("skipped")
+
+  @@map("quick_send_status")
+}

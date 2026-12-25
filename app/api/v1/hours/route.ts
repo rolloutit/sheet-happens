@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { billingFilters } from "@/src/lib/billable";
 import { recordApiTokenCrossMemberRead, requireApiTokenScope } from "@/src/server/api-tokens";
 import {
   apiJson,
@@ -29,6 +30,7 @@ const querySchema = z
         message: '"all" cannot be combined with member ids.',
       }),
     projectId: z.string().uuid().optional(),
+    billing: z.enum(billingFilters).default("all"),
     includeDeclared: z.enum(["true", "false"]).optional(),
     cursor: z.string().min(1).max(512).optional(),
     limit: z.coerce
@@ -55,6 +57,7 @@ export async function GET(request: Request) {
         .flatMap((value) => value.split(","))
         .filter(Boolean),
       projectId: params.get("projectId") ?? undefined,
+      billing: params.get("billing") ?? undefined,
       includeDeclared: params.get("includeDeclared") ?? undefined,
       cursor: params.get("cursor") ?? undefined,
       limit: params.get("limit") ?? undefined,
@@ -81,6 +84,7 @@ export async function GET(request: Request) {
       from: parseDateOnly(query.from),
       to: parseDateOnly(query.to),
       ...(query.projectId ? { projectId: query.projectId } : {}),
+      billing: query.billing,
       includeDeclared: query.includeDeclared === "true",
     };
     const page = { ...(query.cursor ? { cursor: query.cursor } : {}), limit: query.limit };

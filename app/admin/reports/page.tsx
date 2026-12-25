@@ -41,6 +41,7 @@ export default async function AdminReportsPage({ searchParams }: AdminReportsPag
     projectIds: filters.projectIds,
     projectGroupIds: filters.projectGroupIds,
     memberIds: filters.memberIds,
+    billing: filters.billing,
   });
   const exportTitles = await buildExportTitles(snapshot.period);
 
@@ -81,6 +82,7 @@ export default async function AdminReportsPage({ searchParams }: AdminReportsPag
             projectIds={snapshot.filters.projectIds}
             groupIds={snapshot.filters.projectGroupIds}
             memberIds={snapshot.filters.memberIds}
+            billing={snapshot.filters.billing}
             projects={options.projects}
             projectGroups={options.projectGroups}
             members={options.members}
@@ -157,6 +159,7 @@ function appendScopeParams(params: URLSearchParams, filters: ReportSnapshot["fil
   for (const projectId of filters.projectIds) params.append("project", projectId);
   for (const projectGroupId of filters.projectGroupIds) params.append("group", projectGroupId);
   for (const memberId of filters.memberIds) params.append("member", memberId);
+  if (filters.billing !== "all") params.set("billing", filters.billing);
 }
 
 function normalizeAnchorForPeriod(anchor: string, period: ReportPeriodMode) {

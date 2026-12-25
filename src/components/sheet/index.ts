@@ -8,6 +8,17 @@ export type {
   AuthSignInPayload,
   AuthVerificationMode,
 } from "./AuthScreens";
+export {
+  BillableInfo,
+  BillableMark,
+  BillableToggle,
+  billableToggleVariants,
+} from "./BillableToggle";
+export type {
+  BillableInfoProps,
+  BillableToggleLabels,
+  BillableToggleProps,
+} from "./BillableToggle";
 export { ChartFrame, DistributionBarList, TrendChart } from "./ChartPrimitives";
 export type {
   ChartFrameProps,
@@ -98,6 +109,8 @@ export type {
   NotificationPreferenceItem,
   NotificationPreferencesProps,
 } from "./NotificationPreferences";
+export { PayChangeDialog } from "./PayChangeDialog";
+export type { PayChangeDialogProps, PayChangeResult, PayChangeState } from "./PayChangeDialog";
 export { PayslipAdminTable } from "./PayslipAdminTable";
 export type {
   PayslipAdminRow,
@@ -175,11 +188,7 @@ export type {
 } from "./ReviewQueueTable";
 export { SettingsPanels } from "./SettingsPanels";
 export type { SettingsPanelsProps, SettingsSection } from "./SettingsPanels";
-export {
-  SecurityMethodList,
-  securityMethodStateLabels,
-  securityMethodStateTone,
-} from "./SecurityMethodList";
+export { SecurityMethodList, securityMethodStateTone } from "./SecurityMethodList";
 export type {
   SecurityMethod,
   SecurityMethodListProps,

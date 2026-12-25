@@ -23,6 +23,9 @@ const nextConfig: NextConfig = {
    * The Typst templates and bundled fonts are read from disk at render time, so the tracer has
    * to copy them into `.next/standalone`. Next's standalone server `chdir()`s into that
    * directory, which is what `resolveTypstTemplatesDir` anchors on.
+   *
+   * The file indexer starts its reader thread from a file the bundler does not see, and that file
+   * imports `unpdf` from `node_modules`. It is no part of any route; the search is the nearest one.
    */
   outputFileTracingIncludes: {
     "/admin/reports/export": ["./src/server/pdf/templates/**/*", "./src/server/pdf/fonts/**/*"],
@@ -30,7 +33,16 @@ const nextConfig: NextConfig = {
       "./src/server/pdf/templates/**/*",
       "./src/server/pdf/fonts/**/*",
     ],
+    "/admin/contracts/[documentId]/file": [
+      "./src/server/pdf/templates/**/*",
+      "./src/server/pdf/fonts/**/*",
+    ],
     "/admin/system": ["./src/server/pdf/templates/**/*", "./src/server/pdf/fonts/**/*"],
+    "/api/search": [
+      "./src/server/search/files/extract-worker.mjs",
+      "./node_modules/unpdf/package.json",
+      "./node_modules/unpdf/dist/**/*",
+    ],
     "/api/admin/system-check": ["./src/server/pdf/templates/**/*", "./src/server/pdf/fonts/**/*"],
   },
   reactStrictMode: true,

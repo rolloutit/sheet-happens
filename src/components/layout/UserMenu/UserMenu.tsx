@@ -4,16 +4,6 @@ import { BadgeDollarSign, ChevronDown, LogOut, Settings } from "lucide-react";
 import { Fragment, useState } from "react";
 
 import { Avatar } from "@/src/components/ui/Avatar";
-import { Button } from "@/src/components/ui/Button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/src/components/ui/Dialog";
 import {
   Dropdown,
   DropdownContent,
@@ -24,6 +14,7 @@ import {
 } from "@/src/components/ui/Dropdown";
 import { cn } from "@/src/lib/utils";
 import type { UserMenuAction, UserMenuProps } from "./UserMenu.types";
+import { UserMenuConfirmDialog } from "./UserMenuConfirmDialog";
 
 const defaultActions: UserMenuAction[] = [
   { id: "my-rates", label: "My rates", icon: BadgeDollarSign },
@@ -59,8 +50,6 @@ export function UserMenu({
     the dialog's copy and icon derivable without a second lookup.
   */
   const [pendingAction, setPendingAction] = useState<UserMenuAction | null>(null);
-  const pendingConfirm = pendingAction?.confirm;
-  const PendingIcon = pendingAction?.icon;
 
   function selectAction(action: UserMenuAction) {
     if (action.confirm) {
@@ -134,49 +123,11 @@ export function UserMenu({
           })}
         </DropdownContent>
       </Dropdown>
-      {pendingAction && pendingConfirm ? (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setPendingAction(null);
-          }}
-        >
-          <DialogContent className="max-w-md" closeLabel={pendingConfirm.closeLabel}>
-            <DialogHeader>
-              <div className="flex items-center gap-2">
-                {PendingIcon ? (
-                  <PendingIcon
-                    className={cn(
-                      "size-4",
-                      pendingAction.tone === "danger" ? "text-destructive" : "text-accent",
-                    )}
-                    aria-hidden="true"
-                  />
-                ) : null}
-                <DialogTitle>{pendingConfirm.title}</DialogTitle>
-              </div>
-              <DialogDescription>{pendingConfirm.description}</DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="ghost">
-                  {pendingConfirm.cancelLabel}
-                </Button>
-              </DialogClose>
-              <DialogClose asChild>
-                <Button
-                  type="button"
-                  variant={pendingAction.tone === "danger" ? "danger" : "primary"}
-                  icon={PendingIcon}
-                  onClick={() => onAction?.(pendingAction.id)}
-                >
-                  {pendingConfirm.confirmLabel}
-                </Button>
-              </DialogClose>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      ) : null}
+      <UserMenuConfirmDialog
+        action={pendingAction}
+        onClose={() => setPendingAction(null)}
+        onConfirm={onAction}
+      />
     </>
   );
 }

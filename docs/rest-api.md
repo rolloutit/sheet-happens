@@ -128,19 +128,19 @@ are audited every time.
 with an optional `details` object (`fields` for validation errors: `{ "fields": { "from": ["Use YYYY-MM-DD."] } }`).
 Messages are English and meant for developers; branch on `code`.
 
-| Status | Codes                                                                                                                                            |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 400    | `VALIDATION`, `RANGE_TOO_LARGE`, `CURSOR_INVALID`                                                                                                |
-| 401    | `UNAUTHORIZED` (no bearer token), `INVALID_TOKEN`, `TOKEN_EXPIRED`, `TOKEN_REVOKED` — with `WWW-Authenticate: Bearer realm="sheet-happens", …`   |
-| 403    | `INSUFFICIENT_SCOPE` (`details.requiredScope`, plus `error="insufficient_scope"` in `WWW-Authenticate`), `ADMIN_REQUIRED`, `CONTRACTOR_REQUIRED` |
-| 404    | `NOT_FOUND` (e.g. an unknown `memberId`)                                                                                                         |
-| 409    | `MONTH_LOCKED`, `MONTH_NOT_OPEN`, `TIMESHEET_ENTRIES_CHANGED`, `TIMESHEET_NOT_APPROVED`, `INVOICE_ALREADY_UPLOADED`, `INVOICE_STEP_MISMATCH`     |
-| 413    | `PAYLOAD_TOO_LARGE`                                                                                                                              |
-| 415    | `UNSUPPORTED_MEDIA_TYPE` (not multipart, or the file is not a PDF)                                                                               |
-| 422    | `TIMESHEET_NOT_SUBMITTABLE` (no entries, missing descriptions/rates/assignments, mixed currency, declared hours without proof)                   |
-| 429    | `RATE_LIMITED`, with `Retry-After` in seconds                                                                                                    |
-| 500    | `INTERNAL` (`details.correlationId` matches the server log line)                                                                                 |
-| 503    | `STORAGE_UNAVAILABLE`, `SERVICE_UNAVAILABLE`                                                                                                     |
+| Status | Codes                                                                                                                                                                                           |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `VALIDATION`, `RANGE_TOO_LARGE`, `CURSOR_INVALID`                                                                                                                                               |
+| 401    | `UNAUTHORIZED` (no bearer token), `INVALID_TOKEN`, `TOKEN_EXPIRED`, `TOKEN_REVOKED` — with `WWW-Authenticate: Bearer realm="sheet-happens", …`                                                  |
+| 403    | `INSUFFICIENT_SCOPE` (`details.requiredScope`, plus `error="insufficient_scope"` in `WWW-Authenticate`), `ADMIN_REQUIRED`, `CONTRACTOR_REQUIRED`                                                |
+| 404    | `NOT_FOUND` (e.g. an unknown `memberId`)                                                                                                                                                        |
+| 409    | `MONTH_LOCKED`, `MONTH_NOT_OPEN`, `TIMESHEET_ENTRIES_CHANGED`, `TIMESHEET_NOT_APPROVED`, `INVOICE_ALREADY_UPLOADED`, `INVOICE_NUMBER_USED`, `BUSINESS_DETAILS_MISSING`, `INVOICE_STEP_MISMATCH` |
+| 413    | `PAYLOAD_TOO_LARGE`                                                                                                                                                                             |
+| 415    | `UNSUPPORTED_MEDIA_TYPE` (not multipart, or the file is not a PDF)                                                                                                                              |
+| 422    | `TIMESHEET_NOT_SUBMITTABLE` (no entries, missing descriptions/rates/assignments, mixed currency, declared hours without proof)                                                                  |
+| 429    | `RATE_LIMITED`, with `Retry-After` in seconds                                                                                                                                                   |
+| 500    | `INTERNAL` (`details.correlationId` matches the server log line)                                                                                                                                |
+| 503    | `STORAGE_UNAVAILABLE`, `SERVICE_UNAVAILABLE`                                                                                                                                                    |
 
 ### Limits
 
@@ -175,6 +175,7 @@ admin role) for anyone else.
 | `from`, `to`      | yes      | `YYYY-MM-DD`, inclusive, `to ≥ from`, at most 92 days apart.                                                                                 |
 | `memberId`        | no       | Omitted: your own entries. A member UUID, several (repeat the parameter or comma-separate), or `all`. Only your own id needs no admin scope. |
 | `projectId`       | no       | Only entries on this project (UUID).                                                                                                         |
+| `billing`         | no       | `billable`: only time billed to the client. `nonbillable`: only the rest. Default `all`.                                                     |
 | `includeDeclared` | no       | `true` to include declared-month entries (`source: "DECLARED"`, one per project on the 1st). Default `false`, as in the MCP tool.            |
 | `cursor`, `limit` | no       | See pagination.                                                                                                                              |
 
@@ -197,6 +198,7 @@ curl -s "$BASE/hours?from=2026-11-01&to=2026-11-10&limit=2" -H "Authorization: B
       "startTime": null,
       "endTime": null,
       "description": "UI polish",
+      "billable": true,
       "source": "GRID",
       "locked": false,
       "updatedAt": "2026-11-09T21:26:00.712Z",
@@ -214,6 +216,9 @@ curl -s "$BASE/hours?from=2026-11-01&to=2026-11-10&limit=2" -H "Authorization: B
 
 - `startTime`/`endTime` are `HH:mm` in the timezone the entry was recorded in, or `null` for a
   duration-only entry. `source` is `GRID`, `FORM`, `TIMER`, `MCP` or `DECLARED`.
+- `billable` is `false` for time the client is not billed for: entries switched off by hand, and every
+  entry on an internal project. It is still worked and paid time, so no total leaves it out unless
+  `billing` asks for that.
 - `locked` is `true` when a submitted timesheet revision holds the entry (the month is locked).
 - `totals.page` sums the returned page; `totals.range` sums the whole filtered range in one database
   aggregate, so you do not have to page to the end just to get a total.
@@ -343,13 +348,13 @@ Uploads the contractor invoice PDF for an approved (or invoice-rejected) month t
 `uploadContractorInvoice`, with the same validation as the upload form. Scope `invoices:write`.
 `multipart/form-data` fields:
 
-| Field            | Required | Description                                                                                                                                           |
-| ---------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `file`           | yes      | The PDF, at most 10 MB. Must be `application/pdf` (or a `.pdf` name), have a `.pdf` filename and start with `%PDF-`.                                  |
-| `invoiceNumber`  | yes      | 1–120 characters.                                                                                                                                     |
-| `declaredAmount` | yes      | Decimal with up to two places, e.g. `8062.00`. Positive, except a cancellation invoice, which must exactly negate the rejected invoice.               |
-| `currencyCode`   | yes      | ISO 4217, must match the approved timesheet's currency (case-insensitive).                                                                            |
-| `invoiceRole`    | no       | `ORIGINAL`, `CANCELLATION` or `REPLACEMENT`. Omitted, the workflow's next step is used; given, it must match it (`409 INVOICE_STEP_MISMATCH` if not). |
+| Field            | Required | Description                                                                                                                                                            |
+| ---------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`           | yes      | The PDF, at most 10 MB. Must be `application/pdf` (or a `.pdf` name), have a `.pdf` filename and start with `%PDF-`.                                                   |
+| `invoiceNumber`  | yes      | 1–120 characters. A number this contractor already used is refused (`409 INVOICE_NUMBER_USED`), also when only its case, spaces or kind of dash differ.                |
+| `declaredAmount` | yes      | The net amount, without VAT: a decimal with up to two places, e.g. `8062.00`. Positive, except a cancellation invoice, which must exactly negate the rejected invoice. |
+| `currencyCode`   | yes      | ISO 4217, must match the approved timesheet's currency (case-insensitive).                                                                                             |
+| `invoiceRole`    | no       | `ORIGINAL`, `CANCELLATION` or `REPLACEMENT`. Omitted, the workflow's next step is used; given, it must match it (`409 INVOICE_STEP_MISMATCH` if not).                  |
 
 ```bash
 curl -s "$BASE/timesheets/2026-07/invoice" -H "Authorization: Bearer $TOKEN" \

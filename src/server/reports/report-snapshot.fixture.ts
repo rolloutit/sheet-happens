@@ -21,6 +21,7 @@ function emptyFilters() {
     projectGroupNames: [],
     memberIds: [],
     memberNames: [],
+    billing: "all" as const,
   };
 }
 
@@ -52,6 +53,7 @@ const baseSnapshot = {
     peopleCount: 1,
     projectCount: 1,
     averageMinutesPerPerson: 180,
+    nonBillableMinutes: 0,
   },
   groups: [
     {
@@ -74,6 +76,7 @@ const baseSnapshot = {
       durationMinutes: 180,
       description: "Client workshop",
       source: "FORM",
+      billable: true,
       member: {
         id: "member-1",
         name: "Contractor Example",

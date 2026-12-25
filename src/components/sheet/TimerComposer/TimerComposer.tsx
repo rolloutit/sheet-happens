@@ -15,6 +15,7 @@ import {
   DropdownTrigger,
 } from "../../ui/Dropdown";
 import { SuggestInput } from "../../ui/SuggestInput";
+import { BillableInfo, BillableToggle } from "../BillableToggle";
 import type { TimerComposerProps } from "./TimerComposer.types";
 
 /**
@@ -39,6 +40,7 @@ export function TimerComposer({
   const selected = projects.find((project) => project.projectId === value.projectId) ?? projects[0];
   const recent = projects.filter((project) => project.recent);
   const others = projects.filter((project) => !project.recent);
+  const canBill = Boolean(selected && !selected.isInternal);
   const blocked = disabled || pending || !selected;
 
   function start() {
@@ -47,7 +49,7 @@ export function TimerComposer({
       setMissingDescription(true);
       return;
     }
-    onStart({ projectId: selected.projectId, description: value.description.trim() });
+    onStart({ ...value, projectId: selected.projectId, description: value.description.trim() });
   }
 
   const message = error ?? (missingDescription ? labels.descriptionRequired : null);
@@ -76,7 +78,7 @@ export function TimerComposer({
           fieldClassName="h-9 border-0 bg-transparent text-ellipsis shadow-none focus-visible:ring-0"
           onValueChange={(description) => {
             setMissingDescription(false);
-            onValueChange({ projectId: selected?.projectId ?? "", description });
+            onValueChange({ ...value, projectId: selected?.projectId ?? "", description });
           }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
@@ -110,9 +112,7 @@ export function TimerComposer({
             >
               <DropdownRadioGroup
                 value={selected.projectId}
-                onValueChange={(projectId) =>
-                  onValueChange({ projectId, description: value.description })
-                }
+                onValueChange={(projectId) => onValueChange({ ...value, projectId })}
               >
                 {recent.length ? <DropdownLabel>{labels.recent}</DropdownLabel> : null}
                 {recent.map((project) => (
@@ -130,6 +130,17 @@ export function TimerComposer({
           </Dropdown>
         ) : null}
 
+        {canBill ? (
+          <BillableToggle
+            billable={value.billable}
+            labels={labels.billable}
+            disabled={disabled}
+            onBillableChange={(billable) =>
+              onValueChange({ ...value, projectId: selected?.projectId ?? "", billable })
+            }
+          />
+        ) : null}
+
         <button
           type="submit"
           disabled={blocked}
@@ -144,6 +155,13 @@ export function TimerComposer({
           )}
         </button>
       </form>
+
+      {canBill && !value.billable ? (
+        <div className="flex min-w-0 items-center gap-1 px-1 text-xs text-muted-foreground">
+          <span className="min-w-0 [overflow-wrap:anywhere]">{labels.notBillable}</span>
+          <BillableInfo labels={labels.billable} />
+        </div>
+      ) : null}
 
       {message ? (
         <p

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import type { Route } from "next";
 import { expect, fn } from "storybook/test";
 
 import { PeopleTable } from ".";
@@ -48,6 +49,21 @@ export const Default: Story = {
     await expect(args.onEdit).toHaveBeenCalledWith(rows[0]);
     await userEvent.click(canvas.getByRole("button", { name: /delete mark chen/i }));
     await expect(args.onDelete).toHaveBeenCalledWith(rows[1]);
+  },
+};
+
+/** The name leads to the person's page, except for a row without one. */
+export const LinkedNames: Story = {
+  args: {
+    personHref: (row) => (row.state === "inactive" ? null : (`/admin/people/${row.id}` as Route)),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Lena Kovacs" })).toHaveAttribute(
+      "href",
+      "/admin/people/1",
+    );
+    await expect(canvas.getByText("Mark Chen")).toBeVisible();
+    await expect(canvas.queryByRole("link", { name: "Mark Chen" })).toBeNull();
   },
 };
 

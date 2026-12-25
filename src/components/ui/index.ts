@@ -1,3 +1,5 @@
+export { AttentionBadge } from "./AttentionBadge";
+export type { AttentionBadgeProps } from "./AttentionBadge";
 export { Avatar, avatarVariants } from "./Avatar";
 export type { AvatarProps, AvatarSize, AvatarTone } from "./Avatar";
 export { Badge, badgeVariants } from "./Badge";
@@ -159,6 +161,8 @@ export { IconButton, iconButtonVariants } from "./IconButton";
 export type { IconButtonProps } from "./IconButton";
 export { Input } from "./Input";
 export type { InputProps } from "./Input";
+export { LinkTabs } from "./LinkTabs";
+export type { LinkTabsItem, LinkTabsProps } from "./LinkTabs";
 export { ListRow } from "./ListRow";
 export type { ListRowProps } from "./ListRow";
 export { LockedState } from "./LockedState";
@@ -175,8 +179,6 @@ export { ProjectColorSwatch } from "./ProjectColorSwatch";
 export type { ProjectColorSwatchProps, ProjectColorSwatchSize } from "./ProjectColorSwatch";
 export { ResultBanner } from "./ResultBanner";
 export type { ResultBannerProps, ResultBannerTone } from "./ResultBanner";
-export { SectionHead } from "./SectionHead";
-export type { SectionHeadProps } from "./SectionHead";
 export { SegmentedControl } from "./SegmentedControl";
 export type {
   SegmentItem,

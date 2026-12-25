@@ -3,6 +3,7 @@
 import { AlertTriangle, Play } from "lucide-react";
 import { useState } from "react";
 
+import { BillableInfo, BillableToggle } from "@/src/components/sheet/BillableToggle";
 import { Button } from "@/src/components/ui/Button";
 import { Combobox } from "@/src/components/ui/Combobox";
 import {
@@ -61,8 +62,10 @@ function TimerStartForm({
 }: Omit<TimerStartDialogProps, "open" | "onOpenChange"> & { onCancel: () => void }) {
   const [description, setDescription] = useState("");
   const [projectId, setProjectId] = useState("");
+  const [billable, setBillable] = useState(true);
 
   const selectedProjectId = projectId || (projects[0]?.projectId ?? "");
+  const canBill = !projects.find((project) => project.projectId === selectedProjectId)?.isInternal;
 
   /**
    * One place to change the project, because two controls do it and the description suggestions
@@ -83,7 +86,7 @@ function TimerStartForm({
         onSubmit={(event) => {
           event.preventDefault();
           if (!ready) return;
-          onStart(selectedProjectId, description.trim());
+          onStart(selectedProjectId, description.trim(), billable);
         }}
       >
         <Field label={labels.descriptionLabel} required>
@@ -148,6 +151,18 @@ function TimerStartForm({
                 {project.name}
               </button>
             ))}
+          </div>
+        ) : null}
+
+        {canBill ? (
+          <div className="flex items-center gap-1">
+            <BillableToggle
+              variant="labelled"
+              billable={billable}
+              labels={labels.billable}
+              onBillableChange={setBillable}
+            />
+            <BillableInfo labels={labels.billable} />
           </div>
         ) : null}
 

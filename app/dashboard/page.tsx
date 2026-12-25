@@ -29,6 +29,7 @@ import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import { DataTable } from "@/src/components/ui/Table";
 import { formatHoursWithUnit, formatMoney, type DurationDisplayFormat } from "@/src/lib/formatting";
+import { ratesHref } from "@/src/lib/rates-tabs";
 import { cn } from "@/src/lib/utils";
 import {
   mapMemberToShellProfile,
@@ -52,6 +53,10 @@ import {
 } from "@/src/server/dashboard";
 import { shouldShowAnnouncement } from "@/src/server/announcements";
 import { getPayrollSettings } from "@/src/server/attendance/payroll-settings";
+import {
+  getMissingClientRateSummary,
+  type MissingClientRateSummary,
+} from "@/src/server/client-billing";
 import { getSickNoteOverview, type SickNoteMonth } from "@/src/server/leave";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import type { TimesheetPreviewStatus } from "@/src/server/timesheets";
@@ -130,6 +135,11 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           getPayrollSettings(),
         ]).then(([months, settings]) => ({ months, settings }))
       : null;
+  // What clients pay is the admin's alone, so nobody else's page even asks for it.
+  const missingClientRates =
+    dashboard.kind === "admin"
+      ? await getMissingClientRateSummary(getTodayIsoInTimezone(member.timezone))
+      : null;
   // Kitti's Christmas present plays once, on her first dashboard visit after it shipped.
   const showSickNoteGift = await shouldShowAnnouncement("sick-notes-2026", member);
   const shellRole = mapMemberToShellRole(member);
@@ -150,6 +160,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           <AdminDashboard
             dashboard={dashboard}
             sickNotes={sickNotes}
+            missingClientRates={missingClientRates}
             locale={locale}
             durationDisplayFormat={member.durationDisplayFormat}
             t={t}
@@ -263,12 +274,14 @@ function ContractorDashboard({
 function AdminDashboard({
   dashboard,
   sickNotes,
+  missingClientRates,
   locale,
   durationDisplayFormat,
   t,
 }: {
   dashboard: AdminDashboardData;
   sickNotes: { months: SickNoteMonth[]; settings: PayrollSettingsValue } | null;
+  missingClientRates: MissingClientRateSummary | null;
   locale: string;
   durationDisplayFormat: DurationDisplayFormat;
   t: DashboardTranslator;
@@ -317,6 +330,14 @@ function AdminDashboard({
       {dashboard.closedWeekMissing ? (
         <ClosedWeekMissingPanel closedWeek={dashboard.closedWeekMissing} locale={locale} t={t} />
       ) : null}
+      {missingClientRates ? (
+        <MissingClientRatesPanel
+          summary={missingClientRates}
+          locale={locale}
+          durationDisplayFormat={durationDisplayFormat}
+          t={t}
+        />
+      ) : null}
       {sickNotes ? (
         <SickNotesPanel months={sickNotes.months} settings={sickNotes.settings} locale={locale} />
       ) : null}
@@ -327,6 +348,47 @@ function AdminDashboard({
         t={t}
       />
     </>
+  );
+}
+
+/** Last month's billable hours that no client rate covers. Gone once every one of them has a rate. */
+function MissingClientRatesPanel({
+  summary,
+  locale,
+  durationDisplayFormat,
+  t,
+}: {
+  summary: MissingClientRateSummary;
+  locale: string;
+  durationDisplayFormat: DurationDisplayFormat;
+  t: DashboardTranslator;
+}) {
+  const title = t("admin.missingClientRates.title");
+
+  return (
+    <DashboardPanel
+      className="flex flex-wrap items-center justify-between gap-4 p-5"
+      aria-label={title}
+    >
+      <div>
+        <p className="mb-2 font-ui text-[11px] font-bold uppercase tracking-[0.16em] text-warning">
+          {title}
+        </p>
+        <p className="max-w-[44rem] text-sm leading-6 text-muted-foreground">
+          {t("admin.missingClientRates.description", {
+            month: formatMonth(summary.monthStart, locale),
+            hours: formatHoursWithUnit(summary.minutes, locale, durationDisplayFormat),
+            count: summary.assignments,
+          })}
+        </p>
+      </div>
+      <Button variant="soft" size="sm" asChild>
+        <Link href={ratesHref("client-rates", { clientRates: "missing" })}>
+          <Coins className="size-4" aria-hidden="true" />
+          {t("admin.missingClientRates.action")}
+        </Link>
+      </Button>
+    </DashboardPanel>
   );
 }
 
@@ -389,12 +451,9 @@ function DashboardGreeting({
 }) {
   return (
     <header className="mb-2">
-      <p className="mb-3 font-ui text-[12px] font-bold uppercase tracking-[0.18em] text-accent">
-        {t("eyebrow")}
-      </p>
-      <h1 className="font-display text-[34px] font-medium leading-none tracking-[-0.02em] text-foreground sm:text-[38px]">
+      <h2 className="font-display text-[34px] font-medium leading-none tracking-[-0.02em] text-foreground sm:text-[38px]">
         {t("greeting", { name })}
-      </h1>
+      </h2>
       <p className="mt-3 text-base text-muted-foreground">{subtitle}</p>
     </header>
   );

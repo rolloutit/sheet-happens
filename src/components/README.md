@@ -42,6 +42,7 @@ API conventions:
 - Keep boolean props for true binary behavior such as `disabled`, `loading`, `checked`, `open`, and `required`.
 - Avoid visual boolean clusters such as `primary`, `danger`, `small`, or `muted`; model those as typed variants.
 - Use discriminated unions for workflow/status-heavy product components.
+- The header of `AppShell` names the page and is its `h1`, so a page body starts with `PageIntro` and does not repeat that name or its scope. Only a page about one thing the header cannot name (a person, a document) has a title of its own: it is then the `h1`, with `pageHeading="body"` on the shell. Sections right under the `h1` are `h2`: `headingLevel={2}` on `CardTitle` and `FormSection`.
 - Interactive non-button surfaces must render a real `button`/`a` or implement explicit keyboard semantics, labels, and focus state.
 - Callback props report user intent, not app-side persistence. Server mutations and optimistic state belong at screen level.
 - File/input primitives should expose accepted/rejected or valid/invalid paths separately when the caller needs to show app-specific errors.
@@ -64,7 +65,7 @@ Visual baseline workflow:
 
 Implemented coverage:
 
-- UI primitives: Avatar, Badge, BulkBar, Button, Calendar, Card, Checkbox, ChipButton, CodeInput, Combobox, Command, DataTable, DatePicker, DateRangePicker, Dialog, Drawer, Dropdown, Dropzone, ErrorState, Field, FormMessage, FormSection, IconButton, Input, ListRow, LockedState, MonthPicker, Pager, PasswordInput, Popover, ProjectColorSwatch, ResultBanner, SectionHead, SegmentedControl, Select, ShortcutChip, Skeleton, StrengthMeter, Switch, Tabs, Textarea, TimeInput, Tooltip.
+- UI primitives: AttentionBadge, Avatar, Badge, BulkBar, Button, Calendar, Card, Checkbox, ChipButton, CodeInput, Combobox, Command, DataTable, DatePicker, DateRangePicker, Dialog, Drawer, Dropdown, Dropzone, ErrorState, Field, FormMessage, FormSection, IconButton, Input, LinkTabs, ListRow, LockedState, MonthPicker, Pager, PasswordInput, Popover, ProjectColorSwatch, ResultBanner, SegmentedControl, Select, ShortcutChip, Skeleton, StrengthMeter, Switch, Tabs, Textarea, TimeInput, Tooltip.
 
 Form control conventions:
 
@@ -93,7 +94,7 @@ Form control conventions:
 - `TimeInput` is a styling wrapper around the native `<input type="time">`, deliberately not
   a popover. See the note on the component before changing it.
 - Product blocks: AuthScreens, ChartPrimitives, DashboardCards, DayLog, DocumentPreview, EmptyState, FlaggedUserList, InfoPageEditor, InvoiceUploadPanel, MonthCalendar, MonthRow, NotificationPreferences, PayslipAdminTable, PayslipMonthList, Payslips, PayslipSummaryCard, PayslipUploadPanel, PayslipViewer, PdfViewer, PeopleTable, PeriodNavigator, PeriodTotal, PreferenceControls, ProfileSettingsPanel, ProjectDrawer, ProjectGroupsTable, ProjectPicker, RateDrawer, ReportChartCard, ReportExportDialog, ReportFilterBar, Reports, ReportStatTile, RejectDialog, ReviewActionBar, ReviewDiffList, ReviewQueueTable, SecurityMethodList, SettingsPanels, ShortcutSheet, StatCard, StatusOverview, StatusPill, SubmitTimesheetDialog, TimeBreakdownDialog, TimeEntryForm, TimeGridTimer, TimerComposer, TimerStartDialog, TimeViewPanel, TimeViewSkeleton, TimesheetStepper, TimesheetSummaryCard, TotpSetupDialog, WeeklyTimeGrid, TimesheetComponents, AdminReview, ManagementViews, Toast, TweaksPanel.
-- Layout blocks: AppShell, CommandPalette, CommandPill, LanguageToggle, MobileBottomBar, NotificationButton, ThemeProvider, UserMenu.
+- Layout blocks: AppShell, CommandPalette, CommandPill, CommandRegistry (a page's commands in `⌘K`), LanguageToggle, MobileBottomBar, NotificationButton, PageIntro (the first row of a page), ThemeProvider, UserMenu.
 
 Readiness tracking:
 

@@ -1,7 +1,6 @@
-import { Client } from "pg";
-
 import type { NotificationType } from "@/src/server/db/generated/enums";
-import { databaseConnectionString, prisma } from "@/src/server/db/client";
+import { withAdvisoryLock } from "@/src/server/db/advisory-lock";
+import { prisma } from "@/src/server/db/client";
 import { formatDateOnly } from "@/src/server/time-tracking/dates";
 import { getNotificationConfiguration, type NotificationRuleValue } from "./configuration";
 import {
@@ -11,6 +10,7 @@ import {
 } from "./delivery";
 import { refreshStalePublicHolidays } from "@/src/server/leave/holidays";
 import { syncLeavesToExternalChannels } from "@/src/server/leave-sync";
+import { processQuickSends } from "@/src/server/quick/sends";
 import { stopRunningTimersPastCutoff } from "@/src/server/time-tracking/time-entries";
 import { getDateCutoff, getTimeLockStartsAt } from "@/src/server/time-tracking/time-lock";
 import {
@@ -21,6 +21,7 @@ import {
   LEAVE_REMINDER_TIME,
 } from "./schedule";
 import { projectSickNoteReminders } from "./sick-note-reminders";
+import { projectInactiveMemberDigest } from "./inactive-member-digest";
 import {
   buildMissingRows,
   loadTrackedWeekStatus,
@@ -31,7 +32,7 @@ import {
 const JOB_NAME = "notification_dispatch";
 const JOB_HEARTBEAT_KEY = `${JOB_NAME}:heartbeat`;
 const CURSOR_OVERLAP_MS = 60_000;
-const ADVISORY_LOCK_ID = "6001134311443833413";
+const ADVISORY_LOCK = { id: "6001134311443833413", name: "notifications" };
 /** The holiday cache is checked at most this often; the API is only called when a year is stale. */
 const HOLIDAY_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000;
 let lastHolidayRefreshAt = 0;
@@ -40,7 +41,7 @@ type RuleMap = Map<NotificationType, NotificationRuleValue>;
 
 export async function runNotificationDispatcher(input: { now?: Date } = {}) {
   const now = input.now ?? new Date();
-  return withDispatcherLock(() => runLockedNotificationDispatcher(now));
+  return withAdvisoryLock(ADVISORY_LOCK, () => runLockedNotificationDispatcher(now));
 }
 
 async function runLockedNotificationDispatcher(now: Date) {
@@ -84,22 +85,36 @@ async function runLockedNotificationDispatcher(now: Date) {
     // Timers still running past their week's deadline stop first, so the reminders and the
     // Tuesday summary below already count the hours they wrote.
     const stoppedTimerCount = await stopRunningTimersPastCutoff({ now });
-    const [workflowCount, weeklyCount, weekClosedCount, invoiceCount, leaveCount, sickNoteCount] =
-      await Promise.all([
-        projectWorkflowNotifications({ since, now, rules }),
-        projectWeeklyReminders({ now, configuration, rules }),
-        projectWeekClosedNotifications({ now, configuration, rules }),
-        projectInvoiceReminders({ now, configuration, rules }),
-        projectLeaveReminders({ now, configuration, rules }),
-        projectSickNoteReminders({
-          now,
-          companyTimezone: configuration.companyTimezone,
-          rule: rules.get("SICK_NOTE_REMINDER"),
-        }),
-      ]);
+    const [
+      workflowCount,
+      weeklyCount,
+      weekClosedCount,
+      invoiceCount,
+      leaveCount,
+      sickNoteCount,
+      inactiveCount,
+    ] = await Promise.all([
+      projectWorkflowNotifications({ since, now, rules }),
+      projectWeeklyReminders({ now, configuration, rules }),
+      projectWeekClosedNotifications({ now, configuration, rules }),
+      projectInvoiceReminders({ now, configuration, rules }),
+      projectLeaveReminders({ now, configuration, rules }),
+      projectSickNoteReminders({
+        now,
+        companyTimezone: configuration.companyTimezone,
+        rule: rules.get("SICK_NOTE_REMINDER"),
+      }),
+      projectInactiveMemberDigest({
+        now,
+        companyTimezone: configuration.companyTimezone,
+        rule: rules.get("INACTIVE_MEMBERS_DIGEST"),
+      }),
+    ]);
     const deliveries = await processQueuedNotificationEmails({ now });
     // Calendar events and Slack posts for recorded leave; never throws.
     const leaveSync = await syncLeavesToExternalChannels({ since, now });
+    // Invoices and payslips waiting to be booked in QUiCK; never throws.
+    const quickSends = await processQuickSends({ now });
     refreshHolidaysInBackground(now);
 
     const result = {
@@ -109,9 +124,11 @@ async function runLockedNotificationDispatcher(now: Date) {
       invoiceCount,
       leaveCount,
       sickNoteCount,
+      inactiveCount,
       stoppedTimerCount,
       deliveries,
       leaveSync,
+      quickSends,
     };
     await prisma.jobRun.update({
       where: { id: job.id },
@@ -133,33 +150,6 @@ async function runLockedNotificationDispatcher(now: Date) {
       },
     });
     throw error;
-  }
-}
-
-async function withDispatcherLock<T>(work: () => Promise<T>) {
-  const lockClient = new Client({ connectionString: databaseConnectionString });
-  await lockClient.connect();
-  let acquired = false;
-
-  try {
-    const result = await lockClient.query<{ acquired: boolean }>(
-      "SELECT pg_try_advisory_lock($1::bigint) AS acquired",
-      [ADVISORY_LOCK_ID],
-    );
-    acquired = result.rows[0]?.acquired === true;
-    if (!acquired) {
-      return { status: "skipped" as const, reason: "locked_by_other_instance" as const };
-    }
-    return await work();
-  } finally {
-    if (acquired) {
-      await lockClient
-        .query("SELECT pg_advisory_unlock($1::bigint)", [ADVISORY_LOCK_ID])
-        .catch((error) => console.error("[notifications] Failed to release advisory lock.", error));
-    }
-    await lockClient
-      .end()
-      .catch((error) => console.error("[notifications] Failed to close lock connection.", error));
   }
 }
 

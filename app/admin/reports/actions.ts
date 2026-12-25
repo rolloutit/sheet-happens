@@ -21,6 +21,7 @@ const lineEditSchema = z.object({
     .min(1)
     .max(24 * 60)
     .optional(),
+  billable: z.boolean().optional(),
   removed: z.literal(true).optional(),
 });
 

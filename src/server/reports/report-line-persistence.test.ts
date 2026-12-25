@@ -15,6 +15,7 @@ function createEntry(overrides: Record<string, unknown> = {}) {
     localDate: new Date("2026-08-18T00:00:00.000Z"),
     durationMinutes: 120,
     description: "Original work",
+    billable: true,
     source: "GRID",
     startedAt: new Date("2026-08-18T08:00:00.000Z"),
     endedAt: new Date("2026-08-18T10:00:00.000Z"),
@@ -76,6 +77,7 @@ describe("saveAdminReportLineEdits", () => {
       data: {
         description: "Corrected work",
         durationMinutes: 180,
+        billable: true,
         startedAt: null,
         endedAt: null,
         updatedByMemberId: ADMIN_ID,
@@ -115,6 +117,75 @@ describe("saveAdminReportLineEdits", () => {
       ),
     ).rejects.toMatchObject({ code: "ENTRY_LOCKED" } satisfies Partial<ReportLinePersistenceError>);
     expect(tx.timeEntry.update).not.toHaveBeenCalled();
+  });
+
+  describe("the billable flag", () => {
+    const locked = { lockedByTimesheetRevisionId: "revision-1" };
+
+    it("is corrected on its own even when a submitted timesheet locks the entry", async () => {
+      const { db, tx } = createDb(createEntry(locked));
+
+      const result = await saveAdminReportLineEdits(
+        { actorMemberId: ADMIN_ID, edits: [{ id: ENTRY_ID, billable: false }], reason: "Our bug" },
+        { db: db as never },
+      );
+
+      expect(result).toMatchObject({ updatedCount: 1, memberIds: [MEMBER_ID] });
+      const { data } = tx.timeEntry.update.mock.calls[0]?.[0];
+      expect(data).toMatchObject({
+        billable: false,
+        description: "Original work",
+        durationMinutes: 120,
+        startedAt: new Date("2026-08-18T08:00:00.000Z"),
+        adminModificationReason: "Our bug",
+      });
+      expect(tx.periodLock.findMany).not.toHaveBeenCalled();
+      expect(tx.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            action: "time_entry.admin_updated",
+            before: expect.objectContaining({ billable: true }),
+            after: expect.objectContaining({ billable: false }),
+          }),
+        }),
+      );
+    });
+
+    it("opens no way around the lock for anything else on the entry", async () => {
+      const { db, tx } = createDb(createEntry(locked));
+
+      await expect(
+        saveAdminReportLineEdits(
+          {
+            actorMemberId: ADMIN_ID,
+            edits: [{ id: ENTRY_ID, billable: false, durationMinutes: 60 }],
+            reason: "Our bug",
+          },
+          { db: db as never },
+        ),
+      ).rejects.toMatchObject({ code: "ENTRY_LOCKED" });
+      expect(tx.timeEntry.update).not.toHaveBeenCalled();
+    });
+
+    it("still refuses the batch when another entry in it is locked and re-timed", async () => {
+      const otherId = "88888888-8888-4888-8888-888888888888";
+      const { db, tx } = createDb([createEntry(locked), createEntry({ id: otherId, ...locked })]);
+
+      await expect(
+        saveAdminReportLineEdits(
+          {
+            actorMemberId: ADMIN_ID,
+            edits: [
+              { id: ENTRY_ID, billable: false },
+              { id: otherId, durationMinutes: 60 },
+            ],
+            reason: "Our bug",
+          },
+          { db: db as never },
+        ),
+      ).rejects.toMatchObject({ code: "ENTRY_LOCKED" });
+      expect(tx.timeEntry.update).not.toHaveBeenCalled();
+    });
   });
 
   it("rejects a batch that would make a member day exceed 24 hours", async () => {

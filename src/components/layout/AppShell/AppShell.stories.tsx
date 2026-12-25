@@ -6,6 +6,7 @@ import { setLocaleAction } from "@/src/i18n/actions";
 import { EmptyState } from "@/src/components/sheet/EmptyState";
 import { StatusPill } from "@/src/components/sheet/StatusPill";
 import { Button } from "@/src/components/ui/Button";
+import { ShellAttentionProvider } from "../ShellAttentionProvider";
 import { AppShell } from ".";
 
 const meta = {
@@ -37,7 +38,7 @@ export const FoundationPage: Story = {
             <StatusPill status="approved" />
             <StatusPill status="paid" />
           </div>
-          <h1 className="mt-4 text-3xl font-bold">Alkalmazás váz</h1>
+          <h2 className="mt-4 text-3xl font-bold">Alkalmazás váz</h2>
           {/* Theme-neutral wording on purpose: `FoundationPageLight` reuses this render, so the
               copy may not claim to be showing "dark surfaces". */}
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
@@ -73,6 +74,20 @@ export const FoundationPageLight: Story = {
   },
 };
 
+/** People carries the round "!" while an inactive member waits for a decision. */
+export const PeopleNeedsAttention: Story = {
+  args: {
+    children: null,
+  },
+  render: () => (
+    <ShellAttentionProvider attention={{ people: true }}>
+      <AppShell>
+        <div className="px-4 py-6" />
+      </AppShell>
+    </ShellAttentionProvider>
+  ),
+};
+
 /**
  * `setLocaleAction` is a `"use server"` module, replaced in Storybook by `src/i18n/__mocks__` (see
  * `.storybook/preview.tsx`). That mock is an `fn()` spy, so the language toggle's real side effect
@@ -105,7 +120,7 @@ export const MobileNavigation: Story = {
     // `window.location.href`, which navigates the test iframe out from under the runner.
     <AppShell current="time" profile="contractor" mobileNavigationMode="always" onNavigate={fn()}>
       <div className="grid gap-4 px-4 py-6">
-        <h1 className="text-2xl font-semibold">Mobil váz</h1>
+        <h2 className="text-2xl font-semibold">Mobil váz</h2>
         <p className="text-sm text-muted-foreground">
           A mobil navigáció drawerből nyílik, és menüpont választáskor bezár.
         </p>

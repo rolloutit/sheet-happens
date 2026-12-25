@@ -35,6 +35,9 @@ and left two copies of react, zod and chromatic in the lockfile; the ranges dedu
   before the first `pnpm e2e`. No Docker involved, so CI runs the same command. It needs object
   storage as well as Postgres and creates the bucket itself: the seed uploads a contractor invoice
   PDF per invoiced month, so without a reachable `S3_ENDPOINT` the whole seed rolls back.
+- `pnpm test:db` — `src/**/*.db.test.ts` on a real Postgres, against the e2e database (run
+  `pnpm db:test` first); plain `pnpm test` skips them. The search queries, whose SQL repeats the rules
+  of `src/lib/search-match.ts`, and who can find or open whose files. Run it after changing either.
 - `pnpm e2e` — Playwright. Starts the server itself if nothing is on `:3000`, otherwise reuses what
   is there. The `setup` project requests a magic link over HTTP and reads it back out of the outbox
   — that is how authenticated specs get a session, and why the outbox matters. Also `e2e:a11y`
@@ -51,6 +54,8 @@ and left two copies of react, zod and chromatic in the lockfile; the ranges dedu
 - PDF export (`src/server/pdf`) shells out to Typst: needs `typst` on PATH or `TYPST_BIN` set
   (pin 0.15.1 to match the Dockerfile). Production runs it from the Dockerfile image.
   `pnpm test:pdf` renders the templates for real; plain `pnpm test` never invokes Typst.
+- Scans and photos are read by Tesseract and Poppler (`docs/ocr.md`), which the Docker image has.
+  Without them the file index leaves pictures out. `pnpm test:ocr` needs them; CI runs it.
 - Object storage is S3-compatible; local dev uses MinIO on `:9000` (console `:9001`).
 
 ## Architecture rules

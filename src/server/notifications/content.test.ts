@@ -192,4 +192,79 @@ describe("weekly lock notification content", () => {
     });
     expect(content.body).toContain("• Kiss Anna: Acme, Globex");
   });
+
+  it("tells the admin how long each inactive member has been gone", () => {
+    const metadata = {
+      total: 3,
+      rows: [
+        {
+          memberName: "Kiss Anna",
+          lastEntryDate: "2025-11-14",
+          projectName: "Acme Portál",
+          addedOn: "2024-01-02",
+          months: 13,
+          openSchedule: true,
+          openTimesheets: false,
+        },
+        { memberName: "Tóth Éva", lastEntryDate: null, addedOn: "2025-10-02", months: 15 },
+      ],
+    };
+    const hu = buildNotificationContent("INACTIVE_MEMBERS_DIGEST", "hu", metadata);
+    expect(hu.title).toBe("3 inaktív tag vár döntésre");
+    expect(hu.body).toContain("Kiss Anna: utolsó óra");
+    expect(hu.body).toContain("(13 hónapja), projekt: Acme Portál, nyitott munkarend");
+    expect(hu.body).toContain("Tóth Éva: soha nem rögzített órát");
+    expect(hu.body).toContain("…és még 1 tag.");
+
+    const en = buildNotificationContent("INACTIVE_MEMBERS_DIGEST", "en", { ...metadata, total: 1 });
+    expect(en.title).toBe("1 inactive member needs a decision");
+    expect(en.body).toContain("(13 months ago), project: Acme Portál, open work schedule");
+  });
+
+  it("titles the inactive digest by the groups it holds and gives each its own block", () => {
+    const content = (locale: "hu" | "en", inactive: number, due: number) =>
+      buildNotificationContent("INACTIVE_MEMBERS_DIGEST", locale, {
+        total: inactive,
+        rows: inactive
+          ? [{ memberName: "Nagy Béla", lastEntryDate: "2033-11-14", months: 13 }]
+          : [],
+        anonymizable: {
+          total: due,
+          rows: due
+            ? [
+                {
+                  memberName: "Kiss Anna",
+                  lastRecordDate: "2026-03-14",
+                  archivedOn: "2027-05-10",
+                  retentionEndsOn: "2034-12-31",
+                },
+              ]
+            : [],
+        },
+      });
+
+    expect(content("hu", 2, 0).title).toBe("2 inaktív tag vár döntésre");
+    expect(content("hu", 0, 3).title).toBe("3 archivált tag anonimizálható");
+    expect(content("hu", 2, 3).title).toBe("2 inaktív és 3 archivált tag vár döntésre");
+    expect(content("en", 0, 1).title).toBe("1 archived member can be anonymized");
+    expect(content("en", 0, 2).title).toBe("2 archived members can be anonymized");
+    expect(content("en", 1, 1).title).toBe("1 inactive and 1 archived member need a decision");
+    expect(content("en", 1, 1).emailSubject).toContain("1 inactive and 1 archived member");
+
+    const both = content("en", 1, 3).body;
+    expect(both).toContain("Nagy Béla: last hours");
+    expect(both).toMatch(/Kiss Anna: last record .*2026.*, kept until .*2034/);
+    expect(both).toContain("…and 2 more.");
+    expect(content("en", 0, 1).body).not.toContain("logged no hours");
+    expect(content("en", 1, 0).body).not.toContain("retention period");
+    expect(
+      buildNotificationContent("INACTIVE_MEMBERS_DIGEST", "en", {
+        anonymizable: {
+          rows: [
+            { memberName: "Tóth Éva", archivedOn: "2026-05-10", retentionEndsOn: "2034-12-31" },
+          ],
+        },
+      }).body,
+    ).toContain("Tóth Éva: no records, archived");
+  });
 });

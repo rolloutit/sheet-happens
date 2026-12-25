@@ -10,13 +10,13 @@
  * opposite direction.
  */
 
-export type DateLabelStyle = "full" | "medium" | "short";
+export type DateLabelStyle = "full" | "long" | "medium" | "short";
 
 export type FormatDateLabelOptions = {
   /**
    * `medium` renders `Jul 1, 2026`, `short` renders `Jul 1`, and `full` renders
    * `Wednesday, July 1, 2026`. `full` exists for the calendar grid, where each day button
-   * needs a self-contained accessible name.
+   * needs a self-contained accessible name. `long` renders `July 1, 2026`, for a contract.
    */
   style?: DateLabelStyle;
 };
@@ -56,8 +56,10 @@ export function formatDateLabel(
 ) {
   const instant = dateOnlyToInstant(isoDate);
 
-  if (options.style === "full") {
-    return new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(instant);
+  if (options.style === "full" || options.style === "long") {
+    return new Intl.DateTimeFormat(locale, { dateStyle: options.style, timeZone: "UTC" }).format(
+      instant,
+    );
   }
 
   return new Intl.DateTimeFormat(locale, {

@@ -17,7 +17,9 @@
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "previousYear": "Previous year",
-    "nextYear": "Next year"
+    "nextYear": "Next year",
+    "year": "Year",
+    "month": "Month"
   },
   "AppShell": {
     "brand": {
@@ -30,9 +32,124 @@
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",
     "language": "Language",
-    "soon": "Soon",
     "command": {
-      "label": "Jump anywhere..."
+      "label": "Jump anywhere...",
+      "open": "Open search",
+      "title": "Jump anywhere",
+      "description": "Search pages, functions and data. Move with the arrow keys, Enter opens the selected row.",
+      "descriptionInside": "Tab shows what belongs to the selected person or project, and Backspace in the empty field steps back.",
+      "search": "Search pages, functions and data",
+      "results": "Results",
+      "resultCount": "{count, plural, one {# result} other {# results}}",
+      "empty": "Nothing matches.",
+      "close": "Close",
+      "hints": {
+        "move": "move",
+        "open": "open",
+        "newTab": "open in new tab",
+        "inside": "look inside",
+        "back": "step back"
+      },
+      "groups": {
+        "actions": "Functions",
+        "pages": "Pages"
+      },
+      "settingsSection": "Settings: {section}",
+      "actions": {
+        "newEntry": "New entry",
+        "startTimer": "Start timer",
+        "recordLeave": "Add leave",
+        "recordLeaveAdmin": "Add leave for someone",
+        "inviteMember": "Invite member",
+        "newProject": "New project",
+        "newGroup": "New project group",
+        "bulkAssign": "Bulk assign",
+        "themeLight": "Light theme",
+        "themeDark": "Dark theme",
+        "themeSystem": "System theme",
+        "languageHu": "Switch to Hungarian",
+        "languageEn": "Switch to English"
+      },
+      "pages": {
+        "inactivePeople": "Inactive people",
+        "revenue": "Revenue report",
+        "margin": "Margin report",
+        "manual": "Help: Manual",
+        "connector": "Help: Claude connector",
+        "api": "Help: REST API",
+        "quick": "QUiCK split"
+      },
+      "searching": "Searching...",
+      "failed": "Data search failed just now. Pages and functions still work.",
+      "firstOf": "{group}: first {shown} of {total}",
+      "showAll": "Open all {total} in the list",
+      "auditLog": "Search the audit log for {query}",
+      "auditLogGroup": "Audit log",
+      "dataGroups": {
+        "my-leave": "My leave",
+        "my-payslip": "My payslips",
+        "my-timesheet": "My timesheets",
+        "my-invoice": "My invoices",
+        "my-declared-hours": "My declared hours",
+        "my-time-entry": "My time entries",
+        "person": "People",
+        "project": "Projects",
+        "project-group": "Project groups",
+        "assignment": "Assignments",
+        "rate": "Rates",
+        "payslip": "Payslips",
+        "timesheet": "Timesheets",
+        "invoice": "Invoices",
+        "leave": "Leave",
+        "allowance": "Leave allowances",
+        "declared-hours": "Declared hours",
+        "report-export": "Exported reports",
+        "attendance-export": "Attendance sent to the accountant",
+        "time-entry": "Time entries",
+        "manual-topic": "Manual"
+      },
+      "badges": {
+        "inactive": "inactive",
+        "archived": "archived",
+        "invited": "invited"
+      },
+      "found": {
+        "note": "found in the note",
+        "description": "found in the description",
+        "rejectionReason": "found in the rejection reason",
+        "correctionReason": "found in the correction reason",
+        "reopeningReason": "found in the reopening reason",
+        "profileChangeReason": "found in the profile change reason",
+        "history": "found in a reason in its history",
+        "file": "found in the file"
+      },
+      "lastOn": "last on {date}",
+      "noDescription": "No description",
+      "recent": "Recently opened",
+      "searchInside": "Filter this list",
+      "insideFailed": "This list could not be loaded just now.",
+      "back": "Back from {name}",
+      "inside": {
+        "overview": "Overview",
+        "edit": "Edit details",
+        "details": "Details",
+        "rates": "Rates",
+        "payslips": "Payslips",
+        "timesheets": "Timesheets",
+        "leave": "Leave",
+        "report": "This month's report"
+      },
+      "quickEntry": {
+        "group": "Log time",
+        "save": "↵ save",
+        "today": "today",
+        "projectMissing": "After the time, type the project, then what you did.",
+        "descriptionMissing": "After the project, type what you did.",
+        "saved": "Time entry saved.",
+        "undo": "Undo",
+        "undone": "Time entry undone.",
+        "failed": "The time entry could not be saved or undone."
+      }
     },
     "scope": {
       "all": "Everyone",
@@ -56,7 +173,8 @@
       "reports": "Reports",
       "projects": "Projects",
       "people": "People",
-      "rates": "Rates",
+      "peopleAttention": "inactive members need a decision",
+      "rates": "Rates and pay",
       "declaredHours": "Declared hours",
       "audit": "Audit log",
       "system": "System",
@@ -373,8 +491,6 @@
     }
   },
   "Help": {
-    "eyebrow": "Help",
-    "title": "Help and manual",
     "subtitle": "Read admin-maintained welcome notes and the source-of-truth product manual.",
     "tabs": {
       "label": "Help content",
@@ -483,8 +599,6 @@
     }
   },
   "AdminInfo": {
-    "eyebrow": "Admin",
-    "title": "Information page",
     "subtitle": "Edit the admin-maintained welcome content shown in Help. The Manual tab is source-controlled.",
     "actions": {
       "openHelp": "Open Help"
@@ -522,8 +636,6 @@
     }
   },
   "Dashboard": {
-    "eyebrow": "Everyone",
-    "title": "Dashboard",
     "greeting": "Hi, {name}!",
     "member": {
       "subtitle": "{status} · {month} · {week}",
@@ -818,6 +930,11 @@
             "tooLarge": "The notes together are too large for one email: download the zip and send it in parts."
           }
         }
+      },
+      "missingClientRates": {
+        "title": "Client rate missing",
+        "description": "{month}: {hours} of billable time has no client rate ({count, plural, one {# person and project pair} other {# person and project pairs}}).",
+        "action": "Fill in the rates"
       }
     },
     "timesheetStatus": {
@@ -833,8 +950,6 @@
     }
   },
   "Timesheets": {
-    "eyebrow": "Contractor workflow",
-    "title": "Timesheets",
     "subtitle": "Monthly contractor timesheet preview based on tracked time.",
     "revision": "Revision {number}",
     "summary": {
@@ -895,6 +1010,7 @@
       "invoiceFileTooLarge": "The invoice PDF is too large.",
       "invoicePdfRequired": "Only PDF invoices can be uploaded.",
       "invoiceNumberRequired": "Enter the invoice number.",
+      "invoiceNumberUsed": "You already used this invoice number on an earlier invoice. Every invoice needs a number of its own.",
       "invoiceAmountInvalid": "Enter a valid positive invoice amount.",
       "invoiceCancellationAmountInvalid": "The cancellation invoice amount must be the negative amount of the rejected invoice.",
       "invoiceCancellationCurrencyInvalid": "The cancellation invoice currency must match the rejected invoice currency.",
@@ -903,7 +1019,11 @@
       "contractorRequired": "Only contractors can upload invoices.",
       "notAllowed": "You are not allowed to upload this invoice.",
       "databaseUnavailable": "Database unavailable. Try again later.",
-      "invoiceFailed": "The invoice could not be uploaded."
+      "invoiceFailed": "The invoice could not be uploaded.",
+      "businessDetailsSaved": "Your business details are saved. You can upload the invoice now.",
+      "businessDetailsMissing": "Add your business details before you upload an invoice.",
+      "businessDetailsInvalid": "Check your business details: all of them are required, and the tax number has to be complete.",
+      "businessDetailsFailed": "Your business details could not be saved. Try again."
     },
     "breakdown": {
       "title": "Project breakdown",
@@ -961,6 +1081,8 @@
       "invoiceNumber": "Invoice number",
       "invoiceNumberPlaceholder": "Invoice number",
       "declaredAmount": "Invoice amount",
+      "netAmount": "Net invoice amount",
+      "netAmountHint": "Without VAT, as on the approved timesheet.",
       "currency": "Currency",
       "file": "PDF invoice",
       "fileHint": "PDF only, max {sizeMb} MB.",
@@ -985,6 +1107,16 @@
         "cancelled": "Cancelled",
         "deleted": "Deleted"
       }
+    },
+    "businessDetails": {
+      "title": "First, add your business details",
+      "description": "Enter them as they appear on your invoices. We ask only once, and use them to check your invoices and for your orders. After that, an admin can change them.",
+      "fields": {
+        "name": "Business name",
+        "address": "Registered office",
+        "taxNumber": "Tax number"
+      },
+      "save": "Save and continue to the upload"
     }
   },
   "TimesheetActions": {
@@ -1015,6 +1147,7 @@
       "invoiceFileTooLarge": "The invoice PDF is too large.",
       "invoicePdfRequired": "Only PDF invoices can be uploaded.",
       "invoiceNumberRequired": "Enter the invoice number.",
+      "invoiceNumberUsed": "You already used this invoice number on an earlier invoice. Every invoice needs a number of its own.",
       "invoiceAmountInvalid": "Enter a positive invoice amount.",
       "invoiceCurrencyInvalid": "The invoice currency is not supported.",
       "invoiceStorageMissing": "Invoice storage is not configured for this environment.",
@@ -1023,8 +1156,6 @@
     }
   },
   "AdminTimesheets": {
-    "eyebrow": "Admin",
-    "title": "Timesheet approvals",
     "subtitle": "Review submitted contractor timesheets from immutable monthly snapshots.",
     "revision": "Revision {number}",
     "summary": {
@@ -1158,16 +1289,17 @@
     },
     "invoice": {
       "title": "Invoice reconciliation",
-      "description": "Compare the uploaded PDF against the approved timesheet total. There is no automatic matching.",
+      "description": "Compare the uploaded PDF against the approved timesheet total. The app only helps you check, the decision is yours.",
       "awaitingDescription": "The contractor can upload the invoice after approval.",
       "empty": "No invoice has been uploaded yet.",
-      "systemTotal": "System total",
-      "invoiceTotal": "Invoice total",
+      "systemTotal": "System total (net)",
+      "invoiceTotal": "Amount entered at upload",
       "matchState": "Match",
       "match": "Matches",
       "mismatch": "Mismatch",
       "difference": "Difference: {amount}",
       "currencyDifference": "System: {system}, invoice: {invoice}",
+      "grossEntered": "The gross amount was entered: {net} net + {vat} VAT ({rate}%).",
       "metadata": "Invoice metadata",
       "relatedDocuments": "Related invoice documents",
       "file": "File",
@@ -1175,6 +1307,53 @@
       "fileSize": "File size",
       "rejectionReason": "Rejection reason",
       "compareHint": "Review the PDF manually before accepting. Acceptance only confirms the uploaded invoice was checked.",
+      "checks": {
+        "title": "Automatic check",
+        "loading": "Reading the invoice",
+        "summary": {
+          "problems": "{count, plural, one {# thing} other {# things}} on this invoice need a look.",
+          "clear": "Everything the check looks for is on the invoice.",
+          "incomplete": "No problem found, but not everything could be checked."
+        },
+        "noText": "No text could be read from this PDF, for example because it has a password or is a poor scan. You need to check the invoice yourself.",
+        "groups": {
+          "buyer": "Buyer (our company)",
+          "seller": "Issuer (the contractor)",
+          "invoice": "Invoice"
+        },
+        "facts": {
+          "name": "Name",
+          "address": "Address",
+          "taxNumber": "Tax number",
+          "invoiceNumber": "Invoice number as entered",
+          "issueDate": "Date of issue",
+          "performanceDate": "Date of the work, if it differs",
+          "service": "Name of the service",
+          "hours": "Timesheet hours, in total or by project",
+          "hourlyRate": "Hourly rate",
+          "amount": "Timesheet amount (net)",
+          "unique": "New invoice number"
+        },
+        "status": {
+          "found": "OK",
+          "missing": "check this",
+          "unknown": "nothing to compare with"
+        },
+        "lumpSum": "In place of the hours, this invoice has 1 unit and one total. Ask for an invoice that shows the timesheet hours and the hourly rate.",
+        "usedBySame": "{name} already used this invoice number: <link>{month}</link>.",
+        "usedByOther": "{name} also used an invoice number like this: <link>{month}</link>. With two different issuers this can be a coincidence.",
+        "limits": "This looks for the details in the text of the PDF. It does not tell whether they stand in the right place, or whether the invoice meets every legal requirement.",
+        "pictures": {
+          "read": "All or part of this invoice is a picture, so it was read by text recognition. That can get a digit wrong, so look at the amount, the hours and the invoice number yourself too.",
+          "unread": "Part of this invoice is a picture that could not be read. Whatever stands there shows up as missing here."
+        },
+        "unconfirmed": {
+          "text": "The contractor entered their own business details, and nobody has looked at them yet. If they are wrong, you can correct them on the Rates and pay page, under Orders.",
+          "confirm": "Looks right"
+        },
+        "fillInBuyer": "Our own company's details are missing, so this part cannot be checked. Add them here: <link>Settings, Company details</link>.",
+        "fillInSeller": "You can add the contractor's missing details on the <link>Rates and pay</link> page, at their order: Manage, then Edit details."
+      },
       "openPdf": "Open PDF",
       "pdfTitle": "Uploaded invoice PDF: {filename}",
       "accept": "Accept invoice",
@@ -1225,7 +1404,8 @@
       "invoiceRevisionChanged": "The invoice does not belong to the current timesheet revision.",
       "notAllowed": "You are not allowed to review this timesheet.",
       "databaseUnavailable": "Database unavailable. Try again later.",
-      "failed": "The timesheet review action failed."
+      "failed": "The timesheet review action failed.",
+      "contractorDetailsConfirmed": "The contractor's business details are marked as checked."
     }
   },
   "DashboardCards": {
@@ -1273,8 +1453,6 @@
     }
   },
   "AdminPeople": {
-    "eyebrow": "Admin",
-    "title": "People",
     "subtitle": "Invite contractors and employees, manage access, and keep profile details ready for time tracking.",
     "stats": {
       "members": "Members",
@@ -1401,7 +1579,7 @@
       "description": "Everywhere in the app the person becomes a numbered former colleague. Nobody can look up afterwards who it was.",
       "deleted": "Deleted: email, picture, sign-in data, notes on leave{count, plural, =0 {} one { and # sick note} other { and # sick notes}}.",
       "kept": "Kept without the name: hours, timesheets, reports, rates and the dates of leave.",
-      "documents": "Kept as accounting records, with the name still inside the files: {payslips, plural, one {# payslip} other {# payslips}}, {invoices, plural, one {# invoice} other {# invoices}}.",
+      "documents": "Kept as accounting records, with the name still inside the files: {payslips, plural, one {# payslip} other {# payslips}}, {invoices, plural, one {# invoice} other {# invoices}}, {contracts, plural, one {# order or contract amendment} other {# orders or contract amendments}}.",
       "warning": "This cannot be undone. Descriptions people wrote on time entries, and files already exported or emailed, are not changed.",
       "unsent": "{count, plural, one {# sick note has} other {# sick notes have}} not been sent to the accountant. Delete anyway.",
       "typeName": "Type \"{name}\" to confirm",
@@ -1451,6 +1629,136 @@
       "reason": "Reason",
       "submit": "Reopen for 24 hours",
       "defaultReason": "For time correction"
+    },
+    "inactive": {
+      "title": "Inactive members",
+      "attention": "a decision is needed",
+      "subtitle": "People who have logged no hours for at least a year and have not signed in or been on leave since. Every admin is notified about them on the first workday of the month.",
+      "back": "Back to people",
+      "waiting": "Waiting for a decision",
+      "waitingEmpty": "No inactive member is waiting for a decision.",
+      "snoozed": "Not asking about them for a year",
+      "columns": {
+        "person": "Person",
+        "lastEntry": "Last hours",
+        "project": "Last project",
+        "state": "State",
+        "snoozedUntil": "Until",
+        "lastRecord": "Last record",
+        "retentionEnd": "Kept until"
+      },
+      "monthsAgo": "{count, plural, one {# month ago} other {# months ago}}",
+      "neverLogged": "Never logged hours",
+      "added": "Added {date}",
+      "openSchedule": "Open work schedule",
+      "openScheduleHint": "Enter the end of employment on the People page first.",
+      "openTimesheets": "{count, plural, one {# unsettled timesheet} other {# unsettled timesheets}}",
+      "archive": "Archive",
+      "archiveNamed": "Archive {name}",
+      "snooze": "Don't ask for a year",
+      "snoozeNamed": "Don't ask for a year: {name}",
+      "endSnooze": "Ask again",
+      "endSnoozeNamed": "Ask again: {name}",
+      "snoozedBy": "Asked by {name}",
+      "snoozedUntil": "Not asking until {date}.",
+      "anonymizable": "Can be anonymized",
+      "anonymizableHint": "Archived members whose records no longer have to be kept: {years} full years have passed since the year of the last one. Employees the app knows were employed before 2025 are left out, because their records are needed for their pension. The app may not know about earlier employment, so check that first.",
+      "noRecord": "No record",
+      "archivedOn": "Archived {date}",
+      "records": {
+        "hours": "Hours",
+        "timesheet": "Timesheet",
+        "payslip": "Payslip",
+        "invoice": "Invoice",
+        "leave": "Leave",
+        "employment": "End of work schedule"
+      },
+      "anonymize": "Anonymize",
+      "anonymizeNamed": "Anonymize {name}"
+    }
+  },
+  "PersonPage": {
+    "back": "Back to people",
+    "edit": "Edit details",
+    "archived": {
+      "title": "Archived person",
+      "since": "Archived on {date}",
+      "body": "Their records are kept: they can be viewed here, but not changed.",
+      "restore": "Restore from the list of archived people"
+    },
+    "notFound": {
+      "title": "Person not found",
+      "body": "There is nobody at this address, or they have been anonymized.",
+      "back": "Back to people"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "none": "The checks on this page found nothing to do.",
+      "timesheet": {
+        "approve": "The {month} timesheet is waiting for approval",
+        "invoice": "The invoice for {month} is waiting for review",
+        "pay": "{month} is waiting to be paid"
+      },
+      "timesheetMissing": "There are hours for {month}, but no timesheet",
+      "payslipMissing": "The {month} payslip is missing",
+      "weekMissing": "No time logged in the closed week {week}: {projects}",
+      "sickNoteMissing": "{count, plural, one {# sick note is missing} other {# sick notes are missing}}",
+      "leavePending": "{count, plural, one {# leave is not processed yet} other {# leaves are not processed yet}}",
+      "allowanceUnset": "No vacation allowance is set for {year}",
+      "scheduleReview": "The work schedule was filled in automatically and needs a check",
+      "rateMissing": "No internal rate is set",
+      "orders": "{count, plural, one {# order is missing, not signed or shows another rate} other {# orders are missing, not signed or show another rate}}",
+      "amendment": {
+        "missing": "New base salary from {date}: no contract amendment is uploaded",
+        "draft": "New base salary from {date}: the contract amendment is still a draft",
+        "unsigned": "New base salary from {date}: the signed contract amendment is not uploaded",
+        "differs": "New base salary from {date}: the contract amendment states another amount"
+      }
+    },
+    "hours": {
+      "title": "Hours",
+      "declared": "Of this, declared: {hours}",
+      "report": "{month} report"
+    },
+    "projects": {
+      "title": "Projects",
+      "empty": "Not assigned to any project.",
+      "since": "From {date}",
+      "internal": "Internal",
+      "archived": "Archived project",
+      "upcoming": "Upcoming",
+      "ended": "Ended"
+    },
+    "pay": {
+      "title": "Internal rate",
+      "link": "Open rates",
+      "central": "Central rate",
+      "centralApplies": "Central rate applies",
+      "missing": "Missing",
+      "since": "From {date}",
+      "next": "From {date}: {rate}"
+    },
+    "leave": {
+      "title": "Leave",
+      "link": "All leave",
+      "allowance": "Vacation in {year}",
+      "days": "{count} days",
+      "upcoming": "Current and upcoming",
+      "upcomingEmpty": "No leave ahead.",
+      "past": "Recent",
+      "pastEmpty": "No leave so far.",
+      "noteMissing": "Sick note missing"
+    },
+    "timesheets": {
+      "title": "Timesheets and invoices",
+      "link": "All timesheets ({count})",
+      "empty": "No timesheet yet.",
+      "invoice": "Invoice {number}: {status}"
+    },
+    "payslips": {
+      "title": "Payslips",
+      "link": "All payslips ({count})",
+      "empty": "No payslip yet."
     }
   },
   "AdminPeopleActions": {
@@ -1524,11 +1832,16 @@
         "monthSubmitted": "This month's timesheet is submitted. Reject the timesheet to open the month.",
         "failed": "The time could not be reopened. Try again."
       }
+    },
+    "inactive": {
+      "snoozed": "We will not ask about {name} until {date}.",
+      "snoozeEnded": "{name} is back in the monthly notification.",
+      "notInactive": "This member is no longer on the inactive list. Refresh the page.",
+      "openSchedule": "End their work schedule on the People page first.",
+      "openTimesheets": "Settle their open timesheets first."
     }
   },
   "AdminProjects": {
-    "eyebrow": "Admin",
-    "title": "Projects",
     "subtitle": "Create work targets, control their active state, and keep archived projects available for historical reporting.",
     "stats": {
       "projects": "Projects",
@@ -1730,12 +2043,13 @@
       "newAssignments": "New assignments",
       "duplicates": "Duplicates",
       "selectedPairs": "Selected pairs",
-      "rateHint": "Contractors assigned here use their central rate until a project override is added on the Rates screen.",
+      "rateHint": "Contractors assigned here use their central rate until a project override is added on the Rates and pay page.",
       "allDuplicates": "Every selected pair already overlaps an existing assignment for this date range."
     },
     "detail": {
       "eyebrow": "Project",
       "inactiveWarning": "This project is not active. It stays visible for admin work, but should not be used for new time-entry choices.",
+      "archivedNotice": "This project is archived: it can be viewed but not changed.",
       "assignments": "Assignments",
       "groups": "Groups",
       "updated": "Updated",
@@ -1796,6 +2110,13 @@
       "description": "The details you filled in will not be saved.",
       "confirm": "Discard",
       "cancel": "Keep editing"
+    },
+    "billing": {
+      "label": "How the client pays",
+      "hourly": "By the hour",
+      "fixedFee": "Fixed fee",
+      "hint": "With a fixed fee, a missing client rate is not reported. Only admins see this.",
+      "badge": "Fixed fee"
     }
   },
   "AdminProjectsActions": {
@@ -1872,13 +2193,23 @@
       "descriptionMax": "Description must be 1000 characters or less.",
       "projectGroupIdMissing": "Project group id is missing.",
       "chooseProject": "Choose a project.",
-      "trackingModeInvalid": "Choose how this assignment records hours."
+      "trackingModeInvalid": "Choose how this assignment records hours.",
+      "billingTypeInvalid": "Choose how the client pays.",
+      "clientRateFormat": "Enter an amount above zero with up to 2 decimals.",
+      "clientRateInternal": "An internal project has no client rate.",
+      "supportedCurrency": "Choose a supported currency."
     }
   },
   "AdminRates": {
-    "eyebrow": "Admin",
-    "title": "Rates",
-    "subtitle": "Manage internal hourly rates by person, period, and contractor project override.",
+    "subtitle": "What people are paid, what clients pay, and the signed papers behind it.",
+    "tabs": {
+      "label": "Rates and pay",
+      "hourly-rates": "Hourly rates"
+    },
+    "internal": {
+      "title": "Internal rates",
+      "description": "Manage internal hourly rates by person, period, and contractor project override."
+    },
     "stats": {
       "withRate": "With rate",
       "missingRate": "Missing rate",
@@ -1999,9 +2330,456 @@
       "rateEndAfterStart": "Rate end date must be after the start date."
     }
   },
+  "ClientBilling": {
+    "dialog": {
+      "open": "Change pay",
+      "openFor": "Change pay for {name}",
+      "title": "Change pay: {name}",
+      "description": "Fill in only what changes. Everything is saved together.",
+      "loading": "Loading the current rates...",
+      "retry": "Try again",
+      "close": "Close",
+      "cancel": "Cancel",
+      "save": "Save change",
+      "scope": "What changes",
+      "defaultRate": "Default rate, for every project without its own",
+      "internalTitle": "Internal rate",
+      "internalHint": "What we pay. The person sees it on their Rates page.",
+      "internalEmployee": "Employees have one internal rate for all projects. Choose the default rate to change it.",
+      "internalArchived": "This person or project is archived, so only the client rate can change.",
+      "clientTitle": "Client rate",
+      "clientHint": "What the client pays. Only admins see it.",
+      "clientInternalProject": "Nobody is billed for an internal project, so it has no client rate.",
+      "clientNeedsProject": "The client rate belongs to a project. Choose one above to change it.",
+      "current": "Current rate on this day: {rate}",
+      "currentDefault": "Current rate on this day: {rate}, the default rate",
+      "currentNone": "No rate on this day yet",
+      "previousOffer": "Last time on this project: {rate}",
+      "usePrevious": "Use this rate",
+      "planned": "Another change is already planned: {rate} from {date}. The new rate lasts until then.",
+      "newRate": "New rate per hour",
+      "from": "From",
+      "currency": "Currency",
+      "affects": "This also changes: {projects}",
+      "affectsNone": "Every project has its own rate, so none of them changes.",
+      "unaffected": "Keeps its own rate: {projects}",
+      "note": "Note",
+      "notePlaceholder": "Why is it changing?",
+      "nothing": "Enter at least one new amount.",
+      "amountInvalid": "Enter an amount above zero with up to 2 decimals.",
+      "dateRequired": "Choose a date.",
+      "salaryTitle": "Base salary",
+      "salaryHint": "Gross monthly amount, as in the employment contract. Only admins see it.",
+      "newSalary": "New gross monthly salary",
+      "currentSalary": "Current salary on this day: {pay}",
+      "currentSalaryNone": "No salary on this day yet",
+      "plannedSalary": "Another change is already planned: {pay} from {date}. The new salary lasts until then.",
+      "previousTitle": "How much was it until then?",
+      "previousHint": "The contract amendment also states the earlier salary, which is not known yet. You only give it once. Leave it blank if the new amount is the first salary.",
+      "previousSalary": "Earlier gross monthly salary",
+      "previousFrom": "Since when"
+    },
+    "rates": {
+      "title": "Client rates",
+      "description": "What the client pays per hour, by person and project. Only admins see this. A change can be entered ahead of time.",
+      "caption": "Client rates by person and project",
+      "search": "Search by person or project",
+      "filter": "Show",
+      "filters": {
+        "all": "All",
+        "missing": "Missing rate",
+        "stale": "Unchanged for a year"
+      },
+      "columns": {
+        "person": "Person",
+        "project": "Project",
+        "current": "Client rate",
+        "next": "Next change"
+      },
+      "empty": "No client projects with people on them yet.",
+      "emptyFiltered": "Nothing matches the filter.",
+      "missing": "Missing",
+      "coveredByFee": "Covered by the fee",
+      "fixedFee": "Fixed fee",
+      "ended": "Ended",
+      "since": "since {date}",
+      "stale": "Over a year old",
+      "uncovered": "{hours} without a rate",
+      "next": "{rate} from {date}",
+      "noNext": "-",
+      "history": "History",
+      "historyFor": "Client rate history: {name}, {project}",
+      "historyEmpty": "No client rate has been entered yet.",
+      "periodOpen": "from {from}",
+      "period": "{from} to {to}",
+      "addedBy": "Entered by {name}",
+      "remove": "Remove",
+      "removeFor": "Remove the rate from {date}",
+      "removeTitle": "Remove this client rate?",
+      "removeBody": "{rate}, {period}. If there is a rate before it, that one continues in its place. The audit log keeps a record.",
+      "removeConfirm": "Remove rate",
+      "cancel": "Cancel"
+    },
+    "fees": {
+      "title": "Project fee",
+      "description": "The instalments agreed for the whole project. Only admins see them.",
+      "date": "Date",
+      "amount": "Amount",
+      "currency": "Currency",
+      "note": "Note",
+      "notePlaceholder": "For example: first milestone",
+      "add": "Add instalment",
+      "empty": "No instalments yet.",
+      "loading": "Loading instalments...",
+      "remove": "Remove",
+      "removeFor": "Remove the instalment of {date}",
+      "removeTitle": "Remove this instalment?",
+      "removeBody": "{amount}, {date}. The audit log keeps a record.",
+      "removeConfirm": "Remove instalment",
+      "cancel": "Cancel",
+      "hourlyLeftover": "This project is now hourly, so these instalments no longer count and new ones cannot be added."
+    },
+    "assign": {
+      "title": "Client rate (optional)",
+      "hint": "What the client pays per hour from the first day of the assignment. Only admins see it.",
+      "rate": "Client rate per hour",
+      "currency": "Currency",
+      "previous": "Last time on this project: {rate}",
+      "usePrevious": "Use this rate"
+    },
+    "success": {
+      "payChanged": "The pay change is saved.",
+      "clientRateRemoved": "The client rate is removed.",
+      "feeAdded": "The instalment is added.",
+      "feeRemoved": "The instalment is removed.",
+      "salaryRemoved": "The salary is removed."
+    },
+    "errors": {
+      "loadFailed": "The rates could not be loaded. Try again.",
+      "failed": "It could not be saved. Refresh the page and try again.",
+      "fixFields": "Some of the values are not valid. Check them and try again.",
+      "notAllowed": "Only an admin with two-step sign-in can do this.",
+      "not_found": "This person, project or rate no longer exists. Refresh the page.",
+      "hourly_project": "This is an hourly project. Change it to fixed fee before adding an instalment.",
+      "internal_project": "Nobody is billed for an internal project, so it cannot have a client rate or a fee.",
+      "internal_unchanged": "The internal rate is already this much on that day.",
+      "client_unchanged": "The client rate is already this much on that day.",
+      "submitted_month": "A submitted timesheet already uses the old internal rate from that day. Choose a later date.",
+      "nothing_to_change": "Enter at least one new amount.",
+      "scope_mismatch": "The chosen project does not belong to this person. Refresh the page.",
+      "invalid_amount": "Enter an amount above zero with up to 2 decimals.",
+      "invalid_currency": "Choose a supported currency.",
+      "invalid_date": "Choose a valid date.",
+      "contractor_only": "Only contractors can have an internal rate of their own on a project.",
+      "currency_future_month": "A new currency for the internal rate can only start on the first day of a coming month.",
+      "currency_month_start": "A new currency for the internal rate has to start on the first day of a month.",
+      "overlap": "There is already an internal rate in that period.",
+      "salary_not_an_employee": "Only employees can have a base salary.",
+      "salary_unchanged": "The salary is already this much on that day.",
+      "salary_previous_known": "The earlier salary is already known. Open this window again.",
+      "salary_previous_invalid": "The earlier salary has to start before the new one and be a different amount."
+    },
+    "perMonth": "{amount}/month"
+  },
+  "Contracts": {
+    "fields": {
+      "groups": {
+        "company": "Our company",
+        "contractor": "The subcontractor",
+        "project": "The project",
+        "employee": "The employee"
+      },
+      "company": {
+        "legalName": "Company name",
+        "seat": "Registered office",
+        "registrationNumber": "Company registration number",
+        "taxNumber": "Tax number",
+        "representativeName": "Name of the representative",
+        "representativeTitleHu": "Title of the representative in Hungarian",
+        "representativeTitleEn": "Title of the representative in English",
+        "contactName": "Name of the contact",
+        "contactEmail": "Email of the contact",
+        "signingPlace": "Place of signing"
+      },
+      "contractor": {
+        "businessName": "Business name",
+        "seat": "Registered office",
+        "registrationNumber": "Registration number",
+        "taxNumber": "Tax number",
+        "contactName": "Name of the contact",
+        "contactEmail": "Email of the contact",
+        "frameworkContractDate": "Date of the framework contract",
+        "vatAdded": "Is VAT added to the hourly rate?",
+        "preferredLanguage": "Which language do they work in?"
+      },
+      "project": {
+        "nameHu": "Project name in Hungarian",
+        "nameEn": "Project name in English",
+        "clientName": "Client name on the order",
+        "taskHu": "Task in Hungarian",
+        "taskEn": "Task in English",
+        "servicesHu": "Services in Hungarian",
+        "servicesEn": "Services in English",
+        "handoverHu": "Handover of results in Hungarian",
+        "handoverEn": "Handover of results in English",
+        "durationHu": "Duration in Hungarian",
+        "durationEn": "Duration in English",
+        "expectedHoursHu": "Expected hours in Hungarian",
+        "expectedHoursEn": "Expected hours in English",
+        "penaltyHu": "Penalty in Hungarian",
+        "penaltyEn": "Penalty in English",
+        "otherTermsHu": "Other terms in Hungarian",
+        "otherTermsEn": "Other terms in English"
+      },
+      "values": {
+        "yes": "Yes, + VAT",
+        "no": "No, exempt or foreign",
+        "hu": "Hungarian",
+        "en": "English"
+      },
+      "hints": {
+        "list": "One item per line.",
+        "clientName": "Leave it blank to keep the client off the order.",
+        "optional": "Optional."
+      },
+      "employee": {
+        "legalName": "Full name",
+        "birthPlace": "Place of birth",
+        "birthDate": "Date of birth",
+        "motherName": "Mother's name",
+        "socialSecurityNumber": "Social security number (TAJ)",
+        "taxIdentifier": "Tax identifier",
+        "contractDate": "Date of the employment contract"
+      }
+    },
+    "details": {
+      "titleMissing": "Missing details for the {kind, select, amendment {amendment} other {order}}",
+      "titleAll": "Details for the {kind, select, amendment {amendments} other {orders}}",
+      "descriptionMissing": "You only give these once; the next {kind, select, amendment {amendment} other {order}} will not ask for them. Leave blank what you don't know yet.",
+      "descriptionAll": "{subject}. A change applies to new {kind, select, amendment {amendments} other {orders}}; the text of drafts already started stays as it is.",
+      "choose": "Choose",
+      "emailInvalid": "This is not a valid email address.",
+      "save": "Save details",
+      "saveAndContinue": "Save and continue",
+      "cancel": "Cancel",
+      "close": "Close",
+      "socialSecurityNumberInvalid": "This is not a valid TAJ number. Check its 9 digits.",
+      "taxIdentifierInvalid": "This is not a valid tax identifier. Check its 10 digits.",
+      "show": "Show",
+      "showFor": "Show: {field}"
+    },
+    "list": {
+      "title": "{kind, select, amendment {Base salaries and amendments} other {Orders}}",
+      "description": "{kind, select, amendment {The gross monthly base salary of the employees, and whether its change has a signed contract amendment. Only admins can see this.} other {Which subcontractor pay has a signed order, and which one is missing it. Only admins can see this.}}",
+      "caption": "{kind, select, amendment {Base salaries and amendments by person} other {Orders by person and project}}",
+      "search": "{kind, select, amendment {Search by name} other {Search by name or project}}",
+      "filter": "Show",
+      "filters": {
+        "all": "All",
+        "missing": "Missing",
+        "unsigned": "Not signed",
+        "ended": "Ended"
+      },
+      "columns": {
+        "person": "Person",
+        "project": "Project",
+        "pay": "{kind, select, amendment {Base salary} other {Internal rate}}",
+        "status": "{kind, select, amendment {Amendment} other {Order}}"
+      },
+      "empty": "{kind, select, amendment {There are no employees yet.} other {No subcontractor has a rate on a project yet.}}",
+      "emptyFiltered": "No row matches the filter.",
+      "since": "from {date}",
+      "upcoming": "Upcoming",
+      "states": {
+        "missing": "Missing",
+        "draft": "Draft",
+        "unsigned": "Waiting for signature",
+        "signed": "Signed",
+        "unknown": "No salary",
+        "original": "Not needed"
+      },
+      "amountDiffers": "The {kind, select, amendment {amendment} other {order}} says {pay}",
+      "previousDiffers": "The {kind, select, amendment {amendment states another earlier salary} other {order states another earlier rate}} than the app",
+      "create": "{kind, select, amendment {Create amendment} other {Create order}}",
+      "continue": "Continue draft",
+      "upload": "Upload signed",
+      "openSigned": "Signed PDF",
+      "manage": "Manage",
+      "actionFor": "{action}: {subject}",
+      "originalHint": "This is the first salary on record",
+      "payUnknown": "Not entered yet",
+      "enterSalary": "Enter salary",
+      "changeSalary": "Change salary"
+    },
+    "manage": {
+      "title": "{kind, select, amendment {Salary and amendments} other {Orders}}: {subject}",
+      "description": "{kind, select, amendment {Every base salary and contract amendment on record.} other {Every order for this person on this project.}}",
+      "empty": "{kind, select, amendment {No amendments yet.} other {No orders yet.}}",
+      "editDetails": "Edit details",
+      "uploadOther": "Upload an {kind, select, amendment {amendment} other {order}} made elsewhere",
+      "uploadSigned": "Upload signed copy",
+      "item": "{pay}, from {date}",
+      "version": "Version {version}",
+      "statuses": {
+        "DRAFT": "Draft",
+        "DOWNLOADED": "Waiting for signature",
+        "SIGNED": "Signed",
+        "VOID": "Void"
+      },
+      "open": "Open",
+      "openSigned": "Signed PDF",
+      "removeSigned": "Remove signed copy",
+      "removeTitle": "Remove the signed copy?",
+      "removeBody": "The uploaded PDF is deleted for good. The audit log keeps a trace.",
+      "removeConfirm": "Remove copy",
+      "cancel": "Cancel",
+      "close": "Close",
+      "documents": "Contract amendments",
+      "salaries": "Base salaries",
+      "noSalaries": "No base salary has been entered yet.",
+      "salaryRange": "{pay}, {from} – {to}",
+      "addEarlier": "Add the earlier salary",
+      "removeSalary": "Remove",
+      "removeSalaryTitle": "Remove this salary?",
+      "removeSalaryBody": "The salary before it runs on in its place. An amendment already made for it is not deleted.",
+      "removeSalaryConfirm": "Remove salary"
+    },
+    "upload": {
+      "title": "Upload signed {kind, select, amendment {amendment} other {order}}",
+      "description": "{subject}: {pay}, from {date}.",
+      "file": "Signed PDF",
+      "fileHint": "PDF, up to 10 MB.",
+      "confirm": "I checked: the PDF also says {pay} and {date}.",
+      "submit": "Upload",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "offer": {
+      "title": "{kind, select, amendment {Create an amendment for the new salary?} other {Create an order for the new rate?}}",
+      "description": "{kind, select, amendment {The base salary of {name} has changed, and it has no contract amendment yet.} other {The rate of {name} has changed. These projects have no order for it yet.}}",
+      "row": "{pay}, from {date}",
+      "create": "Create",
+      "upload": "Upload",
+      "newVersion": "Open",
+      "later": "Not now",
+      "close": "Close"
+    },
+    "editor": {
+      "eyebrow": "{kind, select, amendment {Employment contract amendment} other {Order}}",
+      "title": "{subject}",
+      "back": "Back to rates and pay",
+      "intro": "Click into the text and change it. Locked amounts and dates come from the {kind, select, amendment {salary} other {rate}} and cannot be changed here.",
+      "introFinished": "This {kind, select, amendment {amendment} other {order}} is finished and its text no longer changes. To change something, create a new version of it.",
+      "introVoid": "This {kind, select, amendment {amendment} other {order}} is void. You can only read its text.",
+      "languages": "Language of the order",
+      "hu": "Hungarian",
+      "en": "English",
+      "issuedOn": "{kind, select, amendment {Date of signing} other {Order date}}",
+      "bold": "Bold",
+      "saving": "Saving...",
+      "saved": "Saved",
+      "unsaved": "Not saved yet",
+      "saveFailed": "Could not save",
+      "retry": "Try again",
+      "reload": "Load the latest version",
+      "gapsLeft": "{count, plural, one {# detail is} other {# details are}} missing. The document can be downloaded once filled in.",
+      "fillGaps": "Fill in missing details",
+      "check": {
+        "hu": "The English text has changed. Check that the Hungarian one still says the same.",
+        "en": "The Hungarian text has changed. Check that the English one still says the same."
+      },
+      "checked": "I checked it",
+      "stale": "{kind, select, amendment {The salary no longer changes on this day.} other {No new rate starts on this day any more.}} Delete this draft and create a new one on the Rates and pay page.",
+      "keepTerms": "Remember the project's text",
+      "keepTermsHint": "The next orders of this project will start with this text.",
+      "finish": "Finish and download",
+      "finishTitle": "Is the {kind, select, amendment {amendment} other {order}} ready?",
+      "finishBody": "Once finished, the text and the amount no longer change, and you can download it as Word or PDF. A later change makes a new version.",
+      "finishConfirm": "Finish",
+      "downloads": "Download",
+      "download": {
+        "hu": {
+          "docx": "Hungarian Word",
+          "pdf": "Hungarian PDF"
+        },
+        "en": {
+          "docx": "English Word",
+          "pdf": "English PDF"
+        },
+        "only": {
+          "docx": "Word",
+          "pdf": "PDF"
+        }
+      },
+      "newVersion": "Create new version",
+      "openSigned": "Signed PDF",
+      "withdrawDraft": "Delete draft",
+      "withdrawFinished": "Make void",
+      "withdrawDraftTitle": "Delete the draft?",
+      "withdrawDraftBody": "The text of the draft is lost for good.",
+      "withdrawFinishedTitle": "Make the {kind, select, amendment {amendment} other {order}} void?",
+      "withdrawFinishedBody": "A signed copy can no longer be uploaded to it. {kind, select, amendment {The salary will need a new amendment.} other {The rate will need a new order.}}",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "sheet": {
+      "label": {
+        "hu": "{kind, select, amendment {Text of the amendment} other {Hungarian text of the order}}",
+        "en": "English text of the order"
+      },
+      "textOf": "{place}, text {number}",
+      "titleText": "Title",
+      "paragraph": "Closing text",
+      "signature": "Signature {number}",
+      "partyName": "Name of party {number}",
+      "partyRole": "Role of party {number}",
+      "rowLabel": "Name of row {number}",
+      "unnamedRow": "Row {number}",
+      "locked": "{kind, select, amendment {Comes from the salary and cannot be changed here} other {Comes from the rate and cannot be changed here}}",
+      "gap": "Missing: {field}",
+      "moveUp": "Move {row} up",
+      "moveDown": "Move {row} down",
+      "removeRow": "Remove {row}",
+      "addLine": "Add a paragraph to {row}",
+      "addRow": "Add row",
+      "newRow": "New row",
+      "introduction": "Opening text",
+      "clause": "Clause {number}",
+      "removeClause": "Remove clause {number}",
+      "addClause": "Add clause"
+    },
+    "success": {
+      "detailsSaved": "The details are saved.",
+      "finished": "The document is finished. You can download it.",
+      "withdrawn": "The document is withdrawn.",
+      "termsKept": "The next orders of this project will start with this text.",
+      "signedUploaded": "The signed copy is uploaded.",
+      "signedRemoved": "The signed copy is removed."
+    },
+    "errors": {
+      "not_allowed": "This needs admin access.",
+      "not_found": "This document no longer exists. Refresh the page.",
+      "not_a_contractor": "Orders can only be made for subcontractors.",
+      "no_pay": "No new rate starts on this day on this project. Refresh the page.",
+      "conflict": "Someone else has changed this document. Load the latest version.",
+      "not_a_draft": "This document is finished. Create a new version to change it.",
+      "wrong_status": "This document has changed in the meantime. Refresh the page.",
+      "gaps_left": "Some details are still missing from the text. Fill them in first.",
+      "value_missing": "The amount and the dates cannot be left out of the text.",
+      "invalid_content": "The text could not be saved. Reload the page.",
+      "invalid_field": "One of the details is wrong or too long. Check the form.",
+      "invalid_date": "Choose a valid date.",
+      "file_type": "Only a PDF can be uploaded.",
+      "file_size": "The file is too large. The limit is 10 MB.",
+      "not_confirmed": "Confirm that the amount and the date match.",
+      "render_failed": "The PDF could not be made. Try again.",
+      "failed": "That did not work. Try again.",
+      "not_an_employee": "Contract amendments can only be made for employees.",
+      "no_salary_change": "The salary does not change on this day. Refresh the page.",
+      "invalid_identifier": "The TAJ number or the tax identifier is wrong. Check the digits."
+    }
+  },
   "AdminDeclaredHours": {
-    "eyebrow": "Admin",
-    "title": "Declared hours",
     "subtitle": "Monthly declared hours for everyone. Review what each person declared, and correct a figure on their behalf — with a reason.",
     "months": {
       "previous": "Previous month",
@@ -2101,8 +2879,6 @@
     }
   },
   "AdminAudit": {
-    "eyebrow": "Admin",
-    "title": "Audit log",
     "subtitle": "Review security, member, project, rate, and time-tracking changes from the append-only audit trail.",
     "stats": {
       "matching": "Matching",
@@ -2248,7 +3024,30 @@
         "sick_note_export__send_failed": "Sending the sick notes failed",
         "announcement__seen": "Announcement seen",
         "member__anonymized": "Anonymized",
-        "mcp__admin_read": "Team data read by an AI agent"
+        "mcp__admin_read": "Team data read by an AI agent",
+        "member__inactivity_snoozed": "Inactivity question snoozed",
+        "member__inactivity_snooze_ended": "Inactivity question resumed",
+        "client_rate__created": "Client rate added",
+        "client_rate__updated": "Client rate corrected",
+        "client_rate__deleted": "Client rate removed",
+        "project_fee__created": "Instalment added",
+        "project_fee__deleted": "Instalment removed",
+        "base_salary__created": "Base salary added",
+        "base_salary__updated": "Base salary corrected",
+        "base_salary__deleted": "Base salary removed",
+        "employer_contribution__created": "Employer contribution added",
+        "employer_contribution__updated": "Employer contribution corrected",
+        "employer_contribution__deleted": "Employer contribution removed",
+        "exchange_rate__created": "Exchange rate added",
+        "exchange_rate__updated": "Exchange rate corrected",
+        "exchange_rate__deleted": "Exchange rate removed",
+        "quick_cost_types__fetched": "QUiCK cost types fetched",
+        "quick_cost_types__created": "Cost type created in QUiCK",
+        "quick_pairing__project_changed": "QUiCK pairing of a project changed",
+        "quick_pairing__member_changed": "QUiCK pairing of a person changed",
+        "quick_pairing__settings_changed": "QUiCK general settings changed",
+        "quick_send__sent": "Sent to QUiCK",
+        "quick_send__requested": "Asked to be sent to QUiCK"
       },
       "targets": {
         "transferred_workday": "Transferred workday",
@@ -2280,7 +3079,14 @@
         "sick_note_month": "Month's sick notes",
         "sick_note_export": "Sick note send",
         "announcement": "Announcement",
-        "mcp_connection": "Connected app"
+        "mcp_connection": "Connected app",
+        "client_rate_period": "Client rate",
+        "project_fee": "Project fee",
+        "base_salary_period": "Base salary",
+        "employer_contribution": "Employer contribution",
+        "exchange_rate": "Exchange rate",
+        "quick_pairing": "QUiCK pairing",
+        "quick_send": "Sent to QUiCK"
       }
     },
     "client": {
@@ -2320,8 +3126,6 @@
     }
   },
   "AdminSystem": {
-    "eyebrow": "Admin",
-    "title": "System check",
     "subtitle": "Verify deployment configuration and external services before manual testing.",
     "actions": {
       "refresh": "Refresh",
@@ -2365,6 +3169,12 @@
         },
         "leaveSync": {
           "title": "Leave sync (Google Calendar, Slack)"
+        },
+        "fileIndex": {
+          "title": "Search in file contents"
+        },
+        "ocr": {
+          "title": "Reading scans and photos"
         }
       }
     },
@@ -2387,7 +3197,10 @@
       "leaveSyncDisabled": "Neither Google Calendar nor Slack is configured, so recorded leave is not published outside Sheet Happens.",
       "leaveSyncInvalidConfig": "A leave sync channel is only partly configured; it stays off until its variables are complete.",
       "leaveSyncNoSlackChannel": "Slack is connected, but no admin has chosen a channel yet, so nothing is posted. Choose one in Settings → Notifications.",
-      "leaveSyncFailures": "Some leave could not be published after every retry. The failed rows are in leave_external_syncs."
+      "leaveSyncFailures": "Some leave could not be published after every retry. The failed rows are in leave_external_syncs.",
+      "fileIndexFailures": "Some uploaded files could not be read after several attempts, so their content cannot be searched. The affected rows are in document_texts.",
+      "ocrDisabled": "Reading scans and photos is switched off (OCR_DISABLED). They are found by person, month and file name only.",
+      "ocrUnavailable": "Tesseract with Hungarian and English, or pdftoppm, is not installed. Scans and photos are found by person, month and file name only."
     },
     "details": {
       "checkedAt": "Checked at",
@@ -2404,7 +3217,11 @@
       "slack": "Slack",
       "workspaceDomains": "Workspace domains",
       "slackChannel": "Slack channel",
-      "failedSyncs": "Failed syncs"
+      "failedSyncs": "Failed syncs",
+      "searchableFiles": "Searchable files",
+      "filesWithoutText": "Files without text (photo, scan or password)",
+      "waitingFiles": "Waiting to be read",
+      "unreadableFiles": "Unreadable files"
     },
     "duration": "{durationMs} ms",
     "missingEnv": "Missing: {names}"
@@ -2599,11 +3416,6 @@
     },
     "commands": {
       "group": "Time tracking",
-      "title": "Command palette",
-      "description": "Every action on this page, searchable by name.",
-      "search": "Search commands",
-      "empty": "No commands match",
-      "trigger": "Open the command palette",
       "goToToday": "Go to today",
       "newEntry": "New entry",
       "startTimer": "Start timer",
@@ -2659,6 +3471,15 @@
       "closedThrough": "Weeks close at Monday 24:00 Budapest time. Closed through {date}.",
       "dayClosed": "Week closed — ask an admin to reopen it"
     }
+  },
+  "Billable": {
+    "toggle": "Billable to the client",
+    "about": "When to turn this off",
+    "explanation": "Turn this off if we don't bill this time to the client, for example onboarding, internal meetings or fixing our own mistake. It still counts towards your hours and your pay. If you are not sure, leave it on.",
+    "offNote": "The client is not billed for this time.",
+    "notBillable": "Not billable",
+    "markBillable": "Mark as billable",
+    "markNotBillable": "Mark as not billable"
   },
   "TimeTrackingActions": {
     "success": {
@@ -2767,8 +3588,6 @@
     }
   },
   "MyRates": {
-    "eyebrow": "Profile",
-    "title": "My rates",
     "subtitle": {
       "employee": "Your internal hourly rate, by period. You only see your own rate.",
       "contractor": "Your central rate and per-project rates, by period. You only see your own rates."
@@ -2800,8 +3619,6 @@
     "privacy": "This page shows only your rates. Other people’s rates are not visible."
   },
   "NotificationsPage": {
-    "eyebrow": "Account",
-    "title": "Notifications",
     "subtitle": "Workflow updates, reminders, and actions related to your account.",
     "all": "All",
     "unread": "Unread",
@@ -2814,8 +3631,6 @@
   },
   "Settings": {
     "page": {
-      "eyebrow": "Profile",
-      "title": "Profile and settings",
       "subtitle": "Manage your account, sign-in security, appearance, and time zone."
     },
     "sections": {
@@ -2826,7 +3641,8 @@
       "apiTokens": "API tokens",
       "preferences": "Preferences",
       "notifications": "Notifications",
-      "payroll": "Accountant"
+      "payroll": "Accountant",
+      "company": "Company details"
     },
     "profile": {
       "title": "Profile",
@@ -3034,7 +3850,8 @@
         "TIME_REOPENED": "Time reopened",
         "WEEK_CLOSED_SUMMARY": "Week closed summary",
         "CLOSED_WEEK_MISSING_DIGEST": "Missing hours in the closed week",
-        "SICK_NOTE_REMINDER": "Sick note reminder"
+        "SICK_NOTE_REMINDER": "Sick note reminder",
+        "INACTIVE_MEMBERS_DIGEST": "Inactive members"
       },
       "typeDescriptions": {
         "TIMESHEET_SUBMITTED": "Notifies active admins when a contractor submits or resubmits a timesheet for review.",
@@ -3053,7 +3870,8 @@
         "TIME_REOPENED": "Notifies the member and every admin when closed time is reopened, by an admin or by a timesheet rejection: who, whose time, which dates, until when and why.",
         "WEEK_CLOSED_SUMMARY": "Sends every member with a tracked project the closed week's hours per project.",
         "CLOSED_WEEK_MISSING_DIGEST": "Tells every admin on Tuesday morning who left a tracked project empty in the week that just closed.",
-        "SICK_NOTE_REMINDER": "Asks the employee for the sick note of their sick leave until it is uploaded."
+        "SICK_NOTE_REMINDER": "Asks the employee for the sick note of their sick leave until it is uploaded.",
+        "INACTIVE_MEMBERS_DIGEST": "Tells every admin at 9:00 on the first workday of the month who has shown no sign of life for at least a year, and which archived members can be anonymized because their retention period is over. Nothing is sent when there is no one."
       },
       "leave": {
         "title": "Monthly leave reminder",
@@ -3098,6 +3916,7 @@
       "memberHint": "Use the passkey or authenticator-app controls below to satisfy this requirement."
     },
     "states": {
+      "set": "Set",
       "connected": "Connected",
       "enabled": "Enabled",
       "available": "Available",
@@ -3114,6 +3933,12 @@
       "remove": "Remove",
       "save": "Save",
       "continue": "Continue"
+    },
+    "methodList": {
+      "title": "Security",
+      "protected": "Protected",
+      "sectionTitle": "Sign-in methods",
+      "description": "Manage sign-in methods and account protection."
     },
     "methods": {
       "magicLink": {
@@ -3277,11 +4102,19 @@
           "zip": "All notes in a single compressed attachment, tidier when there are many."
         }
       }
+    },
+    "company": {
+      "title": "Company details",
+      "description": "The details of our own company. They go on the orders, and contractors' invoices are compared with them to see whether they are made out to us.",
+      "fields": {
+        "name": "Company name",
+        "address": "Registered office",
+        "taxNumber": "Tax number"
+      },
+      "save": "Save"
     }
   },
   "AdminReports": {
-    "eyebrow": "Admin",
-    "title": "Reports & export",
     "subtitle": "Filter tracked time, inspect totals, and prepare shareable report exports.",
     "export": {
       "action": "Export PDF",
@@ -3312,7 +4145,10 @@
       "timezoneLabel": "Time zone",
       "cancel": "Cancel",
       "close": "Close",
-      "download": "Download PDF"
+      "download": "Download PDF",
+      "nonBillableTitle": "Includes {hours} of non-billable time",
+      "nonBillableBody": "The PDF does not mark these entries. If it goes to the client, you may want to leave them out.",
+      "nonBillableLeaveOut": "Leave out non-billable entries"
     },
     "filters": {
       "start": "From",
@@ -3332,7 +4168,11 @@
       "memberAll": "All members",
       "moreValues": "+{count} more",
       "apply": "Apply filters",
-      "clear": "Clear"
+      "clear": "Clear",
+      "billing": "Billing",
+      "billing_all": "All hours",
+      "billing_billable": "Billable only",
+      "billing_nonbillable": "Non-billable only"
     },
     "period": {
       "month": "Month",
@@ -3353,7 +4193,8 @@
       "totalHours": "Total hours",
       "period": "Period",
       "people": "People",
-      "projects": "Projects"
+      "projects": "Projects",
+      "billingSplit": "{billable} billable, {nonBillable} non-billable"
     },
     "charts": {
       "time": "Hours over the period",
@@ -3380,7 +4221,8 @@
       "restoreLine": "Restore {name}'s entry on {date} to the report",
       "removedTitle": "{count, plural, one {# item removed from this report} other {# items removed from this report}}",
       "removedDescription": "Left out of the report, its totals and the export. Recorded time is unchanged unless you save the changes to recorded time.",
-      "allRemoved": "Every item has been removed from this report. Restore one to export it."
+      "allRemoved": "Every item has been removed from this report. Restore one to export it.",
+      "billableToggle": "{name}'s entry on {date} is billable to the client"
     },
     "persistence": {
       "unsavedTitle": "{count, plural, one {# unsaved report change} other {# unsaved report changes}}",
@@ -3389,7 +4231,7 @@
       "discard": "Discard changes",
       "cancel": "Cancel",
       "dialogTitle": "Save report changes to recorded time?",
-      "dialogDescription": "This permanently updates {count, plural, one {# time entry} other {# time entries}}. Locked timesheet periods cannot be changed.",
+      "dialogDescription": "This permanently updates {count, plural, one {# time entry} other {# time entries}}. In a locked timesheet period only the billable setting can be changed.",
       "reasonLabel": "Correction reason",
       "reasonPlaceholder": "Explain why the recorded time needs to change",
       "memberVisibility": "Affected members will see who changed each entry, when it changed, and this reason.",
@@ -3453,6 +4295,423 @@
       "declaredHours": "Excludes hours declared monthly for another company's system: {members, plural, one {# member} other {# members}}, {projects, plural, one {# project} other {# projects}}."
     }
   },
+  "RevenueReport": {
+    "subtitle": "What the clients pay for the hours of a period, from the client rates and project fees. Only admins see it.",
+    "tabs": {
+      "label": "Reports",
+      "hours": "Hours",
+      "revenue": "Revenue",
+      "margin": "Margin",
+      "quick": "QUiCK"
+    },
+    "filters": {
+      "from": "From month",
+      "to": "To month",
+      "project": "Project",
+      "projectAll": "All projects",
+      "group": "Project group",
+      "groupAll": "All groups",
+      "member": "Member",
+      "memberAll": "All members",
+      "apply": "Apply filters",
+      "clear": "Clear",
+      "presets": {
+        "lastMonth": "Last month",
+        "thisMonth": "This month",
+        "thisYear": "This year",
+        "lastYear": "Last year"
+      }
+    },
+    "stats": {
+      "revenue": "Revenue",
+      "currencies": "Currencies are not added together.",
+      "billable": "Billable hours",
+      "nonBillable": "Non-billable hours"
+    },
+    "breakdown": "Breakdown",
+    "views": {
+      "people": "By person",
+      "projects": "By project",
+      "months": "By month",
+      "lines": "Person and project"
+    },
+    "captions": {
+      "people": "Revenue by person",
+      "projects": "Revenue by project",
+      "months": "Revenue by month",
+      "lines": "Revenue by person and project"
+    },
+    "columns": {
+      "person": "Person",
+      "project": "Project",
+      "month": "Month",
+      "rates": "Client rate",
+      "billable": "Billable",
+      "nonBillable": "Non-billable",
+      "missing": "Without a rate",
+      "revenue": "Revenue",
+      "fees": "Fees in the period",
+      "hours": "Hours spent",
+      "effectiveRate": "Revenue per hour"
+    },
+    "fixedFee": "Fixed fee",
+    "internal": "Internal",
+    "missingRates": "{hours} of billable time has no client rate, so it is missing from the revenue. “Person and project” shows whose it is.",
+    "enterRates": "Enter the rates",
+    "declaredRateChange": "The client rate changed during a month that was declared as one number. The whole month is counted at the earlier rate: {months}.",
+    "declaredMonth": "{name}, {project} ({month})",
+    "feesLeftOut": "Project fees belong to no single person, so they are left out while the report is filtered by member.",
+    "feesNotInTable": "Project fees belong to no single person, so they are not in this table.",
+    "fixedFees": {
+      "title": "Fixed-fee projects",
+      "description": "The fees dated in the period, every hour spent on the project, and what one hour brought in.",
+      "none": "No fee in the period"
+    },
+    "empty": {
+      "title": "Nothing in this period",
+      "description": "No hours and no project fees match these filters.",
+      "feesLeftOut": "No hours match these filters. Project fees are left out while the report is filtered by member."
+    }
+  },
+  "MarginReport": {
+    "subtitle": "What is left of the revenue after the people who did the work are paid. Everything in forints. Only admins see it.",
+    "stats": {
+      "revenue": "Revenue",
+      "cost": "Cost",
+      "contribution": "{amount} of it is employer contribution",
+      "margin": "Margin",
+      "ratio": "{percent} of the revenue"
+    },
+    "incomplete": "Incomplete",
+    "breakdown": "Breakdown",
+    "views": {
+      "projects": "By project",
+      "people": "By person",
+      "months": "By month"
+    },
+    "captions": {
+      "projects": "Margin by project",
+      "people": "Margin by person",
+      "months": "Margin by month"
+    },
+    "columns": {
+      "project": "Project",
+      "person": "Person",
+      "month": "Month",
+      "hours": "Hours",
+      "revenue": "Revenue",
+      "pay": "Pay",
+      "contribution": "Contribution",
+      "margin": "Margin",
+      "ratio": "Margin %"
+    },
+    "missing": {
+      "title": "Something is missing, so some margins cannot be shown yet:",
+      "clientRates": "{hours} of billable time has no client rate.",
+      "enterClientRates": "Enter the client rates",
+      "rates": "The hourly rate is not known for: {names}.",
+      "enterRates": "Enter the hourly rates",
+      "salaries": "The base salary is not known for: {names}.",
+      "enterSalaries": "Enter the salaries",
+      "contribution": "No employer contribution is entered for: {months}.",
+      "exchange": "No exchange rate is entered for: {rates}.",
+      "exchangeRate": "{currency} ({month})",
+      "enterSettings": "Enter it below"
+    },
+    "rest": "Salary not on a project",
+    "restCostType": "QUiCK cost type: {name}",
+    "restLeftOut": "The report is filtered by project, so salary that is not on a project is left out.",
+    "withoutSalary": "No base salary is entered for: {names}. They logged no hours either, so the cost does not include their salary.",
+    "holidaysMissing": "The public holidays of one or more years are not known, so the contracted time may be too high and the salary on projects too low.",
+    "rule": "The gross salary of an employee is divided by hours, the same way as in the QUiCK split: over the contracted time of the month, or over all logged hours when there are more. What is left (leave, sick days, time not logged) is in the row “Salary not on a project”, or on the project that the QUiCK cost type set for it belongs to. Past months are worked out the same way.",
+    "fixedFeeLeftOut": "The fee of a fixed-fee project belongs to no single person, so these projects are left out while the report is filtered by member.",
+    "fixedFeeNotInTable": "Fixed-fee projects are not in this table, because their fee belongs to no single person.",
+    "empty": {
+      "title": "Nothing in this period",
+      "description": "No hours and no revenue match these filters."
+    },
+    "settings": {
+      "title": "Employer contribution and exchange rates",
+      "description": "Used only to work out the margin. Nothing that is invoiced or paid changes.",
+      "contribution": {
+        "title": "Employer contribution",
+        "description": "What the company pays on top of a gross salary. It holds from the chosen month until the next one.",
+        "empty": "No contribution entered yet.",
+        "from": "From {month}",
+        "month": "From month",
+        "percent": "Contribution (%)",
+        "add": "Save contribution",
+        "invalid": "Enter a number from 0 to 100, with at most two decimals.",
+        "remove": "Remove",
+        "removeFor": "Remove the contribution from {month}",
+        "removeQuestion": "Remove the contribution from {month}? The one before it runs on.",
+        "removeConfirm": "Yes, remove it",
+        "cancel": "Cancel"
+      },
+      "exchange": {
+        "title": "Exchange rates",
+        "description": "How many forints one unit was worth in the month, for example the monthly average of the central bank. The months and currencies of this period are listed.",
+        "none": "This period has no amount in another currency.",
+        "rate": "{currency}, {month}",
+        "save": "Save exchange rates",
+        "invalid": "Enter a number above 0, with at most four decimals."
+      }
+    },
+    "success": {
+      "contributionSaved": "Employer contribution saved.",
+      "contributionRemoved": "Employer contribution removed.",
+      "ratesSaved": "Exchange rates saved."
+    },
+    "errors": {
+      "notAllowed": "Only admins can do this.",
+      "fixFields": "Check the marked fields.",
+      "not_found": "It has already been removed.",
+      "invalid_percent": "Enter a number from 0 to 100, with at most two decimals.",
+      "invalid_rate": "Enter a number above 0, with at most four decimals.",
+      "invalid_month": "Choose a month.",
+      "failed": "It could not be saved. Try again."
+    }
+  },
+  "QuickSplit": {
+    "subtitle": "How the salaries and contractor fees of a finished month divide over the cost types of QUiCK, based on logged hours, and what is in QUiCK now. This page only reads from QUiCK. Only admins see it.",
+    "tabs": {
+      "label": "QUiCK",
+      "preview": "Preview",
+      "payslips": "Payslips",
+      "invoices": "Missing invoices",
+      "pairing": "Pairing"
+    },
+    "month": "Month",
+    "loading": "Loading from QUiCK…",
+    "notCompared": "The split is shown, but there is nothing to compare it with.",
+    "quickErrors": {
+      "not_configured": "QUiCK is not connected: the access token is missing.",
+      "unauthorized": "QUiCK did not accept the access token.",
+      "rate_limited": "QUiCK received too many requests. Try again in a minute.",
+      "unavailable": "QUiCK cannot be reached right now. Try again later.",
+      "invalid_response": "QUiCK sent an answer that cannot be processed.",
+      "rejected": "QUiCK did not accept what it was sent.",
+      "unclear": "It may have arrived in QUiCK, so it is not sent again. Look for it there, and upload it by hand if it is missing.",
+      "cost_type_gone": "One of the cost types is no longer in QUiCK. Choose another one in the pairing.",
+      "invalid_name": "Give the new cost type a name of at most 100 characters.",
+      "unknown_cost_type": "The chosen cost type no longer exists. Reload the page.",
+      "unknown_partner": "The chosen partner is not in QUiCK. Reload the page.",
+      "not_found": "This no longer exists or has changed meanwhile. Reload the page.",
+      "partner_unpaired": "This person is not paired with a QUiCK partner. Set it in the pairing. If QUiCK does not know them yet, their first invoice or payslip has to be uploaded there.",
+      "project_unpaired": "It is not clear which cost type one of the projects belongs to. Choose it in the pairing.",
+      "not_read_yet": "QUiCK has not processed the uploaded file yet, or does not let it be changed. It is tried again later. If it is an invoice and the amount never appears there, enter it there by hand and it will be divided from here.",
+      "amount_differs": "QUiCK has another amount or currency than what was approved here. Check which one is right.",
+      "mixed_vat": "The invoice has more than one VAT rate, so it has to be divided by hand in QUiCK.",
+      "details_differ": "QUiCK has an item that may be this one, but with another partner or number, or without one. Correct it there or in the pairing.",
+      "several_items": "QUiCK has more than one item with this partner and number. Check which one is needed.",
+      "excluded": "Somebody took this item out of the accounting in QUiCK, so it is left alone.",
+      "locked_differs": "It is already checked in QUiCK, but divided in another way than here. It is not changed.",
+      "unexpected": "Something went wrong on our side.",
+      "split_changed": "The split has changed since you looked at it: the hours, the pairing or the file are different. Look at it again.",
+      "rest_unpaired": "The part of the salary that is on no project has no cost type. Set it in the pairing.",
+      "invalid_amount": "Enter an amount above zero with at most two decimals."
+    },
+    "gaps": {
+      "title": "Something is missing, so not every amount has a cost type:",
+      "projects": "These projects have no cost type: {names}.",
+      "salaryCostType": "No cost type is set for the part of the salaries that is on no project.",
+      "openPairing": "Open the pairing"
+    },
+    "holidaysMissing": "The public holidays of this year are not known, so the contracted time may be too high.",
+    "withoutTimesheet": "Logged hours but submitted no timesheet, so there is nothing to divide: {names}.",
+    "empty": {
+      "title": "Nothing to divide",
+      "description": "This month has no salary and no submitted timesheet."
+    },
+    "views": {
+      "label": "Who is shown",
+      "all": "Everybody ({count})",
+      "open": "Not matching ({count})"
+    },
+    "allMatch": "Everybody's split matches what is in QUiCK.",
+    "kinds": {
+      "EMPLOYEE": "Employee",
+      "CONTRACTOR": "Contractor"
+    },
+    "comparison": {
+      "matches": "Matches",
+      "differs": "Differs",
+      "not_found": "Not found in QUiCK",
+      "no_partner": "Not paired with a partner",
+      "incomplete": "Cost type missing",
+      "no_invoice": "No invoice uploaded",
+      "shared_invoice": "The invoice covers several months",
+      "other_currency": "In another currency in QUiCK",
+      "not_checked": "Not compared",
+      "not_split": "Not divided"
+    },
+    "amountMissing": "The gross salary is not known",
+    "amountFrom": {
+      "payslip": "{amount} on the payslip in QUiCK",
+      "base_salary": "{amount} base salary, until there is a payslip",
+      "timesheet": "{amount} on the submitted timesheet"
+    },
+    "hours": "{hours} logged",
+    "hoursOfNorm": "{hours} logged of {norm} contracted",
+    "invoice": "Invoice: {number}",
+    "tableOf": "Costs of {name} by cost type",
+    "columns": {
+      "costType": "Cost type",
+      "calculated": "Calculated",
+      "booked": "In QUiCK",
+      "difference": "Difference"
+    },
+    "rest": "on no project",
+    "noCostType": "No cost type",
+    "unknown": "Not known",
+    "states": {
+      "pending": "To be created",
+      "missing": "No longer in QUiCK"
+    },
+    "payslips": {
+      "subtitle": "Send the uploaded payslips to QUiCK, divided by the hours. You approve the gross salary and the split, and nothing is sent on its own. Only admins see it.",
+      "empty": "No payslips are uploaded for this month.",
+      "notChecked": "So it is not known which payslips are already there.",
+      "noPartner": "The payslip of somebody who is not paired with a partner cannot be sent.",
+      "table": "Payslips of the month",
+      "columns": {
+        "person": "Person",
+        "gross": "Gross salary",
+        "state": "State",
+        "split": "Split"
+      },
+      "grossOf": "Gross salary of {name}",
+      "source": {
+        "read": "read from the PDF, check it",
+        "unread": "could not be read from the PDF, enter it",
+        "approved": "approved",
+        "typed": "entered by you"
+      },
+      "inQuick": {
+        "found": "In QUiCK",
+        "not_found": "Not found in QUiCK",
+        "no_partner": "Not paired with a partner"
+      },
+      "send": {
+        "PENDING": "Waiting to be sent",
+        "SENT": "Sent",
+        "FAILED": "Could not be sent",
+        "SKIPPED": "Not sent"
+      },
+      "approved": "Approved by {name}, {time}",
+      "replaced": "Another PDF was uploaded after it was sent. Approve it again: the amounts are updated, but QUiCK keeps the old PDF.",
+      "look": "See split",
+      "lookAt": "See the split of the payslip of {name}",
+      "confirm": {
+        "title": "Payslip of {name}",
+        "description": "Gross salary: {amount}.",
+        "table": "Split over the cost types",
+        "amount": "Amount",
+        "newTypes": "What is not in QUiCK yet is created there with the name of the project.",
+        "effect": "Exactly this is booked, even if the hours change later. If the payslip is already there, it is only completed and divided. Otherwise the PDF is uploaded too. An uploaded item cannot be deleted from here.",
+        "approve": "Approve and send"
+      }
+    },
+    "invoices": {
+      "subtitle": "The accepted contractor invoices that are not in QUiCK, or are there and could not be divided. They are looked for by partner and invoice number. Only admins see it.",
+      "checked": "{count, plural, =0 {No accepted invoices} one {# accepted invoice} other {# accepted invoices}} for the months from {from} to {to}.",
+      "missing": "{count} of them {count, plural, one {is} other {are}} not in QUiCK.",
+      "nothingMissing": "Every one of them is in QUiCK.",
+      "notChecked": "So it is not known which invoices are missing.",
+      "noPartner": "The invoices of people who are not paired with a partner cannot be looked for, so they may be there.",
+      "table": "Accepted invoices not in QUiCK",
+      "cancellation": "Cancellation",
+      "columns": {
+        "invoice": "Invoice",
+        "accepted": "Accepted",
+        "amount": "Amount",
+        "state": "State",
+        "send": "Send"
+      },
+      "send": {
+        "PENDING": "Waiting to be sent",
+        "SENT": "Already sent",
+        "FAILED": "Could not be sent",
+        "SKIPPED": "Not sent"
+      },
+      "notSplit": "{count} {count, plural, one {is} other {are}} there, but not divided by the hours.",
+      "sendsOnAccept": "A contractor invoice is sent when it is accepted.",
+      "sendsByHand": "Accepted invoices do not go to QUiCK on their own. You can send them one by one.",
+      "sendButton": "Send",
+      "sendOne": "Send {number} to QUiCK",
+      "confirm": {
+        "title": "Send it to QUiCK?",
+        "description": "{name}, {number}, {amount}. If it is already there, it is only divided by the hours. Otherwise the PDF is uploaded too. An uploaded invoice cannot be deleted from here.",
+        "close": "Close dialog",
+        "cancel": "Cancel",
+        "send": "Send to QUiCK"
+      },
+      "byHand": "By hand in QUiCK"
+    },
+    "pairing": {
+      "subtitle": "Which project and person is which in QUiCK. The pairing is saved here only, and nothing changes in QUiCK. Only admins see it.",
+      "save": "Save",
+      "list": {
+        "title": "Lists from QUiCK",
+        "synced": "{count} cost types, last fetched on {date}.",
+        "never": "The cost types have not been fetched from QUiCK yet.",
+        "fetch": "Fetch the cost types",
+        "partnersMissing": "Until then the existing pairing stays, but no new partner can be chosen."
+      },
+      "general": {
+        "title": "General settings",
+        "description": "These count when the person or the project has no cost type of its own.",
+        "salaryCostType": "Salaries",
+        "salaryCostTypeHint": "For the part of a salary that is on no project: leave, sick days and time not logged.",
+        "internalCostType": "Internal projects",
+        "internalCostTypeHint": "For the hours logged on internal projects."
+      },
+      "projects": {
+        "title": "Projects",
+        "description": "The cost of the hours goes to the cost type you choose here. Several projects may share one.",
+        "suggest": "{count, plural, one {Fill in # cost type with the same name} other {Fill in # cost types with the same name}}",
+        "internal": "Internal",
+        "costTypeOf": "Cost type of {project}",
+        "internalType": "Same as internal projects: {name}"
+      },
+      "people": {
+        "title": "People",
+        "description": "The partner tells whose payslip or invoice is whose. For an employee you can also set where the part of the salary goes that is on no project. The whole salary of somebody who logs no hours goes there.",
+        "suggest": "{count, plural, one {Fill in # partner with the same name} other {Fill in # partners with the same name}}",
+        "employee": "Employee",
+        "contractor": "Contractor",
+        "partnerOf": "Partner of {name}",
+        "noPartner": "No partner",
+        "searchPartner": "Search partners…",
+        "noPartnerFound": "No such partner",
+        "restOf": "Salary of {name} on no project",
+        "generalRest": "General: {name}",
+        "generalRestUnset": "General (not set)"
+      },
+      "field": {
+        "none": "No cost type",
+        "create": "Create new…",
+        "search": "Search cost types…",
+        "noneFound": "No such cost type",
+        "newName": "Name of the new cost type",
+        "newNameOf": "{field}: name of the new cost type",
+        "createHint": "It is not created in QUiCK yet, only marked as to be created.",
+        "pending": "To be created in QUiCK",
+        "missing": "No longer in QUiCK"
+      },
+      "success": {
+        "saved": "Pairing saved.",
+        "fetched": "Cost types fetched.",
+        "queued": "The invoice is waiting to be sent. It goes in a minute or two.",
+        "payslipQueued": "The payslip is waiting to be sent. It goes in a minute or two, but QUiCK has to process it first, so it can take half an hour until it is done."
+      },
+      "errors": {
+        "notAllowed": "Only admins can do this.",
+        "fixFields": "Check what you entered.",
+        "failed": "It did not work. Try again."
+      }
+    }
+  },
   "SettingsActions": {
     "success": {
       "avatarUpdated": "Profile image updated.",
@@ -3469,7 +4728,8 @@
       "apiTokenRevoked": "API token revoked.",
       "leaveSlackChannelUpdated": "Leave will be posted to #{channel}.",
       "leaveSlackChannelCleared": "Leave is no longer posted to Slack.",
-      "payrollSettingsUpdated": "Accountant settings saved."
+      "payrollSettingsUpdated": "Accountant settings saved.",
+      "companyDetailsUpdated": "Company details saved."
     },
     "errors": {
       "avatarRequired": "Choose a profile image.",
@@ -3532,7 +4792,9 @@
           "sickNoteAttachmentMode": "Sick notes: attachments"
         },
         "INVALID_ATTACHMENT_MODE": "Choose how the notes are attached: as separate files or in one zip file."
-      }
+      },
+      "companyDetailsInvalid": "Check the company details: all of them are required, and the tax number has to be complete.",
+      "companyDetailsUpdateFailed": "The company details could not be saved."
     }
   },
   "Payslips": {
@@ -3550,8 +4812,6 @@
       "clear": "Clear filters"
     },
     "employee": {
-      "eyebrow": "Employee documents",
-      "title": "My payslips",
       "subtitle": "Your monthly payslips, newest first.",
       "latest": "Latest",
       "history": "Earlier months",
@@ -3577,8 +4837,6 @@
       "title": "Preview of {filename}"
     },
     "admin": {
-      "eyebrow": "Admin",
-      "title": "Payslips",
       "subtitle": "Upload and manage monthly payslips by employee. Payroll is not calculated in Sheet Happens.",
       "filters": {
         "employee": "Employee",
@@ -3664,7 +4922,6 @@
       "AFTERNOON": "Afternoon"
     },
     "page": {
-      "title": "Leave",
       "subtitle": "Record your vacation and sick leave, and see who on the team is away when."
     },
     "views": {
@@ -3796,7 +5053,6 @@
       "sickNoteRequired": "Upload the sick note for a sick leave that is already over."
     },
     "admin": {
-      "title": "Leave",
       "subtitle": "Employees' time off. Tick what you have already processed.",
       "pending": "{count, plural, one {# leave waiting to be processed} other {# leaves waiting to be processed}}",
       "allProcessed": "Every leave has been processed.",
@@ -4059,7 +5315,6 @@
     }
   },
   "Attendance": {
-    "title": "Attendance record",
     "subtitle": "The monthly record for the accountant, built from work schedules, leave and public holidays.",
     "year": "Year",
     "months": "Months",

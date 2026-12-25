@@ -5,6 +5,7 @@ import {
   buildProjectWhere,
   changeProjectStatus,
   createProject,
+  getProjectForAdmin,
   listProjectDirectoryForAdmin,
   listProjectsForAdmin,
   normalizeProjectFilters,
@@ -21,6 +22,7 @@ type TestProject = {
   startsOn: Date | null;
   endsOn: Date | null;
   isInternal: boolean;
+  billingType: "HOURLY" | "FIXED_FEE";
   notes: string | null;
   deletedAt: Date | null;
 };
@@ -34,6 +36,7 @@ const baseProject: TestProject = {
   startsOn: new Date("2026-07-01T00:00:00.000Z"),
   endsOn: null,
   isInternal: false,
+  billingType: "HOURLY",
   notes: null,
   deletedAt: null,
 };
@@ -99,6 +102,7 @@ describe("project management services", () => {
         colorToken: "amber",
         startsOn: new Date("2026-08-09T13:45:00.000Z"),
         isInternal: true,
+        billingType: "HOURLY",
         notes: " Launch work ",
         actorMemberId: "admin-1",
         requestMetadata: {
@@ -119,6 +123,7 @@ describe("project management services", () => {
           startsOn: new Date("2026-08-09T00:00:00.000Z"),
           endsOn: null,
           isInternal: true,
+          billingType: "HOURLY",
           notes: "Launch work",
           createdByMemberId: "admin-1",
           updatedByMemberId: "admin-1",
@@ -176,6 +181,7 @@ describe("project management services", () => {
         startsOn: new Date("2026-07-01T12:00:00.000Z"),
         endsOn: null,
         isInternal: true,
+        billingType: "HOURLY",
         notes: "Updated scope",
         actorMemberId: "admin-1",
       },
@@ -234,6 +240,7 @@ describe("project management services", () => {
         startsOn: new Date("2026-07-01T00:00:00.000Z"),
         endsOn: null,
         isInternal: false,
+        billingType: "HOURLY",
         notes: null,
         actorMemberId: "admin-1",
       },
@@ -365,6 +372,7 @@ describe("project management services", () => {
         startsOn: "2026-07-01",
         endsOn: "2026-12-31",
         isInternal: false,
+        billingType: "HOURLY",
         notes: null,
         assignmentCount: 3,
         groupCount: 1,
@@ -378,6 +386,31 @@ describe("project management services", () => {
         updatedAt: "2026-07-12T10:15:00.000Z",
       },
     ]);
+  });
+
+  it("finds one project by id, an archived one included", async () => {
+    const { db } = createProjectDb({
+      projects: [
+        {
+          ...baseProject,
+          status: "ARCHIVED",
+          deletedAt: new Date("2026-07-11T10:00:00.000Z"),
+          updatedAt: new Date("2026-07-12T10:15:00.000Z"),
+          groupProjects: [],
+          _count: { assignments: 0 },
+        },
+      ],
+    });
+
+    await expect(getProjectForAdmin("project-1", { db })).resolves.toMatchObject({
+      id: "project-1",
+      status: "ARCHIVED",
+    });
+    expect(db.project.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "project-1", OR: [{ deletedAt: null }, { status: "ARCHIVED" }] },
+      }),
+    );
   });
 
   it("normalizes project directory filters", () => {

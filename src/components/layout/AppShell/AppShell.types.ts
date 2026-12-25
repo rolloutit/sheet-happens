@@ -3,10 +3,16 @@ import type { ReactNode } from "react";
 import type { ShellNotification } from "../NotificationButton";
 import type { RunningTimerSnapshot, RunningTimerStopResult } from "../RunningTimerProvider";
 import type { UserMenuAction, UserMenuUser } from "../UserMenu";
+import type { ShellPageId } from "./shell-nav";
 
 export type AppShellProps = {
   children: ReactNode;
-  current?: string;
+  current?: ShellPageId;
+  /**
+   * Who has the page's `h1`: the header, or the body of a page about one thing the header cannot
+   * name. The header then only says which section the page is in.
+   */
+  pageHeading?: "header" | "body";
   role?: "employee" | "contractor" | "admin";
   profile?: "employee" | "contractor";
   /** Initial collapsed state of the desktop sidebar; the toggle button owns it after mount. */
@@ -21,7 +27,6 @@ export type AppShellProps = {
   /** Overrides the provider's stop handler. Pass both, or neither. */
   onStopTimer?: () => Promise<AppShellTimerActionResult>;
   onNavigate?: (itemId: string) => void;
-  onCommand?: () => void;
   onLanguageChange?: (language: string) => void;
   onNotificationSelect?: (notificationId: string) => void;
   onMarkAllRead?: () => void;

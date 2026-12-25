@@ -43,6 +43,9 @@ export function usePickerLabels(): PickerLabels {
       previousMonth: t("previousMonth"),
       nextMonth: t("nextMonth"),
       monthGrid: t("calendar"),
+      year: t("year"),
+      month: t("month"),
+      yearSearch: combobox,
       clear: t("clear"),
       today: t("today"),
     };

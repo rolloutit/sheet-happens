@@ -77,6 +77,7 @@ function storedEntry(localDate: string) {
     localDate: day(localDate),
     durationMinutes: 60,
     description: "Work",
+    billable: false,
     timezone: "Europe/Budapest",
     startedAt: null,
     endedAt: null,
@@ -225,6 +226,10 @@ describe("an admin in a closed week", () => {
       localDate: day("2027-02-04"),
       now: NOW,
     });
+    // Moving it says nothing about billing, so the entry stays not billable.
+    expect(tx.timeEntry.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ billable: false }) }),
+    );
     await deleteTimeEntry({ ...base, timeEntryId: "entry-1", now: NOW });
     expect(tx.timeEntry.update).toHaveBeenCalledTimes(2);
 
@@ -278,6 +283,7 @@ describe("a timer running past its week's deadline", () => {
     projectId: "project-1",
     projectAssignmentId: "assignment-1",
     description: "Late shift",
+    billable: false,
     startedAt: new Date("2027-02-14T21:00:00.000Z"), // Sunday 22:00 Budapest
     timezone: "Europe/Budapest",
   };
@@ -298,6 +304,7 @@ describe("a timer running past its week's deadline", () => {
           startedAt: new Date("2027-02-14T21:00:00.000Z"),
           endedAt: new Date("2027-02-14T23:00:00.000Z"),
           durationMinutes: 120,
+          billable: false,
         }),
       }),
     );
@@ -308,6 +315,7 @@ describe("a timer running past its week's deadline", () => {
           localDate: day("2027-02-15"),
           endedAt: new Date("2027-02-15T23:00:00.000Z"),
           durationMinutes: 24 * 60,
+          billable: false,
         }),
       }),
     );

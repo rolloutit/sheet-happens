@@ -1,6 +1,7 @@
 "use client";
 
 import { Edit3, Trash2 } from "lucide-react";
+import Link from "next/link";
 
 import { Avatar } from "@/src/components/ui/Avatar";
 import { Badge } from "@/src/components/ui/Badge";
@@ -18,6 +19,7 @@ const stateTone: Record<PersonRowState, BadgeProps["tone"]> = {
 
 export function PeopleTable({
   rows,
+  personHref,
   onEdit,
   onDelete,
   onRowOpen,
@@ -51,15 +53,30 @@ export function PeopleTable({
           header: columns?.person ?? "Person",
           sortable: true,
           sortLabel: columns?.person?.toLowerCase() ?? "person",
-          cell: (row) => (
-            <div className="flex items-center gap-3">
-              <Avatar name={row.name} size="sm" tone={row.avatarTone} />
-              <div>
-                <p className="font-ui text-sm font-semibold text-foreground">{row.name}</p>
-                <p className="text-xs text-muted-foreground">{row.email}</p>
+          cell: (row) => {
+            const href = personHref?.(row);
+            return (
+              <div className="flex items-center gap-3">
+                <Avatar name={row.name} size="sm" tone={row.avatarTone} />
+                <div>
+                  <p className="font-ui text-sm font-semibold text-foreground">
+                    {href ? (
+                      <Link
+                        href={href}
+                        className="underline-offset-4 hover:underline"
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        {row.name}
+                      </Link>
+                    ) : (
+                      row.name
+                    )}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{row.email}</p>
+                </div>
               </div>
-            </div>
-          ),
+            );
+          },
         },
         {
           id: "profile",

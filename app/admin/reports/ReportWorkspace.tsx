@@ -4,6 +4,8 @@ import { AlertTriangle, Check, Info, Pencil, RotateCcw, Save, Trash2, Undo2 } fr
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
+import { PageIntro } from "@/src/components/layout/PageIntro";
+import { BillableMark, BillableToggle } from "@/src/components/sheet/BillableToggle";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import {
@@ -15,8 +17,8 @@ import {
   DialogTitle,
 } from "@/src/components/ui/Dialog";
 import { Input } from "@/src/components/ui/Input";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { Textarea } from "@/src/components/ui/Textarea";
+import { useBillableLabels } from "@/src/i18n/billable-labels";
 import type { AppLocale } from "@/src/i18n/locales";
 import { addUtcDays, parseDateValue, toDateValue } from "@/src/lib/date-values";
 import { formatDurationForInput, parseDurationToMinutes } from "@/src/lib/duration";
@@ -37,6 +39,7 @@ import type {
 } from "@/src/server/reports";
 
 import { ReportExportModal } from "./ReportExportModal";
+import { ReportTabs } from "./ReportTabs";
 import { saveReportLineEditsAction } from "./actions";
 
 type ReportWorkspaceProps = {
@@ -81,21 +84,25 @@ export function ReportWorkspace({
     [lineEdits, snapshot],
   );
   /**
-   * The lines taken out of this report, kept in view so each one can be put back. They are gone
-   * from `workingSnapshot` — that is what keeps them out of every total and the export — so they
-   * are read off the source snapshot, with any other overlay on the row still applied.
+   * The lines taken out of this report, kept in view so each one can be put back: removed by hand,
+   * or moved out of the billing filter by a billable correction. They are gone from
+   * `workingSnapshot` — that is what keeps them out of every total and the export — so they are
+   * read off the source snapshot, with any other overlay on the row still applied.
    */
-  const removedLines = useMemo(
-    () =>
-      snapshot.lines
-        .filter((line) => edits[line.id]?.removed)
-        .map((line) => ({
-          ...line,
-          description: edits[line.id]?.description ?? line.description,
-          durationMinutes: edits[line.id]?.durationMinutes ?? line.durationMinutes,
-        })),
-    [edits, snapshot.lines],
-  );
+  const removedLines = useMemo(() => {
+    const kept = new Set(workingSnapshot.lines.map((line) => line.id));
+
+    return snapshot.lines
+      .filter((line) => !kept.has(line.id))
+      .map((line) => ({
+        ...line,
+        description: edits[line.id]?.description ?? line.description,
+        durationMinutes: edits[line.id]?.durationMinutes ?? line.durationMinutes,
+      }));
+  }, [edits, snapshot.lines, workingSnapshot.lines]);
+  /** Only these are deleted when the edits are saved. */
+  const deletedCount = lineEdits.filter((edit) => edit.removed).length;
+  const { totalMinutes, nonBillableMinutes } = workingSnapshot.summary;
   /**
    * The declared hours this report left out, or `null` when it left none out.
    *
@@ -136,10 +143,18 @@ export function ReportWorkspace({
 
   function restoreLine(id: string) {
     setSavedNotice(null);
-    updateEdit(id, "removed", undefined);
+    updateEdit(id, edits[id]?.removed ? "removed" : "billable", undefined);
   }
 
-  function updateEdit<Key extends "description" | "durationMinutes" | "removed">(
+  function updateBillable(id: string, billable: boolean) {
+    setSavedNotice(null);
+    const original = originalLines.get(id);
+    if (!original) return;
+
+    updateEdit(id, "billable", billable === original.billable ? undefined : billable);
+  }
+
+  function updateEdit<Key extends "description" | "durationMinutes" | "billable" | "removed">(
     id: string,
     key: Key,
     value: ReportLineEdit[Key] | undefined,
@@ -187,19 +202,31 @@ export function ReportWorkspace({
 
   return (
     <section className="mx-auto grid w-full max-w-[73.75rem] gap-4 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <SectionHead eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} />
-        <ReportExportModal
-          exportFields={exportFields}
-          defaultTitles={defaultTitles}
-          initialLocale={initialLocale}
-          timezone={timezone}
-          initialDurationDisplayFormat={durationDisplayFormat}
-          disabled={workingSnapshot.lines.length === 0}
-          lineEdits={lineEdits}
-          onLineEditsSaved={(message) => clearEdits(message)}
-        />
-      </div>
+      <PageIntro
+        description={t("subtitle")}
+        actions={
+          <ReportExportModal
+            exportFields={exportFields}
+            defaultTitles={defaultTitles}
+            initialLocale={initialLocale}
+            timezone={timezone}
+            initialDurationDisplayFormat={durationDisplayFormat}
+            disabled={workingSnapshot.lines.length === 0}
+            lineEdits={lineEdits}
+            nonBillableHours={
+              nonBillableMinutes > 0
+                ? formatHoursWithUnit(nonBillableMinutes, locale, durationDisplayFormat)
+                : null
+            }
+            canLeaveOutNonBillable={
+              snapshot.filters.billing === "all" && nonBillableMinutes < totalMinutes
+            }
+            onLineEditsSaved={(message) => clearEdits(message)}
+          />
+        }
+      />
+
+      <ReportTabs current="hours" />
 
       {filters}
 
@@ -246,11 +273,23 @@ export function ReportWorkspace({
       <div className="grid gap-3 md:grid-cols-4">
         <SummaryCard
           label={t("stats.totalHours")}
-          value={formatHoursWithUnit(
-            workingSnapshot.summary.totalMinutes,
-            locale,
-            durationDisplayFormat,
-          )}
+          value={formatHoursWithUnit(totalMinutes, locale, durationDisplayFormat)}
+          note={
+            nonBillableMinutes > 0
+              ? t("stats.billingSplit", {
+                  billable: formatHoursWithUnit(
+                    totalMinutes - nonBillableMinutes,
+                    locale,
+                    durationDisplayFormat,
+                  ),
+                  nonBillable: formatHoursWithUnit(
+                    nonBillableMinutes,
+                    locale,
+                    durationDisplayFormat,
+                  ),
+                })
+              : undefined
+          }
         />
         <SummaryCard
           label={t("stats.period")}
@@ -301,7 +340,7 @@ export function ReportWorkspace({
         <>
           {workingSnapshot.lines.length > 0 ? (
             <>
-              <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(24rem,1fr)]">
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(24rem,1fr)]">
                 <div className="rounded-[var(--radius-lg)] border border-border bg-card px-5 py-5 shadow-soft">
                   <div className="mb-4 font-display text-[15px] font-semibold text-foreground">
                     {t("charts.time")}
@@ -374,6 +413,7 @@ export function ReportWorkspace({
                 editedIds={new Set(Object.keys(edits))}
                 onDescriptionChange={updateDescription}
                 onDurationChange={updateDuration}
+                onBillableChange={updateBillable}
                 onRemove={removeLine}
               />
             ) : (
@@ -418,13 +458,13 @@ export function ReportWorkspace({
               }}
             />
           </label>
-          {removedLines.length > 0 ? (
+          {deletedCount > 0 ? (
             <div className="flex items-start gap-2 rounded-[var(--radius-md)] border border-destructive/35 bg-destructive-soft px-3 py-2 text-xs leading-relaxed text-foreground">
               <Trash2
                 className="mt-0.5 size-4 shrink-0 text-destructive-bright"
                 aria-hidden="true"
               />
-              {t("persistence.removalWarning", { count: removedLines.length })}
+              {t("persistence.removalWarning", { count: deletedCount })}
             </div>
           ) : null}
           <div className="flex items-start gap-2 rounded-[var(--radius-md)] bg-secondary px-3 py-2 text-xs leading-relaxed text-muted-foreground">
@@ -457,7 +497,7 @@ export function ReportWorkspace({
   );
 }
 
-function SummaryCard({ label, value }: { label: string; value: string }) {
+function SummaryCard({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="rounded-[var(--radius-lg)] border border-border bg-card px-5 py-4 shadow-soft">
       <p className="font-ui text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
@@ -466,6 +506,7 @@ function SummaryCard({ label, value }: { label: string; value: string }) {
       <p className="mt-2 font-display text-3xl font-semibold leading-none text-foreground">
         {value}
       </p>
+      {note ? <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{note}</p> : null}
     </div>
   );
 }
@@ -568,7 +609,7 @@ function HorizontalBreakdown({
       {rows.map((row, index) => (
         <div
           key={row.key}
-          className="grid grid-cols-[minmax(8rem,10rem)_1fr_6rem] items-center gap-3 py-1.5"
+          className="grid grid-cols-[minmax(6rem,10rem)_1fr_6rem] items-center gap-3 py-1.5"
         >
           <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-foreground">
             {dimension === "PROJECT" ? (
@@ -637,6 +678,7 @@ function ReportDetail({
   editedIds,
   onDescriptionChange,
   onDurationChange,
+  onBillableChange,
   onRemove,
 }: {
   snapshot: ReportSnapshot;
@@ -646,9 +688,12 @@ function ReportDetail({
   editedIds: Set<string>;
   onDescriptionChange(id: string, description: string): void;
   onDurationChange(id: string, durationMinutes: number): void;
+  onBillableChange(id: string, billable: boolean): void;
   onRemove(id: string): void;
 }) {
   const t = useTranslations("AdminReports");
+  const tBillable = useTranslations("Billable");
+  const billableLabels = useBillableLabels();
 
   return (
     <div className="overflow-hidden rounded-[var(--radius-lg)] border border-border bg-card shadow-soft">
@@ -717,6 +762,16 @@ function ReportDetail({
                         <span className="truncate">
                           {line.description || t("table.noDescription")}
                         </span>
+                        {line.billable ? null : (
+                          <span
+                            role="img"
+                            aria-label={tBillable("notBillable")}
+                            title={tBillable("notBillable")}
+                            className="shrink-0 text-muted-foreground"
+                          >
+                            <BillableMark billable={false} className="size-3.5" />
+                          </span>
+                        )}
                         {editedIds.has(line.id) ? (
                           <Pencil className="size-3 shrink-0 text-accent" aria-hidden="true" />
                         ) : null}
@@ -779,19 +834,34 @@ function ReportDetail({
                     )}
                   </div>
                   {editMode ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      icon={Trash2}
-                      className="justify-self-end text-muted-foreground hover:text-destructive-bright"
-                      aria-label={t("detail.removeLine", {
-                        name: line.member.name,
-                        date: formatDate(line.localDate, locale),
-                      })}
-                      title={t("detail.removeLineHint")}
-                      onClick={() => onRemove(line.id)}
-                    />
+                    <div className="flex items-center justify-end gap-1 justify-self-end">
+                      {line.project.isInternal ? null : (
+                        <BillableToggle
+                          billable={line.billable}
+                          labels={{
+                            ...billableLabels,
+                            toggle: t("detail.billableToggle", {
+                              name: line.member.name,
+                              date: formatDate(line.localDate, locale),
+                            }),
+                          }}
+                          onBillableChange={(billable) => onBillableChange(line.id, billable)}
+                        />
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        icon={Trash2}
+                        className="text-muted-foreground hover:text-destructive-bright"
+                        aria-label={t("detail.removeLine", {
+                          name: line.member.name,
+                          date: formatDate(line.localDate, locale),
+                        })}
+                        title={t("detail.removeLineHint")}
+                        onClick={() => onRemove(line.id)}
+                      />
+                    </div>
                   ) : null}
                 </div>
               ))}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import {
@@ -14,7 +15,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/src/components/ui/Card";
-import { SectionHead } from "@/src/components/ui/SectionHead";
 import { getMemberPreferenceOptions } from "@/src/lib/member-preferences";
 import {
   mapMemberToShellProfile,
@@ -33,6 +33,7 @@ import { MCP_SCOPES } from "@/src/server/mcp/scopes";
 import { getNotificationConfiguration } from "@/src/server/notifications";
 import { getLeaveSlackChannelOptions, getLeaveSlackChannelSetting } from "@/src/server/leave-sync";
 import { getPayrollSettings } from "@/src/server/attendance/payroll-settings";
+import { getCompanyInvoiceDetails } from "@/src/server/contracts/invoice-parties";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import type { ConnectedAppView } from "./ConnectedAppsClient";
 import { SettingsWorkspace } from "./SettingsWorkspace";
@@ -81,6 +82,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
           },
         }
       : undefined;
+  const company = member.role === "ADMIN" ? await getCompanyInvoiceDetails() : undefined;
   const hasSecurityMethod = securityState.twoFactorEnabled || securityState.passkeys.length > 0;
   const adminTotpRequired = member.role === "ADMIN" && !securityState.twoFactorEnabled;
   const showSetupBanner =
@@ -97,7 +99,9 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         requestedSection === "preferences" ||
         requestedSection === "connectedApps" ||
         requestedSection === "apiTokens" ||
-        ((requestedSection === "notifications" || requestedSection === "payroll") &&
+        ((requestedSection === "notifications" ||
+          requestedSection === "company" ||
+          requestedSection === "payroll") &&
           member.role === "ADMIN")
       ? requestedSection
       : "profile";
@@ -110,11 +114,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
       user={shellUser}
     >
       <section className="mx-auto grid w-full max-w-[86rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <SectionHead
-          eyebrow={t("page.eyebrow")}
-          title={t("page.title")}
-          subtitle={t("page.subtitle")}
-        />
+        <PageIntro description={t("page.subtitle")} />
         {showSetupBanner ? (
           <SecuritySetupBanner
             adminTotpRequired={adminTotpRequired}
@@ -177,6 +177,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
           }}
           notificationConfiguration={notificationConfiguration}
           leaveSlackChannel={leaveSlackChannel}
+          company={company}
           payroll={payroll}
         />
       </section>
@@ -201,7 +202,7 @@ function SecuritySetupBanner({
         <Badge tone={complete ? "success" : "warning"} dot>
           {complete ? t("setupBanner.securityReady") : t("setupBanner.actionRequired")}
         </Badge>
-        <CardTitle className="mt-4 flex items-center gap-2">
+        <CardTitle headingLevel={2} className="mt-4 flex items-center gap-2">
           {complete ? (
             <ShieldCheck className="size-5 text-success" aria-hidden="true" />
           ) : (

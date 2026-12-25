@@ -1,14 +1,17 @@
 import { getTranslations } from "next-intl/server";
 
 import { AppShell } from "@/src/components/layout/AppShell";
+import { PageIntro } from "@/src/components/layout/PageIntro";
 import { FormSection } from "@/src/components/ui/FormSection";
-import { SectionHead } from "@/src/components/ui/SectionHead";
+import { getMemberPreferenceOptions } from "@/src/lib/member-preferences";
+import { idSearchParam } from "@/src/lib/search-params";
 import {
   mapMemberToShellProfile,
   mapMemberToShellUser,
   requireAdminAppMember,
 } from "@/src/server/auth/app-access";
 import {
+  getProjectForAdmin,
   listProjectAssignableMembersForAdmin,
   listProjectAssignmentsForAdmin,
   listProjectDirectoryForAdmin,
@@ -19,6 +22,7 @@ import {
 import { listAssignmentRatesForAdmin } from "@/src/server/rates";
 import { AdminProjectGroupsPanel } from "./AdminProjectGroupsPanel";
 import { AdminProjectsTable } from "./AdminProjectsTable";
+import { PROJECT_DETAIL_PARAM } from "./project-overlays";
 import { ProjectBulkAssignButton } from "./ProjectBulkAssignButton";
 import { ProjectCreateButton } from "./ProjectCreateButton";
 import { ProjectGroupCreateButton } from "./ProjectGroupCreateButton";
@@ -33,7 +37,9 @@ export default async function AdminProjectsPage({ searchParams }: AdminProjectsP
   const { member: admin } = await requireAdminAppMember("/admin/projects");
   const t = await getTranslations("AdminProjects");
   const resolvedSearchParams = (await searchParams) ?? {};
+  const linkedProjectId = idSearchParam(resolvedSearchParams[PROJECT_DETAIL_PARAM]);
   const [
+    linkedProject,
     projectDirectory,
     projectOptions,
     groups,
@@ -41,6 +47,7 @@ export default async function AdminProjectsPage({ searchParams }: AdminProjectsP
     assignmentRates,
     assignableMembers,
   ] = await Promise.all([
+    linkedProjectId ? getProjectForAdmin(linkedProjectId) : null,
     listProjectDirectoryForAdmin(resolvedSearchParams),
     listProjectOptionsForAdmin(),
     listProjectGroupsForAdmin(),
@@ -48,6 +55,14 @@ export default async function AdminProjectsPage({ searchParams }: AdminProjectsP
     listAssignmentRatesForAdmin(),
     listProjectAssignableMembersForAdmin(),
   ]);
+  // The lists leave archived projects out; the one the link names still shows who worked on it.
+  const archivedProjectId = linkedProject?.status === "ARCHIVED" ? linkedProject.id : undefined;
+  const [archivedAssignments, archivedRates] = archivedProjectId
+    ? await Promise.all([
+        listProjectAssignmentsForAdmin({ archivedProjectId }),
+        listAssignmentRatesForAdmin({ archivedProjectId }),
+      ])
+    : [[], []];
   const activeProjects = projectDirectory.stats.activeProjects;
   const internalProjects = projectDirectory.stats.internalProjects;
   const totalProjects = projectDirectory.stats.totalProjects;
@@ -61,10 +76,8 @@ export default async function AdminProjectsPage({ searchParams }: AdminProjectsP
       user={mapMemberToShellUser(admin)}
     >
       <section className="mx-auto grid w-full max-w-[92rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <SectionHead
-          eyebrow={t("eyebrow")}
-          title={t("title")}
-          subtitle={t("subtitle")}
+        <PageIntro
+          description={t("subtitle")}
           actions={
             <>
               {/* Opaque, not `bg-card/70` — a translucent panel samples whatever the canvas
@@ -102,22 +115,26 @@ export default async function AdminProjectsPage({ searchParams }: AdminProjectsP
         <div className="grid gap-10">
           <FormSection
             title={t("directory.title")}
+            headingLevel={2}
             description={t("directory.description")}
             actions={<ProjectBulkAssignButton />}
           >
             <AdminProjectsTable
               result={projectDirectory}
+              linkedProject={linkedProject}
               projectOptions={projectOptions}
               groups={groups}
-              assignments={assignments}
-              assignmentRates={assignmentRates}
+              assignments={[...assignments, ...archivedAssignments]}
+              assignmentRates={[...assignmentRates, ...archivedRates]}
               assignableMembers={assignableMembers}
               todayDate={todayDate}
+              currencyOptions={getMemberPreferenceOptions().currencies}
             />
           </FormSection>
 
           <FormSection
             title={t("groups.title")}
+            headingLevel={2}
             description={t("groups.description")}
             actions={<ProjectGroupCreateButton />}
           >

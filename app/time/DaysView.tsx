@@ -20,6 +20,7 @@ import {
   formatDayCardLabel,
   formatShortDateRangeLabel,
 } from "@/src/lib/formatting";
+import { useBillableLabels } from "@/src/i18n/billable-labels";
 import { holidayNameFor } from "@/src/lib/holiday-names";
 import { DAILY_SOFT_WARNING_MINUTES } from "@/src/lib/time-entry-limits";
 import { useElapsedLabel } from "@/src/lib/use-elapsed-label";
@@ -49,6 +50,8 @@ type DaysViewProps = {
  */
 export function DaysView({ days, actions }: DaysViewProps) {
   const t = useTranslations("TimeTracking");
+  const tBillable = useTranslations("Billable");
+  const billableLabels = useBillableLabels();
   const locale = useLocale();
   const { durationDisplayFormat, formatMinutesWithUnit } = useDurationFormatting();
   const descriptionSuggestions = useDescriptionSuggestions(days.descriptionSuggestions);
@@ -56,7 +59,11 @@ export function DaysView({ days, actions }: DaysViewProps) {
   const [earlierProjects, setEarlierProjects] = useState<TimeGridAssignedProject[]>([]);
   const [hasEarlier, setHasEarlier] = useState(days.hasEarlier);
   const [loadingMore, startLoading] = useTransition();
-  const [composer, setComposer] = useState<TimerComposerValue>({ projectId: "", description: "" });
+  const [composer, setComposer] = useState<TimerComposerValue>({
+    projectId: "",
+    description: "",
+    billable: true,
+  });
   const [composerError, setComposerError] = useState<string | null>(null);
   const [starting, startStarting] = useTransition();
 
@@ -137,6 +144,7 @@ export function DaysView({ days, actions }: DaysViewProps) {
     name: project.name,
     color: project.color,
     recent: recentIds.has(project.projectId),
+    isInternal: project.isInternal,
   }));
   const composerValue: TimerComposerValue = {
     ...composer,
@@ -154,7 +162,7 @@ export function DaysView({ days, actions }: DaysViewProps) {
         return;
       }
       descriptionSuggestions.remember(value.projectId, value.description);
-      setComposer({ projectId: value.projectId, description: "" });
+      setComposer({ projectId: value.projectId, description: "", billable: true });
       setComposerError(null);
       actions.notifyResult(result);
     });
@@ -203,6 +211,7 @@ export function DaysView({ days, actions }: DaysViewProps) {
       startTime: entry.startTime,
       endTime: entry.endTime,
       durationMinutes: entry.durationMinutes,
+      billable: project?.isInternal ? undefined : entry.billable,
       locked: entry.locked,
       adminModified: Boolean(entry.adminModification),
       warnings: getEntryWarnings(entry, dayEntries, t),
@@ -222,6 +231,9 @@ export function DaysView({ days, actions }: DaysViewProps) {
           timeZone: days.timezone,
         }).format(new Date(days.runningTimer.startedAt)),
         elapsedLabel,
+        billable: projectsById.get(days.runningTimer.projectId)?.isInternal
+          ? undefined
+          : days.runningTimer.billable,
       }
     : null;
 
@@ -289,6 +301,8 @@ export function DaysView({ days, actions }: DaysViewProps) {
             allProjects: t("timerComposer.allProjects"),
             start: t("timerComposer.start"),
             descriptionRequired: t("timerComposer.descriptionRequired"),
+            billable: billableLabels,
+            notBillable: tBillable("offNote"),
             suggestions: descriptionSuggestions.labels,
           }}
           onValueChange={(value) => {
@@ -338,6 +352,9 @@ export function DaysView({ days, actions }: DaysViewProps) {
         locked: t("card.locked"),
         closed: t("lock.dayClosed"),
         adminModified: t("days.adminModified"),
+        notBillable: tBillable("notBillable"),
+        markBillable: tBillable("markBillable"),
+        markNotBillable: tBillable("markNotBillable"),
         onLeave: t("days.onLeave"),
         holiday: (name) => t("days.holiday", { holiday: name }),
         nothingLogged: t("days.nothingLogged"),
@@ -375,6 +392,7 @@ export function DaysView({ days, actions }: DaysViewProps) {
         const source = entriesById.get(entry.id);
         if (source) actions.continueEntry(source);
       }}
+      onSetEntryBillable={(entry, billable) => actions.setEntryBillable(entry.id, billable)}
       onStopTimer={actions.stopTimer}
     />
   );

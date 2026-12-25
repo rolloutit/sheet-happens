@@ -45,6 +45,13 @@ enum ProjectStatus {
   @@map("project_status")
 }
 
+enum ProjectBillingType {
+  HOURLY    @map("hourly")
+  FIXED_FEE @map("fixed_fee")
+
+  @@map("project_billing_type")
+}
+
 enum EntrySource {
   GRID     @map("grid")
   FORM     @map("form")
@@ -118,12 +125,16 @@ enum RateSource {
 }
 
 enum DocumentType {
-  CONTRACTOR_INVOICE @map("contractor_invoice")
-  REPORT_EXPORT      @map("report_export")
-  PAYSLIP            @map("payslip")
-  HOURS_PROOF        @map("hours_proof")
-  SICK_NOTE          @map("sick_note")
-  ATTENDANCE_EXPORT  @map("attendance_export")
+  CONTRACTOR_INVOICE   @map("contractor_invoice")
+  REPORT_EXPORT        @map("report_export")
+  PAYSLIP              @map("payslip")
+  HOURS_PROOF          @map("hours_proof")
+  SICK_NOTE            @map("sick_note")
+  ATTENDANCE_EXPORT    @map("attendance_export")
+  /// The signed copy of a contractor's order. Admin only: the search and the members never see it.
+  SUBCONTRACTOR_ORDER  @map("subcontractor_order")
+  /// The signed copy of an employment contract amendment. Admin only, like the orders.
+  EMPLOYMENT_AMENDMENT @map("employment_amendment")
 
   @@map("document_type")
 }
@@ -135,6 +146,14 @@ enum DocumentStatus {
   DELETED   @map("deleted")
 
   @@map("document_status")
+}
+
+enum DocumentTextStatus {
+  READY   @map("ready")
+  NO_TEXT @map("no_text")
+  FAILED  @map("failed")
+
+  @@map("document_text_status")
 }
 
 enum InvoiceRole {
@@ -201,6 +220,7 @@ enum NotificationType {
   LEAVE_CHANGED_BY_ADMIN     @map("leave_changed_by_admin")
   LEAVE_HOLIDAYS_UNAVAILABLE @map("leave_holidays_unavailable")
   SICK_NOTE_REMINDER         @map("sick_note_reminder")
+  INACTIVE_MEMBERS_DIGEST    @map("inactive_members_digest")
 
   @@map("notification_type")
 }
@@ -261,4 +281,14 @@ enum AttendanceExportStatus {
   FAILED  @map("failed")
 
   @@map("attendance_export_status")
+}
+
+enum ContractDocumentStatus {
+  DRAFT      @map("draft")
+  /// Its text no longer changes: a later edit makes a new version.
+  DOWNLOADED @map("downloaded")
+  SIGNED     @map("signed")
+  VOID       @map("void")
+
+  @@map("contract_document_status")
 }

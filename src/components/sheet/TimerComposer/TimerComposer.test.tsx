@@ -13,6 +13,8 @@ const labels = {
   recent: "Recent",
   allProjects: "All projects",
   start: "Start timer",
+  billable: { toggle: "Billable to the client", about: "About billable time", explanation: "Why" },
+  notBillable: "Not billable to the client",
   descriptionRequired: "Describe what you are working on.",
   suggestions: { list: "Recent descriptions", count: (n: number) => `${n}`, empty: "None" },
 };
@@ -23,7 +25,11 @@ const projects = [
 ];
 
 function Harness({ onStart }: { onStart: (value: TimerComposerValue) => void }) {
-  const [value, setValue] = useState<TimerComposerValue>({ projectId: "", description: "" });
+  const [value, setValue] = useState<TimerComposerValue>({
+    projectId: "",
+    description: "",
+    billable: true,
+  });
   return (
     <TimerComposer
       projects={projects}
@@ -44,7 +50,27 @@ describe("TimerComposer", () => {
     await user.type(screen.getByRole("combobox", { name: labels.description }), "Sprint planning");
     await user.keyboard("{Enter}");
 
-    expect(onStart).toHaveBeenCalledWith({ projectId: "atlas", description: "Sprint planning" });
+    expect(onStart).toHaveBeenCalledWith({
+      projectId: "atlas",
+      description: "Sprint planning",
+      billable: true,
+    });
+  });
+
+  it("starts a timer that is not billable once the switch is off", async () => {
+    const user = userEvent.setup();
+    const onStart = vi.fn();
+    render(<Harness onStart={onStart} />);
+
+    await user.click(screen.getByRole("button", { name: "Billable to the client" }));
+    await user.type(screen.getByRole("combobox", { name: labels.description }), "Onboarding");
+    await user.keyboard("{Enter}");
+
+    expect(onStart).toHaveBeenCalledWith({
+      projectId: "atlas",
+      description: "Onboarding",
+      billable: false,
+    });
   });
 
   it("refuses an empty description with a message instead of starting", async () => {
@@ -74,7 +100,11 @@ describe("TimerComposer", () => {
     await user.type(screen.getByRole("combobox", { name: labels.description }), "Deploy");
     await user.click(screen.getByRole("button", { name: "Start timer" }));
 
-    expect(onStart).toHaveBeenCalledWith({ projectId: "ops", description: "Deploy" });
+    expect(onStart).toHaveBeenCalledWith({
+      projectId: "ops",
+      description: "Deploy",
+      billable: true,
+    });
   });
 
   it("uses the short placeholder on a phone, keeping the full accessible name", () => {

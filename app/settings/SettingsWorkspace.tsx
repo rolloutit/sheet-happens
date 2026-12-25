@@ -2,6 +2,7 @@
 
 import {
   Bell,
+  Building2,
   FileSpreadsheet,
   KeyRound,
   LockKeyhole,
@@ -10,7 +11,7 @@ import {
   SlidersHorizontal,
   User,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Avatar } from "@/src/components/ui/Avatar";
@@ -22,8 +23,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/src/components/ui/Card";
+import { useHistoryParam } from "@/src/lib/use-history-param";
 import { cn } from "@/src/lib/utils";
 import type { DurationDisplayFormat } from "@/src/lib/formatting";
+import type { InvoiceDetails } from "@/src/lib/invoice-details";
 import type { PayrollSettingsValue } from "@/src/server/attendance/payroll-settings";
 import type { NotificationConfigurationValue } from "@/src/server/notifications";
 import { ApiTokensClient, type ApiTokensClientProps } from "./ApiTokensClient";
@@ -33,6 +36,7 @@ import {
   type LeaveSlackChannelView,
 } from "./LeaveSlackChannelSettingsClient";
 import { NotificationSettingsClient } from "./NotificationSettingsClient";
+import { CompanyDetailsClient } from "./CompanyDetailsClient";
 import { PayrollSettingsClient } from "./PayrollSettingsClient";
 import { ProfilePreferencesClient } from "./ProfilePreferencesClient";
 import { SecuritySettingsClient, type SecuritySettingsClientProps } from "./SecuritySettingsClient";
@@ -44,6 +48,7 @@ export type SettingsSection =
   | "apiTokens"
   | "preferences"
   | "notifications"
+  | "company"
   | "payroll";
 
 export type SettingsWorkspaceProps = {
@@ -63,6 +68,8 @@ export type SettingsWorkspaceProps = {
   apiTokens: ApiTokensClientProps;
   notificationConfiguration?: NotificationConfigurationValue;
   leaveSlackChannel?: LeaveSlackChannelView;
+  /** Admins only: our company as the invoices have to name it. */
+  company?: InvoiceDetails;
   /** Admins only: the accountant section and the month its subject example renders for. */
   payroll?: { value: PayrollSettingsValue; example: { year: number; month: number } };
 };
@@ -76,10 +83,12 @@ export function SettingsWorkspace({
   apiTokens,
   notificationConfiguration,
   leaveSlackChannel,
+  company,
   payroll,
 }: SettingsWorkspaceProps) {
   const t = useTranslations("Settings");
-  const [activeSection, setActiveSection] = useState<SettingsSection>(defaultSection);
+  /* In the URL, so a link to a section also works from this very page (`⌘K`). */
+  const [requestedSection, setActiveSection] = useHistoryParam("section");
   const sections = [
     { id: "profile" as const, icon: User, label: t("sections.profile") },
     { id: "security" as const, icon: ShieldCheck, label: t("sections.security") },
@@ -89,10 +98,24 @@ export function SettingsWorkspace({
     ...(notificationConfiguration
       ? [{ id: "notifications" as const, icon: Bell, label: t("sections.notifications") }]
       : []),
+    ...(company ? [{ id: "company" as const, icon: Building2, label: t("sections.company") }] : []),
     ...(payroll
       ? [{ id: "payroll" as const, icon: FileSpreadsheet, label: t("sections.payroll") }]
       : []),
   ];
+  /* The first default stays: it changes once security setup is complete, and following it would
+     hide the backup codes that setup has just shown. */
+  const [initialSection] = useState(defaultSection);
+  const activeSection: SettingsSection =
+    sections.find(({ id }) => id === requestedSection)?.id ?? initialSection;
+
+  /* Below `md` the sections are stacked on one page, so a requested one is scrolled to instead.
+     The param is dropped afterwards: asking for the same section again has to be a change. */
+  useEffect(() => {
+    if (!requestedSection || window.matchMedia("(min-width: 48rem)").matches) return;
+    document.getElementById(`settings-${requestedSection}`)?.scrollIntoView();
+    setActiveSection(null);
+  }, [requestedSection, setActiveSection]);
 
   return (
     <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start">
@@ -142,6 +165,17 @@ export function SettingsWorkspace({
                 <LeaveSlackChannelSettingsClient {...leaveSlackChannel} />
               ) : null}
             </div>
+          </SettingsPanel>
+        ) : null}
+        {company ? (
+          <SettingsPanel
+            id="company"
+            active={activeSection === "company"}
+            title={t("company.title")}
+            description={t("company.description")}
+            compact
+          >
+            <CompanyDetailsClient value={company} />
           </SettingsPanel>
         ) : null}
         {payroll ? (
@@ -222,7 +256,7 @@ function SettingsPanel({
 
   if (unframed) {
     return (
-      <section id={`settings-${id}`} className={cn("min-w-0", !active && "md:hidden")}>
+      <section id={`settings-${id}`} className={cn("min-w-0 scroll-mt-20", !active && "md:hidden")}>
         {heading}
         {children}
       </section>
@@ -237,7 +271,7 @@ function SettingsPanel({
       {heading}
       <Card density="lg">
         <CardHeader className="block">
-          <CardTitle>{title}</CardTitle>
+          <CardTitle headingLevel={2}>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent>{children}</CardContent>
@@ -249,8 +283,9 @@ function SettingsPanel({
 function ProfilePanel({ member }: { member: SettingsWorkspaceProps["member"] }) {
   const t = useTranslations("Settings.profile");
   return (
-    <div className="grid gap-5">
-      <div className="flex items-center justify-between gap-4">
+    /* `grid-cols-1` is `minmax(0, 1fr)`: an auto track would grow to the untruncated e-mail. */
+    <div className="grid grid-cols-1 gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar name={member.name} initials={member.initials} src={member.avatarSrc} size="lg" />
           <div className="min-w-0">
@@ -284,9 +319,9 @@ function ProfilePanel({ member }: { member: SettingsWorkspaceProps["member"] }) 
 
 function ProfileRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(6rem,0.4fr)_minmax(0,1fr)] items-center gap-4 py-3">
+    <div className="grid grid-cols-[minmax(4.5rem,0.4fr)_minmax(0,1fr)] items-center gap-4 py-3">
       <dt className="text-xs font-semibold uppercase text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-right text-sm font-semibold">{value}</dd>
+      <dd className="min-w-0 text-right text-sm font-semibold [overflow-wrap:anywhere]">{value}</dd>
     </div>
   );
 }
