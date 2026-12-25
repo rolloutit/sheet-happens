@@ -1,0 +1,289 @@
+# QUiCK Integration
+
+Date: 2026-12-24 · Status: All five steps are built. Nothing has been written to QUiCK yet
+
+This repository is public. Names, amounts, identifiers from QUiCK and the API token never go into this
+file, the seed or the tests.
+
+## Why
+
+Accepted contractor invoices and employees' payslips are entered in QUiCK by hand, and each is split over
+cost types (_költségtípus_, one per client project) from the hours logged here. That takes hours every
+month, some invoices are entered weeks late or not at all, and the same rule is not applied to everybody.
+Until step 2 the margin report divided salaries by another rule, so the two never agreed on what a project
+costs.
+
+## Decisions
+
+| Question                          | Decision                                                                          |
+| --------------------------------- | --------------------------------------------------------------------------------- |
+| What decides the split            | Logged hours, for everybody. No fixed percentages per person                      |
+| A project QUiCK does not know yet | The integration creates it there as a cost type                                   |
+| Salary of people who log nothing  | A cost type set per person, chosen from QUiCK's own list or created as new        |
+| The margin report                 | Divides salaries by the same rule as the QUiCK split, instead of its own (step 2) |
+
+Assumed until said otherwise:
+
+- Hours count to the minute, not rounded to quarter hours.
+- Hours on internal projects go to one shared internal cost type.
+- Checking an invoice in QUiCK and paying it stay with a person.
+
+## The split
+
+**Contractor.** The submitted timesheet's snapshot lines, summed by project. Never live entries. Amounts
+are rounded on the running sum, so the lines add up to the timesheet's total.
+
+**Employee.** For each project:
+
+```text
+project share = gross salary × hours on the project ÷ max(norm hours, all logged hours)
+```
+
+- Norm hours are the working days of the month in the person's own work schedule, without public holidays
+  and without days before they joined or after they left. Paid leave stays in the norm.
+- The larger of the two is the divisor, so a part-timer who logs more than their schedule never gets a
+  split above their gross salary.
+- What is left (leave, sick days, time not logged) is the **rest**. It goes to the person's own cost type
+  for the rest, which is the general salary type unless an admin sets another one. It is worked out last,
+  so the lines add up to the gross salary.
+- Somebody who works for one client and logs nothing is therefore booked on that client in full. The
+  setting is one cost type, never a percentage.
+- The gross salary is the one on the payslip, with bonuses and part months. The stored base salary is used
+  only while there is no payslip.
+
+One module works this out, and the QUiCK split, its preview and the margin report all call it.
+
+## Steps
+
+Each step is its own branch and PR into `develop`.
+
+### 1. Split, pairing and preview
+
+Built: `src/server/cost-split` (the rule), `src/server/quick` (client, pairing, preview) and the `QUiCK`
+tab of the reports. The preview opens on the last finished month. A payslip is found by the partner and an
+invoice number of initials and month, like `AE2611`; an invoice by the partner and its number. "Matches"
+allows one forint for each line, or 0.01% of the total, because the split was rounded by hand so far.
+
+- The shared split module, with tests.
+- A read-only QUiCK client that fetches the cost types and partners. The API token is an environment
+  variable, set by a person in `.env.local` and on Railway.
+- Pairing: project → cost type (several projects may share one), member → QUiCK partner, member → cost type
+  for the rest.
+- Both cost type fields list what QUiCK has and offer "Create new" with a name. The last fetched list is
+  kept, so the form also works while QUiCK is down.
+- An admin preview of a month's split, compared with what was booked for past months. This step writes nothing to
+  QUiCK: a new cost type is only marked as to be created.
+
+### 2. Margin report on the same rule
+
+Needs the split and the pairing from step 1, not the sending.
+
+Built: `src/server/margin` calls `src/server/cost-split`, and asks `src/server/quick/rest-targets.ts` where
+the rest of a salary goes. It reads the pairing kept in this app and never asks QUiCK. The report always
+divides the base salary, while the split takes the payslip once there is one, so a month with a bonus
+differs by the bonus.
+
+- An employee's salary is divided by the rule above, instead of over the logged hours alone. A project no
+  longer gets more expensive because somebody logged little.
+- The rest is shown in a row of its own, "Salary not on a project", and counts in the total cost. Employees
+  who logged nothing are part of it, so the separate line they had goes away.
+- When the person's cost type for the rest belongs to exactly one project, the rest counts on that project.
+  Otherwise it stays in that row, under the name of the cost type.
+- The employer contribution stays, in a column of its own. Without it, an employee's cost on a project is
+  the amount in the QUiCK split.
+- The running month counts salary and norm hours up to today.
+- Contractor cost does not change. In a foreign currency it can still differ from QUiCK, because the report
+  uses one exchange rate per month.
+- Past months change as well, because the report is live. The page says which rule it uses.
+- A report filtered by project leaves the rest out, unless it counts on one of those projects, and says so.
+- An employee with neither a base salary on record nor any hours is named in a note. The margin is still
+  shown, without their salary.
+
+### 3. Sending to QUiCK
+
+Built: the table `quick_sends`, the queue in `src/server/quick/sends.ts`, `writer.ts` as the only file that
+changes something in QUiCK, and the tab `Missing invoices`. The queue runs in the notification
+dispatcher's tick. Each kind of document has a `QuickSender` (how it is found, uploaded and booked) and a
+call that asks for it, `requestQuickSend`. Invoices have them since step 4, payslips since step 5.
+
+What keeps a document from being in QUiCK twice:
+
+- One row for each document: kind, person, and the invoice number as numbers are compared, or the month of
+  the payslip. Asking again books the split anew over the same item.
+- Every attempt looks in QUiCK first.
+- The upload is written down before it is made. When its answer is lost, the document is only looked for
+  from then on and never uploaded again. If it does not turn up, the row gives up after eight attempts and
+  the admin is told to look for it. Once somebody uploads it by hand, the daily retry books the split on it.
+- Only a clear refusal by QUiCK allows another upload.
+- A cost type to be created is looked for by name right before, and created only after its cost is there.
+
+An error is kept as a code, never as an answer of QUiCK. The audit log says who was sent and which expense
+it became, without the number and the amount.
+
+The missing invoices are those accepted for the last six months. QUiCK's list leaves out items it calls
+incomplete, also when they have a partner and a number, so both lists are read. The preview of step 1 does
+the same since then.
+
+- One row per document to send, with status, attempts and the last error, after the pattern of
+  `LeaveExternalSync` and its processor.
+- A new cost type, from a project or from a person's setting, is created when the first cost is sent to it,
+  so test projects leave nothing behind. A type with the same name is reused.
+- A list of accepted invoices that are not in QUiCK.
+
+### 4. Contractor invoices
+
+Built: `src/server/quick/invoices.ts` (finding, uploading) and `invoice-lines.ts` (the change to an item).
+An invoice gets in the queue in two ways:
+
+- **When it is accepted**, in the same transaction, on the page or over MCP. Only with
+  `QUICK_SEND_ACCEPTED_INVOICES=true`, which is off by default and separate from the token.
+- **One by one**, with `Send` on `Missing invoices`. This works without the switch.
+
+What is sent:
+
+- The accepted invoices of the person with that number, divided by the lines of their submitted timesheets.
+  A month that is not accepted yet is not counted, so the amounts differ and the invoice waits for it.
+- Totals and VAT stay as they are in QUiCK. The VAT is divided like the net amount, and tags stay.
+- The partner and the number are filled in only where QUiCK has none.
+- An item that is divided like this already is not written at all.
+
+A client project without a pairing gets a cost type of its own name, and is paired with it. When QUiCK has
+one of that name, that is used. When it has one with a **similar** name (a word in common), nothing is
+created and an admin has to choose: two types for one client would divide its costs between them.
+
+What a person has to look at is shown on `Missing invoices`, and nothing is written in the meantime:
+
+| Code               | When                                                                              |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `partner_unpaired` | The contractor has no QUiCK partner. A new one is created in QUiCK by hand        |
+| `project_unpaired` | An internal project without the shared cost type, or a similar name in QUiCK      |
+| `not_read_yet`     | QUiCK has not read the amount from the uploaded file                              |
+| `amount_differs`   | Another net amount or currency than on the timesheets                             |
+| `mixed_vat`        | More than one VAT rate: the hours do not say which part has which                 |
+| `details_differ`   | The same invoice under another partner or none, or with other signs in its number |
+| `several_items`    | More than one item with that partner and number                                   |
+| `excluded`         | Somebody took it out of the accounting                                            |
+| `locked_differs`   | Checked already, with another split. Not tried again until somebody asks          |
+
+The others are tried again: eight times within a day, then once a day.
+
+**A cancellation is not sent.** The invoice it cancels was never accepted here, so it may not be in QUiCK,
+and a cancellation alone would make the costs too low. It stays on the list for a person.
+
+The first live run:
+
+1. Set `QUICK_API_TOKEN` where the app runs, and leave `QUICK_SEND_ACCEPTED_INVOICES` out.
+2. Fill in the pairing of partners and projects.
+3. Choose one invoice on `Missing invoices`, best one with two projects, and have it approved.
+4. Press `Send` and compare the item in QUiCK: totals, VAT, split, tags, partner.
+5. Set `QUICK_SEND_ACCEPTED_INVOICES=true` only when it is right.
+
+The plan was:
+
+- Sent when an invoice is accepted. QUiCK is searched first, because some invoices arrive there from NAV:
+  a match gets only the split, otherwise the PDF is uploaded.
+- One invoice may cover several months. They are joined by partner and invoice number.
+- An item already checked in QUiCK is never changed, because its amounts are locked there. A difference is
+  shown to the admin instead.
+- QUiCK's expense list also leaves out what is excluded from accounting. The search before an upload has to
+  ask for those too, and for incomplete ones.
+- The first live write is one invoice, approved beforehand.
+
+### 5. Payslips
+
+Built: the tab `Payslips` of the QUiCK report, `src/server/quick/payslip-approval.ts` (the gross salary and
+the split an admin approves), `payslips.ts` (finding, uploading), `payslip-item.ts` (the change to an item)
+and the tables `quick_payslip_approvals` and `quick_payslip_shares`.
+
+Nothing is sent on its own. For each uploaded payslip of a finished month:
+
+1. The gross salary is read from the PDF (`src/server/payslips/gross-salary.ts`, the line "Összes
+   járandóság:"), when the name and the month on it are right. Otherwise the field is empty. What is read is
+   shown and not stored.
+2. The admin corrects it or types it in, and looks at the split.
+3. `Approve and send` stores the gross salary and the amount of each cost type, and queues the payslip. When
+   the hours, the pairing or the file changed since the split was shown, the approval is refused and the
+   admin has to look again.
+
+**Exactly the approved split is booked.** Hours that change later do not change it; approving again does.
+Another PDF for the same month, or deleting the payslip, takes the approval back. An upload that is already
+in QUiCK keeps the old PDF, because the API cannot replace the file of an item.
+
+How it is found: the partner, with a number of initials and month like `AE2611`. SZÉP card top-ups have the
+same form and are passed over. Before an upload, these also stop it with `details_differ`:
+
+- an incomplete item of the partner without a number, uploaded since the 20th of the month,
+- an incomplete item without a partner whose file has the person's name, or is called a payslip and has
+  nobody else's name,
+- the same number without a partner, or with this amount under a partner nobody is paired with.
+
+What is written:
+
+| Item                             | Written                                                                                                                                 |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Uploaded from here               | Everything: partner, number, forint, last day of the month, due on the 10th, transfer, amounts, the item's tags of the last payslip     |
+| Entered by somebody, not checked | The split. The rest only where it is empty. Another total than the approved gross salary is `amount_differs`, unless there is no amount |
+| Checked                          | Nothing. Another split is `locked_differs`                                                                                              |
+
+The initials, the tags and the ids of the forint and of the 0% VAT rate are taken from the payslips of the
+last three months in QUiCK, the person's own first. QUiCK has no list of VAT rates to ask for. Without an
+earlier one the initials are made from the name (family name first, one given name).
+
+QUiCK reads an uploaded file later, and leaves the amounts of some payslips empty for good. So an own upload
+is filled in once it has an amount, or 20 minutes after the upload.
+
+The gross salary and the split are pay data: admin only, and not in the audit log, the search, MCP or the
+REST API. The audit log says whose payslip of which month was approved. They stay when a person is
+anonymized, like the payslip and the base salary.
+
+The first live run: steps 1 and 2 of the invoices, then one payslip in `Payslips`, approved beforehand.
+Compare the item in QUiCK: partner, number, dates, total, VAT, split, tags.
+
+The plan was:
+
+- The gross salary is read from the uploaded payslip and confirmed by an admin, who also approves the split
+  before it is sent.
+- Storing the gross salary is new: today the payslip reader deliberately keeps no pay data. Admin only, and
+  never in audit rows, logs, search, MCP or REST.
+- The first live write is one payslip, approved beforehand.
+
+## Open question
+
+Contractors who log hours but have no rate and submit no timesheet have no invoice to accept here. They
+need both before their invoices can be sent.
+
+## Not tried yet
+
+The QUiCK documentation says that uploading, editing the split and creating cost types all work over the
+API. Nothing has been written to it so far. The API has no way to delete an expense, so sending twice has to
+be prevented here. Reading was tried: the search finds a number by a part of it, on the incomplete list
+too, and a checked item says that its amounts cannot be edited.
+
+To see in the first live run:
+
+- How long QUiCK takes to read an uploaded file, and whether it reads the VAT rate.
+- Whether what is written on a payslip stays when QUiCK reads the file afterwards. If it is overwritten, the
+  20 minutes have to be longer.
+- Which day it shows as the issue date of a payslip. The API has no `issued_at` to write, and `created_at`
+  is not described, so it is left out.
+- Whether the gross salary is read from the real payslips. The reader was only tried on made-up ones with
+  the same labels. When it is not, the field is empty and the admin types it in.
+- What it does when an invoice we uploaded arrives from NAV afterwards. If it makes a second item, invoices
+  of Hungarian contractors should wait for NAV instead of being uploaded.
+
+An item from NAV gets the split and no PDF: the API can read the invoice file of an item, but has no call
+that adds one to an item that is there.
+
+## Tests that matter
+
+- The lines add up to the invoice and to the gross salary, for every rounding.
+- A part-timer below and above their schedule, a month with a public holiday, somebody who joins or leaves
+  mid-month, a month with only leave, and no hours at all.
+- For the same month and person, the margin report without the contribution equals the QUiCK split.
+- Sending the same document twice, or after a timeout, leaves one item in QUiCK.
+- A checked item is left alone.
+- What is booked for a payslip is what was approved, also when the hours change in between.
+- Another file takes the approval back, and a split that has changed since it was shown is not approved.
+- The same invoice under another partner, without one, or excluded, is not uploaded next to it.
+- Somebody who logs nothing goes in full to their own cost type, and to the general one without a setting.
+- A cost type chosen as new by two people, or already in QUiCK under that name, is created once.

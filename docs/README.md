@@ -34,6 +34,8 @@ describe work that has since shipped or changed.
 - [Domain model](domain-model.md): entities, state machines, invariants and authorization boundaries.
   Read before changing timesheet, rate or invoice logic.
 - [Database schema](database-schema.md): the PostgreSQL schema design derived from the domain model.
+- [QUiCK integration](quick-integration.md): sending invoices and payslips to
+  QUiCK, split by project, and the rule it shares with the margin report.
 - [Passkey-first security plan](passkey-first-security-plan.md): the sign-in security design.
 - [Dark mode redesign](dark-mode-redesign.md) and [light mode redesign](light-mode-redesign.md): the
   two theme designs.
