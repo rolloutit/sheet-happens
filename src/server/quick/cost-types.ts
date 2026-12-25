@@ -37,6 +37,7 @@ export async function syncQuickCostTypes(
   actor: QuickActor,
   deps: QuickDeps & { now?: Date } = {},
 ): Promise<{ count: number }> {
+  const startedAt = new Date();
   const remote = await fetchQuickCostTypes(deps);
   // An empty answer is a wrong company or a fault, and would mark every pairing as gone.
   if (remote.length === 0) throw new QuickError("invalid_response");
@@ -75,6 +76,8 @@ export async function syncQuickCostTypes(
       where: {
         quickId: { not: null, notIn: remote.map(({ id }) => id) },
         missingSince: null,
+        // The queue may have created one there since the list was read.
+        updatedAt: { lt: startedAt },
       },
       data: { missingSince: now },
     });

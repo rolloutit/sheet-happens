@@ -222,6 +222,20 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("QUiCK pairing in Postgres", ()
     expect(await fetches()).toBe(before + 2);
   });
 
+  it("does not mark a type that the queue created while the list was read", async () => {
+    const name = "Created meanwhile (db test)";
+    const fetch = async () => {
+      await prisma.quickCostType.create({ data: { name, quickId: 10 } });
+      return Response.json({ expense_types: costTypes });
+    };
+    await syncQuickCostTypes(actor(), { ...deps, fetch: fetch as unknown as typeof deps.fetch });
+    const created = () => prisma.quickCostType.findFirstOrThrow({ where: { name } });
+    expect((await created()).missingSince).toBeNull();
+    // The next list does say whether it is there.
+    await syncQuickCostTypes(actor(), deps);
+    expect((await created()).missingSince).not.toBeNull();
+  });
+
   it("saves a pairing, with one new type for two who want the same", async () => {
     const atlas = { id: await typeId("Atlas (db test)") };
     await saveQuickPairing(
