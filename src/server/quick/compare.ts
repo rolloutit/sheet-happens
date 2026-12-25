@@ -81,12 +81,15 @@ export function findInvoice(
   expenses: readonly QuickExpense[],
   partnerId: number,
   invoiceNumber: string,
+  /** The item an admin said is this invoice, whatever number is on it. */
+  confirmedId: number | null = null,
 ): Booked | null {
   const key = invoiceNumberKey(invoiceNumber);
   return joined(
     expenses.filter(
       (expense) =>
-        expense.partnerId === partnerId && invoiceNumberKey(expense.invoiceNumber) === key,
+        expense.id === confirmedId ||
+        (expense.partnerId === partnerId && invoiceNumberKey(expense.invoiceNumber) === key),
     ),
   );
 }

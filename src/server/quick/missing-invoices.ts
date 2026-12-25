@@ -4,10 +4,28 @@ import type { QuickSendStatus } from "@/src/server/db/generated/enums";
 import { invoiceNumberKey } from "@/src/server/invoices/invoice-number";
 import { formatDateOnly, parseDateOnly } from "@/src/server/time-tracking/dates";
 
-import { fetchQuickExpenses, isQuickConfigured, type QuickDeps } from "./client";
-import { DAYS_AFTER_MONTH, findInvoice } from "./compare";
+import {
+  fetchQuickExpense,
+  fetchQuickExpenses,
+  isQuickConfigured,
+  type QuickDeps,
+  type QuickExpenseDetail,
+} from "./client";
+import { DAYS_AFTER_MONTH, findInvoice, fromCents } from "./compare";
 import { QuickError, type QuickErrorCode } from "./errors";
 import { isQuickAutoSendOn } from "./sends";
+
+/** An item in QUiCK that may be the invoice, as somebody can recognize it there. */
+export type QuickSuspect = {
+  expenseId: number;
+  invoiceNumber: string | null;
+  partnerName: string | null;
+  /** Null while QUiCK has not read it. */
+  amount: string | null;
+  currencyCode: string | null;
+  fulfilledOn: string | null;
+  filename: string | null;
+};
 
 /** One accepted invoice of one month. An invoice for two months is in the list with both. */
 export type QuickMissingInvoice = {
@@ -31,6 +49,8 @@ export type QuickMissingInvoice = {
   canSend: boolean;
   /** Where it stands in the queue. Null when it was never put there. */
   send: { status: QuickSendStatus; lastError: QuickErrorCode | null } | null;
+  /** What an admin has to decide about before it can go on. */
+  suspect: QuickSuspect | null;
 };
 
 export type QuickMissingInvoices = {
@@ -73,7 +93,10 @@ export async function getQuickMissingInvoices(
               quickMemberPairing: { select: { partnerId: true } },
               quickSends: {
                 where: { kind: "INVOICE" },
-                select: { documentKey: true, status: true, lastError: true },
+                select: {
+                  ...{ documentKey: true, status: true, lastError: true },
+                  ...{ suspectExpenseId: true, confirmedExpenseId: true },
+                },
               },
             },
           },
@@ -89,12 +112,26 @@ export async function getQuickMissingInvoices(
     return { ...base, invoices: null, quickError: "not_configured" };
   }
 
+  const sendOf = ({ timesheet, invoiceNumber }: (typeof accepted)[number]) => {
+    const key = invoiceNumberKey(invoiceNumber);
+    return timesheet.contractor.quickSends.find(({ documentKey }) => documentKey === key) ?? null;
+  };
   let inQuick: Awaited<ReturnType<typeof fetchQuickExpenses>>;
+  const items = new Map<number, QuickExpenseDetail>();
   try {
     // The fulfilment date of an invoice may also be some weeks after its month.
     inQuick = accepted.length
       ? await fetchQuickExpenses({ from: first, to: shiftDateValue(today, DAYS_AFTER_MONTH) }, deps)
       : { expenses: [], costTypeNames: new Map() };
+    // One by one: their dates and numbers may be wrong there.
+    const named = accepted.flatMap((invoice) => {
+      const send = sendOf(invoice);
+      return [send?.suspectExpenseId, send?.confirmedExpenseId].filter((id) => id != null);
+    });
+    for (const id of new Set(named)) {
+      const item = await fetchQuickExpense(id, deps);
+      if (item) items.set(id, item);
+    }
   } catch (error) {
     if (!(error instanceof QuickError)) throw error;
     return { ...base, invoices: null, quickError: error.code };
@@ -102,17 +139,18 @@ export async function getQuickMissingInvoices(
 
   const invoices = accepted.flatMap((invoice): QuickMissingInvoice[] => {
     const { timesheet, invoiceNumber } = invoice;
-    const { displayName, quickMemberPairing, quickSends } = timesheet.contractor;
+    const { displayName, quickMemberPairing } = timesheet.contractor;
     const partnerId = quickMemberPairing?.partnerId ?? null;
+    const send = sendOf(invoice);
     const isThere =
-      partnerId !== null && findInvoice(inQuick.expenses, partnerId, invoiceNumber) !== null;
-    const key = invoiceNumberKey(invoiceNumber);
-    const send = quickSends.find(({ documentKey }) => documentKey === key) ?? null;
+      items.has(send?.confirmedExpenseId ?? -1) ||
+      (partnerId !== null && findInvoice(inQuick.expenses, partnerId, invoiceNumber) !== null);
     const isDone =
       !send || send.status === "SENT" || (send.status === "SKIPPED" && !send.lastError);
     if (isThere && isDone) return [];
     const isWaiting = send?.status === "PENDING" && !send.lastError;
     const isCancellation = invoice.role === "CANCELLATION";
+    const suspect = items.get(send?.suspectExpenseId ?? -1);
     return [
       {
         ...{ invoiceId: invoice.id, timesheetId: timesheet.id, invoiceNumber },
@@ -124,6 +162,7 @@ export async function getQuickMissingInvoices(
         reason: partnerId === null ? "no_partner" : isThere ? "not_split" : "not_found",
         // Only `sends.ts` writes it, and only codes.
         send: send && { status: send.status, lastError: send.lastError as QuickErrorCode | null },
+        suspect: suspect && !isCancellation ? toSuspect(suspect) : null,
       },
     ];
   });
@@ -135,5 +174,15 @@ export async function getQuickMissingInvoices(
         right.month.localeCompare(left.month) ||
         left.memberName.localeCompare(right.memberName, "hu"),
     ),
+  };
+}
+
+function toSuspect(item: QuickExpenseDetail): QuickSuspect {
+  const amounts = item.lines.flatMap(({ netCents }) => netCents ?? []);
+  return {
+    ...{ expenseId: item.id, invoiceNumber: item.invoiceNumber.trim() || null },
+    ...{ partnerName: item.partnerName, filename: item.filename },
+    ...{ currencyCode: item.currencyCode, fulfilledOn: item.fulfilledOn },
+    amount: amounts.length ? fromCents(amounts.reduce((sum, cents) => sum + cents, 0)) : null,
   };
 }

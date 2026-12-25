@@ -100,6 +100,9 @@ describe("who can reach salaries and identifiers", () => {
       "src/server/invoices/contractor-invoices.ts",
       // Only the two companies' names, addresses and tax numbers, for the admin's invoice review.
       "src/server/invoices/invoice-review.ts",
+      // Only `invoice-parties`: looks for the two parties in a file from QUiCK, and gives back whether
+      // that is the invoice, never the details.
+      "src/server/quick/find-invoice.ts",
       // Checks for an admin first, and gives back only how many orders are open.
       "src/server/users/person-overview.ts",
     ]);

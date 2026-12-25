@@ -63,7 +63,13 @@ export type QuickItemOrigin = {
 };
 /** Null when there is nothing to book any more. */
 export type QuickSender = (
-  row: { memberId: string; documentKey: string },
+  row: {
+    memberId: string;
+    documentKey: string;
+    /** What an admin decided about items that may be this document. */
+    confirmedExpenseId: number | null;
+    otherExpenseIds: number[];
+  },
   deps: QuickDeps,
 ) => Promise<QuickDocument | null>;
 export type QuickSenders = Partial<Record<QuickSendKind, QuickSender>>;
@@ -97,7 +103,7 @@ export async function requestQuickSend(
     create: { ...document, requestedAt: now, nextAttemptAt: now },
     update: {
       ...{ status: "PENDING", attemptCount: 0, lastError: null },
-      ...{ requestedAt: now, nextAttemptAt: now },
+      ...{ requestedAt: now, nextAttemptAt: now, suspectExpenseId: null },
     },
   });
 }
@@ -176,10 +182,10 @@ type SendRow = Awaited<ReturnType<typeof prisma.quickSend.findFirstOrThrow>>;
 async function attempt(row: SendRow, sender: QuickSender, deps: QuickDeps, now: Date) {
   // Somebody may ask for it again while it is being sent: then it stays due with the new content.
   const asRequested = { id: row.id, requestedAt: row.requestedAt };
-  const done = { attemptCount: 0, lastAttemptAt: now, lastError: null };
+  const done = { attemptCount: 0, lastAttemptAt: now, lastError: null, suspectExpenseId: null };
 
   try {
-    const document = await sender({ memberId: row.memberId, documentKey: row.documentKey }, deps);
+    const document = await sender(row, deps);
     const known = document && (await document.find(row.expenseId));
     if (!document || known?.isLocked) {
       if (known) await rememberExpense(row, known.expenseId);
@@ -218,12 +224,13 @@ async function attempt(row: SendRow, sender: QuickSender, deps: QuickDeps, now: 
     const gaveUp = attemptCount >= RETRY_DELAYS_MS.length;
     const delay = gaveUp ? FAILED_RETRY_DELAY_MS : RETRY_DELAYS_MS[attemptCount - 1]!;
     const lastError: QuickErrorCode = error instanceof QuickError ? error.code : "unexpected";
+    const suspectExpenseId = error instanceof QuickError ? error.suspectExpenseId : null;
     console.error(`[quick] Sending ${row.kind} ${row.id} failed.`, lastError, nameOf(error));
     await prisma.quickSend.updateMany({
       where: asRequested,
       data: {
         ...{ status: gaveUp ? "FAILED" : "PENDING", attemptCount, lastError, lastAttemptAt: now },
-        nextAttemptAt: new Date(now.getTime() + delay),
+        ...{ nextAttemptAt: new Date(now.getTime() + delay), suspectExpenseId },
       },
     });
     return gaveUp ? "failed" : "retrying";

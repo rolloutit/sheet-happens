@@ -2,9 +2,11 @@ import { splitTimesheet } from "@/src/server/cost-split";
 import { prisma } from "@/src/server/db/client";
 import { invoiceNumberKey } from "@/src/server/invoices/invoice-number";
 import { getObjectStorage } from "@/src/server/storage";
+import { formatDateOnly } from "@/src/server/time-tracking/dates";
 
-import { fetchQuickExpense, findQuickExpenses, type QuickDeps } from "./client";
+import { fetchQuickExpense, type QuickDeps } from "./client";
 import { QuickError } from "./errors";
+import { findInvoiceItem } from "./find-invoice";
 import { isDividedLike, isRead, planInvoiceChange, type WantedInvoice } from "./invoice-lines";
 import { costTypesOf } from "./project-types";
 import type { QuickSender } from "./sends";
@@ -17,7 +19,8 @@ import { updateQuickExpense, uploadQuickExpense } from "./writer";
  * A cancellation is not sent. It only belongs in the books next to the invoice it cancels, and that
  * one was never accepted here.
  */
-export const sendInvoice: QuickSender = async ({ memberId, documentKey }, deps) => {
+export const sendInvoice: QuickSender = async (row, deps) => {
+  const { memberId, documentKey, confirmedExpenseId, otherExpenseIds } = row;
   const accepted = (
     await prisma.contractorInvoice.findMany({
       where: {
@@ -29,6 +32,7 @@ export const sendInvoice: QuickSender = async ({ memberId, documentKey }, deps) 
         ...{ invoiceNumber: true, timesheetRevisionId: true },
         document: { select: { storageBucket: true, storageKey: true, originalFilename: true } },
         timesheetRevision: { select: { currencyCode: true } },
+        timesheet: { select: { periodStart: true } },
       },
     })
   ).filter(({ invoiceNumber }) => invoiceNumberKey(invoiceNumber) === documentKey);
@@ -53,6 +57,12 @@ export const sendInvoice: QuickSender = async ({ memberId, documentKey }, deps) 
     shares: [...centsByType].map(([id, cents]) => ({ quickId: quickIdOf(id), cents })),
   });
 
+  const readOwnFile = async () => {
+    const { storageBucket: bucket, storageKey: key } = document;
+    return (await (deps.storage ?? getObjectStorage)().getObject({ bucket, key })).body;
+  };
+  const since = accepted.map(({ timesheet }) => formatDateOnly(timesheet.periodStart)).sort()[0]!;
+
   return {
     costTypeIds: [...centsByType.keys()],
 
@@ -61,12 +71,14 @@ export const sendInvoice: QuickSender = async ({ memberId, documentKey }, deps) 
       const known = expenseId === null ? null : await fetchQuickExpense(expenseId, deps);
       const expense =
         known ??
-        (await findItem(
-          wanted(() => null),
+        (await findInvoiceItem(
+          { memberId, wanted: wanted(() => null), since, otherExpenseIds, readOwnFile },
           deps,
         ));
       if (!expense) return null;
-      if (expense.isExcluded) throw new QuickError("excluded");
+      if (expense.isExcluded) {
+        throw new QuickError("excluded", expense.id === confirmedExpenseId ? expense.id : null);
+      }
       // While the file is being read, nothing on it can be changed yet either.
       const isLocked = isRead(expense) && !expense.isEditable;
       if (!isLocked) return { expenseId: expense.id, isLocked, difference: null };
@@ -82,55 +94,22 @@ export const sendInvoice: QuickSender = async ({ memberId, documentKey }, deps) 
     },
 
     async prepareUpload() {
-      const { storageBucket: bucket, storageKey: key, originalFilename: filename } = document;
-      const { body } = await (deps.storage ?? getObjectStorage)().getObject({ bucket, key });
-      return () => uploadQuickExpense({ filename, bytes: body }, deps);
+      const bytes = await readOwnFile();
+      return () => uploadQuickExpense({ filename: document.originalFilename, bytes }, deps);
     },
 
     async book(expenseId, quickIdOf) {
       const expense = await fetchQuickExpense(expenseId, deps);
       if (!expense) throw new QuickError("unclear");
-      const change = planInvoiceChange(expense, wanted(quickIdOf));
+      const options = { isConfirmed: expenseId === confirmedExpenseId };
+      const change = planInvoiceChange(expense, wanted(quickIdOf), options);
       if (!change) return;
       const after = await updateQuickExpense(expenseId, change, deps);
       // The answer has to say that it is divided like this now.
-      if (planInvoiceChange(after, wanted(quickIdOf))) throw new QuickError("unclear");
+      if (planInvoiceChange(after, wanted(quickIdOf), options)) throw new QuickError("unclear");
     },
   };
 };
-
-/** The one item in QUiCK with this partner and number. */
-async function findItem(
-  { partnerId, invoiceNumber, currencyCode, shares }: WantedInvoice,
-  deps: QuickDeps,
-) {
-  const similar = await findQuickExpenses(invoiceNumber, deps);
-  const key = invoiceNumberKey(invoiceNumber);
-  const own = similar.filter(
-    (expense) => expense.partnerId === partnerId && invoiceNumberKey(expense.invoiceNumber) === key,
-  );
-  const counted = own.filter(({ isExcluded }) => !isExcluded);
-  if (counted.length > 1) throw new QuickError("several_items");
-  const match = counted[0] ?? own[0];
-  if (match) {
-    const expense = await fetchQuickExpense(match.id, deps);
-    if (!expense) throw new QuickError("unavailable");
-    return expense;
-  }
-
-  // Someone else may use the same number. The same amount too, or no partner, is this very invoice
-  // under a wrong name or with another sign in its number, and must not be uploaded next to it.
-  const cents = shares.reduce((sum, share) => sum + share.cents, 0);
-  const netOf = (expense: (typeof similar)[number]) =>
-    expense.assignments.reduce((sum, { netCents }) => sum + netCents, 0);
-  const isThisOne = similar.some(
-    (expense) =>
-      expense.partnerId === null ||
-      (expense.currencyCode === currencyCode && Math.abs(netOf(expense) - cents) <= 100),
-  );
-  if (isThisOne) throw new QuickError("details_differ");
-  return null;
-}
 
 /** The lines the timesheets were submitted with, never live entries, added up by cost type. */
 async function divideByHours(

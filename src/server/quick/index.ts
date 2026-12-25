@@ -9,6 +9,7 @@
 export type { QuickPartner } from "./client";
 export type { QuickComparison, QuickPreviewLine } from "./compare";
 export { syncQuickCostTypes, type CostTypeChoice, type QuickActor } from "./cost-types";
+export { decideQuickSuspect } from "./decisions";
 export * from "./errors";
 export * from "./missing-invoices";
 export * from "./pairing";

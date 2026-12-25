@@ -9,6 +9,7 @@ const line = (rest: Partial<QuickExpenseLine> = {}): QuickExpenseLine => ({
 });
 const item = (lines: QuickExpenseLine[], rest: Partial<QuickExpenseDetail> = {}) => ({
   ...{ id: 31, partnerId: 5, invoiceNumber: "E-7", currencyCode: "HUF" },
+  ...{ partnerName: null, filename: null },
   ...{ isExcluded: false, isEditable: true, fulfilledOn: null, dueOn: null },
   ...{ paymentMethod: null, tagIds: [], lines, ...rest },
 });

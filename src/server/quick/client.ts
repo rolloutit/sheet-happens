@@ -24,6 +24,15 @@ export type QuickDeps = {
   env?: Record<string, string | undefined>;
   /** Where the files to be uploaded are. */
   storage?: () => ObjectStorage;
+  /** Reads what stands in a file from QUiCK. */
+  readFile?: (bytes: Uint8Array) => Promise<QuickFileText>;
+};
+/** `isWhole`: nothing in it was left unread, so what is not in the text is not in the file either. */
+export type QuickFileText = {
+  text: string;
+  isWhole: boolean;
+  /** Read from a scan or a photo, where words can be lost without a sign of it. */
+  isPicture?: boolean;
 };
 
 export type QuickRemoteCostType = { id: number; name: string };
@@ -51,6 +60,8 @@ export type QuickExpenseLine = {
 export type QuickExpenseDetail = {
   id: number;
   partnerId: number | null;
+  partnerName: string | null;
+  filename: string | null;
   invoiceNumber: string;
   currencyCode: string | null;
   /** Taken out of the accounting by somebody. */
@@ -114,7 +125,7 @@ const reference = z.object({ id: id.nullish(), name: z.string().nullish() }).nul
 export const expenseDetailSchema = z.object({
   id,
   partner: reference,
-  invoice_number: z.string().nullish(),
+  ...{ invoice_number: z.string().nullish(), artifact_filename: z.string().nullish() },
   currency: reference,
   excluded_from_accounting: z.boolean().nullish(),
   ...{ fulfilled_at: z.string().nullish(), due_at: z.string().nullish() },
@@ -212,6 +223,29 @@ export async function findQuickExpenses(
 }
 
 /**
+ * Everything that got into QUiCK since a day, whatever is written on it: also what has no number, no
+ * partner or a wrong date yet, and what was taken out of the accounting.
+ */
+export async function fetchQuickUploads(
+  since: string,
+  deps: QuickDeps = {},
+): Promise<(QuickExpense & { isExcluded: boolean })[]> {
+  const found = new Map<number, QuickExpense & { isExcluded: boolean }>();
+  for (const isExcluded of [false, true]) {
+    for (const isIncomplete of [false, true]) {
+      const query = {
+        ...{ date_field: "created_at", from_date: since },
+        ...{ is_excluded_from_accounting: `${isExcluded}`, is_incomplete: `${isIncomplete}` },
+      };
+      await eachPage("/2/expenses/", query, expensesSchema, deps, (page) => {
+        for (const expense of toExpenses(page)) found.set(expense.id, { ...expense, isExcluded });
+      });
+    }
+  }
+  return [...found.values()];
+}
+
+/**
  * What may be the payslip of a month: every item with the month in its number, and every incomplete one
  * uploaded since `uploadedSince`, because nobody may have given that one a number yet. With `null` only
  * the first. The caller has to tell whose they are.
@@ -257,6 +291,8 @@ export function toExpenseDetail(expense: z.infer<typeof expenseDetailSchema>): Q
   return {
     id: expense.id,
     partnerId: expense.partner?.id ?? null,
+    partnerName: expense.partner?.name ?? null,
+    filename: expense.artifact_filename || null,
     invoiceNumber: expense.invoice_number ?? "",
     currencyCode: expense.currency?.name ?? null,
     isExcluded: expense.excluded_from_accounting ?? false,
