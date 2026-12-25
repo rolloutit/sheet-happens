@@ -321,6 +321,17 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("payslips to QUiCK in Postgres"
     expect(quick.writes).toEqual([]);
   });
 
+  it("keeps two cost types apart whose names differ only by an accent", async () => {
+    quick.types.push({ id: 3, name: "Qpsálaries" });
+    const { id } = await prisma.quickCostType.create({ data: { name: "Qpsálaries", quickId: 3 } });
+    await saveQuickPairing({ projects: [{ projectId: ids.atlas, costType: { id } }] }, actor());
+    const item = add("TT2306", [line(880_000, 1)]);
+    await approve();
+    expect(await tick()).toMatchObject({ sent: 1 });
+    const { Qpatlas, ...others } = SPLIT;
+    expect(booked(item)).toEqual({ ...others, Qpsálaries: Qpatlas });
+  });
+
   it("uploads an approved payslip once, waits until it is read, and fills it in", async () => {
     earlier();
     await approve();

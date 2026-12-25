@@ -329,14 +329,17 @@ async function workOutSplit(input: PayslipInput, actor: QuickActor, deps: QuickD
   const shareOf = (costTypeId: string | null, newName: string) => {
     const type = types.find(({ id }) => id === costTypeId);
     const costType = type?.name ?? newName;
-    // By name, so that a type keeps its place once it is written down.
-    const known = shares.get(nameKey(costType));
+    const quickId = type?.quickId ?? null;
+    // One that is still to be created goes by name, so that it keeps its place once it is written down.
+    // QUiCK may have two whose names differ only by an accent.
+    const key = quickId === null ? `new:${nameKey(costType)}` : `quick:${quickId}`;
+    const known = shares.get(key);
     if (known) return known;
     const share: Share = {
-      ...{ costTypeId, costType, isNew: (type?.quickId ?? null) === null },
+      ...{ costTypeId, costType, isNew: quickId === null },
       ...{ projects: [], isRest: false, amount: "", cents: 0 },
     };
-    shares.set(nameKey(costType), share);
+    shares.set(key, share);
     return share;
   };
   for (const { projectId, minutes, cents } of paid) {
@@ -353,7 +356,9 @@ async function workOutSplit(input: PayslipInput, actor: QuickActor, deps: QuickD
   }
   const ordered = [...shares].sort(
     ([leftKey, left], [rightKey, right]) =>
-      right.cents - left.cents || leftKey.localeCompare(rightKey),
+      right.cents - left.cents ||
+      nameKey(left.costType).localeCompare(nameKey(right.costType)) ||
+      leftKey.localeCompare(rightKey),
   );
 
   const grossAmount = fromCents(grossCents);
