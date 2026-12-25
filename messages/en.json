@@ -4509,7 +4509,10 @@
       "unexpected": "Something went wrong on our side.",
       "split_changed": "The split has changed since you looked at it: the hours, the pairing or the file are different. Look at it again.",
       "rest_unpaired": "The part of the salary that is on no project has no cost type. Set it in the pairing.",
-      "invalid_amount": "Enter an amount above zero with at most two decimals."
+      "invalid_amount": "Enter an amount above zero with at most two decimals.",
+      "maybe_there": "It is not uploaded until you decide whether the one in QUiCK is this invoice.",
+      "number_differs": "It is in QUiCK under another number: the file there is this invoice. Check which number is right.",
+      "still_comparing": "The files in QUiCK are still being compared with this invoice. It goes on by itself."
     },
     "gaps": {
       "title": "Something is missing, so not every amount has a cost type:",
@@ -4646,7 +4649,27 @@
         "cancel": "Cancel",
         "send": "Send to QUiCK"
       },
-      "byHand": "By hand in QUiCK"
+      "byHand": "By hand in QUiCK",
+      "suspect": {
+        "state": "May already be there",
+        "label": "In QUiCK:",
+        "noNumber": "no invoice number",
+        "noAmount": "no amount yet",
+        "same": {
+          "button": "This is it",
+          "buttonFor": "{number}: this is it in QUiCK",
+          "title": "Is this the same invoice?",
+          "description": "{name}, {number}, {amount}. In QUiCK: {item}. Nothing is uploaded. That item is divided by the hours, and a number or partner that is already on it stays as it is.",
+          "confirm": "Yes, this is it"
+        },
+        "other": {
+          "button": "Another invoice",
+          "buttonFor": "{number}: the one in QUiCK is another invoice",
+          "title": "Is this another invoice?",
+          "description": "{name}, {number}, {amount}. In QUiCK: {item}. That item is left alone and is not asked about again for this invoice. If nothing else looks like it, the PDF is uploaded. An uploaded invoice cannot be deleted from here.",
+          "confirm": "Yes, another one"
+        }
+      }
     },
     "pairing": {
       "subtitle": "Which project and person is which in QUiCK. The pairing is saved here only, and nothing changes in QUiCK. Only admins see it.",
@@ -4703,7 +4726,9 @@
         "saved": "Pairing saved.",
         "fetched": "Cost types fetched.",
         "queued": "The invoice is waiting to be sent. It goes in a minute or two.",
-        "payslipQueued": "The payslip is waiting to be sent. It goes in a minute or two, but QUiCK has to process it first, so it can take half an hour until it is done."
+        "payslipQueued": "The payslip is waiting to be sent. It goes in a minute or two, but QUiCK has to process it first, so it can take half an hour until it is done.",
+        "itemConfirmed": "Saved. That item will be divided in a minute or two.",
+        "itemRuledOut": "Saved. The search goes on in a minute or two."
       },
       "errors": {
         "notAllowed": "Only admins can do this.",

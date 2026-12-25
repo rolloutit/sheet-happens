@@ -15,6 +15,7 @@ import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
 import {
   approvePayslip,
+  decideQuickSuspect,
   getPayslipSplit,
   QuickError,
   requestInvoiceSend,
@@ -25,7 +26,12 @@ import {
 } from "@/src/server/quick";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 
-import type { QuickActionState, QuickPayslipInput, QuickPayslipSplitState } from "./actions.types";
+import type {
+  QuickActionState,
+  QuickPayslipInput,
+  QuickPayslipSplitState,
+  QuickSuspectInput,
+} from "./actions.types";
 
 const costTypeSchema = z
   .union([z.strictObject({ id: z.uuid() }), z.strictObject({ name: z.string().max(200) })])
@@ -53,6 +59,11 @@ const changesSchema = z.strictObject({
     .optional(),
 });
 
+const decisionSchema = z.strictObject({
+  invoiceId: z.uuid(),
+  expenseId: z.number().int().positive(),
+  isSame: z.boolean(),
+});
 const payslipSchema = z.strictObject({
   payslipId: z.uuid(),
   grossAmount: z.string().max(20),
@@ -74,6 +85,15 @@ export async function saveQuickPairingAction(
 /** Puts one accepted invoice in the queue. The next tick of the dispatcher writes it to QUiCK. */
 export async function sendQuickInvoiceAction(invoiceId: string): Promise<QuickActionState> {
   return write("queued", (actor) => requestInvoiceSend(z.uuid().parse(invoiceId), actor));
+}
+
+/** Says whether an item in QUiCK is this invoice. The next tick of the dispatcher goes on with it. */
+export async function decideQuickSuspectAction(
+  input: QuickSuspectInput,
+): Promise<QuickActionState> {
+  return write(input?.isSame ? "itemConfirmed" : "itemRuledOut", (actor) =>
+    decideQuickSuspect(decisionSchema.parse(input), actor),
+  );
 }
 
 /** What each cost type would get of a payslip. Nothing is approved or sent with it. */
@@ -98,7 +118,7 @@ export async function approveQuickPayslipAction(
 }
 
 async function write(
-  success: "fetched" | "saved" | "queued" | "payslipQueued",
+  success: "fetched" | "saved" | "queued" | "payslipQueued" | "itemConfirmed" | "itemRuledOut",
   work: Work<unknown>,
 ): Promise<QuickActionState> {
   const result = await run(work);

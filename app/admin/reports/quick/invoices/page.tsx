@@ -12,7 +12,7 @@ import {
 import { getQuickMissingInvoices } from "@/src/server/quick";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import { ReportTabs } from "../../ReportTabs";
-import { sendQuickInvoiceAction } from "../actions";
+import { decideQuickSuspectAction, sendQuickInvoiceAction } from "../actions";
 import { QuickTabs } from "../QuickTabs";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +40,7 @@ export default async function QuickInvoicesPage() {
           timezone={admin.timezone}
           pairingHref={QUICK_PAIRING_PATH}
           onSend={sendQuickInvoiceAction}
+          onDecide={decideQuickSuspectAction}
         />
       </section>
     </AppShell>
