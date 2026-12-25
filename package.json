@@ -132,7 +132,7 @@
     "eslint-config-next": "16.5.3",
     "eslint-plugin-storybook": "^11.0.7",
     "jsdom": "^31.3.0",
-    "msw": "^2.15.0",
+    "msw": "^3.0.13",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "prisma": "^7.10.1",
