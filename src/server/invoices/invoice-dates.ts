@@ -152,10 +152,8 @@ function readDates(text: string) {
   return { dates, labelled, free, waiting };
 }
 
-export function checkInvoiceDates(
-  plainText: string,
-  { invoiceNumber, period }: { invoiceNumber: string; period: { start: string; end: string } },
-): { issueDate: InvoiceFactStatus; performanceDate: InvoiceFactStatus } {
+/** The dates of an invoice, and which of them is the one it was issued on. */
+function findInvoiceDates(plainText: string, invoiceNumber: string) {
   // The number itself as a whole: `11` is not in `05.11.2026`.
   const number =
     `(?<![${LETTERS_LEFT}\\d][-./]?)` +
@@ -170,23 +168,33 @@ export function checkInvoiceDates(
     : plainText.replace(new RegExp(number, "gu"), (found) => "#".repeat(found.length));
   const { dates, labelled, free, waiting } = readDates(text);
 
+  // `Invoice no. 5 of 30.11.2026`
+  const dated = invoiceNumber.trim()
+    ? dates.find((date) =>
+        afterNumber.test(
+          plainText.slice(Math.max(date.start - invoiceNumber.length - 20, 0), date.start),
+        ),
+      )
+    : undefined;
   const issued =
     labelled.find(({ kind }) => kind === "issue")?.date ??
     labelled.find(({ kind }) => kind === "any")?.date ??
-    // `Invoice no. 5 of 30.11.2026`
-    (invoiceNumber.trim()
-      ? dates.find((date) =>
-          afterNumber.test(
-            plainText.slice(Math.max(date.start - invoiceNumber.length - 20, 0), date.start),
-          ),
-        )
-      : undefined) ??
+    dated ??
     // The labels stand apart from their dates, and there is a date for each of them.
     ((waiting.has("issue") || waiting.has("any")) &&
     free.filter((date) => !date.isRange).length >=
       [waiting.has("issue") || waiting.has("any"), waiting.has("due")].filter(Boolean).length
       ? free.find((date) => !date.isRange)
       : undefined);
+
+  return { text, dates, labelled, dated, issued };
+}
+
+export function checkInvoiceDates(
+  plainText: string,
+  { invoiceNumber, period }: { invoiceNumber: string; period: { start: string; end: string } },
+): { issueDate: InvoiceFactStatus; performanceDate: InvoiceFactStatus } {
+  const { text, dates, labelled, issued } = findInvoiceDates(plainText, invoiceNumber);
 
   const isInPeriod = (day: string) => day >= period.start && day <= period.end;
   const hasPerformanceDate =
@@ -201,6 +209,71 @@ export function checkInvoiceDates(
     issueDate: issued ? "found" : "missing",
     performanceDate: hasPerformanceDate ? "found" : "missing",
   };
+}
+
+/** Days like `2026-11-05`. Null is a day the invoice does not clearly say. */
+export type InvoiceDays = {
+  issuedOn: string | null;
+  performedOn: string | null;
+  dueOn: string | null;
+};
+
+/** Longer than any term of payment here. */
+const LONGEST_TERM_DAYS = 120;
+
+/**
+ * The days themselves, to be entered somewhere. Stricter than the check above: a date counts only next to
+ * its own label, when it can mean one day only and that day makes sense for an invoice of this period.
+ *
+ * Work without a day of its own was done by the end of the period it is for.
+ */
+export function readInvoiceDays(
+  rawText: string,
+  {
+    invoiceNumber,
+    period,
+    uploadedOn,
+  }: {
+    invoiceNumber: string;
+    period: { start: string; end: string };
+    /** It was issued by then. */
+    uploadedOn: string;
+  },
+): InvoiceDays {
+  // Of a file that could not be read nothing is known, not even that it says no day of the work.
+  if (!rawText.trim()) return { issuedOn: null, performedOn: null, dueOn: null };
+  const { text, labelled, dated } = findInvoiceDates(plainLetters(rawText), invoiceNumber);
+  const datesOf = (kind: Kind) =>
+    labelled.filter((label) => label.kind === kind).map(({ date }) => date);
+  const theDay = (found: FoundDate[], from: string, to: string) => {
+    const days = found.map((date) => date.days.filter((day) => day >= from && day <= to));
+    const [day, ...others] = new Set(days.flat());
+    // One that makes no sense says that the label or the date was misread.
+    return day && others.length === 0 && days.every((own) => own.length > 0) ? day : null;
+  };
+
+  const issueDates = [datesOf("issue"), datesOf("any"), dated ? [dated] : []].find(
+    (found) => found.length > 0,
+  );
+  const issuedOn = theDay(issueDates ?? [], period.start, uploadedOn);
+  const latest = addDays(uploadedOn, LONGEST_TERM_DAYS);
+  const performed = datesOf("performance").filter((date) => !date.isRange);
+  return {
+    issuedOn,
+    performedOn:
+      performed.length > 0
+        ? theDay(performed, period.start, latest)
+        : SAME_DAY.test(text)
+          ? issuedOn
+          : period.end,
+    dueOn: theDay(datesOf("due"), issuedOn ?? period.start, latest),
+  };
+}
+
+function addDays(day: string, count: number) {
+  const date = new Date(`${day}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + count);
+  return date.toISOString().slice(0, 10);
 }
 
 /** `Leistungsdatum entspricht Rechnungsdatum` */
