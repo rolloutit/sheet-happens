@@ -40,13 +40,12 @@ export async function suggestPartners(
   const suggestions = new Map<string, QuickPartnerSuggestion>();
   for (const { memberId, memberName, isEmployee } of people) {
     const found = byInvoice.get(memberId);
-    const issuer = found && partnerById.get(found.partnerId);
-    const partner = issuer ?? suggestPerson(memberName, partners, { isEmployee });
-    if (!partner) continue;
-    suggestions.set(memberId, {
-      partner,
-      invoiceNumber: issuer ? found!.invoiceNumber : null,
-    });
+    // When the one on the invoice cannot be offered, somebody with their name is still the wrong one.
+    const partner = found
+      ? partnerById.get(found.partnerId)
+      : suggestPerson(memberName, partners, { isEmployee });
+    if (partner)
+      suggestions.set(memberId, { partner, invoiceNumber: found?.invoiceNumber ?? null });
   }
 
   // One partner cannot be two people, and nothing tells which of them it is.

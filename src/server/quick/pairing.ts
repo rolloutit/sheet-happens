@@ -138,9 +138,9 @@ export async function getQuickPairing(today: string, deps: QuickDeps = {}): Prom
     ?.filter(({ isClient }) => !isClient)
     .map(({ id, name }) => ({ id, name }));
   const taken = new Set(members.map((member) => member.quickMemberPairing?.partnerId));
+  // A row without a partner was saved like that by an admin, who may have declined a suggestion.
   const isOpen = ({ quickMemberPairing: paired }: (typeof members)[number]) =>
-    !paired ||
-    (paired.partnerId === null ? paired.restCostTypeId !== null : clientIds.has(paired.partnerId));
+    !paired || (paired.partnerId !== null && clientIds.has(paired.partnerId));
   const suggestions = partners
     ? await suggestPartners(
         members.filter(isOpen).map(({ id, displayName, currentProfile }) => ({
@@ -257,8 +257,14 @@ async function pairMember(
     rest: known?.restCostType ?? null,
   };
   const after = { ...before };
+  // Somebody else may have decided since the suggestion was shown, also that there is no partner.
   const isOutdated =
-    change.suggestedOver !== undefined && change.suggestedOver !== before.partnerId;
+    change.suggestedOver !== undefined &&
+    (change.suggestedOver !== before.partnerId ||
+      (change.suggestedOver === null && known !== null) ||
+      (await tx.quickMemberPairing.count({
+        where: { partnerId: change.partnerId, memberId: { not: memberId } },
+      })) > 0);
   if (change.partnerId !== undefined && change.partnerId !== before.partnerId && !isOutdated) {
     after.partnerId = change.partnerId;
     after.partnerName = change.partnerId === null ? null : (partners.get(change.partnerId) ?? null);
@@ -269,27 +275,18 @@ async function pairMember(
   if (change.restCostType !== undefined) {
     after.rest = change.restCostType && (await resolveCostType(tx, change.restCostType, actor));
   }
-  // An empty row says that an admin wants no partner here, so nobody is suggested again.
-  const isDeclined = change.partnerId === null && after.rest === null;
-  if (
-    after.partnerId === before.partnerId &&
-    after.rest?.id === before.rest?.id &&
-    !(isDeclined && !known)
-  ) {
-    return;
-  }
+  // The row is kept when it is empty: it says that an admin wants no partner here, so none is suggested.
+  const isDeclined = change.partnerId === null && !known;
+  const isSame = after.partnerId === before.partnerId && after.rest?.id === before.rest?.id;
+  if (isSame && !isDeclined) return;
 
-  if (after.partnerId === null && after.rest === null && !isDeclined) {
-    await tx.quickMemberPairing.delete({ where: { memberId } });
-  } else {
-    const data = {
-      ...{ partnerId: after.partnerId, partnerName: after.partnerName },
-      ...{ restCostTypeId: after.rest?.id ?? null, updatedByMemberId: actor.actorMemberId },
-    };
-    await tx.quickMemberPairing.upsert({
-      ...{ where: { memberId }, create: { memberId, ...data }, update: data },
-    });
-  }
+  const data = {
+    ...{ partnerId: after.partnerId, partnerName: after.partnerName },
+    ...{ restCostTypeId: after.rest?.id ?? null, updatedByMemberId: actor.actorMemberId },
+  };
+  await tx.quickMemberPairing.upsert({
+    ...{ where: { memberId }, create: { memberId, ...data }, update: data },
+  });
   // The id of the partner says who was paired without a name in the log.
   const logged = ({ partnerId, rest }: typeof before) => ({
     ...{ partnerId, restCostType: rest?.name ?? null },

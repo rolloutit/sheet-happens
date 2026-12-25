@@ -240,7 +240,13 @@ function People({ pairing }: { pairing: QuickPairing }) {
   const t = useTranslations("QuickSplit.pairing.people");
   const { edits, edit, submit, form } = useSection<MemberEdit>();
   const { members } = pairing;
-  const changes = members.flatMap((row) => memberChange(row, edits[row.memberId]));
+  // A suggestion gives way once its partner was chosen for somebody else.
+  const chosen = new Set(members.map(({ memberId }) => edits[memberId]?.partnerId));
+  const current = (row: QuickMemberRow) =>
+    edits[row.memberId]?.partnerId === undefined && chosen.has(row.suggestion?.partner.id ?? null)
+      ? { ...row, suggestion: null }
+      : row;
+  const changes = members.flatMap((row) => memberChange(current(row), edits[row.memberId]));
   const suggestedCount = changes.filter((change) => "suggestedOver" in change).length;
 
   // By what is saved, so that nobody moves to another list while they are being edited.
@@ -261,7 +267,7 @@ function People({ pairing }: { pairing: QuickPairing }) {
         {rows.map((row) => (
           <PersonRow
             key={row.memberId}
-            row={row}
+            row={current(row)}
             pairing={pairing}
             edit={edits[row.memberId]}
             onEdit={(next) => edit(row.memberId, (before) => ({ ...before, ...next }))}

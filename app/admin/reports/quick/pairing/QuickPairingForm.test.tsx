@@ -148,6 +148,20 @@ it("saves that a suggestion was wrong", async () => {
   });
 });
 
+it("does not save a suggestion whose partner was chosen for somebody else", async () => {
+  vi.mocked(saveQuickPairingAction).mockResolvedValue({ status: "success", message: "Saved." });
+  const suggestion = { partner: anna, invoiceNumber: null };
+  const members = [person("a", "Anna Példa", { suggestion }), person("b", "Béla Minta")];
+  show({ members, partners });
+  await userEvent.click(partnerOf("Béla Minta"));
+  await userEvent.click(await screen.findByRole("option", { name: anna.name }));
+  expect(partnerOf("Anna Példa")).toHaveTextContent("No partner");
+  await userEvent.click(save());
+  expect(saveQuickPairingAction).toHaveBeenCalledWith({
+    members: [{ memberId: "b", partnerId: 1 }],
+  });
+});
+
 it("folds away who is set already, and then there is nothing to save", () => {
   show({ members: [person("a", "Anna Példa", { partner: anna })], partners });
   expect(screen.getByText("Set (1)")).toBeVisible();

@@ -78,8 +78,9 @@ allows one forint for each line, or 0.01% of the total, because the split was ro
   - otherwise by the name, in any order, with one more given name, or for a contractor with `ev.` or a
     register number next to it. Two that fit as well are no suggestion.
   - A partner that is only a client in QUiCK cannot be chosen. One that was is shown with a warning.
-  - "No partner" is remembered (an empty `quick_member_pairings` row), and nobody is suggested again. Somebody
-    with a rest cost type of their own has no such row, so they are suggested again.
+  - "No partner" is remembered: a `quick_member_pairings` row without a partner gets no suggestion. The same
+    row holds somebody's own rest cost type, so whoever has only that is chosen by hand.
+  - A contractor whose invoice is under a partner that is already somebody else's gets no suggestion.
 - An admin preview of a month's split, compared with what was booked for past months. This step writes nothing to
   QUiCK: a new cost type is only marked as to be created.
 
