@@ -116,6 +116,18 @@ with it and stored Google OAuth tokens are encrypted with it (`encryptOAuthToken
 `src/server/auth/auth.ts`). When you copy a database to another environment, either copy the secret
 byte-for-byte or accept that every restored session and linked Google account breaks.
 
+## Backups
+
+- **Postgres:** scheduled volume backups, daily (kept 6 days), weekly (27 days) and monthly (89 days).
+  They are set on the database's Backups tab. A database created before Railway turned them on by default
+  has none until somebody does, so check it. They live in the same project, and wiping the volume
+  deletes them.
+- **Uploaded files: not backed up. Known gap, future to-do.** Railway buckets have no snapshots and no
+  versioning, and a database backup holds only where the files are. The plan is in
+  [`file-backup.md`](file-backup.md); nothing of it is built.
+
+Take a manual database backup right before a release that brings migrations.
+
 ## Moving a domain between projects
 
 Better Auth derives the passkey RP ID from the hostname (`src/server/auth/auth.ts`) and Google OAuth
