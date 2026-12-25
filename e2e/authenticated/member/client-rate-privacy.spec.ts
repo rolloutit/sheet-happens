@@ -45,6 +45,10 @@ for (const route of [
   "/admin/rates?tab=client-rates&clientRates=missing",
   "/admin/reports/revenue?from=2025-03&to=2025-03",
   "/admin/reports/margin?from=2025-03&to=2025-03",
+  "/admin/reports/quick?month=2025-03",
+  "/admin/reports/quick/payslips?month=2025-03",
+  "/admin/reports/quick/invoices",
+  "/admin/reports/quick/pairing",
 ]) {
   test(`turns a member away from ${route}`, async ({ page }) => {
     await visit(page, route);
