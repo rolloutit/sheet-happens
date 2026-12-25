@@ -71,6 +71,16 @@ allows one forint for each line, or 0.01% of the total, because the split was ro
   for the rest.
 - Both cost type fields list what QUiCK has and offer "Create new" with a name. The list is
   fetched whenever the pairing page is opened, and the last one is kept, so the form also works while QUiCK is down.
+- The partner is the name somebody's payslips or invoices are under in QUiCK: an employee's own name, a
+  contractor's company. It only tells which item is whose; the split comes from the hours. Whoever has none
+  yet is suggested one, filled in on the form and saved by an admin:
+  - by an accepted invoice of the last six months that is in QUiCK with the same number and net amount,
+  - otherwise by the name, in any order, with one more given name, or for a contractor with `ev.` or a
+    register number next to it. Two that fit as well are no suggestion.
+  - A partner that is only a client in QUiCK cannot be chosen. One that was is shown with a warning.
+  - "No partner" is remembered: a `quick_member_pairings` row without a partner gets no suggestion. The same
+    row holds somebody's own rest cost type, so whoever has only that is chosen by hand.
+  - A contractor whose invoice is under a partner that is already somebody else's gets no suggestion.
 - An admin preview of a month's split, compared with what was booked for past months. This step writes nothing to
   QUiCK: a new cost type is only marked as to be created.
 

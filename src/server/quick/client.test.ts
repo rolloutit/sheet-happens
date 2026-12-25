@@ -49,11 +49,14 @@ describe("QUiCK client", () => {
         next: "https://elsewhere.example/1/partners?page=2&page_size=200",
         results: [{ id: 1, name: "Anna Example", account_number: "123" }],
       }),
-      json({ next: null, results: [{ id: 2, name: "Bence Example" }] }),
+      json({
+        next: null,
+        results: [{ id: 2, name: "Client Ltd.", is_customer: true, is_vendor: false }],
+      }),
     );
     expect(await fetchQuickPartners(deps)).toEqual([
-      { id: 1, name: "Anna Example" },
-      { id: 2, name: "Bence Example" },
+      { id: 1, name: "Anna Example", isClient: false },
+      { id: 2, name: "Client Ltd.", isClient: true },
     ]);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "https://api.quick.riport.co.hu/1/partners/?page_size=200",

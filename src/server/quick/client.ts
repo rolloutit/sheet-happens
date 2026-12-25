@@ -37,6 +37,8 @@ export type QuickFileText = {
 
 export type QuickRemoteCostType = { id: number; name: string };
 export type QuickPartner = { id: number; name: string };
+/** `isClient`: only ever billed by us, so no invoice or payslip is under their name. */
+export type QuickListedPartner = QuickPartner & { isClient: boolean };
 export type QuickExpense = {
   id: number;
   partnerId: number | null;
@@ -93,7 +95,12 @@ export type QuickPayslipItem = {
 const id = z.number().int();
 const named = z.object({ id, name: z.string() });
 const costTypesSchema = z.object({ expense_types: z.array(named) });
-const partnersSchema = z.object({ next: z.string().nullish(), results: z.array(named) });
+const partnersSchema = z.object({
+  next: z.string().nullish(),
+  results: z.array(
+    named.extend({ is_customer: z.boolean().nullish(), is_vendor: z.boolean().nullish() }),
+  ),
+});
 const expensesSchema = z.object({
   next: z.string().nullish(),
   results: z.object({
@@ -152,11 +159,17 @@ export async function fetchQuickCostTypes(deps: QuickDeps = {}): Promise<QuickRe
   return expense_types;
 }
 
-/** Only the id and the name: bank accounts and addresses have no business here. */
-export async function fetchQuickPartners(deps: QuickDeps = {}): Promise<QuickPartner[]> {
-  const partners: QuickPartner[] = [];
+/** Only the id, the name and the kind: bank accounts and addresses have no business here. */
+export async function fetchQuickPartners(deps: QuickDeps = {}): Promise<QuickListedPartner[]> {
+  const partners: QuickListedPartner[] = [];
   await eachPage("/1/partners/", {}, partnersSchema, deps, (page) => {
-    partners.push(...page.results.map(({ id, name }) => ({ id, name })));
+    partners.push(
+      ...page.results.map(({ id, name, is_customer, is_vendor }) => ({
+        ...{ id, name },
+        // Left empty on some of them, and then it says nothing.
+        isClient: is_customer === true && is_vendor === false,
+      })),
+    );
   });
   return partners;
 }
