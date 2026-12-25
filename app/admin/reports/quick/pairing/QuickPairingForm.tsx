@@ -2,7 +2,7 @@
 
 import { RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
@@ -49,7 +49,19 @@ function CostTypeList({ pairing, timezone }: { pairing: QuickPairing; timezone: 
   const locale = useLocale();
   const { result, pending, run } = useQuickAction();
   const { isConfigured, costTypesSyncedAt, partnersError } = pairing;
+  const isFetched = useRef(false);
+
+  // The page opens at once with the list that was kept, and the fresh one takes its place.
+  useEffect(() => {
+    if (!isConfigured || isFetched.current) return;
+    isFetched.current = true;
+    // A lost connection must not take the whole page away, as nobody pressed anything.
+    const failed = { status: "error", message: t("errors.failed") } as const;
+    run(() => fetchQuickCostTypesAction().catch(() => failed), { isQuiet: true });
+  });
   const known = pairing.costTypes.filter(({ state }) => state === "known").length;
+  // When QUiCK is down, both lists fail for the same reason, and once is enough to say it.
+  const isRepeated = partnersError !== null && result?.message === tErrors(partnersError);
 
   return (
     <Section
@@ -64,7 +76,9 @@ function CostTypeList({ pairing, timezone }: { pairing: QuickPairing; timezone: 
           : t("list.never")
       }
     >
-      {result ? <ResultBanner tone={result.status}>{result.message}</ResultBanner> : null}
+      {result && !isRepeated ? (
+        <ResultBanner tone={result.status}>{result.message}</ResultBanner>
+      ) : null}
       {partnersError ? (
         <ResultBanner tone={isConfigured ? "warning" : "info"}>
           {tErrors(partnersError)} {t("list.partnersMissing")}
@@ -431,10 +445,7 @@ function useSection<Edit>() {
   return {
     ...{ edits, edit },
     submit: (changes: QuickPairingChanges) =>
-      run(
-        () => saveQuickPairingAction(changes),
-        () => setEdits({}),
-      ),
+      run(() => saveQuickPairingAction(changes), { onSuccess: () => setEdits({}) }),
     form: { result, pending, isChanged: Object.keys(edits).length > 0 },
   };
 }
@@ -443,13 +454,17 @@ function useQuickAction() {
   const [result, setResult] = useState<QuickActionState | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function run(action: () => Promise<QuickActionState>, onSuccess?: () => void) {
+  /** `isQuiet`: nobody asked for it by hand, so only an error is worth a message. */
+  function run(
+    action: () => Promise<QuickActionState>,
+    { onSuccess, isQuiet = false }: { onSuccess?: () => void; isQuiet?: boolean } = {},
+  ) {
     setResult(null);
     startTransition(async () => {
       const next = await action();
       // Together with the saved rows from the server, so the old values never show in between.
       startTransition(() => {
-        setResult(next);
+        setResult(isQuiet && next.status === "success" ? null : next);
         if (next.status === "success") onSuccess?.();
       });
     });
