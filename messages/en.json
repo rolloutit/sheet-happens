@@ -76,7 +76,8 @@
         "margin": "Margin report",
         "manual": "Help: Manual",
         "connector": "Help: Claude connector",
-        "api": "Help: REST API"
+        "api": "Help: REST API",
+        "quick": "QUiCK split"
       },
       "searching": "Searching...",
       "failed": "Data search failed just now. Pages and functions still work.",
@@ -3039,7 +3040,14 @@
         "employer_contribution__deleted": "Employer contribution removed",
         "exchange_rate__created": "Exchange rate added",
         "exchange_rate__updated": "Exchange rate corrected",
-        "exchange_rate__deleted": "Exchange rate removed"
+        "exchange_rate__deleted": "Exchange rate removed",
+        "quick_cost_types__fetched": "QUiCK cost types fetched",
+        "quick_cost_types__created": "Cost type created in QUiCK",
+        "quick_pairing__project_changed": "QUiCK pairing of a project changed",
+        "quick_pairing__member_changed": "QUiCK pairing of a person changed",
+        "quick_pairing__settings_changed": "QUiCK general settings changed",
+        "quick_send__sent": "Sent to QUiCK",
+        "quick_send__requested": "Asked to be sent to QUiCK"
       },
       "targets": {
         "transferred_workday": "Transferred workday",
@@ -3076,7 +3084,9 @@
         "project_fee": "Project fee",
         "base_salary_period": "Base salary",
         "employer_contribution": "Employer contribution",
-        "exchange_rate": "Exchange rate"
+        "exchange_rate": "Exchange rate",
+        "quick_pairing": "QUiCK pairing",
+        "quick_send": "Sent to QUiCK"
       }
     },
     "client": {
@@ -4291,7 +4301,8 @@
       "label": "Reports",
       "hours": "Hours",
       "revenue": "Revenue",
-      "margin": "Margin"
+      "margin": "Margin",
+      "quick": "QUiCK"
     },
     "filters": {
       "from": "From month",
@@ -4367,6 +4378,7 @@
     "stats": {
       "revenue": "Revenue",
       "cost": "Cost",
+      "contribution": "{amount} of it is employer contribution",
       "margin": "Margin",
       "ratio": "{percent} of the revenue"
     },
@@ -4388,7 +4400,8 @@
       "month": "Month",
       "hours": "Hours",
       "revenue": "Revenue",
-      "cost": "Cost",
+      "pay": "Pay",
+      "contribution": "Contribution",
       "margin": "Margin",
       "ratio": "Margin %"
     },
@@ -4405,8 +4418,12 @@
       "exchangeRate": "{currency} ({month})",
       "enterSettings": "Enter it below"
     },
-    "unlogged": "{people, plural, one {# employee} other {# employees}} logged no hours in one or more months. Their salary for those months, {amount}, is not in the figures above.",
-    "unloggedIncomplete": "{people, plural, one {# employee} other {# employees}} logged no hours in one or more months. Their salary for those months is not in the figures above. Its amount is shown once nothing is missing for it.",
+    "rest": "Salary not on a project",
+    "restCostType": "QUiCK cost type: {name}",
+    "restLeftOut": "The report is filtered by project, so salary that is not on a project is left out.",
+    "withoutSalary": "No base salary is entered for: {names}. They logged no hours either, so the cost does not include their salary.",
+    "holidaysMissing": "The public holidays of one or more years are not known, so the contracted time may be too high and the salary on projects too low.",
+    "rule": "The gross salary of an employee is divided by hours, the same way as in the QUiCK split: over the contracted time of the month, or over all logged hours when there are more. What is left (leave, sick days, time not logged) is in the row “Salary not on a project”, or on the project that the QUiCK cost type set for it belongs to. Past months are worked out the same way.",
     "fixedFeeLeftOut": "The fee of a fixed-fee project belongs to no single person, so these projects are left out while the report is filtered by member.",
     "fixedFeeNotInTable": "Fixed-fee projects are not in this table, because their fee belongs to no single person.",
     "empty": {
@@ -4453,6 +4470,246 @@
       "invalid_rate": "Enter a number above 0, with at most four decimals.",
       "invalid_month": "Choose a month.",
       "failed": "It could not be saved. Try again."
+    }
+  },
+  "QuickSplit": {
+    "subtitle": "How the salaries and contractor fees of a finished month divide over the cost types of QUiCK, based on logged hours, and what is in QUiCK now. This page only reads from QUiCK. Only admins see it.",
+    "tabs": {
+      "label": "QUiCK",
+      "preview": "Preview",
+      "payslips": "Payslips",
+      "invoices": "Missing invoices",
+      "pairing": "Pairing"
+    },
+    "month": "Month",
+    "loading": "Loading from QUiCK…",
+    "notCompared": "The split is shown, but there is nothing to compare it with.",
+    "quickErrors": {
+      "not_configured": "QUiCK is not connected: the access token is missing.",
+      "unauthorized": "QUiCK did not accept the access token.",
+      "rate_limited": "QUiCK received too many requests. Try again in a minute.",
+      "unavailable": "QUiCK cannot be reached right now. Try again later.",
+      "invalid_response": "QUiCK sent an answer that cannot be processed.",
+      "rejected": "QUiCK did not accept what it was sent.",
+      "unclear": "It may have arrived in QUiCK, so it is not sent again. Look for it there, and upload it by hand if it is missing.",
+      "cost_type_gone": "One of the cost types is no longer in QUiCK. Choose another one in the pairing.",
+      "invalid_name": "Give the new cost type a name of at most 100 characters.",
+      "unknown_cost_type": "The chosen cost type no longer exists. Reload the page.",
+      "unknown_partner": "The chosen partner is not in QUiCK. Reload the page.",
+      "not_found": "This no longer exists or has changed meanwhile. Reload the page.",
+      "partner_unpaired": "This person is not paired with a QUiCK partner. Set it in the pairing. If QUiCK does not know them yet, their first invoice or payslip has to be uploaded there.",
+      "project_unpaired": "It is not clear which cost type one of the projects belongs to. Choose it in the pairing.",
+      "not_read_yet": "QUiCK has not processed the uploaded file yet, or does not let it be changed. It is tried again later. If it is an invoice and the amount never appears there, enter it there by hand and it will be divided from here.",
+      "amount_differs": "QUiCK has another amount or currency than what was approved here. Check which one is right.",
+      "mixed_vat": "The invoice has more than one VAT rate, so it has to be divided by hand in QUiCK.",
+      "details_differ": "QUiCK has an item that may be this one, but with another partner or number, or without one. Correct it there or in the pairing.",
+      "several_items": "QUiCK has more than one item with this partner and number. Check which one is needed.",
+      "excluded": "Somebody took this item out of the accounting in QUiCK, so it is left alone.",
+      "locked_differs": "It is already checked in QUiCK, but divided in another way than here. It is not changed.",
+      "unexpected": "Something went wrong on our side.",
+      "split_changed": "The split has changed since you looked at it: the hours, the pairing or the file are different. Look at it again.",
+      "rest_unpaired": "The part of the salary that is on no project has no cost type. Set it in the pairing.",
+      "invalid_amount": "Enter an amount above zero with at most two decimals."
+    },
+    "gaps": {
+      "title": "Something is missing, so not every amount has a cost type:",
+      "projects": "These projects have no cost type: {names}.",
+      "salaryCostType": "No cost type is set for the part of the salaries that is on no project.",
+      "openPairing": "Open the pairing"
+    },
+    "holidaysMissing": "The public holidays of this year are not known, so the contracted time may be too high.",
+    "withoutTimesheet": "Logged hours but submitted no timesheet, so there is nothing to divide: {names}.",
+    "empty": {
+      "title": "Nothing to divide",
+      "description": "This month has no salary and no submitted timesheet."
+    },
+    "views": {
+      "label": "Who is shown",
+      "all": "Everybody ({count})",
+      "open": "Not matching ({count})"
+    },
+    "allMatch": "Everybody's split matches what is in QUiCK.",
+    "kinds": {
+      "EMPLOYEE": "Employee",
+      "CONTRACTOR": "Contractor"
+    },
+    "comparison": {
+      "matches": "Matches",
+      "differs": "Differs",
+      "not_found": "Not found in QUiCK",
+      "no_partner": "Not paired with a partner",
+      "incomplete": "Cost type missing",
+      "no_invoice": "No invoice uploaded",
+      "shared_invoice": "The invoice covers several months",
+      "other_currency": "In another currency in QUiCK",
+      "not_checked": "Not compared",
+      "not_split": "Not divided"
+    },
+    "amountMissing": "The gross salary is not known",
+    "amountFrom": {
+      "payslip": "{amount} on the payslip in QUiCK",
+      "base_salary": "{amount} base salary, until there is a payslip",
+      "timesheet": "{amount} on the submitted timesheet"
+    },
+    "hours": "{hours} logged",
+    "hoursOfNorm": "{hours} logged of {norm} contracted",
+    "invoice": "Invoice: {number}",
+    "tableOf": "Costs of {name} by cost type",
+    "columns": {
+      "costType": "Cost type",
+      "calculated": "Calculated",
+      "booked": "In QUiCK",
+      "difference": "Difference"
+    },
+    "rest": "on no project",
+    "noCostType": "No cost type",
+    "unknown": "Not known",
+    "states": {
+      "pending": "To be created",
+      "missing": "No longer in QUiCK"
+    },
+    "payslips": {
+      "subtitle": "Send the uploaded payslips to QUiCK, divided by the hours. You approve the gross salary and the split, and nothing is sent on its own. Only admins see it.",
+      "empty": "No payslips are uploaded for this month.",
+      "notChecked": "So it is not known which payslips are already there.",
+      "noPartner": "The payslip of somebody who is not paired with a partner cannot be sent.",
+      "table": "Payslips of the month",
+      "columns": {
+        "person": "Person",
+        "gross": "Gross salary",
+        "state": "State",
+        "split": "Split"
+      },
+      "grossOf": "Gross salary of {name}",
+      "source": {
+        "read": "read from the PDF, check it",
+        "unread": "could not be read from the PDF, enter it",
+        "approved": "approved",
+        "typed": "entered by you"
+      },
+      "inQuick": {
+        "found": "In QUiCK",
+        "not_found": "Not found in QUiCK",
+        "no_partner": "Not paired with a partner"
+      },
+      "send": {
+        "PENDING": "Waiting to be sent",
+        "SENT": "Sent",
+        "FAILED": "Could not be sent",
+        "SKIPPED": "Not sent"
+      },
+      "approved": "Approved by {name}, {time}",
+      "replaced": "Another PDF was uploaded after it was sent. Approve it again: the amounts are updated, but QUiCK keeps the old PDF.",
+      "look": "See split",
+      "lookAt": "See the split of the payslip of {name}",
+      "confirm": {
+        "title": "Payslip of {name}",
+        "description": "Gross salary: {amount}.",
+        "table": "Split over the cost types",
+        "amount": "Amount",
+        "newTypes": "What is not in QUiCK yet is created there with the name of the project.",
+        "effect": "Exactly this is booked, even if the hours change later. If the payslip is already there, it is only completed and divided. Otherwise the PDF is uploaded too. An uploaded item cannot be deleted from here.",
+        "approve": "Approve and send"
+      }
+    },
+    "invoices": {
+      "subtitle": "The accepted contractor invoices that are not in QUiCK, or are there and could not be divided. They are looked for by partner and invoice number. Only admins see it.",
+      "checked": "{count, plural, =0 {No accepted invoices} one {# accepted invoice} other {# accepted invoices}} for the months from {from} to {to}.",
+      "missing": "{count} of them {count, plural, one {is} other {are}} not in QUiCK.",
+      "nothingMissing": "Every one of them is in QUiCK.",
+      "notChecked": "So it is not known which invoices are missing.",
+      "noPartner": "The invoices of people who are not paired with a partner cannot be looked for, so they may be there.",
+      "table": "Accepted invoices not in QUiCK",
+      "cancellation": "Cancellation",
+      "columns": {
+        "invoice": "Invoice",
+        "accepted": "Accepted",
+        "amount": "Amount",
+        "state": "State",
+        "send": "Send"
+      },
+      "send": {
+        "PENDING": "Waiting to be sent",
+        "SENT": "Already sent",
+        "FAILED": "Could not be sent",
+        "SKIPPED": "Not sent"
+      },
+      "notSplit": "{count} {count, plural, one {is} other {are}} there, but not divided by the hours.",
+      "sendsOnAccept": "A contractor invoice is sent when it is accepted.",
+      "sendsByHand": "Accepted invoices do not go to QUiCK on their own. You can send them one by one.",
+      "sendButton": "Send",
+      "sendOne": "Send {number} to QUiCK",
+      "confirm": {
+        "title": "Send it to QUiCK?",
+        "description": "{name}, {number}, {amount}. If it is already there, it is only divided by the hours. Otherwise the PDF is uploaded too. An uploaded invoice cannot be deleted from here.",
+        "close": "Close dialog",
+        "cancel": "Cancel",
+        "send": "Send to QUiCK"
+      },
+      "byHand": "By hand in QUiCK"
+    },
+    "pairing": {
+      "subtitle": "Which project and person is which in QUiCK. The pairing is saved here only, and nothing changes in QUiCK. Only admins see it.",
+      "save": "Save",
+      "list": {
+        "title": "Lists from QUiCK",
+        "synced": "{count} cost types, last fetched on {date}.",
+        "never": "The cost types have not been fetched from QUiCK yet.",
+        "fetch": "Fetch the cost types",
+        "partnersMissing": "Until then the existing pairing stays, but no new partner can be chosen."
+      },
+      "general": {
+        "title": "General settings",
+        "description": "These count when the person or the project has no cost type of its own.",
+        "salaryCostType": "Salaries",
+        "salaryCostTypeHint": "For the part of a salary that is on no project: leave, sick days and time not logged.",
+        "internalCostType": "Internal projects",
+        "internalCostTypeHint": "For the hours logged on internal projects."
+      },
+      "projects": {
+        "title": "Projects",
+        "description": "The cost of the hours goes to the cost type you choose here. Several projects may share one.",
+        "suggest": "{count, plural, one {Fill in # cost type with the same name} other {Fill in # cost types with the same name}}",
+        "internal": "Internal",
+        "costTypeOf": "Cost type of {project}",
+        "internalType": "Same as internal projects: {name}"
+      },
+      "people": {
+        "title": "People",
+        "description": "The partner tells whose payslip or invoice is whose. For an employee you can also set where the part of the salary goes that is on no project. The whole salary of somebody who logs no hours goes there.",
+        "suggest": "{count, plural, one {Fill in # partner with the same name} other {Fill in # partners with the same name}}",
+        "employee": "Employee",
+        "contractor": "Contractor",
+        "partnerOf": "Partner of {name}",
+        "noPartner": "No partner",
+        "searchPartner": "Search partners…",
+        "noPartnerFound": "No such partner",
+        "restOf": "Salary of {name} on no project",
+        "generalRest": "General: {name}",
+        "generalRestUnset": "General (not set)"
+      },
+      "field": {
+        "none": "No cost type",
+        "create": "Create new…",
+        "search": "Search cost types…",
+        "noneFound": "No such cost type",
+        "newName": "Name of the new cost type",
+        "newNameOf": "{field}: name of the new cost type",
+        "createHint": "It is not created in QUiCK yet, only marked as to be created.",
+        "pending": "To be created in QUiCK",
+        "missing": "No longer in QUiCK"
+      },
+      "success": {
+        "saved": "Pairing saved.",
+        "fetched": "Cost types fetched.",
+        "queued": "The invoice is waiting to be sent. It goes in a minute or two.",
+        "payslipQueued": "The payslip is waiting to be sent. It goes in a minute or two, but QUiCK has to process it first, so it can take half an hour until it is done."
+      },
+      "errors": {
+        "notAllowed": "Only admins can do this.",
+        "fixFields": "Check what you entered.",
+        "failed": "It did not work. Try again."
+      }
     }
   },
   "SettingsActions": {
