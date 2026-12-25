@@ -5792,7 +5792,14 @@ védelmét.`, with no English text on it.
   something in the form while the list is still being fetched: the choice stays.
 - With a wrong `QUICK_API_TOKEN` the page still opens with the kept list and says what went wrong.
 - Open `Pairing` twice with nothing changed in QUiCK: the audit log has no new `QUiCK cost types fetched`.
-- The buttons that fill in the same names only change the form; nothing is saved until `Save`.
+- The button that fills in the same names under `Projects` only changes the form; nothing is saved until `Save`.
+- `People` explains the partner with an example for a contractor and an employee. `No partner yet` is on top,
+  then `Suggested`, and `Set` is folded in. Somebody suggested is filled in already, with the reason under the
+  field: their name, or the number of an accepted invoice that is under that company in QUiCK.
+- One `Save` saves every suggestion, and they move to `Set`. Set one to `No partner` first: after it they are
+  in `No partner yet`, also after a reload.
+- A company that is only a client in QUiCK is not in the list of partners. Somebody it was chosen for earlier
+  is not under `Set`, and the row says why.
 - Choose `Create new…` for two projects with the same new name and save: both show the same type as `To be
 created`, and no new cost type appears in QUiCK. Take it off both projects: it is gone from the list.
 - `Preview` of a past month with a payslip: the gross salary is the one booked in QUiCK, and the lines add
