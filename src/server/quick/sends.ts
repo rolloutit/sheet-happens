@@ -52,7 +52,7 @@ export type QuickDocument = {
   book: (
     expenseId: number,
     quickIdOf: (costTypeId: string) => number,
-    item: QuickItemOrigin,
+    item: QuickItemOrigin & { now: Date },
   ) => Promise<void>;
 };
 export type QuickItemOrigin = {
@@ -207,7 +207,7 @@ async function attempt(row: SendRow, sender: QuickSender, deps: QuickDeps, now: 
       return quickId;
     };
     const uploadedMsAgo = uploadedAt ? now.getTime() - uploadedAt.getTime() : Infinity;
-    await document.book(expenseId, quickIdOf, { isOwnUpload, uploadedMsAgo });
+    await document.book(expenseId, quickIdOf, { isOwnUpload, uploadedMsAgo, now });
 
     await prisma.$transaction(async (tx) => {
       await tx.quickSend.update({ where: { id: row.id }, data: { sentAt: now } });

@@ -30,10 +30,12 @@ export function isDividedLike(expense: QuickExpenseDetail, shares: readonly Invo
   return [...left.values()].every((cents) => Math.abs(cents) <= tolerance);
 }
 
+/** QUiCK reads a file some minutes after it got it, and what is written before that may be lost. */
+export const READING_TIME_MS = 20 * 60_000;
+
+/** A line may be empty when the amount was entered on another one. The total is compared anyway. */
 export const isRead = ({ lines }: QuickExpenseDetail) =>
-  lines.length > 0 &&
-  lines.every(({ netCents }) => netCents !== null) &&
-  lines.some(({ netCents }) => netCents !== 0);
+  lines.some(({ netCents }) => netCents !== null && netCents !== 0);
 
 /**
  * What to change on the item so that it is divided by the hours. Null when nothing is.
@@ -44,8 +46,12 @@ export const isRead = ({ lines }: QuickExpenseDetail) =>
 export function planInvoiceChange(
   expense: QuickExpenseDetail,
   wanted: WantedInvoice,
-  /** An admin said that it is this invoice, so another number or partner on it is left as it is. */
-  { isConfirmed = false } = {},
+  {
+    /** An admin said that it is this invoice, so another number or partner on it is left as it is. */
+    isConfirmed = false,
+    /** Its amounts are not in QUiCK yet, so its lines are to be written in any case. */
+    isFilledIn = false,
+  } = {},
 ): QuickExpenseChange | null {
   if (!isRead(expense)) throw new QuickError("not_read_yet");
   const { lines } = expense;
@@ -71,7 +77,7 @@ export function planInvoiceChange(
     ...(expense.partnerId === null ? { partner: wanted.partnerId } : {}),
     ...(hasNumber ? {} : { invoice_number: wanted.invoiceNumber }),
   };
-  if (!isDividedLike(expense, wanted.shares)) {
+  if (isFilledIn || !isDividedLike(expense, wanted.shares)) {
     change.assignments = divide(lines, net, wanted);
   }
   return Object.keys(change).length > 0 ? change : null;
@@ -81,7 +87,7 @@ function divide(lines: readonly QuickExpenseLine[], net: number, wanted: WantedI
   // Which part has which rate is not something the hours can tell.
   if (new Set(lines.map(({ vatId }) => vatId)).size > 1) throw new QuickError("mixed_vat");
   const vatId = lines[0]!.vatId;
-  const vat = lines.some(({ vatCents }) => vatCents === null)
+  const vat = lines.some(({ netCents, vatCents }) => netCents !== null && vatCents === null)
     ? null
     : sum(lines.map(({ vatCents }) => vatCents));
 

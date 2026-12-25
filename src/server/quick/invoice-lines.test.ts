@@ -4,13 +4,22 @@ import type { QuickExpenseDetail, QuickExpenseLine } from "./client";
 import { isDividedLike, planInvoiceChange, type InvoiceShare } from "./invoice-lines";
 
 const line = (rest: Partial<QuickExpenseLine> = {}): QuickExpenseLine => ({
-  ...{ id: 1, costTypeId: 7, netCents: 300_000, vatCents: 81_000, vatId: 27, tagIds: [3] },
+  ...{
+    id: 1,
+    costTypeId: 7,
+    netCents: 300_000,
+    vatCents: 81_000,
+    vatId: 27,
+    vatPercent: 27,
+    tagIds: [3],
+  },
   ...rest,
 });
 const item = (lines: QuickExpenseLine[], rest: Partial<QuickExpenseDetail> = {}) => ({
   ...{ id: 31, partnerId: 5, invoiceNumber: "E-7", currencyCode: "HUF" },
   ...{ partnerName: null, filename: null },
   ...{ isExcluded: false, isEditable: true, fulfilledOn: null, dueOn: null },
+  ...{ issuedOn: null, hasExchangeRate: false },
   ...{ paymentMethod: null, tagIds: [], lines, ...rest },
 });
 const plan = (expense: QuickExpenseDetail, shares: InvoiceShare[], currencyCode = "HUF") =>
@@ -42,6 +51,14 @@ describe("dividing an invoice in QUiCK", () => {
         },
       ],
     });
+  });
+
+  it("takes an amount that was entered on one line and left empty on the other", () => {
+    const empty = line({ id: 2, costTypeId: 8, netCents: null, vatCents: null });
+    expect(plan(item([line(), empty]), half)!.assignments).toMatchObject([
+      { id: 1, expense_type: 7, net_amount: "1500.00", vat_amount: "405.00" },
+      { id: 2, expense_type: 8, net_amount: "1500.00", vat_amount: "405.00" },
+    ]);
   });
 
   it.each([
@@ -99,6 +116,9 @@ describe("dividing an invoice in QUiCK", () => {
     expect(refused(item([]))).toBe("not_read_yet");
     expect(refused(item([line({ netCents: null })]))).toBe("not_read_yet");
     expect(refused(item([line({ netCents: 0 })]))).toBe("not_read_yet");
+    // A part of the amount is not enough, wherever it stands.
+    const empty = line({ id: 2, netCents: null, vatCents: null });
+    expect(refused(item([line({ netCents: 100_000 }), empty]))).toBe("amount_differs");
     expect(refused(item([line()], { partnerId: 6 }))).toBe("details_differ");
     expect(refused(item([line()], { invoiceNumber: "E-8" }))).toBe("details_differ");
     expect(refused(item([line()], { currencyCode: "EUR" }))).toBe("amount_differs");

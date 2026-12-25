@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkInvoiceDates } from "./invoice-dates";
+import { checkInvoiceDates, readInvoiceDays } from "./invoice-dates";
 import { plainLetters } from "./invoice-text";
 
 const dates = (text: string, invoiceNumber = "INV-7") =>
@@ -110,5 +110,60 @@ describe("checkInvoiceDates", () => {
     expect(dates(`Invoice date: 5 November 2026\n${text}`, "RUN-10-2026").performanceDate).toBe(
       isThere ? "found" : "missing",
     );
+  });
+});
+
+describe("readInvoiceDays", () => {
+  const days = (text: string, uploadedOn = "2026-11-06") =>
+    readInvoiceDays(text, {
+      invoiceNumber: "INV-7",
+      period: { start: "2026-10-01", end: "2026-10-31" },
+      uploadedOn,
+    });
+
+  it("reads each day next to its label", () => {
+    expect(
+      days(
+        "Számla kelte: 2026. november 5.\nTeljesítés: 2026.10.30.\nFizetési határidő: 2026.11.19.",
+      ),
+    ).toEqual({ issuedOn: "2026-11-05", performedOn: "2026-10-30", dueOn: "2026-11-19" });
+    expect(days("Kelt Teljesítés Fizetési határidő\n2026.11.05. 2026.10.31. 2026.11.13.")).toEqual({
+      ...{ issuedOn: "2026-11-05", performedOn: "2026-10-31", dueOn: "2026-11-13" },
+    });
+  });
+
+  it("takes the end of the period when no single day of the work is on it", () => {
+    for (const text of ["", "Perioada: 01.10.2026-31.10.2026", "Period: October 2026"]) {
+      expect(days(`Invoice date: 5 November 2026\n${text}`).performedOn).toBe("2026-10-31");
+    }
+    expect(
+      days("Rechnungsdatum: 05.11.2026\nLeistungsdatum entspricht Rechnungsdatum").performedOn,
+    ).toBe("2026-11-05");
+  });
+
+  it("knows nothing of a file that could not be read", () => {
+    expect(days(" ")).toEqual({ issuedOn: null, performedOn: null, dueOn: null });
+  });
+
+  it("knows which of two days it is when the other makes no sense", () => {
+    // 3 November, because 11 March was long before the work.
+    expect(days("Invoice date: 03/11/2026\nDue date: 18/11/2026")).toMatchObject({
+      ...{ issuedOn: "2026-11-03", dueOn: "2026-11-18" },
+    });
+    // 10 November or 11 October.
+    expect(days("Invoice date: 10/11/2026", "2026-11-12").issuedOn).toBeNull();
+  });
+
+  it.each([
+    ["no label", "2026.11.05."],
+    ["a day after the upload", "Invoice date: 5 December 2026"],
+    ["a day before the period", "Invoice date: 5 September 2026"],
+    ["two different days", "Invoice date: 3 November 2026\nText\nInvoice date: 4 November 2026"],
+  ])("does not guess the day of issue from %s", (_what, text) => {
+    expect(days(text).issuedOn).toBeNull();
+  });
+
+  it("does not take a day before the issue for the term of payment", () => {
+    expect(days("Invoice date: 5 November 2026\nDue date: 1 November 2026").dueOn).toBeNull();
   });
 });
