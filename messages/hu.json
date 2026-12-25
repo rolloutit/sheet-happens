@@ -4700,8 +4700,8 @@
       "people": {
         "title": "Emberek",
         "description": "A partner az, akinek a nevén a bérjegyzék vagy a számla a QUiCK-ben szerepel, nem pedig az ügyfél.",
-        "contractorHelp": "<strong>Alvállalkozó:</strong> a saját cége vagy egyéni vállalkozása a partner, például Kovács Annánál „Kovács Anna ev.”. Emberenként egyszer kell megadni.",
-        "employeeHelp": "<strong>Alkalmazott:</strong> saját maga a partner, például „Szabó Péter”, mert a QUiCK-ben a bérjegyzéke ezen a néven van.",
+        "contractorHelp": "<strong>Alvállalkozó:</strong> a saját cége vagy egyéni vállalkozása a partner, például Minta Annánál „Minta Anna ev.”. Emberenként egyszer kell megadni.",
+        "employeeHelp": "<strong>Alkalmazott:</strong> saját maga a partner, például „Minta Péter”, mert a QUiCK-ben a bérjegyzéke ezen a néven van.",
         "restHelp": "<strong>Jobb oldali mező (Projektre nem jutó bér helye):</strong> ide megy az alkalmazott bérének projektre nem jutó része (szabadság, betegség, nem rögzített idő). Aki nem rögzít órát, annak a teljes bére ide megy.",
         "employee": "Alkalmazott",
         "contractor": "Alvállalkozó",

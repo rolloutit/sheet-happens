@@ -4700,8 +4700,8 @@
       "people": {
         "title": "People",
         "description": "The partner is the name a payslip or an invoice is under in QUiCK, not the client.",
-        "contractorHelp": "<strong>Contractor:</strong> the partner is their own company or sole trader business, for example “Kovács Anna ev.” for Anna Kovács. It has to be set once for each person.",
-        "employeeHelp": "<strong>Employee:</strong> the partner is the person, for example “Szabó Péter”, because their payslip is under that name in QUiCK.",
+        "contractorHelp": "<strong>Contractor:</strong> the partner is their own company or sole trader business, for example “Minta Anna ev.” for Anna Minta. It has to be set once for each person.",
+        "employeeHelp": "<strong>Employee:</strong> the partner is the person, for example “Minta Péter”, because their payslip is under that name in QUiCK.",
         "restHelp": "<strong>Field on the right (Salary on no project goes to):</strong> the part of an employee's salary that is on no project goes here (leave, sick days, time not logged). The whole salary of somebody who logs no hours goes here.",
         "employee": "Employee",
         "contractor": "Contractor",

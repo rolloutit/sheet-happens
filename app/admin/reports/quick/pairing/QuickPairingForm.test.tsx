@@ -104,8 +104,8 @@ it("explains who the partner is, with an example for each kind of person", () =>
     .getAllByRole("listitem")
     .map(({ textContent }) => textContent);
   expect(help).toEqual([
-    expect.stringMatching(/^Contractor: .*“Kovács Anna ev\.”/),
-    expect.stringMatching(/^Employee: .*“Szabó Péter”/),
+    expect.stringMatching(/^Contractor: .*“Minta Anna ev\.”/),
+    expect.stringMatching(/^Employee: .*“Minta Péter”/),
     expect.stringMatching(/^Field on the right .*leave, sick days, time not logged/),
   ]);
 });
