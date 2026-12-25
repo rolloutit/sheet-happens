@@ -5834,7 +5834,13 @@ created`, and no new cost type appears in QUiCK. Take it off both projects: it i
   nothing. After `Send to QUiCK` the row says `Waiting to be sent`.
 - An invoice that is in QUiCK from NAV only gets the split: the same total and VAT, one line for each
   project, the tags as before. One that is not there is uploaded, and gets the split once QUiCK has read
-  the amount. There is one item for it, also when it is sent again.
+  the amount, or within about half an hour. There is one item for it, also when it is sent again.
+- When QUiCK reads no amount from an uploaded invoice, the item gets the accepted net amount divided by the
+  hours, the VAT, the day of issue, performance and payment, and in another currency the MNB rate of the day of
+  performance. Compare each with the PDF and with the daily rate on mnb.hu. What was entered there by hand
+  meanwhile stays.
+- An uploaded invoice whose total with VAT does not fit the VAT rate in QUiCK is not filled in: the row asks
+  to enter the net amount and the VAT there.
 - Upload the PDF of an accepted invoice in QUiCK by hand, and press `Send` here before QUiCK has read its
   number. It is not uploaded again: that item gets the partner, the number and the split once QUiCK has
   read the amount.
