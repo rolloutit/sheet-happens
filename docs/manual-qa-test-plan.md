@@ -5741,14 +5741,28 @@ védelmét.`, with no English text on it.
 - `/admin/reports` has a third tab, `Margin`: revenue, cost and margin in forints by project, person and
   month, with the same months and filters as `Revenue`.
 - For a submitted month the cost of a contractor matches their timesheet, also after their rate changes.
-- For an employee with hours on two projects, the two costs add up to the monthly gross salary and the
-  employer contribution. An internal project shows a cost and a negative margin.
+- An employee contracted for 160 hours in a month logs 80 on one project and 40 on another: the projects
+  get a half and a quarter of the gross salary under `Pay`, and the row `Salary not on a project`
+  (`Projektre nem jutó bér`) gets the last quarter. `Contribution` (`Járulék`) is divided the same way.
+  With more hours logged than contracted, nothing is left for that row. An internal project shows a cost
+  and a negative margin.
+- For a finished month without a bonus, `Pay` of an employee's projects is what the `QUiCK` tab shows for
+  them under `Calculated`, to the forint.
+- On `QUiCK` → `Pairing`, set a cost type for the rest of somebody's salary: the row is under the name of
+  that type. Choose a type that stands for one project only: the rest counts on that project instead.
+- `Cost` at the top is `Pay` and `Contribution` together, with the salaries that are on no project, and says
+  how much of it is contribution. `By person` shows the whole salary of an employee.
+- In the running month, salary and contracted hours count up to today.
 - Remove an exchange rate or the contribution at the bottom of the page: the rows it affects say
   `Incomplete`, and the page names what is missing with a link to enter it. Enter it again and the margin
   is back.
 - An exchange rate of 0, letters, or a contribution above 100 is refused with a message at the field.
-- An employee who logged nothing in a month is mentioned under the totals with their cost.
-- Without an exchange rate or a contribution for that month, the same note gives no amount.
+- The salary of an employee who logged nothing in a month is in the row `Salary not on a project`, and they
+  are listed with it under `By person`.
+- An employee without a base salary on record and without hours is named in a note with a link. The margin
+  is still shown.
+- With a project filter, the row is gone and the page says so.
+- The page says which rule divides the salaries.
 - An employee who left and was hired again has no cost for the months between the two work schedules.
 - An employee whose salary starts in the middle of a month and who declares that month as one number is
   not listed under missing pay.
@@ -5769,3 +5783,58 @@ védelmét.`, with no English text on it.
 - Open `Client rates` from the dashboard link to the missing ones, scroll down and pick `Client rates` in
   the bar: the filter is back on `All` and the list starts at its top. Move between the tabs with the
   keyboard while the bar sticks: the focus ring is whole on every side.
+- `/admin/reports` has a fourth tab, `QUiCK`, with `Preview`, `Payslips`, `Missing invoices` and `Pairing`.
+  Without `QUICK_API_TOKEN` all four open and say that QUiCK is not connected, and the preview shows the split
+  without a comparison.
+- `Pairing`: `Fetch the cost types` lists what QUiCK has, with the time of the last fetch. The buttons that
+  fill in the same names only change the form; nothing is saved until `Save`.
+- Choose `Create new…` for two projects with the same new name and save: both show the same type as `To be
+created`, and no new cost type appears in QUiCK. Take it off both projects: it is gone from the list.
+- `Preview` of a past month with a payslip: the gross salary is the one booked in QUiCK, and the lines add
+  up to it. Somebody who logged nothing is in full on their own rest cost type, or on the general one.
+- A month booked by the same rule says `Matches`. Another amount or cost type says `Differs`, with the
+  difference on each line. `Not matching` hides those that match.
+- A contractor is divided by the submitted timesheet, also after an entry changes. Hours without a submitted
+  timesheet are named above the list.
+- The month picker does not offer the running month. A member who opens any of the four
+  pages is turned away.
+- `Missing invoices` (`Hiányzó számlák`) lists the contractor invoices accepted for the last six months that
+  are not in QUiCK, newest month first. The number opens the timesheet. An invoice that QUiCK marks as
+  incomplete is there, so it is not listed.
+- Take somebody's partner off in `Pairing`: their invoices are listed as `Not paired with a partner`, with a
+  note that they may be in QUiCK.
+- Accept an invoice with a token set but without `QUICK_SEND_ACCEPTED_INVOICES`: it is not sent anywhere,
+  and shows up in the list. The page says that invoices do not go on their own.
+- `Payslips` (`Bérjegyzékek`) lists the payslips uploaded for the chosen month, with the gross salary read
+  from the PDF. Compare it with the PDF. When it says that it could not be read, the field is empty and can
+  be typed in. The month picker stays on this page.
+- `See split` (`Szétosztás`) shows what each cost type would get, and the lines add up to the gross salary.
+  A project without a cost type is marked `To be created`. `Cancel` changes nothing, also in `Pairing`.
+- Look at a split, then change that person's hours in another window, then press `Approve and send`: it is
+  refused, and says to look again.
+- Somebody without a partner has no `See split`, and the page links to the pairing.
+- After every step above, nothing has changed in QUiCK.
+- The steps below write to QUiCK, where an item cannot be deleted over the API. Do them only with an
+  invoice or a payslip that was approved for it.
+- `Approve and send` (`Jóváhagyás és küldés`): the row says `Waiting to be sent`, with who approved it and
+  when. A payslip that is not in QUiCK is uploaded, and within half an hour it has the partner, the initials
+  and month as its number, the last day of the month, the 10th as due date, and the approved lines without VAT.
+- A payslip that was entered in QUiCK by hand with the same total only gets the split. With another total it
+  is not changed, and the row says so. One that is checked there is never changed.
+- Change the hours after the approval: what is booked stays as approved, until it is approved again.
+- Replace the PDF of a payslip that was sent: the approval is gone, and the page says that QUiCK keeps the
+  old PDF.
+- The audit log says whose payslip of which month was approved, without an amount.
+- `Send` (`Küldés`) on an invoice asks first, with the person, the number and the amount. `Cancel` sends
+  nothing. After `Send to QUiCK` the row says `Waiting to be sent`.
+- An invoice that is in QUiCK from NAV only gets the split: the same total and VAT, one line for each
+  project, the tags as before. One that is not there is uploaded, and gets the split once QUiCK has read
+  the amount. There is one item for it, also when it is sent again.
+- An invoice for two months waits until both are accepted, and is then divided by the hours of both.
+- An invoice checked in QUiCK with another split is not changed. It is listed as `Not divided`
+  (`Nincs szétosztva`), with the reason.
+- A project that is not paired and has no similar name in QUiCK gets a cost type of its name, and shows it
+  in `Pairing`. With a similar name nothing is created, and the row asks to choose in the pairing.
+- A cancellation has no `Send`, and says `By hand in QUiCK` (`Kézzel a QUiCK-ben`).
+- With `QUICK_SEND_ACCEPTED_INVOICES=true` an invoice is sent within some minutes after it is accepted, and
+  the page says so.

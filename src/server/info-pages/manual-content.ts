@@ -499,6 +499,13 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Use pagination for older records; filters run on the server.
         - An inactive employee can remain in historical records, but the monthly missing overview is based on active employees.
         - If upload fails, check the System page for object-storage health and configuration.
+
+        ### Send to QUiCK
+
+        - Open **Reports**, then **QUiCK**, then **Payslips**, and choose the month.
+        - Check the gross salary that was read from the PDF, or type it in, then open the split. It follows the logged hours.
+        - **Approve and send** books exactly what you saw. Nothing is sent without it.
+        - A replaced PDF has to be approved again.
       `,
     },
     {
@@ -700,7 +707,8 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
 
         - The **Margin** tab shows what is left of the revenue after the people are paid, in forints. Only administrators see it.
         - A contractor costs what their submitted timesheet says, or their internal rate until it is submitted.
-        - An employee costs their base salary and the employer contribution, divided over their projects by the hours of the month. Paid leave is included.
+        - An employee costs their base salary and the employer contribution. A project gets as much of it as its share of the contracted hours of the month, or of all logged hours when there are more. The QUiCK split uses the same rule.
+        - What is left (leave, sick days, time not logged) is in the row **Salary not on a project**, or on the project whose QUiCK cost type is set for it.
         - Enter the employer contribution and the monthly exchange rates at the bottom of the page.
         - A row says **Incomplete** until every rate, salary and exchange rate it needs is entered. The page lists what is missing.
         - Bonuses, benefits and overhead are not included.
@@ -1242,6 +1250,13 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Régebbi rekordoknál lapozz; a szűrés a szerveren fut.
         - Az inaktív alkalmazott a történeti listában maradhat, de a havi hiánylista csak aktív alkalmazottakból készül.
         - Feltöltési hiba esetén a Rendszer oldalon ellenőrizd az objektumtár állapotát és konfigurációját.
+
+        ### Küldés a QUiCK-be
+
+        - Nyisd meg a **Riportok**, azon belül a **QUiCK**, majd a **Bérjegyzékek** fület, és válaszd ki a hónapot.
+        - Ellenőrizd a PDF-ből kiolvasott bruttó bért, vagy írd be, aztán nyisd meg a szétosztást. Ez a rögzített órákat követi.
+        - A **Jóváhagyás és küldés** pontosan azt könyveli, amit láttál. Enélkül semmi nem megy el.
+        - Kicserélt PDF-et újra jóvá kell hagyni.
       `,
     },
     {
@@ -1443,7 +1458,8 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
 
         - Az **Árrés** fül azt mutatja, mennyi marad a bevételből az emberek kifizetése után, forintban. Csak adminok látják.
         - Egy alvállalkozó költsége a beadott timesheetje, a beadásig pedig a belső óradíja szerint számított összeg.
-        - Egy alkalmazott költsége az alapbére és a munkáltatói járulék, a hónap órái szerint szétosztva a projektjei között. A fizetett szabadság is benne van.
+        - Egy alkalmazott költsége az alapbére és a munkáltatói járulék. Egy projektre annyi jut belőle, amennyi része a havi munkaidőnek, vagy ha többet rögzített, az összes órájának. A QUiCK-szétosztás is így számol.
+        - Ami marad (szabadság, betegség, nem rögzített idő), az a **Projektre nem jutó bér** sorban van, vagy azon a projekten, amelyiknek a QUiCK-költségtípusa be van állítva hozzá.
         - A munkáltatói járulékot és a havi árfolyamokat az oldal alján lehet megadni.
         - Egy sor addig **Hiányos**, amíg minden szükséges díj, bér és árfolyam nincs megadva. Az oldal felsorolja, mi hiányzik.
         - A bónusz, a béren kívüli juttatás és a rezsi nincs benne.

@@ -443,6 +443,77 @@ Forints for one unit of a currency in a month, for the margin report only.
 
 Constraint: unique `(month, currency_code)`.
 
+### quick_cost_types
+
+The cost types of QUiCK, kept so the pairing works while QUiCK is down. Admin only, like the six tables
+below, and read by `src/server/quick`.
+
+- `id uuid primary key`
+- `quick_id integer null unique`: null for one that is still to be created in QUiCK
+- `name text not null`
+- `pending_key text null unique`: the normalized name of one to be created, so two people get the same row
+- `missing_since timestamptz null`: set when QUiCK no longer lists it
+- `created_by_member_id`
+
+Constraint: `pending_key` is set exactly when `quick_id` is null. A type to be created is deleted with the
+last pairing or payslip approval that uses it.
+
+### quick_project_pairings
+
+- `project_id uuid primary key references projects(id)`
+- `cost_type_id uuid not null references quick_cost_types(id)`
+
+### quick_member_pairings
+
+- `member_id uuid primary key references members(id)`
+- `partner_id integer null`, `partner_name text null`: both or neither
+- `rest_cost_type_id uuid null`: for the part of the salary on no project; null means the general one
+
+Deleted when the person is anonymized, because the partner's name is a personal name.
+
+### quick_settings
+
+One row, `id = 'system'`: `salary_cost_type_id`, `internal_cost_type_id` and `cost_types_synced_at`.
+
+### quick_sends
+
+The documents to be booked in QUiCK, one row for each. Admin only. Invoices get here when they are
+accepted or an admin asks for one, payslips when an admin approves them. See
+[`quick-integration.md`](quick-integration.md).
+
+- `id uuid primary key`
+- `kind text not null`: `invoice` or `payslip`
+- `member_id uuid not null references members(id)`: whose document it is
+- `document_key text not null`: the normalized invoice number, or the month of the payslip
+- `status text not null`: `pending`, `sent`, `failed` (tried once a day) or `skipped`
+- `requested_at timestamptz not null`: a request during an attempt keeps the row due
+- `attempt_count`, `next_attempt_at`, `last_attempt_at`
+- `last_error text null`: a code, never an answer of QUiCK. On a skipped one it says what differs there
+- `upload_started_at timestamptz null`: set before the upload; while it is set, nothing is uploaded again
+- `expense_id integer null`: the item in QUiCK
+- `is_own_upload boolean not null default false`: whether that item was uploaded from here
+- `sent_at timestamptz null`
+
+Unique: `(kind, member_id, document_key)`. No amount is stored.
+
+### quick_payslip_approvals
+
+What an admin approved of a payslip, to be booked as it stands. Pay data, admin only: never in the audit
+log, the search, MCP or the REST API. Deleted with the payslip, and when another file replaces it.
+
+- `payslip_id uuid primary key references payslips(id)`
+- `gross_amount numeric(14,2) not null`, above 0
+- `currency_code char(3) not null default 'HUF'`
+- `approved_at timestamptz not null`, `approved_by_member_id uuid null`
+
+### quick_payslip_shares
+
+- `payslip_id uuid not null references quick_payslip_approvals(payslip_id)`
+- `cost_type_id uuid not null references quick_cost_types(id)`
+- `amount numeric(14,2) not null`, above 0
+
+Primary key: `(payslip_id, cost_type_id)`. The shares of a payslip add up to its gross amount.
+
 ### project_fees
 
 Instalments of a fixed-fee project. Admin only.

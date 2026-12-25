@@ -171,8 +171,17 @@ person it is about, and separate from the internal rates above
   the month of its date, and never adds two currencies together.
 - The margin report (`/admin/reports/margin`) takes the cost of the people from that revenue and shows it
   in forints: submitted timesheets or internal rates for contractors, base salary and employer
-  contribution divided by hours for employees. The contribution and the monthly exchange rates are
-  entered by an admin, are used for nothing else, and a row with anything missing shows no margin.
+  contribution for employees, divided by the rule of the QUiCK report below. What is left of a salary
+  counts in the total cost, on the project its QUiCK cost type stands for or in a row of its own. The
+  contribution and the monthly exchange rates are entered by an admin, are used for nothing else, and a
+  row with anything missing shows no margin.
+- The QUiCK report (`/admin/reports/quick`) divides a finished month's gross salaries by
+  `hours on a project ÷ max(norm hours, all logged hours)`, and contractor fees by the submitted
+  timesheet. It lists the accepted invoices that are not in QUiCK, and an admin can send one from there.
+  Accepting a contractor invoice sends it too, when that is switched on.
+  A payslip is sent only after an admin has confirmed its gross salary and approved the split, and exactly
+  that is booked. The approval is pay data and is taken back when the file is replaced. What is checked in QUiCK is
+  never changed, and a cancellation is never sent. See [QUiCK integration](quick-integration.md).
 - Only `src/server/client-billing` reads them. `access.test.ts` there lists the few admin files that
   may import it, so a new caller has to be added on purpose.
 - "Change pay" saves an internal and a client rate in one transaction: both or neither. The two may

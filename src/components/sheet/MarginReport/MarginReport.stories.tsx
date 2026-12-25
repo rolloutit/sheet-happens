@@ -4,8 +4,9 @@ import { expect, userEvent, within } from "storybook/test";
 import type { MarginReport as MarginReportData } from "@/src/server/margin";
 import { MarginReport } from ".";
 
-const figures = (minutes: number, revenue: number, cost: number) => ({
+const figures = (minutes: number, revenue: number, cost: number, contribution = 0) => ({
   ...{ minutes, revenue: revenue.toFixed(2), cost: cost.toFixed(2) },
+  ...{ pay: (cost - contribution).toFixed(2), contribution: contribution.toFixed(2) },
   margin: (revenue - cost).toFixed(2),
   marginRatio: revenue === 0 ? null : (revenue - cost) / revenue,
 });
@@ -24,24 +25,27 @@ const ops = {
 
 const report: MarginReportData = {
   ...{ from: "2026-10", to: "2026-11", currencyCode: "HUF" },
-  totals: figures(16500, 10000000, 6250000),
+  totals: figures(16500, 10000000, 6250000, 345000),
   projects: [
-    { ...atlas, ...figures(9600, 6000000, 3500000) },
-    { ...ops, ...figures(900, 0, 250000) },
+    { ...atlas, ...figures(9600, 6000000, 2934500, 234000) },
+    { ...ops, ...figures(900, 0, 250000, 28700) },
     { ...vega, ...figures(6000, 4000000, 2500000) },
+  ],
+  rest: [
+    { costTypeId: null, costTypeName: null, ...figures(0, 0, 113000, 13000) },
+    { costTypeId: "salaries", costTypeName: "Salaries", ...figures(0, 0, 452500, 69300) },
   ],
   people: [
     {
       ...{ memberId: "anna", memberName: "Anna Example" },
-      ...figures(10500, 6000000, 3750000),
+      ...figures(10500, 6000000, 3750000, 345000),
     },
   ],
   months: [
     { month: "2026-10", ...figures(8250, 5000000, 3125000) },
     { month: "2026-11", ...figures(8250, 5000000, 3125000) },
   ],
-  fixedFeeLeftOut: false,
-  unlogged: null,
+  ...{ fixedFeeLeftOut: false, restLeftOut: false, holidaysMissing: false, withoutSalary: [] },
   missing: { clientRateMinutes: 0, rates: [], salaries: [], contributionMonths: [] },
   exchangeRates: [{ month: "2026-10", currencyCode: "EUR", hufRate: "400" }],
 };
@@ -66,6 +70,10 @@ export const Default: Story = {
     await expect(canvas.getByText("38% of the revenue")).toBeVisible();
     const projects = within(canvas.getByRole("table", { name: "Margin by project" }));
     await expect(projects.getByText(/-.*250,000/)).toBeVisible();
+    await expect(projects.getAllByText("Salary not on a project")).toHaveLength(2);
+    await expect(projects.getByText("QUiCK cost type: Salaries")).toBeVisible();
+    await expect(canvas.getByText(/345,000 of it is employer contribution/)).toBeVisible();
+    await expect(canvas.getByText(/Past months are worked out the same way/)).toBeVisible();
     await expect(canvas.queryByText(/not in this table/)).toBeNull();
 
     await userEvent.click(canvas.getByRole("radio", { name: "By person" }));
@@ -86,7 +94,7 @@ export const Incomplete: Story = {
       ...report,
       totals: { ...report.totals, ...incomplete },
       projects: [{ ...report.projects[0]!, ...incomplete }, ...report.projects.slice(1)],
-      unlogged: { cost: null, people: 2 },
+      ...{ holidaysMissing: true, withoutSalary: ["Dóra Example"] },
       missing: {
         clientRateMinutes: 750,
         ...{ rates: ["Bence Example"], salaries: ["Anna Example"] },
@@ -103,20 +111,28 @@ export const Incomplete: Story = {
     await expect(
       canvas.getByText(/No exchange rate is entered for: EUR \(November 2026\)/),
     ).toBeVisible();
-    await expect(canvas.getByText(/2 employees logged no hours.*once nothing is/)).toBeVisible();
+    await expect(canvas.getByText(/No base salary is entered for: Dóra Example/)).toBeVisible();
+    await expect(canvas.getByText(/public holidays of one or more years/)).toBeVisible();
   },
 };
 
-export const UnloggedSalaries: Story = {
-  args: { report: { ...report, unlogged: { cost: "1500000.00", people: 1 } } },
+/** Nobody logged anything yet, and the salaries still cost money. */
+export const SalariesOnly: Story = {
+  args: { report: { ...report, projects: [] } },
   play: async ({ canvasElement }) => {
-    const note = within(canvasElement).getByText(/1 employee logged no hours/);
-    await expect(note).toHaveTextContent(/1,500,000/);
+    const projects = within(
+      within(canvasElement).getByRole("table", { name: "Margin by project" }),
+    );
+    await expect(projects.getAllByText("Salary not on a project")).toHaveLength(2);
   },
+};
+
+export const FilteredByProject: Story = {
+  args: { report: { ...report, rest: [], restLeftOut: true } },
 };
 
 export const FilteredByMember: Story = { args: { report: { ...report, fixedFeeLeftOut: true } } };
 
 export const Empty: Story = {
-  args: { report: { ...report, people: [], projects: [], months: [] } },
+  args: { report: { ...report, people: [], projects: [], rest: [], months: [] } },
 };

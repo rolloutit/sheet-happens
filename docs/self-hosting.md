@@ -481,6 +481,20 @@ answer was lost instead of posting it twice. Choosing another channel changes on
 existing post is edited where it was made. A bot token rather than an incoming webhook, because a
 webhook post cannot be edited when the leave changes.
 
+### QUiCK
+
+| Variable                       | Required | Default                          | Description                                                                                                     |
+| ------------------------------ | -------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `QUICK_API_TOKEN`              | no       | empty                            | API token of a QUiCK company. Lets the admin report `/admin/reports/quick` read cost types, partners and costs. |
+| `QUICK_SEND_ACCEPTED_INVOICES` | no       | off                              | `true` sends every contractor invoice to QUiCK when it is accepted. Needs the token.                            |
+| `QUICK_API_URL`                | no       | `https://api.quick.riport.co.hu` | Another address of the API, for a test account.                                                                 |
+
+Without a token the report still shows how a month divides, with nothing to compare it with. With a
+token the app reads from QUiCK, and an admin can send accepted invoices and approved payslips one by one. The token can change
+what is in the books, so treat it like a password. Read "The first live run" before switching on the
+sending on acceptance:
+[`quick-integration.md`](quick-integration.md).
+
 ### Observability
 
 There is no built-in telemetry, tracing or error-reporting integration and no variable for one. Logs

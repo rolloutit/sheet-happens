@@ -184,15 +184,18 @@ month, in forints. It has the same months and filters as the revenue report.
 
 - **Contractor cost.** A submitted month costs what its timesheet says. An open one costs the internal
   rate of the day, the project's own rate first. Non-billable hours cost the same as billable ones.
-- **Employee cost.** The base salary for every calendar day it is valid, plus the employer contribution,
-  divided over the month's hours, internal projects included. Paid leave is therefore carried by the
-  hours that were worked. The running month counts salary up to today. The hourly rate the employee can
-  see is not used.
+- **Employee cost.** The base salary for every calendar day it is valid, divided by the rule of the
+  [QUiCK split](quick-integration.md): a project gets `hours ÷ max(norm hours, all logged hours)`, internal
+  projects included. The employer contribution follows the salary, in a column of its own. The running
+  month counts salary and norm hours up to today. The hourly rate the employee can see is not used.
+- **The rest of a salary** (leave, sick days, time not logged, people who log nothing) counts in the total
+  cost, in the row "Salary not on a project", one for each QUiCK cost type. When the type stands for
+  exactly one project, it counts on that project. In the person view it is part of the person's cost. A
+  report filtered by project leaves the row out and says so.
 - **End of a salary.** Somebody who leaves keeps an open salary on record, so it stops at the last day
   of their work schedule or when they are archived. The days between two schedules are not paid.
-- **Salaries without hours.** An employee who logged nothing in a month has a cost and no project. It is
-  shown in a line of its own and is in none of the figures. The line gives no amount while a contribution
-  or an exchange rate for it is missing.
+- **No salary on record.** An employee with hours makes the projects they worked on incomplete. One
+  without hours is only named in a note, and the margin is shown without them.
 - **Employer contribution and exchange rates** are entered at the bottom of the page: a percentage that
   holds from a month on, and one rate per month and currency for the months in view. Nothing fetches
   them. Both are audited.

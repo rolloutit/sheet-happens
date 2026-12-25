@@ -76,7 +76,8 @@
         "margin": "Árrés riport",
         "manual": "Súgó: Kézikönyv",
         "connector": "Súgó: Claude connector",
-        "api": "Súgó: REST API"
+        "api": "Súgó: REST API",
+        "quick": "QUiCK szétosztás"
       },
       "searching": "Keresés...",
       "failed": "Az adatok keresése most nem sikerült. Az oldalak és funkciók így is elérhetők.",
@@ -3039,7 +3040,14 @@
         "employer_contribution__deleted": "Munkáltatói járulék törölve",
         "exchange_rate__created": "Árfolyam rögzítve",
         "exchange_rate__updated": "Árfolyam javítva",
-        "exchange_rate__deleted": "Árfolyam törölve"
+        "exchange_rate__deleted": "Árfolyam törölve",
+        "quick_cost_types__fetched": "QUiCK költségtípusok lekérve",
+        "quick_cost_types__created": "Költségtípus létrehozva a QUiCK-ben",
+        "quick_pairing__project_changed": "Projekt QUiCK-párosítása módosítva",
+        "quick_pairing__member_changed": "Személy QUiCK-párosítása módosítva",
+        "quick_pairing__settings_changed": "QUiCK általános beállításai módosítva",
+        "quick_send__sent": "Elküldve a QUiCK-be",
+        "quick_send__requested": "Küldés kérve a QUiCK-be"
       },
       "targets": {
         "transferred_workday": "Áthelyezett munkanap",
@@ -3076,7 +3084,9 @@
         "project_fee": "Projektdíj",
         "base_salary_period": "Alapbér",
         "employer_contribution": "Munkáltatói járulék",
-        "exchange_rate": "Árfolyam"
+        "exchange_rate": "Árfolyam",
+        "quick_pairing": "QUiCK-párosítás",
+        "quick_send": "QUiCK-küldés"
       }
     },
     "client": {
@@ -4291,7 +4301,8 @@
       "label": "Riportok",
       "hours": "Munkaidő",
       "revenue": "Bevétel",
-      "margin": "Árrés"
+      "margin": "Árrés",
+      "quick": "QUiCK"
     },
     "filters": {
       "from": "Első hónap",
@@ -4367,6 +4378,7 @@
     "stats": {
       "revenue": "Bevétel",
       "cost": "Költség",
+      "contribution": "ebből munkáltatói járulék: {amount}",
       "margin": "Árrés",
       "ratio": "a bevétel {percent}-a"
     },
@@ -4388,7 +4400,8 @@
       "month": "Hónap",
       "hours": "Órák",
       "revenue": "Bevétel",
-      "cost": "Költség",
+      "pay": "Díj és bér",
+      "contribution": "Járulék",
       "margin": "Árrés",
       "ratio": "Árrés %"
     },
@@ -4405,8 +4418,12 @@
       "exchangeRate": "{currency} ({month})",
       "enterSettings": "Beírás lent"
     },
-    "unlogged": "{people, plural, other {# alkalmazott}} egy vagy több hónapban nem rögzített órát. Az ezekre a hónapokra jutó bérük, {amount}, nincs benne a fenti számokban.",
-    "unloggedIncomplete": "{people, plural, other {# alkalmazott}} egy vagy több hónapban nem rögzített órát. Az ezekre a hónapokra jutó bérük nincs benne a fenti számokban. Az összege akkor látható, ha minden megvan hozzá.",
+    "rest": "Projektre nem jutó bér",
+    "restCostType": "QUiCK-költségtípus: {name}",
+    "restLeftOut": "A riport projektre van szűrve, ezért a projektre nem jutó bér nincs benne.",
+    "withoutSalary": "Nincs megadva alapbér: {names}. Órát sem rögzítettek, így a költségben nincs benne a bérük.",
+    "holidaysMissing": "Egy vagy több év ünnepnapjai nem ismertek, ezért a havi munkaidő a valósnál több, a projektekre jutó bér pedig kevesebb lehet.",
+    "rule": "Az alkalmazottak bruttó bére a rögzített órák szerint oszlik meg, ugyanúgy, mint a QUiCK-szétosztásban: a havi munkaidőhöz mérve, vagy ha valaki annál többet rögzített, az összes órájához. A maradék (szabadság, betegség, nem rögzített idő) a „Projektre nem jutó bér” sorba kerül, vagy arra a projektre, amelyiké a hozzá beállított QUiCK-költségtípus. A korábbi hónapok is így számolódnak.",
     "fixedFeeLeftOut": "A projektdíj nem egy emberhez tartozik, ezért a projektdíjas projektek a tagra szűrt riportban nem szerepelnek.",
     "fixedFeeNotInTable": "A projektdíjas projektek nincsenek ebben a táblázatban, mert a díjuk nem egy emberhez tartozik.",
     "empty": {
@@ -4453,6 +4470,246 @@
       "invalid_rate": "0-nál nagyobb számot írj be, legfeljebb négy tizedesjeggyel.",
       "invalid_month": "Válassz hónapot.",
       "failed": "Nem sikerült elmenteni. Próbáld újra."
+    }
+  },
+  "QuickSplit": {
+    "subtitle": "Hogyan oszlik meg egy lezárt hónap bére és alvállalkozói díja a QUiCK költségtípusai között a rögzített órák alapján, és mi van most a QUiCK-ben. Ez az oldal csak olvas a QUiCK-ből. Csak adminok látják.",
+    "tabs": {
+      "label": "QUiCK",
+      "preview": "Előnézet",
+      "payslips": "Bérjegyzékek",
+      "invoices": "Hiányzó számlák",
+      "pairing": "Párosítás"
+    },
+    "month": "Hónap",
+    "loading": "Betöltés a QUiCK-ből…",
+    "notCompared": "A szétosztás látszik, de nincs mivel összevetni.",
+    "quickErrors": {
+      "not_configured": "A QUiCK nincs összekötve: hiányzik a hozzáférési token.",
+      "unauthorized": "A QUiCK nem fogadta el a hozzáférési tokent.",
+      "rate_limited": "A QUiCK most túl sok kérést kapott. Próbáld újra egy perc múlva.",
+      "unavailable": "A QUiCK most nem érhető el. Próbáld újra később.",
+      "invalid_response": "A QUiCK olyan választ adott, amit nem lehet feldolgozni.",
+      "rejected": "A QUiCK nem fogadta el, amit kapott.",
+      "unclear": "Nem biztos, hogy megérkezett a QUiCK-be, ezért nem küldjük el újra. Nézd meg ott, és ha nincs meg, töltsd fel kézzel.",
+      "cost_type_gone": "Az egyik költségtípus már nincs a QUiCK-ben. Válassz másikat a párosításnál.",
+      "invalid_name": "Adj nevet az új költségtípusnak, legfeljebb 100 karakterrel.",
+      "unknown_cost_type": "A kiválasztott költségtípus már nem létezik. Töltsd újra az oldalt.",
+      "unknown_partner": "A kiválasztott partner nincs a QUiCK-ben. Töltsd újra az oldalt.",
+      "not_found": "Ez már nem létezik, vagy közben megváltozott. Töltsd újra az oldalt.",
+      "partner_unpaired": "Ehhez a személyhez nincs QUiCK-partner párosítva. Állítsd be a párosításnál. Ha a QUiCK még nem ismeri, az első számláját vagy bérjegyzékét ott kell feltölteni.",
+      "project_unpaired": "Az egyik projekthez nem egyértelmű a költségtípus. Válaszd ki a párosításnál.",
+      "not_read_yet": "A QUiCK még nem dolgozta fel a feltöltött fájlt, vagy nem engedi módosítani. Később újra megpróbáljuk. Ha számla, és ott sosem jelenik meg az összeg, írd be ott kézzel, és mi szétosztjuk.",
+      "amount_differs": "A QUiCK-ben más összeg vagy pénznem szerepel, mint amit itt jóváhagytak. Nézd meg, melyik a helyes.",
+      "mixed_vat": "A számlán többféle áfakulcs van, ezért kézzel kell szétosztani a QUiCK-ben.",
+      "details_differ": "Van a QUiCK-ben olyan tétel, ami ez lehet, de más partnerrel vagy számmal, vagy ezek hiányoznak róla. Javítsd ott vagy a párosításnál.",
+      "several_items": "Ezzel a partnerrel és számmal több tétel is van a QUiCK-ben. Nézd meg, melyik kell.",
+      "excluded": "A QUiCK-ben kivették a könyvelésből ezt a tételt, ezért nem nyúlunk hozzá.",
+      "locked_differs": "A QUiCK-ben már leellenőrizték, de másképp van szétosztva, mint itt. Nem módosítjuk.",
+      "unexpected": "Váratlan hiba történt nálunk.",
+      "split_changed": "A szétosztás megváltozott, mióta megnézted: módosultak az órák, a párosítás vagy a fájl. Nézd meg újra.",
+      "rest_unpaired": "A bér projektre nem jutó részéhez nincs költségtípus. Állítsd be a párosításnál.",
+      "invalid_amount": "Írj be egy nullánál nagyobb összeget, legfeljebb két tizedesjeggyel."
+    },
+    "gaps": {
+      "title": "Hiányzik valami, ezért nem minden összegnek van költségtípusa:",
+      "projects": "Nincs költségtípusa ezeknek a projekteknek: {names}.",
+      "salaryCostType": "Nincs beállítva, melyik költségtípusra menjen a bérek projektre nem jutó része.",
+      "openPairing": "Párosítás megnyitása"
+    },
+    "holidaysMissing": "Ennek az évnek az ünnepnapjai nem ismertek, ezért a havi munkaidő a valósnál több lehet.",
+    "withoutTimesheet": "Rögzített órákat, de nincs beküldött timesheetje, ezért nincs mit szétosztani: {names}.",
+    "empty": {
+      "title": "Nincs mit szétosztani",
+      "description": "Ebben a hónapban nincs se bér, se beküldött timesheet."
+    },
+    "views": {
+      "label": "Kik látszanak",
+      "all": "Mindenki ({count})",
+      "open": "Ami nem egyezik ({count})"
+    },
+    "allMatch": "Mindenkinél egyezik a szétosztás azzal, ami a QUiCK-ben van.",
+    "kinds": {
+      "EMPLOYEE": "Alkalmazott",
+      "CONTRACTOR": "Alvállalkozó"
+    },
+    "comparison": {
+      "matches": "Egyezik",
+      "differs": "Eltér",
+      "not_found": "Nem található a QUiCK-ben",
+      "no_partner": "Nincs partnerhez párosítva",
+      "incomplete": "Hiányzó költségtípus",
+      "no_invoice": "Nincs feltöltött számla",
+      "shared_invoice": "A számla több hónapra szól",
+      "other_currency": "Más pénznemben van a QUiCK-ben",
+      "not_checked": "Nincs összevetve",
+      "not_split": "Nincs szétosztva"
+    },
+    "amountMissing": "A bruttó bér nem ismert",
+    "amountFrom": {
+      "payslip": "{amount} a QUiCK-ben lévő bérjegyzék szerint",
+      "base_salary": "{amount} alapbér, amíg nincs bérjegyzék",
+      "timesheet": "{amount} a beküldött timesheet szerint"
+    },
+    "hours": "{hours} rögzítve",
+    "hoursOfNorm": "{hours} rögzítve, a havi munkaidő {norm}",
+    "invoice": "Számla: {number}",
+    "tableOf": "{name} költségei költségtípusonként",
+    "columns": {
+      "costType": "Költségtípus",
+      "calculated": "Számolt",
+      "booked": "QUiCK-ben",
+      "difference": "Eltérés"
+    },
+    "rest": "projektre nem jutó rész",
+    "noCostType": "Nincs költségtípus",
+    "unknown": "Nem ismert",
+    "states": {
+      "pending": "Még létre kell hozni",
+      "missing": "Már nincs a QUiCK-ben"
+    },
+    "payslips": {
+      "subtitle": "A feltöltött bérjegyzékek küldése a QUiCK-be, az órák alapján szétosztva. A bruttó bért és a szétosztást te hagyod jóvá, magától semmi nem megy el. Csak adminok látják.",
+      "empty": "Ehhez a hónaphoz nincs feltöltött bérjegyzék.",
+      "notChecked": "Ezért nem tudjuk, melyik bérjegyzék van már ott.",
+      "noPartner": "Akihez nincs partner párosítva, annak a bérjegyzékét nem lehet elküldeni.",
+      "table": "A hónap bérjegyzékei",
+      "columns": {
+        "person": "Személy",
+        "gross": "Bruttó bér",
+        "state": "Állapot",
+        "split": "Szétosztás"
+      },
+      "grossOf": "{name} bruttó bére",
+      "source": {
+        "read": "a PDF-ből olvastuk, ellenőrizd",
+        "unread": "nem tudtuk kiolvasni a PDF-ből, írd be",
+        "approved": "jóváhagyva",
+        "typed": "te írtad be"
+      },
+      "inQuick": {
+        "found": "Megvan a QUiCK-ben",
+        "not_found": "Nem található a QUiCK-ben",
+        "no_partner": "Nincs partnerhez párosítva"
+      },
+      "send": {
+        "PENDING": "Küldésre vár",
+        "SENT": "Elküldve",
+        "FAILED": "Nem sikerült elküldeni",
+        "SKIPPED": "Nem küldjük"
+      },
+      "approved": "Jóváhagyta: {name}, {time}",
+      "replaced": "A küldés után másik PDF került fel. Hagyd jóvá újra: az összegeket frissítjük, de a QUiCK-ben a régi PDF marad.",
+      "look": "Szétosztás",
+      "lookAt": "{name} bérjegyzékének szétosztása",
+      "confirm": {
+        "title": "{name} bérjegyzéke",
+        "description": "Bruttó bér: {amount}.",
+        "table": "Szétosztás költségtípusokra",
+        "amount": "Összeg",
+        "newTypes": "Ami még nincs a QUiCK-ben, azt a projekt nevével létrehozzuk ott.",
+        "effect": "Pontosan ezt könyveljük, akkor is, ha az órák később változnak. Ha a bérjegyzék már ott van, csak kiegészítjük és szétosztjuk, különben feltöltjük a PDF-et is. A feltöltött tételt innen nem lehet törölni.",
+        "approve": "Jóváhagyás és küldés"
+      }
+    },
+    "invoices": {
+      "subtitle": "Azok az elfogadott alvállalkozói számlák, amelyek nincsenek a QUiCK-ben, vagy ott vannak, de a szétosztásuk nem sikerült. A partner és a számlaszám alapján keressük őket. Csak adminok látják.",
+      "checked": "{count, plural, =0 {Nincs elfogadott számla} other {# elfogadott számla}} a {from} és {to} közötti hónapokra.",
+      "missing": "Ebből {count} nincs a QUiCK-ben.",
+      "nothingMissing": "Mindegyik megvan a QUiCK-ben.",
+      "notChecked": "Ezért nem tudjuk, melyik számla hiányzik.",
+      "noPartner": "Akihez nincs partner párosítva, annak a számláját nem tudjuk megkeresni, ezért lehet, hogy megvan.",
+      "table": "A QUiCK-ből hiányzó elfogadott számlák",
+      "cancellation": "Sztornó",
+      "columns": {
+        "invoice": "Számla",
+        "accepted": "Elfogadva",
+        "amount": "Összeg",
+        "state": "Állapot",
+        "send": "Küldés"
+      },
+      "send": {
+        "PENDING": "Küldésre vár",
+        "SENT": "Már elküldtük",
+        "FAILED": "Nem sikerült elküldeni",
+        "SKIPPED": "Nem küldjük"
+      },
+      "notSplit": "{count} ott van, de nincs szétosztva az órák szerint.",
+      "sendsOnAccept": "Az alvállalkozói számla elfogadáskor magától megy a QUiCK-be.",
+      "sendsByHand": "Az elfogadott számlák maguktól nem mennek a QUiCK-be. Egyesével küldheted őket.",
+      "sendButton": "Küldés",
+      "sendOne": "{number} küldése a QUiCK-be",
+      "confirm": {
+        "title": "Elküldöd a QUiCK-be?",
+        "description": "{name}, {number}, {amount}. Ha már ott van, csak szétosztjuk az órák szerint, különben feltöltjük a PDF-et is. A feltöltött számlát innen nem lehet törölni.",
+        "close": "Ablak bezárása",
+        "cancel": "Mégse",
+        "send": "Küldés a QUiCK-be"
+      },
+      "byHand": "Kézzel a QUiCK-ben"
+    },
+    "pairing": {
+      "subtitle": "Melyik projekt és személy minek felel meg a QUiCK-ben. A párosítás csak itt mentődik, a QUiCK-ben semmi nem változik. Csak adminok látják.",
+      "save": "Mentés",
+      "list": {
+        "title": "A QUiCK listái",
+        "synced": "{count} költségtípus, utoljára lekérve: {date}.",
+        "never": "A költségtípusok még nincsenek lekérve a QUiCK-ből.",
+        "fetch": "Költségtípusok lekérése",
+        "partnersMissing": "Amíg ez így van, a meglévő párosítás megmarad, de új partner nem választható."
+      },
+      "general": {
+        "title": "Általános beállítások",
+        "description": "Ezek akkor számítanak, ha a személynek vagy a projektnek nincs saját költségtípusa.",
+        "salaryCostType": "Bérek",
+        "salaryCostTypeHint": "Ide megy a bér projektre nem jutó része: szabadság, betegség és nem rögzített idő.",
+        "internalCostType": "Belső projektek",
+        "internalCostTypeHint": "Ide mennek a belső projekteken rögzített órák."
+      },
+      "projects": {
+        "title": "Projektek",
+        "description": "Az órák költsége arra a költségtípusra megy, amit itt választasz. Több projekt is mehet ugyanarra.",
+        "suggest": "{count, plural, one {# azonos nevű költségtípus kitöltése} other {# azonos nevű költségtípus kitöltése}}",
+        "internal": "Belső",
+        "costTypeOf": "{project} költségtípusa",
+        "internalType": "A belső projekteké: {name}"
+      },
+      "people": {
+        "title": "Emberek",
+        "description": "A partner mondja meg, melyik bérjegyzék vagy számla kié. Alkalmazottnál az is beállítható, hova menjen a bér projektre nem jutó része. Aki nem rögzít órát, annak a teljes bére oda megy.",
+        "suggest": "{count, plural, one {# azonos nevű partner kitöltése} other {# azonos nevű partner kitöltése}}",
+        "employee": "Alkalmazott",
+        "contractor": "Alvállalkozó",
+        "partnerOf": "{name} partnere",
+        "noPartner": "Nincs partner",
+        "searchPartner": "Partner keresése…",
+        "noPartnerFound": "Nincs ilyen partner",
+        "restOf": "{name} projektre nem jutó bére",
+        "generalRest": "Általános: {name}",
+        "generalRestUnset": "Általános (nincs beállítva)"
+      },
+      "field": {
+        "none": "Nincs költségtípus",
+        "create": "Új létrehozása…",
+        "search": "Költségtípus keresése…",
+        "noneFound": "Nincs ilyen költségtípus",
+        "newName": "Az új költségtípus neve",
+        "newNameOf": "{field}: az új költségtípus neve",
+        "createHint": "A QUiCK-ben még nem jön létre, csak meg van jelölve létrehozásra.",
+        "pending": "Még létre kell hozni a QUiCK-ben",
+        "missing": "Már nincs a QUiCK-ben"
+      },
+      "success": {
+        "saved": "Párosítás mentve.",
+        "fetched": "Költségtípusok lekérve.",
+        "queued": "A számla küldésre vár. Egy-két percen belül sorra kerül.",
+        "payslipQueued": "A bérjegyzék küldésre vár. Egy-két percen belül sorra kerül, de a QUiCK feldolgozása után még fél óra is lehet, mire kész."
+      },
+      "errors": {
+        "notAllowed": "Ezt csak admin teheti meg.",
+        "fixFields": "Ellenőrizd a megadott adatokat.",
+        "failed": "Nem sikerült. Próbáld újra."
+      }
     }
   },
   "SettingsActions": {

@@ -106,6 +106,8 @@ const keywords: Record<string, string> = {
   "page:revenue": "bevételi riport revenue report bevétel ügyféldíj client rate projektdíj fee",
   "page:margin":
     "árrés riport margin report haszon profit költség cost árfolyam exchange rate járulék contribution",
+  "page:quick":
+    "quick szétosztás split költségtípus cost type párosítás pairing bérjegyzék payslip hiányzó számla missing invoice könyvelés booking",
   "page:inactive-people":
     "inaktív emberek inactive people archiválás archive anonimizálás anonymize törlés gdpr",
   "page:my-rates": "saját óradíjaim my rates óradíj hourly",
@@ -240,6 +242,15 @@ export function buildShellCommands({
       group: pagesGroup,
       searchOnly: true,
       href: "/admin/reports/margin",
+    },
+    isAdmin && {
+      id: "page:quick",
+      label: t("command.pages.quick"),
+      description: adminPage,
+      icon: ChartNoAxesCombined,
+      group: pagesGroup,
+      searchOnly: true,
+      href: "/admin/reports/quick",
     },
     isAdmin && {
       id: "page:inactive-people",
