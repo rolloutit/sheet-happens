@@ -13,8 +13,8 @@ const item = (rest: Partial<QuickExpenseDetail> = {}): QuickExpenseDetail => ({
   ...{ issuedOn: null, fulfilledOn: null, dueOn: null, hasExchangeRate: false },
   ...{ lines: [line(), line({ id: 2, costTypeId: 8 })], ...rest },
 });
-const wanted = (currencyCode = "EUR", cents = [80_000, 20_050]) => ({
-  ...{ partnerId: 5, invoiceNumber: "E-7", currencyCode },
+const wanted = (currencyCode = "EUR", cents = [80_000, 20_050], roundingCents = 0) => ({
+  ...{ partnerId: 5, invoiceNumber: "E-7", currencyCode, roundingCents },
   shares: cents.map((own, index) => ({ quickId: 7 + index, cents: own })),
 });
 const amounts = ({ lines }: QuickExpenseDetail) =>
@@ -52,6 +52,39 @@ describe("the amounts QUiCK did not read", () => {
     ["it has no currency", item({ currencyCode: null }), "Total: 1,000.50 EUR"],
   ])("are left to a person when %s", (_what, expense, text) => {
     expect(() => withAmounts(expense, wanted(), text)).toThrow(missing);
+  });
+
+  it("are those of the invoice when it rounds in another place", () => {
+    const near = wanted("EUR", [80_000, 20_050], 10);
+    expect(amounts(withAmounts(item(), near, "8.1  1000.42 \nTotal: 1000.42 EUR"))[0]).toEqual([
+      ...[100_042, 0],
+    ]);
+    const withVat = item({ lines: [line({ vatId: 27, vatPercent: 27 })] });
+    expect(amounts(withAmounts(withVat, near, "Net 1,000.42, total 1,270.53 EUR"))).toEqual([
+      [100_042, 27_011],
+    ]);
+    // The approved amount is taken when it is there, whatever stands next to it.
+    const both = "Total 1,000.50 EUR, to pay 1,000.45 EUR";
+    expect(amounts(withAmounts(item(), near, both))[0]).toEqual([100_050, 0]);
+    const forints = wanted("HUF", [60_000_00, 40_000_00], 70_00);
+    const text = "Nettó 99 950 Ft";
+    expect(amounts(withAmounts(item({ currencyCode: "HUF" }), forints, text))[0]).toEqual([
+      ...[99_950_00, 0],
+    ]);
+  });
+
+  it.each([
+    ["is farther than rounding goes", item(), "Total: 1,000.39 EUR"],
+    ["could be one of two", item(), "Total: 1,000.42 EUR, paid: 1,000.45 EUR"],
+    ["has VAT, and the item has none", item(), "Net 1,000.42, total 1,210.51 EUR"],
+    [
+      "is only near by its total",
+      item({ lines: [line({ vatId: 27, vatPercent: 27 })] }),
+      "Net 1,000.50, total 1,270.65 EUR",
+    ],
+  ])("are left to a person when the one on the invoice %s", (_what, expense, text) => {
+    const near = wanted("EUR", [80_000, 20_050], 10);
+    expect(() => withAmounts(expense, near, text)).toThrow(missing);
   });
 
   it("are not missing when a part of them is there", () => {

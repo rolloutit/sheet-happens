@@ -22,13 +22,13 @@ export const hasNoAmount = ({ lines }: QuickExpenseDetail) =>
   lines.every(({ netCents }) => netCents === null || netCents === 0);
 
 /**
- * The item as if QUiCK had read the amounts: the net is the accepted one, and the VAT is what the rate on
- * the item makes of it. QUiCK takes that rate over from the partner's last invoice, so the total has to
- * stand on this one too.
+ * The item as if QUiCK had read the amounts: the net is what the invoice says, which is the accepted one
+ * give or take the rounding, and the VAT is what the rate on the item makes of it. QUiCK takes that rate
+ * over from the partner's last invoice, so the total has to stand on this one too.
  */
 export function withAmounts(
   expense: QuickExpenseDetail,
-  { shares, currencyCode }: WantedInvoice,
+  { shares, currencyCode, roundingCents }: WantedInvoice,
   text: string,
 ): QuickExpenseDetail {
   const [first] = expense.lines;
@@ -38,26 +38,38 @@ export function withAmounts(
     throw new QuickError("details_missing");
   }
 
-  const net = roundMoney(
+  const accepted = roundMoney(
     shares.reduce((sum, { cents }) => sum + cents, 0),
     currencyCode,
   );
-  const vatAt = (rate: number) => roundMoney((net * rate) / 100, currencyCode);
+  const vatOf = (net: number, rate: number) => roundMoney((net * rate) / 100, currencyCode);
   const plain = normalizeTypography(text);
   const isOnInvoice = (cents: number) => hasAmount(plain, fromCents(cents), currencyCode);
+  const unit = currencyCode === "HUF" ? 100 : 1;
+  const steps = Math.floor(roundingCents / unit);
+  const hasTotalOf = (net: number) => isOnInvoice(net + vatOf(net, percent));
+  // The VAT may be rounded in another place too, so the total alone does not tell another net.
+  const near = () =>
+    Array.from({ length: 2 * steps + 1 }, (_, index) => accepted + (index - steps) * unit).filter(
+      (net) => hasTotalOf(net) && isOnInvoice(net),
+    );
+  const [net, ...others] = hasTotalOf(accepted) ? [accepted] : near();
+  if (net === undefined || others.length > 0) throw new QuickError("details_missing");
   // Without VAT the total is the net, which stands on an invoice with VAT as well.
   const hasHiddenVat =
     percent === 0 &&
     Array.from({ length: HIGHEST_VAT_PERCENT }, (_, index) => index + 1).some((rate) =>
-      isOnInvoice(net + vatAt(rate)),
+      isOnInvoice(net + vatOf(net, rate)),
     );
-  if (!isOnInvoice(net + vatAt(percent)) || hasHiddenVat) throw new QuickError("details_missing");
+  if (hasHiddenVat) throw new QuickError("details_missing");
 
   return {
     ...expense,
     lines: expense.lines.map((line, index) => ({
       ...line,
-      ...(index === 0 ? { netCents: net, vatCents: vatAt(percent) } : { netCents: 0, vatCents: 0 }),
+      ...(index === 0
+        ? { netCents: net, vatCents: vatOf(net, percent) }
+        : { netCents: 0, vatCents: 0 }),
     })),
   };
 }

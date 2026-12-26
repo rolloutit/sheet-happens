@@ -15,6 +15,7 @@ import {
   isRead,
   planInvoiceChange,
   READING_TIME_MS,
+  roundingOf,
   type WantedInvoice,
 } from "./invoice-lines";
 import { costTypesOf } from "./project-types";
@@ -61,12 +62,12 @@ export const sendInvoice: QuickSender = async (row, deps) => {
     throw new QuickError("amount_differs");
   }
 
-  const centsByType = await divideByHours(
+  const { centsByType, roundingCents } = await divideByHours(
     accepted.map(({ timesheetRevisionId }) => timesheetRevisionId),
     { currencyCode, deps },
   );
   const wanted = (quickIdOf: (costTypeId: string) => number | null): WantedInvoice => ({
-    ...{ partnerId, invoiceNumber, currencyCode },
+    ...{ partnerId, invoiceNumber, currencyCode, roundingCents },
     shares: [...centsByType].map(([id, cents]) => ({ quickId: quickIdOf(id), cents })),
   });
 
@@ -118,7 +119,7 @@ export const sendInvoice: QuickSender = async (row, deps) => {
       });
       const quickIds = new Map(types.map(({ id, quickId }) => [id, quickId]));
       const { shares } = wanted((id) => quickIds.get(id) ?? null);
-      const difference = isDividedLike(expense, shares) ? null : "locked_differs";
+      const difference = isDividedLike(expense, shares, roundingCents) ? null : "locked_differs";
       return { expenseId: expense.id, isLocked, difference };
     },
 
@@ -182,20 +183,21 @@ async function divideByHours(
   { currencyCode, deps }: { currencyCode: string; deps: QuickDeps },
 ) {
   const snapshot = await prisma.timesheetSnapshotLine.groupBy({
-    by: ["timesheetRevisionId", "projectId"],
+    by: ["timesheetRevisionId", "projectId", "hourlyRate"],
     where: { timesheetRevisionId: { in: revisionIds } },
     _sum: { durationMinutes: true, lineAmount: true },
+    _count: true,
   });
+  const hours = snapshot.map(({ timesheetRevisionId, projectId, hourlyRate, _sum, _count }) => ({
+    ...{ timesheetRevisionId, projectId, hourlyRateCents: Math.round(Number(hourlyRate) * 100) },
+    ...{ entries: _count, minutes: _sum.durationMinutes ?? 0 },
+    cents: Math.round(Number(_sum.lineAmount ?? 0) * 100),
+  }));
   const lines = revisionIds.flatMap(
     (revisionId) =>
       splitTimesheet({
         currencyCode,
-        lines: snapshot
-          .filter(({ timesheetRevisionId }) => timesheetRevisionId === revisionId)
-          .map(({ projectId, _sum }) => ({
-            ...{ projectId, minutes: _sum.durationMinutes ?? 0 },
-            cents: Math.round(Number(_sum.lineAmount ?? 0) * 100),
-          })),
+        lines: hours.filter(({ timesheetRevisionId }) => timesheetRevisionId === revisionId),
       }).lines,
   );
   const paid = lines.filter(({ cents }) => cents !== 0);
@@ -209,5 +211,5 @@ async function divideByHours(
     const type = typeByProject.get(projectId)!;
     centsByType.set(type, (centsByType.get(type) ?? 0) + cents);
   }
-  return centsByType;
+  return { centsByType, roundingCents: roundingOf(hours, currencyCode) };
 }

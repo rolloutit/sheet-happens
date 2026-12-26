@@ -235,7 +235,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
       data: {
         ...{ timesheetId: sheet.id, revisionNumber: 1, status: "INVOICED" },
         ...{ submittedAt: now, currencyCode, createdByMemberId: memberId },
-        ...{ totalMinutes: total * 60, totalAmount: String(total * 10_000) },
+        ...{ totalMinutes: Math.round(total * 60), totalAmount: String(total * 10_000) },
       },
     });
     await prisma.timesheet.update({
@@ -253,7 +253,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
       const entry = await prisma.timeEntry.create({
         data: {
           ...{ ...key, projectAssignmentId: assignment.id, localDate: day },
-          ...{ durationMinutes: own * 60, description: "Db test", source: "FORM" },
+          ...{ durationMinutes: Math.round(own * 60), description: "Db test", source: "FORM" },
           ...{
             timezone: "Europe/Budapest",
             createdByMemberId: memberId,
@@ -264,7 +264,11 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
       await prisma.timesheetSnapshotLine.create({
         data: {
           ...{ timesheetRevisionId: revision.id, sourceTimeEntryId: entry.id, ...key },
-          ...{ projectAssignmentId: assignment.id, localDate: day, durationMinutes: own * 60 },
+          ...{
+            projectAssignmentId: assignment.id,
+            localDate: day,
+            durationMinutes: Math.round(own * 60),
+          },
           ...{ description: "Db test", currencyCode },
           ...{
             hourlyRate: "10000",
@@ -472,6 +476,22 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
         ...{ exchange_rate: "370.05", exchange_date: "2023-06-28" },
       });
       expect(quick.items).toHaveLength(1);
+    });
+
+    it("takes the total of an invoice whose hours are rounded to two decimals", async () => {
+      quick.types.push({ id: 2, name: "Qvega" });
+      quick.rates = [["2023-06-27", "370,05"]];
+      // 65 minutes, 1.08 hours on the invoice: 10 800 there, and 10 833.33 on the timesheet.
+      await accepted("2023-06", "E-6", { atlas: 3, vega: 65 / 60 }, "EUR");
+      await tickWith(0);
+      const [item] = quick.items as [Item];
+      Object.assign(item, { partner: PARTNER, invoice_number: "E-6", currency: EUR });
+      item.lines = [blank(2), blank(1)];
+
+      await tickWith(21, "Total: 40,700.00 EUR");
+      expect(await row()).toMatchObject({ status: "PENDING", lastError: "details_missing" });
+      expect(await tickWith(60, "Total: 40,800.00 EUR")).toMatchObject({ sent: 1 });
+      expect(booked(item)).toEqual({ Qatlas: [29_975.51, 0], Qvega: [10_824.49, 0] });
     });
 
     it("keeps what somebody has entered there meanwhile", async () => {

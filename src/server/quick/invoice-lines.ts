@@ -17,16 +17,49 @@ export type WantedInvoice = {
   invoiceNumber: string;
   currencyCode: string;
   shares: readonly InvoiceShare[];
+  /** How far the invoice may be from the timesheet when only the rounding differs. */
+  roundingCents: number;
 };
 
+/** What was submitted for one project at one rate. */
+export type SubmittedHours = {
+  entries: number;
+  minutes: number;
+  hourlyRateCents: number;
+  cents: number;
+};
+
+/**
+ * How far an invoice can be from the timesheet only because it rounds in another place. The timesheet
+ * rounds the amount of every entry. An invoice has the hours of a project in one row, to two decimals:
+ * 65 minutes are 1.08 or 1.09 hours, which is at most two thirds of a hundredth off, and nothing when the
+ * minutes can be divided by three.
+ */
+export function roundingOf(hours: readonly SubmittedHours[], currencyCode: string) {
+  const halfUnit = currencyCode === "HUF" ? 50 : 0.5;
+  return Math.ceil(
+    hours.reduce((total, { entries, minutes, hourlyRateCents, cents }) => {
+      const byEntry = Math.min(Math.abs(cents - (minutes * hourlyRateCents) / 60), entries / 2);
+      const byRow = minutes % 3 === 0 ? 0 : hourlyRateCents / 150;
+      return total + byEntry + byRow + halfUnit;
+    }, 0),
+  );
+}
+
 /** Whether the item is divided like this already, give or take what rounding by hand does. */
-export function isDividedLike(expense: QuickExpenseDetail, shares: readonly InvoiceShare[]) {
+export function isDividedLike(
+  expense: QuickExpenseDetail,
+  shares: readonly InvoiceShare[],
+  /** What its total may differ by, which is then in its parts too. */
+  roundingCents = 0,
+) {
   const left = new Map<number | null, number>();
   const add = (type: number | null, cents: number) => left.set(type, (left.get(type) ?? 0) + cents);
   if (shares.some(({ quickId }) => quickId === null)) return false;
   for (const { costTypeId, netCents } of expense.lines) add(costTypeId, netCents ?? 0);
   for (const { quickId, cents } of shares) add(quickId, -cents);
-  const tolerance = splitTolerance(shares.length, sum(expense.lines.map((line) => line.netCents)));
+  const net = sum(expense.lines.map((line) => line.netCents));
+  const tolerance = splitTolerance(shares.length, net) + roundingCents;
   return [...left.values()].every((cents) => Math.abs(cents) <= tolerance);
 }
 
@@ -67,7 +100,8 @@ export function planInvoiceChange(
 
   const net = sum(lines.map(({ netCents }) => netCents));
   const expected = sum(wanted.shares.map(({ cents }) => cents));
-  const isSameAmount = Math.abs(net - expected) <= (wanted.currencyCode === "HUF" ? 100 : 5);
+  const allowed = Math.max(wanted.currencyCode === "HUF" ? 100 : 5, wanted.roundingCents);
+  const isSameAmount = Math.abs(net - expected) <= allowed;
   if (expense.currencyCode !== wanted.currencyCode || !isSameAmount) {
     // With the item, the admin can take a wrong answer back.
     throw new QuickError("amount_differs", isConfirmed ? expense.id : null);
@@ -77,7 +111,7 @@ export function planInvoiceChange(
     ...(expense.partnerId === null ? { partner: wanted.partnerId } : {}),
     ...(hasNumber ? {} : { invoice_number: wanted.invoiceNumber }),
   };
-  if (isFilledIn || !isDividedLike(expense, wanted.shares)) {
+  if (isFilledIn || !isDividedLike(expense, wanted.shares, wanted.roundingCents)) {
     change.assignments = divide(lines, net, wanted);
   }
   return Object.keys(change).length > 0 ? change : null;
