@@ -235,6 +235,10 @@ types of the partner's last invoice on the item, but no amount, day or exchange 
   is asked (`details_missing`).
 - **The day of issue and the due date**, only when the PDF says them clearly next to their label. A day that
   can be read in two ways is left empty.
+- **Without a due date on the invoice** it is 15 days after the day of issue (`DEFAULT_TERM_DAYS`), because
+  QUiCK lists an item without one as incomplete. Only when nothing on it is about when to pay. With a number
+  of days, with a day that is not clear, or on a scan, where it may only be unread, it stays empty for a
+  person. So it does when QUiCK shows another day of issue than the PDF.
 - **The day of performance**: the one on the PDF. Without one, or with a period, the last day of the
   timesheet's month.
 
