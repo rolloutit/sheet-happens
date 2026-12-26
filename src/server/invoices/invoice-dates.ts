@@ -216,6 +216,8 @@ export type InvoiceDays = {
   issuedOn: string | null;
   performedOn: string | null;
   dueOn: string | null;
+  /** Nothing in the text is about when to pay. False too when it says so in a way not understood here. */
+  hasNoTerm: boolean;
 };
 
 /** Longer than any term of payment here. */
@@ -241,8 +243,10 @@ export function readInvoiceDays(
   },
 ): InvoiceDays {
   // Of a file that could not be read nothing is known, not even that it says no day of the work.
-  if (!rawText.trim()) return { issuedOn: null, performedOn: null, dueOn: null };
-  const { text, labelled, dated } = findInvoiceDates(plainLetters(rawText), invoiceNumber);
+  if (!rawText.trim()) {
+    return { issuedOn: null, performedOn: null, dueOn: null, hasNoTerm: false };
+  }
+  const { text, dates, labelled, dated } = findInvoiceDates(plainLetters(rawText), invoiceNumber);
   const datesOf = (kind: Kind) =>
     labelled.filter((label) => label.kind === kind).map(({ date }) => date);
   const theDay = (found: FoundDate[], from: string, to: string) => {
@@ -258,6 +262,14 @@ export function readInvoiceDays(
   const issuedOn = theDay(issueDates ?? [], period.start, uploadedOn);
   const latest = addDays(uploadedOn, LONGEST_TERM_DAYS);
   const performed = datesOf("performance").filter((date) => !date.isRange);
+  // `Please pay until 30 November`: a later day that nothing here explains may be the one.
+  const explained = new Set(
+    [...datesOf("issue"), ...datesOf("performance")].map(({ start }) => start),
+  );
+  const hasLaterDay = dates.some(
+    ({ start, isRange, days }) =>
+      !isRange && !explained.has(start) && days.some((day) => issuedOn !== null && day > issuedOn),
+  );
   return {
     issuedOn,
     performedOn:
@@ -267,8 +279,22 @@ export function readInvoiceDays(
           ? issuedOn
           : period.end,
     dueOn: theDay(datesOf("due"), issuedOn ?? period.start, latest),
+    hasNoTerm:
+      datesOf("due").length === 0 && !hasLaterDay && !TERM.test(text.replace(AMOUNT_DUE, "")),
   };
 }
+
+/** Says how much, not when. */
+const AMOUNT_DUE =
+  /\b(?:amount|total|balance)\s+due(?=\s*(?::|\(|$|[€$£\d]|(?:eur|usd|huf|gbp)\b))/gmu;
+
+/** `Net 30`, but not `Net 30.00` or `Net 30 EUR`. */
+const TERM = new RegExp(
+  `${words.dueDate}|${words.paymentTerms}|\\d[^\\n\\d]{0,20}${words.dayCount}|` +
+    `(?:within|innerhalb|innen|binnen)[^\\n]{1,20}${words.dayCount}|` +
+    `(?<![${LETTERS_LEFT}])net(?:to)?\\s?\\d{1,3}(?![.,\\s]?\\d|\\s?(?:[€$£]|eur|usd|huf|gbp|ft))`,
+  "u",
+);
 
 function addDays(day: string, count: number) {
   const date = new Date(`${day}T00:00:00.000Z`);
