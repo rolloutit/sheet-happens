@@ -5846,6 +5846,8 @@ created`, and no new cost type appears in QUiCK. Take it off both projects: it i
   hours, the VAT, the day of issue, performance and payment, and in another currency the MNB rate of the day of
   performance. Compare each with the PDF and with the daily rate on mnb.hu. What was entered there by hand
   meanwhile stays.
+- Submit 1 hour 5 minutes at 20.00 EUR, and invoice 1.08 hours, so 21.60 instead of 21.67. QUiCK gets 21.60,
+  and the parts add up to it. With 21.00 on the invoice nothing is filled in, and the row asks for the amount.
 - An uploaded invoice whose total with VAT does not fit the VAT rate in QUiCK is not filled in: the row asks
   to enter the net amount and the VAT there.
 - Upload the PDF of an accepted invoice in QUiCK by hand, and press `Send` here before QUiCK has read its
