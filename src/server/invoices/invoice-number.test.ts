@@ -55,6 +55,9 @@ describe("readInvoiceNumbers", () => {
     ["Invoice No. INV–0042 Date 01/02/2031", ["INV-0042"]],
     // The bank account is under the same word.
     ["Sorszám: AB-1 Számlaszám: 11111111-11111111-11111111", ["AB-1"]],
+    ["Bankszámlaszám: 1111 1111 1111 1111", []],
+    ["Számlaszám: HU28 1111 1111 1111", []],
+    ["Bankszámlaszám: AB-1111", []],
     ["Számla száma: AB2031 NR. 0042", []],
     ["Számla sorszáma Kelte 2031.01.02", []],
     ["Számla sorszáma: 2031.01.02", []],

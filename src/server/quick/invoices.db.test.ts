@@ -936,7 +936,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
       });
     });
 
-    it("goes on with one that waited to be sent, and keeps the item it had", async () => {
+    it("goes on with one that waited to be sent", async () => {
       const item = add("E-6", [line(40_000, null)]);
       const { invoiceId } = await accepted("2023-06", ACCOUNT, { atlas: 4 });
       await tick();
@@ -949,9 +949,31 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
       expect(await tick()).toMatchObject({ sent: 1 });
       expect(booked(item)).toEqual({ Qatlas: [40_000, 10_800] });
       expect(quick.writes).not.toContain("POST /2/expenses/create/");
+    });
 
+    it("lets go of the item that was found by the wrong number", async () => {
+      add("E-5", [line(70_000, 1)]);
+      const item = add("E-6", [line(40_000, 1)]);
+      const { invoiceId } = await accepted("2023-06", "E-5", { atlas: 4 });
+      await tick();
+      expect(await row()).toMatchObject({ lastError: "amount_differs" });
+      await correct({ invoiceId }, "E-6", { from: "E-5" });
+      expect(await tick()).toMatchObject({ sent: 1 });
+      expect(await row()).toMatchObject({ documentKey: "E-6", expenseId: item.id });
+
+      // One that is done is forgotten, and nothing is sent without being asked for.
       await correct({ invoiceId }, "E-7", { from: "E-6" });
-      expect(await row()).toMatchObject({ documentKey: "E-7", status: "SENT", expenseId: item.id });
+      expect(await prisma.quickSend.count({ where: { memberId: ids.member } })).toBe(0);
+    });
+
+    it("keeps its own upload", async () => {
+      const { invoiceId } = await accepted("2023-06", "E-5", { atlas: 4 });
+      await tick();
+      const { expenseId } = await row();
+      await correct({ invoiceId }, "E-6", { from: "E-5" });
+      expect(await row()).toMatchObject({ documentKey: "E-6", expenseId, isOwnUpload: true });
+      await tick();
+      expect(quick.writes).toEqual(["POST /2/expenses/create/"]);
     });
 
     it("leaves the send to the other month that still has the number", async () => {

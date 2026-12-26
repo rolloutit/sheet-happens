@@ -160,6 +160,7 @@ const wrongNumber: Report = {
   invoices: [
     invoice("11111111-11111111-11111111", "Béla Example", {
       ...{ hasUsableNumber: false, canSend: false },
+      send: { status: "PENDING", lastError: "invalid_number" },
     }),
     invoice("E-2026-11", "Cili Example"),
   ],
@@ -180,6 +181,7 @@ export const CorrectsNumber: Story = {
       "href",
       "/admin/timesheets/sheet-11111111-11111111-11111111/invoice/11111111-11111111-11111111",
     );
+    await expect(dialog.getByText(/goes on after the correction/)).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Save the number" })).toBeDisabled();
     await userEvent.click(await dialog.findByRole("button", { name: /E-2026-12/ }));
     await expect(dialog.getByRole("textbox", { name: /Right number/ })).toHaveValue("E-2026-12");

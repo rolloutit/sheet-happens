@@ -97,17 +97,21 @@ async function moveSend(
   const key = (documentKey: string) => ({
     kind_memberId_documentKey: { kind: "INVOICE" as const, memberId, documentKey },
   });
-  const [send, taken] = await Promise.all([
-    tx.quickSend.findUnique({ where: key(oldKey) }),
-    tx.quickSend.findUnique({ where: key(newKey) }),
-  ]);
+  const send = await tx.quickSend.findUnique({ where: key(oldKey) });
   // Without an accepted invoice the old one does nothing.
-  if (!send || taken) return;
+  if (!send || (await tx.quickSend.findUnique({ where: key(newKey) }))) return;
   const isDue = send.status === "PENDING" || send.status === "FAILED";
+  // An item that was only found by the wrong number is another document. It is looked for again.
+  const isItsOwn = send.isOwnUpload || send.confirmedExpenseId !== null;
+  if (!isDue && !isItsOwn && !send.uploadStartedAt) {
+    await tx.quickSend.delete({ where: { id: send.id } });
+    return;
+  }
   await tx.quickSend.update({
     where: { id: send.id },
     data: {
       documentKey: newKey,
+      ...(isItsOwn ? {} : { expenseId: null, sentAt: null }),
       // These were told apart by the wrong number.
       ...{ otherExpenseIds: [], suspectExpenseId: null },
       ...(isDue && {

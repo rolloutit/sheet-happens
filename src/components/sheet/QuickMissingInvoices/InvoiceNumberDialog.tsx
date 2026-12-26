@@ -40,6 +40,8 @@ export function InvoiceNumberDialog({
   /** The months that have this number too, once the server has said so. */
   const [sharedWith, setSharedWith] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
+  // Correcting it makes it due again.
+  const isInQueue = invoice.send?.status === "PENDING" || invoice.send?.status === "FAILED";
   const monthOf = (value: string) => formatMonthLabel(`${value}-01`, locale);
 
   useEffect(() => {
@@ -91,6 +93,7 @@ export function InvoiceNumberDialog({
               })}
             </DialogDescription>
           </DialogHeader>
+          {isInQueue ? <ResultBanner tone="info">{t("goesOn")}</ResultBanner> : null}
           <a
             href={`/admin/timesheets/${invoice.timesheetId}/invoice/${invoiceId}`}
             target="_blank"

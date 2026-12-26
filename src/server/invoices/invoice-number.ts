@@ -19,7 +19,7 @@ export function isUsableInvoiceNumber(value: string) {
 }
 
 const NUMBER_LABEL =
-  /(?:számla\s?(?:sorszáma?|száma?|azonosító(?:ja)?)|sorszáma?|bizonylatszám|invoice\s?(?:number|no|nr|id|#))[\s.:#]*/giu;
+  /(?<!\p{L})(?:számla\s?(?:sorszáma?|száma?|azonosító(?:ja)?)|sorszáma?|bizonylatszám|invoice\s?(?:number|no|nr|id|#))[\s.:#]*/giu;
 const NUMBER = /^[\p{L}\p{N}][\p{L}\p{N}/_.-]*/u;
 
 /** What stands on an invoice after the words for its number. Only to suggest: it may be anything. */
@@ -28,8 +28,9 @@ export function readInvoiceNumbers(text: string) {
   const found = [...plain.matchAll(NUMBER_LABEL)].flatMap(({ 0: label, index }) => {
     const rest = plain.slice(index + label.length);
     const number = NUMBER.exec(rest)?.[0] ?? "";
-    // `AB2026 NR. 0017` goes on after the space, and half of it is a wrong one.
-    const isWhole = !/^\s?n[ro]\b/i.test(rest.slice(number.length));
+    // `AB2026 NR. 0017` goes on after the space, and so does an account number in groups. A piece of
+    // either is a wrong number.
+    const isWhole = !/^ ?(?:n[ro]\b|\d{4}(?!\d))/i.test(rest.slice(number.length));
     return isWhole ? [number.replace(/[/_.-]+$/, "")] : [];
   });
   const isDate = (value: string) =>

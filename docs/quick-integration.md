@@ -235,7 +235,9 @@ writes in this app only. When QUiCK has an item with that partner and number, th
   the same amount, and what the PDF calls its number. The numbers of the person's other invoices are left out.
 - A number that another invoice of the person has is saved only when the admin says that it is one invoice for
   both months.
-- What the queue knows of the invoice moves to the new number, unless another month still has the old one.
+- What the queue knows of the invoice moves to the new number, unless another month still has the old one. An
+  item that was only found by the wrong number is let go. A sending that was asked for goes on, and the dialog
+  says so.
 - The old and the new number are in the audit log (`invoice.number_corrected`).
 
 What arrives in QUiCK _after_ our upload, from NAV or by hand, is not noticed.
