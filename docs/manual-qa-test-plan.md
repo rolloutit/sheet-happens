@@ -1359,6 +1359,33 @@ Expected result:
   the panel links to the settings.
 - Accepting and rejecting stay possible whatever the check says.
 
+### Order Form Is Filled In From Settings And QUiCK
+
+Set up: a contractor with a rate, no order and no business details, who is paired with a partner in
+`Reports → QUiCK → Pairing`. A project that never had an order.
+
+1. As `{ADMIN_EMAIL}`, open `https://{DOMAIN_NAME}/settings?section=company`. Fill in everything but the
+   representative's name, and save.
+2. On `https://{DOMAIN_NAME}/admin/rates?tab=orders` click `Create order` for the contractor.
+3. Open `Our company`, enter the representative's name, then open `Standard terms`.
+4. Enter the date of the framework contract and whether VAT is added, then `Save and continue`.
+5. Open the settings again.
+6. Start an order for a contractor without a QUiCK partner.
+
+Expected result:
+
+- Step 1: the place of signing and the contact's email are offered before the first save. The form is
+  refused without a name, seat or tax number, and accepted with any other field blank.
+- Step 2: `Our company` and `Standard terms` are folded up. `Our company` says that 1 detail is missing.
+- The business name, registered office and tax number are filled in from QUiCK, with a note that names the
+  partner. A Hungarian tax number has its hyphens. What QUiCK does not know is blank.
+- The task has four items and the services one, in both languages.
+- Step 3: once the name is entered, `Our company` says `From Settings`.
+- Step 4: the order opens with all of these in it, and the task as a list.
+- Step 5: the representative's name is there.
+- Step 6: the business details are blank and there is no note about QUiCK.
+- Nothing has changed in QUiCK.
+
 ### Contractor Adds Their Business Details Before The First Invoice
 
 1. As a contractor without business details, open an approved month on `https://{DOMAIN_NAME}/timesheets`.
