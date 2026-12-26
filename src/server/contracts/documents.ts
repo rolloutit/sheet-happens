@@ -97,7 +97,7 @@ export async function getContractForEditing(
     checkLanguage: toLanguage(record.checkLanguage),
     revision: record.revision,
     stale: live.stale,
-    form: await getDetailsForm(tx, subject.scope),
+    form: await getDetailsForm(tx, subject.scope, deps.quick),
   };
 }
 

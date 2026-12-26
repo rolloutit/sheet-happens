@@ -7,8 +7,9 @@ import type { ContractFieldKey } from "@/src/lib/contracts";
 import { prisma } from "@/src/server/db/client";
 
 import { audit, inTransaction, type ActorContext, type ContractDeps, type ContractTx } from "./db";
-import { normalizeField } from "./details";
+import { isPlausibleTaxNumber } from "./company";
 import { ContractError } from "./errors";
+import { normalizeField } from "./normalize";
 
 /**
  * The name, address and tax number an invoice has to show for its two parties. They are the same
@@ -16,11 +17,6 @@ import { ContractError } from "./errors";
  * reaches: it tells them which of their three details are missing and takes those, nothing else.
  */
 
-const COMPANY_KEYS = {
-  name: "company.legalName",
-  address: "company.seat",
-  taxNumber: "company.taxNumber",
-} as const satisfies Record<InvoiceDetailField, ContractFieldKey>;
 const CONTRACTOR_KEYS = {
   name: "contractor.businessName",
   address: "contractor.seat",
@@ -70,39 +66,6 @@ export async function getCompanyInvoiceDetails(
   };
 }
 
-export async function saveCompanyInvoiceDetails(
-  values: Record<InvoiceDetailField, string>,
-  actor: ActorContext,
-  deps: ContractDeps = {},
-) {
-  const next = {
-    legalName: requiredValue(COMPANY_KEYS, "name", values.name),
-    seat: requiredValue(COMPANY_KEYS, "address", values.address),
-    taxNumber: requiredValue(COMPANY_KEYS, "taxNumber", values.taxNumber),
-  };
-
-  await inTransaction(deps, async (tx) => {
-    const id = "system";
-    const before = await tx.companyProfile.findUnique({
-      where: { id },
-      select: { legalName: true, seat: true, taxNumber: true },
-    });
-    const fields = (Object.keys(next) as (keyof typeof next)[]).filter(
-      (field) => before?.[field] !== next[field],
-    );
-    if (fields.length === 0) return;
-
-    const data = { ...next, updatedByMemberId: actor.actorMemberId };
-    await tx.companyProfile.upsert({ where: { id }, create: { id, ...data }, update: data });
-    await audit(tx, actor, {
-      action: "company_profile.updated",
-      targetType: "company_profile",
-      targetId: id,
-      after: { fields },
-    });
-  });
-}
-
 /** What a contractor still has to tell about their business before they can upload an invoice. */
 export async function getMissingSellerDetails(
   memberId: string,
@@ -138,7 +101,7 @@ export async function fillInSellerDetails(
     const data = Object.fromEntries(
       missing.map((field) => [
         CONTRACTOR_KEYS[field].slice("contractor.".length),
-        requiredValue(CONTRACTOR_KEYS, field, values[field] ?? ""),
+        requiredValue(field, values[field] ?? ""),
       ]),
     );
     await tx.contractorProfile.upsert({
@@ -175,14 +138,9 @@ export async function confirmSellerDetails(
   });
 }
 
-function requiredValue(
-  keys: Record<InvoiceDetailField, ContractFieldKey>,
-  field: InvoiceDetailField,
-  raw: string,
-) {
-  const value = normalizeField(keys[field], raw);
-  // Tax numbers differ by country, but none is as short as a typo or a "none".
-  if (!value || (field === "taxNumber" && value.replace(/\D/g, "").length < 5)) {
+function requiredValue(field: InvoiceDetailField, raw: string) {
+  const value = normalizeField(CONTRACTOR_KEYS[field], raw);
+  if (!value || (field === "taxNumber" && !isPlausibleTaxNumber(value))) {
     throw new ContractError("invalid_field");
   }
   return value;

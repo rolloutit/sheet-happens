@@ -5,6 +5,7 @@ import type { ContractDetails, ContractValues } from "@/src/lib/contracts";
 import { DEFAULT_PROJECT_TERMS } from "./order-content";
 
 export const orderDetails: ContractDetails = {
+  ...DEFAULT_PROJECT_TERMS,
   "company.legalName": "Példa Fővállalkozó Kft.",
   "company.seat": "1000 Mintaváros, Fő út 1.",
   "company.registrationNumber": "00-00-000001",
@@ -31,7 +32,6 @@ export const orderDetails: ContractDetails = {
   "project.taskEn": "Development of a web interface",
   "project.servicesHu": "Tervezés\nFejlesztés és tesztelés",
   "project.servicesEn": "Design\nDevelopment and testing",
-  ...DEFAULT_PROJECT_TERMS,
 };
 
 export const orderValues: ContractValues = {

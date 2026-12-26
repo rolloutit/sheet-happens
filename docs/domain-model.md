@@ -411,7 +411,9 @@ Admin invoice review:
   accepted or refused by it, nothing is stored, and no file leaves the app. It finds a value
   anywhere on the invoice and does not judge whether the invoice is lawful. A scan is read with OCR
   (`ocr.md`) when the PDF's own text does not answer everything, and the admin is told so.
-- Our company's name, address and tax number are set by an admin on `/settings` (`company_profile`).
+- Our company's name, address and tax number are set by an admin on `/settings` (`company_profile`),
+  together with what only the orders and amendments print: registration number, representative, contact
+  and place of signing.
   Without a saved name, the employer's of the attendance record is used.
 - A contractor cannot upload an invoice until their own business name, address and tax number are
   known. They are asked once, in place of the upload form, and only for what is missing. They can

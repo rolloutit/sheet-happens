@@ -77,6 +77,8 @@ allows one forint for each line, or 0.01% of the total, because the split was ro
   - by an accepted invoice of the last six months that is in QUiCK with the same number and net amount,
   - otherwise by the name, in any order, with one more given name, or for a contractor with `ev.` or a
     register number next to it. Two that fit as well are no suggestion.
+  - The address and tax number of a contractor's partner are offered for their next order
+    (`docs/pay-changes-and-contracts.md`). They are read when needed and not kept with the pairing.
   - A partner that is only a client in QUiCK cannot be chosen. One that was is shown with a warning.
   - "No partner" is remembered: a `quick_member_pairings` row without a partner gets no suggestion. The same
     row holds somebody's own rest cost type, so whoever has only that is chosen by hand.

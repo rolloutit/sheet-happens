@@ -29,8 +29,22 @@ export type OrderContentInput = {
   replacesEarlierPay: boolean;
 };
 
-/** Neutral starting texts, offered in the form for a project that has none. */
+/** Starting texts, offered in the form for a project that has none. */
 export const DEFAULT_PROJECT_TERMS = {
+  "project.taskHu": [
+    "IT consulting",
+    "Komplex IT-megoldások tervezése és fejlesztése",
+    "AI-fejlesztés",
+    "Webalkalmazás- és weboldal-fejlesztés és -üzemeltetés",
+  ].join("\n"),
+  "project.taskEn": [
+    "IT consulting",
+    "Design and development of complex IT solutions",
+    "AI development",
+    "Development and operation of web applications and websites",
+  ].join("\n"),
+  "project.servicesHu": "Egyedi szoftverfejlesztés",
+  "project.servicesEn": "Custom software development",
   "project.durationHu": "Határozatlan",
   "project.durationEn": "Open-ended",
   "project.handoverHu":

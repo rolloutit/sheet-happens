@@ -44,6 +44,7 @@ function orderWith(taxNumber: string | null): ContractForEditing {
       details,
       missing: taxNumber ? [] : ["contractor.taxNumber"],
       suggestions: {},
+      quickPartner: null,
     },
   };
 }
@@ -61,7 +62,8 @@ it("keeps the details from the form when the text cannot be saved", async () => 
   fireEvent.click(screen.getByRole("button", { name: "I checked it" }));
   fireEvent.click(screen.getByRole("button", { name: "Fill in missing details" }));
   const dialog = within(screen.getByRole("dialog"));
-  fireEvent.change(dialog.getByRole("textbox"), { target: { value: "99-TAX" } });
+  const contractor = within(dialog.getByRole("region", { name: "The subcontractor" }));
+  fireEvent.change(contractor.getByRole("textbox"), { target: { value: "99-TAX" } });
   fireEvent.click(dialog.getByRole("button", { name: "Save details" }));
 
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -83,7 +85,7 @@ it("shows an amendment in its one language, without what belongs to a project", 
     content: { hu: buildAmendmentContent(amendmentDetails) },
     form: {
       ...{ fields: [...contractFieldKeys("amendment")], details: amendmentDetails },
-      ...{ missing: [], suggestions: {} },
+      ...{ missing: [], suggestions: {}, quickPartner: null },
     },
   };
   const { unmount } = render(
