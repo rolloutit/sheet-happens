@@ -514,15 +514,60 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
       }
     });
 
-    it("keeps what somebody has entered there meanwhile", async () => {
+    /** The due date for all three, with the rate of that day. */
+    const misread = {
+      ...{ issued_at: "2023-07-20", due_at: "2023-07-20", fulfilled_at: "2023-07-20" },
+      ...{ exchange_rate: "380.00", exchange_date: "2023-07-20" },
+    };
+    const right = {
+      ...{ issued_at: "2023-07-05T12:00:00Z", due_at: "2023-07-20" },
+      ...{ fulfilled_at: "2023-06-28T12:00:00Z" },
+      ...{ exchange_rate: "370.05", exchange_date: "2023-06-28" },
+    };
+    const readByQuick = async () => {
       const item = await uploaded();
-      item.details = { issued_at: "2023-07-04", due_at: "2023-07-31", fulfilled_at: "2023-06-27" };
-      await tickWith(21);
-      expect(await row()).toMatchObject({ status: "SENT" });
-      expect(item.details).toEqual({
-        ...{ issued_at: "2023-07-04", due_at: "2023-07-31", fulfilled_at: "2023-06-27" },
-        ...{ exchange_rate: "370.05", exchange_date: "2023-06-27" },
+      item.lines = [line(40_000, 2, { vat: { id: 60, name: "0%", percent: 0 }, vat_amount: "0" })];
+      item.details = { ...misread };
+      return item;
+    };
+
+    it("corrects the days QUiCK misread, and the rate with them, but only once", async () => {
+      const item = await readByQuick();
+      expect(await tickWith(1)).toMatchObject({ sent: 1 });
+      expect(booked(item)).toEqual({ Qatlas: [30_000, 0], Qvega: [10_000, 0] });
+      expect(item.details).toEqual(right);
+
+      // What stands there after that was entered by somebody.
+      item.details = { ...misread };
+      const { id } = await prisma.contractorInvoice.findFirstOrThrow({
+        where: { invoiceNumber: "E-6", timesheet: { contractorMemberId: ids.member } },
       });
+      await requestInvoiceSend(id, { actorMemberId: ids.admin }, { ...deps, now });
+      expect(await tickWith(1)).toMatchObject({ sent: 1 });
+      expect(item.details).toEqual(misread);
+    });
+
+    it("leaves the misread days until the right rate is known", async () => {
+      const item = await readByQuick();
+      quick.rates = null;
+      await tickWith(1);
+      expect(await row()).toMatchObject({ status: "PENDING", lastError: "rate_unavailable" });
+      expect(booked(item)).toEqual({ Qatlas: [30_000, 0], Qvega: [10_000, 0] });
+      expect(item.details).toEqual(misread);
+
+      quick.rates = [["2023-06-27", "370,05"]];
+      expect(await tickWith(60)).toMatchObject({ sent: 1 });
+      expect(item.details).toEqual(right);
+    });
+
+    it("does not correct a day by a scan", async () => {
+      const item = await readByQuick();
+      now = new Date(now.getTime() + MINUTE);
+      const readFile = async () => ({ text, isWhole: true, isPicture: true });
+      expect(await processQuickSends({ now, deps: { ...deps, readFile } })).toMatchObject({
+        sent: 1,
+      });
+      expect(item.details).toEqual(misread);
     });
 
     it("writes nothing while the VAT is not clear, and all but the rate while MNB does not answer", async () => {

@@ -118,7 +118,7 @@ export function planPayslipChange(
   expense: QuickExpenseDetail,
   wanted: WantedPayslip,
   template: PayslipTemplate,
-  { isOwnUpload, uploadedMsAgo }: QuickItemOrigin,
+  { isOwnUpload, uploadedMsAgo }: Omit<QuickItemOrigin, "isBookedBefore">,
 ): QuickExpenseChange | null {
   const isEmpty = expense.lines.every(({ netCents }) => netCents === null || netCents === 0);
   const isBeingRead = isOwnUpload && isEmpty && uploadedMsAgo < READING_TIME_MS;

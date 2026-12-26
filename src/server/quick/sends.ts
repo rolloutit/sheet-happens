@@ -58,6 +58,8 @@ export type QuickDocument = {
 export type QuickItemOrigin = {
   /** Uploaded by this row. What QUiCK read from the file is then ours to correct. */
   isOwnUpload: boolean;
+  /** Then somebody may have changed since what QUiCK read. */
+  isBookedBefore: boolean;
   /** How long ago, because QUiCK reads the file some time later and does not say when it is done. */
   uploadedMsAgo: number;
 };
@@ -207,7 +209,9 @@ async function attempt(row: SendRow, sender: QuickSender, deps: QuickDeps, now: 
       return quickId;
     };
     const uploadedMsAgo = uploadedAt ? now.getTime() - uploadedAt.getTime() : Infinity;
-    await document.book(expenseId, quickIdOf, { isOwnUpload, uploadedMsAgo, now });
+    await document.book(expenseId, quickIdOf, {
+      ...{ isOwnUpload, isBookedBefore: row.sentAt !== null, uploadedMsAgo, now },
+    });
 
     await prisma.$transaction(async (tx) => {
       await tx.quickSend.update({ where: { id: row.id }, data: { sentAt: now } });

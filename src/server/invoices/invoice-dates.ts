@@ -215,6 +215,8 @@ export function checkInvoiceDates(
 export type InvoiceDays = {
   issuedOn: string | null;
   performedOn: string | null;
+  /** It is on the invoice, and not only the end of the period. */
+  isPerformanceSaid: boolean;
   dueOn: string | null;
   /** Nothing in the text is about when to pay. False too when it says so in a way not understood here. */
   hasNoTerm: boolean;
@@ -244,7 +246,10 @@ export function readInvoiceDays(
 ): InvoiceDays {
   // Of a file that could not be read nothing is known, not even that it says no day of the work.
   if (!rawText.trim()) {
-    return { issuedOn: null, performedOn: null, dueOn: null, hasNoTerm: false };
+    return {
+      ...{ issuedOn: null, performedOn: null, isPerformanceSaid: false },
+      ...{ dueOn: null, hasNoTerm: false },
+    };
   }
   const { text, dates, labelled, dated } = findInvoiceDates(plainLetters(rawText), invoiceNumber);
   const datesOf = (kind: Kind) =>
@@ -270,14 +275,16 @@ export function readInvoiceDays(
     ({ start, isRange, days }) =>
       !isRange && !explained.has(start) && days.some((day) => issuedOn !== null && day > issuedOn),
   );
+  const isSameDay = SAME_DAY.test(text);
   return {
     issuedOn,
     performedOn:
       performed.length > 0
         ? theDay(performed, period.start, latest)
-        : SAME_DAY.test(text)
+        : isSameDay
           ? issuedOn
           : period.end,
+    isPerformanceSaid: performed.length > 0 || isSameDay,
     dueOn: theDay(datesOf("due"), issuedOn ?? period.start, latest),
     hasNoTerm:
       datesOf("due").length === 0 && !hasLaterDay && !TERM.test(text.replace(AMOUNT_DUE, "")),
