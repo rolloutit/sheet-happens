@@ -5,18 +5,30 @@ import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 
+import { isDateValue } from "@/src/lib/date-values";
+import type { PayslipBatchDecision } from "@/src/lib/payslip-batch";
+import { WORK_SCHEDULE_PRESETS } from "@/src/lib/work-schedules";
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
-import { Prisma } from "@/src/server/db/generated/client";
 import {
+  cutPayslipBatchPages,
   deletePayslip,
+  importPayslipBatch,
   PAYSLIP_MAX_BYTES,
+  PayslipBatchError,
   PayslipError,
+  reviewPayslipBatch,
   uploadPayslip,
+  type PayslipFileInput,
 } from "@/src/server/payslips";
 import { ObjectStorageConfigurationError } from "@/src/server/storage";
 import { parseDateOnly } from "@/src/server/time-tracking";
-import type { AdminPayslipActionState } from "./action-state";
+import type {
+  AdminPayslipActionState,
+  ImportPayslipBatchState,
+  PayslipBatchPagesState,
+  ReviewPayslipBatchState,
+} from "./action-state";
 
 const uploadPayslipSchema = z.object({
   employeeMemberId: z.string().uuid(),
@@ -58,15 +70,7 @@ export async function uploadPayslipAction(
       employeeMemberId: parsed.data.employeeMemberId,
       actorMemberId: member.id,
       periodStart: parseDateOnly(parsed.data.periodStart, "Choose a valid month."),
-      file: {
-        bytes: Buffer.from(await file.arrayBuffer()),
-        originalFilename: file.name || "payslip.pdf",
-        contentType:
-          file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")
-            ? "application/pdf"
-            : file.type,
-        byteSize: file.size,
-      },
+      file: await toPayslipFile(file),
       requestMetadata: await getRequestMetadata(),
     });
 
@@ -120,6 +124,116 @@ export async function deletePayslipAction(input: {
   }
 }
 
+const pagesSchema = z.array(z.number().int().min(1)).min(1);
+
+const decisionsSchema: z.ZodType<PayslipBatchDecision[]> = z
+  .array(
+    z.intersection(
+      z.object({
+        pages: pagesSchema,
+        month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+        replace: z.boolean(),
+      }),
+      z.union([
+        z.object({ memberId: z.string().uuid() }),
+        z.object({
+          newEmployee: z.object({
+            firstName: z.string().trim().min(1),
+            lastName: z.string().trim().min(1),
+            email: z.string().trim().email(),
+            startDate: z.string().refine(isDateValue),
+            preset: z.enum(WORK_SCHEDULE_PRESETS),
+          }),
+        }),
+      ]),
+    ),
+  )
+  .min(1);
+
+/** Reads the accountant's PDF and says whose each page is. Saves nothing. */
+export async function reviewPayslipBatchAction(
+  formData: FormData,
+): Promise<ReviewPayslipBatchState> {
+  return runBatchAction(formData, async (file) => ({
+    status: "success",
+    review: await reviewPayslipBatch(file),
+  }));
+}
+
+/** One person's pages out of the PDF, to look at before anything is saved. */
+export async function readPayslipBatchPagesAction(
+  formData: FormData,
+): Promise<PayslipBatchPagesState> {
+  return runBatchAction(formData, async (file) => ({
+    status: "success",
+    pdf: await cutPayslipBatchPages(file, pagesSchema.parse(readJson(formData, "pages"))),
+  }));
+}
+
+export async function importPayslipBatchAction(
+  formData: FormData,
+): Promise<ImportPayslipBatchState> {
+  return runBatchAction(formData, async (file, actorMemberId) => {
+    const results = await importPayslipBatch({
+      file,
+      decisions: decisionsSchema.parse(readJson(formData, "decisions")),
+      actorMemberId,
+      requestMetadata: await getRequestMetadata(),
+    });
+    for (const path of [
+      "/admin/payslips",
+      "/payslips",
+      "/admin/leave",
+      "/leave",
+      "/admin/people",
+    ]) {
+      revalidatePath(path);
+    }
+    return { status: "success", results };
+  });
+}
+
+async function runBatchAction<T>(
+  formData: FormData,
+  work: (file: PayslipFileInput, actorMemberId: string) => Promise<T>,
+): Promise<T | { status: "error"; message: string }> {
+  const t = await getTranslations("Payslips");
+  try {
+    const { member } = await requireAdminAppMemberForAction();
+    const file = formData.get("payslipFile");
+    if (!(file instanceof File) || file.size <= 0) {
+      return { status: "error", message: t("errors.fileRequired") };
+    }
+    if (file.size > PAYSLIP_MAX_BYTES) {
+      return { status: "error", message: t("errors.fileTooLarge") };
+    }
+    return await work(await toPayslipFile(file), member.id);
+  } catch (error) {
+    if (error instanceof PayslipBatchError && error.code !== "invalid_pages") {
+      return { status: "error", message: t(`batch.errors.${error.code}`) };
+    }
+    console.error("[payslips] batch failed", error);
+    return { status: "error", message: getPayslipErrorMessage(error, t, "batch") };
+  }
+}
+
+function readJson(formData: FormData, name: string): unknown {
+  const value = formData.get(name);
+  return typeof value === "string" ? JSON.parse(value) : null;
+}
+
+async function toPayslipFile(file: File): Promise<PayslipFileInput> {
+  return {
+    bytes: Buffer.from(await file.arrayBuffer()),
+    originalFilename: file.name || "payslip.pdf",
+    contentType:
+      file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")
+        ? "application/pdf"
+        : file.type,
+    byteSize: file.size,
+  };
+}
+
 async function getRequestMetadata() {
   const requestHeaders = await headers();
 
@@ -132,7 +246,7 @@ async function getRequestMetadata() {
 function getPayslipErrorMessage(
   error: unknown,
   t: Awaited<ReturnType<typeof getTranslations>>,
-  operation: "upload" | "delete",
+  operation: "upload" | "delete" | "batch",
 ) {
   if (error instanceof AuthenticationError || error instanceof AuthorizationError) {
     return t("errors.notAllowed");
@@ -147,10 +261,6 @@ function getPayslipErrorMessage(
     if (error.message === "Payslip PDF is required.") return t("errors.fileRequired");
     if (error.message === "Payslip PDF is too large.") return t("errors.fileTooLarge");
     if (error.message === "Payslip must be a PDF.") return t("errors.pdfRequired");
-  }
-
-  if (error instanceof Prisma.PrismaClientInitializationError) {
-    return t(`errors.${operation}Failed`);
   }
 
   return t(`errors.${operation}Failed`);

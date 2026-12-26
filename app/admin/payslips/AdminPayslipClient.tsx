@@ -7,6 +7,7 @@ import {
   Eye,
   FileText,
   FileUp,
+  Files,
   ReceiptText,
   Trash2,
   UploadCloud,
@@ -40,6 +41,7 @@ import { usePayslipReconcileText } from "@/app/admin/leave/use-payslip-reconcile
 import { notify } from "@/src/components/sheet/Toast";
 import { deletePayslipAction, uploadPayslipAction } from "./actions";
 import { initialAdminPayslipActionState } from "./action-state";
+import { PayslipBatchDialog } from "./PayslipBatchDialog";
 
 export type AdminPayslipItem = {
   id: string;
@@ -92,6 +94,7 @@ export function AdminPayslipClient({
     month?: string;
     replacing?: boolean;
   } | null>(null);
+  const [batchOpen, setBatchOpen] = useState(false);
   const [preview, setPreview] = useState<AdminPayslipItem | null>(null);
   const [deleting, setDeleting] = useState<AdminPayslipItem | null>(null);
   const [deleteResult, setDeleteResult] = useState<string | null>(null);
@@ -138,14 +141,20 @@ export function AdminPayslipClient({
               })}
             </p>
           </div>
-          <Button
-            type="button"
-            size="sm"
-            icon={UploadCloud}
-            onClick={() => setUploadContext({ month: selectedMonth })}
-          >
-            {t("actions.upload")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="soft"
+              icon={UploadCloud}
+              onClick={() => setUploadContext({ month: selectedMonth })}
+            >
+              {t("actions.upload")}
+            </Button>
+            <Button type="button" size="sm" icon={Files} onClick={() => setBatchOpen(true)}>
+              {t("actions.processBatch")}
+            </Button>
+          </div>
         </div>
         {overview.missingEmployees.length === 0 ? (
           <p className="rounded-[var(--radius-md)] bg-success-soft px-3 py-2 text-sm font-medium text-success">
@@ -311,6 +320,7 @@ export function AdminPayslipClient({
           onOpenChange={(open) => !open && setUploadContext(null)}
         />
       ) : null}
+      {batchOpen ? <PayslipBatchDialog onClose={() => setBatchOpen(false)} /> : null}
       <PayslipPreviewDialog item={preview} onOpenChange={(open) => !open && setPreview(null)} />
       <Dialog open={Boolean(deleting)} onOpenChange={(open) => !open && setDeleting(null)}>
         <DialogContent closeLabel={t("actions.close")}>
