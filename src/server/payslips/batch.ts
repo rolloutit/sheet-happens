@@ -111,7 +111,10 @@ export async function reviewPayslipBatch(
     loadBatchMembers(deps.storage),
     prisma.payslip.findMany({
       where: {
-        periodStart: { in: months.map(monthStart) },
+        // The admin can choose any month for a page that has none, so then all of them count.
+        ...(payslips.every(({ month }) => month) && {
+          periodStart: { in: months.map(monthStart) },
+        }),
         document: { status: "AVAILABLE", deletedAt: null },
       },
       select: { employeeMemberId: true, periodStart: true },

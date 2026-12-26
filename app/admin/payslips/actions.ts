@@ -6,7 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 
 import { isDateValue } from "@/src/lib/date-values";
-import type { PayslipBatchDecision } from "@/src/lib/payslip-batch";
+import { NEW_EMPLOYEE_EMAIL, type PayslipBatchDecision } from "@/src/lib/payslip-batch";
 import { WORK_SCHEDULE_PRESETS } from "@/src/lib/work-schedules";
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
@@ -140,7 +140,7 @@ const decisionsSchema: z.ZodType<PayslipBatchDecision[]> = z
           newEmployee: z.object({
             firstName: z.string().trim().min(1),
             lastName: z.string().trim().min(1),
-            email: z.string().trim().email(),
+            email: z.string().trim().regex(NEW_EMPLOYEE_EMAIL),
             startDate: z.string().refine(isDateValue),
             preset: z.enum(WORK_SCHEDULE_PRESETS),
           }),

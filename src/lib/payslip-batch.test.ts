@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
 import {
   changePayslipBatchRow,
   employeesWithoutPayslip,
+  isCompleteNewEmployee,
   isPayslipPersonOpen,
   payslipBatchRows,
   toPayslipBatchDecisions,
@@ -117,6 +119,18 @@ describe("the review of a payslip batch", () => {
       { pages: [1], month: "2026-11", newEmployee, replace: false },
     ]);
     expect(changePayslipBatchRow(ticked, { newEmployee: null }, []).selected).toBe(false);
+  });
+
+  it("holds back a row whose email address the server would refuse", () => {
+    const ready = (email: string) => isCompleteNewEmployee({ ...newEmployee, email });
+    for (const email of ["elek@example.com", " elek.teszt+1@mail.example.hu "]) {
+      expect(ready(email)).toBe(true);
+      expect(z.email().safeParse(email.trim()).success).toBe(true);
+    }
+    for (const email of ["", "elek", "kovács@example.hu", "elek@példa.hu", "a..b@example.com"]) {
+      expect(ready(email)).toBe(false);
+      expect(z.email().safeParse(email).success).toBe(false);
+    }
   });
 
   it("lists the active employees without a payslip for the month", () => {

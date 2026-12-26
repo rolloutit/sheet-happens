@@ -202,6 +202,16 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("a payslip batch in Postgres", 
     expect(await saved(ids.elek)).toHaveLength(1);
   });
 
+  it("knows of every earlier payslip when the month of a page is left to the admin", async () => {
+    await run(batch(ELEK), [{ pages: [1], month: MONTH, memberId: ids.elek, replace: false }]);
+    const taken = { memberId: ids.elek, month: MONTH };
+    const other = { ...ANNA, header: "2022. május" };
+    expect((await reviewPayslipBatch(batch(other), deps)).uploaded).not.toContainEqual(taken);
+    expect(
+      (await reviewPayslipBatch(batch(other, { ...NEW, header: "-" }), deps)).uploaded,
+    ).toContainEqual(taken);
+  });
+
   it("goes on after a payslip that cannot be saved", async () => {
     await prisma.member.update({
       where: { id: ids.elek },

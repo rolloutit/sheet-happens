@@ -167,11 +167,18 @@ export function viewPayslipBatchRows(
   });
 }
 
+/**
+ * The rule the invitation form has (Zod's own). The server checks the same one, so an address it would
+ * refuse holds back its own row here instead of the whole upload there.
+ */
+export const NEW_EMPLOYEE_EMAIL =
+  /^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
+
 export function isCompleteNewEmployee(employee: PayslipBatchNewEmployee) {
   return Boolean(
     employee.firstName.trim() &&
     employee.lastName.trim() &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(employee.email.trim()) &&
+    NEW_EMPLOYEE_EMAIL.test(employee.email.trim()) &&
     employee.startDate,
   );
 }
