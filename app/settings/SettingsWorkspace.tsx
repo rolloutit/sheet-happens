@@ -26,7 +26,7 @@ import {
 import { useHistoryParam } from "@/src/lib/use-history-param";
 import { cn } from "@/src/lib/utils";
 import type { DurationDisplayFormat } from "@/src/lib/formatting";
-import type { InvoiceDetails } from "@/src/lib/invoice-details";
+import type { CompanyDetails } from "@/src/server/contracts/company";
 import type { PayrollSettingsValue } from "@/src/server/attendance/payroll-settings";
 import type { NotificationConfigurationValue } from "@/src/server/notifications";
 import { ApiTokensClient, type ApiTokensClientProps } from "./ApiTokensClient";
@@ -68,8 +68,8 @@ export type SettingsWorkspaceProps = {
   apiTokens: ApiTokensClientProps;
   notificationConfiguration?: NotificationConfigurationValue;
   leaveSlackChannel?: LeaveSlackChannelView;
-  /** Admins only: our company as the invoices have to name it. */
-  company?: InvoiceDetails;
+  /** Admins only: our company, as the invoices and the orders name it. */
+  company?: CompanyDetails;
   /** Admins only: the accountant section and the month its subject example renders for. */
   payroll?: { value: PayrollSettingsValue; example: { year: number; month: number } };
 };

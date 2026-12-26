@@ -49,7 +49,10 @@ affected project of a contractor, the amendment of an employee.
 
 ## Data the documents need
 
-Asked for once, in a form that shows **only what is missing**, then kept.
+Asked for once, in a form that shows **only what is missing**, then kept. Two parts of that form are folded
+up, with a note when something in them is blank: our own company, which is always there to look at and is
+otherwise edited on Settings → Company details, and the standard terms (hand-over, duration, expected hours,
+penalty, other terms).
 
 | Belongs to           | Fields                                                                                                                                               |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -61,6 +64,10 @@ Asked for once, in a form that shows **only what is missing**, then kept.
 - The contractor's business name and contact name are two fields: they differ in one sample.
 - Already known and only offered as defaults: member name and email, employer name from
   `PayrollSettings`, contract date from the first `EmploymentSchedule`, logo from `ORG_LOGO_PDF_PATH`.
+- A contractor's business name, seat and tax number are offered from the QUiCK partner they are paired with
+  (`docs/quick-integration.md`). QUiCK is asked only while one of the three is missing. When it does not
+  answer within 8 seconds, only the name kept with the pairing is offered.
+- The task and the services have a default text too (`DEFAULT_PROJECT_TERMS`), one item per line.
 - Project terms are the starting text for a new person. The next order for the same person and project
   starts from their last one, with the rate and the dates replaced.
 - Preferred language is a setting, not nationality: it only decides which tab opens first.

@@ -24,8 +24,9 @@ import {
 } from "@/src/server/api-tokens";
 import { resourceSaverCookieName, resourceSaverMaxAgeSeconds } from "@/src/lib/resource-saver";
 import { SICK_NOTE_TEMPLATE_TOKENS } from "@/src/lib/sick-note-templates";
+import { COMPANY_FIELD_KEYS } from "@/src/lib/contracts";
+import { saveCompanyDetails } from "@/src/server/contracts/company";
 import { ContractError } from "@/src/server/contracts/errors";
-import { saveCompanyInvoiceDetails } from "@/src/server/contracts/invoice-parties";
 import { prisma } from "@/src/server/db/client";
 import { disconnectMcpConnection } from "@/src/server/mcp/connections";
 import {
@@ -225,13 +226,9 @@ export async function updatePayrollSettingsAction(
   }
 }
 
-const companyDetailsFormSchema = z.object({
-  name: z.string(),
-  address: z.string(),
-  taxNumber: z.string(),
-});
+const companyDetailsFormSchema = z.partialRecord(z.enum(COMPANY_FIELD_KEYS), z.string());
 
-/** The "Cégadatok" section: the same details of our company as on the orders. */
+/** The "Cégadatok" section: our company, as the invoices and the orders name it. */
 export async function updateCompanyDetailsAction(
   _state: MemberPreferenceActionState,
   formData: FormData,
@@ -240,10 +237,13 @@ export async function updateCompanyDetailsAction(
 
   try {
     const { member } = await requireAdminAppMemberForAction();
-    const parsed = companyDetailsFormSchema.safeParse(Object.fromEntries(formData));
+    const parsed = companyDetailsFormSchema.safeParse(
+      // A form of React has fields of its own.
+      Object.fromEntries([...formData].filter(([name]) => name.startsWith("company."))),
+    );
     if (!parsed.success) return { status: "error", message: t("errors.companyDetailsInvalid") };
 
-    await saveCompanyInvoiceDetails(parsed.data, {
+    await saveCompanyDetails(parsed.data, {
       actorMemberId: member.id,
       requestMetadata: getRequestMetadata(await headers()),
     });

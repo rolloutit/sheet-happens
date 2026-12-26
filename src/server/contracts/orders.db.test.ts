@@ -1,6 +1,6 @@
 // @vitest-environment node
 /** The life of an order on a real Postgres. Runs with `pnpm test:db` and leaves nothing behind. */
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { listGaps } from "@/src/lib/contracts";
 import { changePay } from "@/src/server/client-billing";
@@ -9,6 +9,7 @@ import type { ObjectStorage } from "@/src/server/storage";
 import { anonymizeContracts } from "@/src/server/users/anonymize-contracts";
 
 import type { ContractTx } from "./db";
+import { getCompanyDetails, saveCompanyDetails } from "./company";
 import { getDetailsForm, saveDetails, type ContractDetailsInput } from "./details";
 import {
   createNextVersion,
@@ -157,6 +158,89 @@ runs("subcontractor orders", () => {
       });
       expect(JSON.stringify(logged)).toContain("taxNumber");
       expect(JSON.stringify(logged)).not.toContain(orderDetails["contractor.taxNumber"]);
+    }));
+
+  it("offer the business the contractor is paired with in QUiCK", () =>
+    withContractor(async ({ tx, scope, memberId, deps, actor }) => {
+      const results = [
+        {
+          ...{ id: 901, name: "Fűtő Győző e.v.", tax_number: "00000002133" },
+          ...{ zip_code: "2000", city: "Próbafalva", address: "Kőris utca 2." },
+        },
+        { id: 902, name: "Megbízó Zrt.", is_customer: true, is_vendor: false },
+      ];
+      const env = { QUICK_API_TOKEN: "test" };
+      const answer = vi.fn(async () => Response.json({ next: null, results }));
+      const offered = async (quickFetch: typeof fetch = answer) => {
+        const form = await getDetailsForm(tx, scope, { quick: { env, fetch: quickFetch } });
+        const { "contractor.businessName": name, "contractor.seat": seat } = form.suggestions;
+        return [name, seat, form.suggestions["contractor.taxNumber"], form.quickPartner];
+      };
+      const nothing = [undefined, undefined, undefined, null];
+
+      expect(await offered()).toEqual(nothing);
+      expect(answer).not.toHaveBeenCalled();
+
+      const pairing = { partnerId: 901, partnerName: "Régi név" };
+      await tx.quickMemberPairing.create({ data: { memberId, ...pairing } });
+      expect(await offered()).toEqual([
+        ...["Fűtő Győző e.v.", "2000 Próbafalva, Kőris utca 2.", "00000002-1-33"],
+        "Fűtő Győző e.v.",
+      ]);
+      // While QUiCK is down there is still the name kept with the pairing.
+      expect(await offered(async () => new Response("", { status: 503 }))).toEqual([
+        ...["Régi név", undefined, undefined],
+        "Régi név",
+      ]);
+
+      // What is known already is not asked for, and neither is QUiCK.
+      await saveDetails(
+        scope,
+        {
+          "contractor.businessName": "Saját név",
+          "contractor.seat": "Saját cím",
+          "contractor.taxNumber": "00000009-0-00",
+        },
+        actor,
+        deps,
+      );
+      answer.mockClear();
+      expect(await offered()).toEqual(nothing);
+      expect(answer).not.toHaveBeenCalled();
+
+      await tx.contractorProfile.deleteMany({ where: { memberId } });
+      await tx.quickMemberPairing.update({ where: { memberId }, data: { partnerId: 902 } });
+      expect(await offered()).toEqual(nothing);
+    }));
+
+  it("take our company from the settings", () =>
+    withContractor(async ({ tx, scope, deps, actor }) => {
+      await tx.companyProfile.deleteMany();
+      const before = await getDetailsForm(tx, scope);
+      expect(before.suggestions["company.signingPlace"]).toBeTruthy();
+      const ours = {
+        "company.legalName": "Példa Fővállalkozó Kft.",
+        "company.seat": "1000 Mintaváros, Fő út 1.",
+        "company.taxNumber": "00000001-0-00",
+        "company.contactName": "Kapcsolat Tartó",
+        "company.signingPlace": "Mintaváros",
+      };
+      await expect(
+        saveCompanyDetails({ ...ours, "company.seat": " " }, actor, deps),
+      ).rejects.toThrow("invalid_field");
+      await expect(
+        saveCompanyDetails({ ...ours, "company.contactEmail": "nobody" }, actor, deps),
+      ).rejects.toThrow("invalid_field");
+
+      await saveCompanyDetails({ ...ours, "company.representativeName": "" }, actor, deps);
+      const { details, missing } = await getDetailsForm(tx, scope);
+      expect(details).toMatchObject(ours);
+      await expect(saveDetails(scope, { "company.taxNumber": "" }, actor, deps)).rejects.toThrow(
+        "invalid_field",
+      );
+      // Left blank there, so an order still asks for it.
+      expect(missing).toContain("company.representativeName");
+      expect(await getCompanyDetails(tx)).toMatchObject(ours);
     }));
 
   it("go from missing to signed, and a second click makes no second one", () =>

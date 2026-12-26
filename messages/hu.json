@@ -2607,7 +2607,13 @@
       "socialSecurityNumberInvalid": "Ez nem érvényes TAJ-szám. Nézd meg újra a 9 számjegyet.",
       "taxIdentifierInvalid": "Ez nem érvényes adóazonosító jel. Nézd meg újra a 10 számjegyet.",
       "show": "Megmutatás",
-      "showFor": "Megmutatás: {field}"
+      "showFor": "Megmutatás: {field}",
+      "fromSettings": "A Beállításokból",
+      "companyHint": "Ezek a Beállítások → Cégadatok adatai. Amit itt átírsz, minden új megrendelőre és szerződésmódosításra érvényes lesz.",
+      "fromQuick": "A cég adatait a QUiCK-ből töltöttük ki ({partner}). Nézd át őket mentés előtt.",
+      "standardTerms": "Szokásos feltételek",
+      "filledIn": "Előre kitöltve",
+      "blanks": "{count, plural, other {# adat hiányzik}}"
     },
     "list": {
       "title": "{kind, select, amendment {Alapbérek és szerződésmódosítások} other {Megrendelők}}",
@@ -4312,11 +4318,16 @@
     },
     "company": {
       "title": "Cégadatok",
-      "description": "A mi cégünk adatai. Ezek kerülnek a megrendelőkre, és ezekkel vetjük össze, hogy a kontraktorok számlája nekünk szól-e.",
-      "fields": {
-        "name": "Cégnév",
-        "address": "Székhely",
-        "taxNumber": "Adószám"
+      "description": "A mi cégünk adatai. Ezek kerülnek a megrendelőkre és a szerződésmódosításokra.",
+      "sections": {
+        "invoices": {
+          "title": "Számlákhoz és szerződésekhez",
+          "description": "Ezekkel vetjük össze, hogy a kontraktorok számlája nekünk szól-e."
+        },
+        "contracts": {
+          "title": "Csak a megrendelőkhöz és szerződésmódosításokhoz",
+          "description": "Ezeket itt egyszer add meg, és a megrendelő készítésekor már ki lesznek töltve. Ami üresen marad, azt a dokumentum készítésekor kérjük be."
+        }
       },
       "save": "Mentés"
     }
@@ -5048,7 +5059,7 @@
         },
         "INVALID_ATTACHMENT_MODE": "Válaszd ki, hogyan menjenek az igazolások: külön fájlokként vagy egy zip-fájlban."
       },
-      "companyDetailsInvalid": "Ellenőrizd a cégadatokat: mindegyik kötelező, és az adószámot teljes egészében add meg.",
+      "companyDetailsInvalid": "Ellenőrizd a cégadatokat: a cégnév, a székhely és a teljes adószám kötelező, az e-mail-cím pedig legyen érvényes.",
       "companyDetailsUpdateFailed": "A cégadatokat nem sikerült menteni."
     }
   },

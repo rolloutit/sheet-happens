@@ -1,6 +1,7 @@
 import type { ObjectStorage } from "@/src/server/storage";
 import { prisma } from "@/src/server/db/client";
 import type { Prisma } from "@/src/server/db/generated/client";
+import type { QuickDeps } from "@/src/server/quick/client";
 
 export type ContractTx = Prisma.TransactionClient;
 
@@ -15,6 +16,7 @@ export type ContractDeps = {
   now?: Date;
   /** Where the payslip is that the details of an employee are read from. */
   storage?: Pick<ObjectStorage, "getObject">;
+  quick?: QuickDeps;
 };
 
 export function inTransaction<T>(deps: ContractDeps, work: (tx: ContractTx) => Promise<T>) {

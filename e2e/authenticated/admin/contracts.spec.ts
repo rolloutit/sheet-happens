@@ -47,6 +47,11 @@ async function fillDetails(page: Page, kind: "amendment" | "order") {
   await expect(dialog.getByRole("button", { name: "Save and continue" }).or(editor)).toBeVisible();
   if (await editor.isVisible()) return;
 
+  // Our own company is folded up, and on a fresh database not all of it is known.
+  const company = dialog.getByRole("group", { name: "Our company" });
+  if (!(await company.getByRole("textbox").first().isVisible())) {
+    await company.getByText("Our company").click();
+  }
   for (const field of await dialog.getByRole("textbox").all()) {
     if (await field.inputValue()) continue;
     const email = (await field.getAttribute("type")) === "email";
@@ -93,13 +98,13 @@ test("makes an order, edits it, finishes it and takes it back", async ({
   expect(await sheet.textContent()).not.toMatch(CLIENT_RATE);
 
   await test.step("the text saves itself and flags the translation", async () => {
-    const task = sheet.getByRole("textbox", { name: "Task", exact: true });
+    const task = sheet.getByRole("textbox", { name: "Task, text 4" });
     await task.fill("Rewritten by hand");
     await expect(page.getByText("The English text has changed.")).toBeVisible();
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
     await task.press("Enter");
     await page.keyboard.type("A second paragraph");
-    await expect(sheet.getByRole("textbox", { name: "Task, text 2" })).toHaveText(
+    await expect(sheet.getByRole("textbox", { name: "Task, text 5" })).toHaveText(
       "A second paragraph",
     );
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();

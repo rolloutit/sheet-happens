@@ -25,7 +25,8 @@ real name, address, identifier, reason or sample goes into code, tests, stories 
 | With the person    | Legal name, address, tax identifier, job title, first day of employment                                                    |
 | Only this document | Date, last day, last working day, notice period, release from work, leave to pay out, special situation, reason, other job |
 
-- The general details are in `CompanyProfile`, shared with the other contract documents. The place of
+- The general details are in `CompanyProfile`, shared with the other contract documents and edited on
+  `/settings`, too. The place of
   handing over is optional: left blank, it is the seat.
 - What is missing about the person is offered from their **latest payslip** (name, address, tax
   identifier, job title, first day of employment), then from the member and the work schedule. It is

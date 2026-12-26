@@ -239,7 +239,7 @@ export async function createOrder(
 /** What the form needs to ask before an order of this assignment can be made. */
 export async function getDetailsForAssignment(assignmentId: string, deps: ContractDeps = {}) {
   const tx = deps.tx ?? prisma;
-  return getDetailsForm(tx, await findDetailsScope(tx, assignmentId));
+  return getDetailsForm(tx, await findDetailsScope(tx, assignmentId), deps);
 }
 
 export async function saveDetailsForAssignment(

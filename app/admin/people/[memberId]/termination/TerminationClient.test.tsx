@@ -30,6 +30,7 @@ const form: TerminationForm = {
     details: terminationDetails,
     missing: [],
     suggestions: {},
+    quickPartner: null,
   },
 };
 const document = {

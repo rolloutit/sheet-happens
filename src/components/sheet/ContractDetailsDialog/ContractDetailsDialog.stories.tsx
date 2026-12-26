@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
-import { contractFieldKeys, type ContractDetails } from "@/src/lib/contracts";
+import {
+  contractFieldKeys,
+  type ContractDetails,
+  type ContractFieldKey,
+} from "@/src/lib/contracts";
 import { ContractDetailsDialog } from ".";
 
 const known = Object.fromEntries(
@@ -39,6 +43,7 @@ const meta = {
           "project.servicesEn",
         ],
         suggestions: { "contractor.contactEmail": "contractor@example.com" },
+        quickPartner: null,
       },
     },
     onOpenChange: fn(),
@@ -53,12 +58,17 @@ export const MissingOnly: Story = {
   args: { focusField: "contractor.taxNumber" },
   play: async ({ args }) => {
     const dialog = within(await screen.findByRole("dialog"));
-    await expect(dialog.getAllByRole("textbox")).toHaveLength(4);
-    const tax = dialog.getByLabelText("Tax number");
+    const contractor = within(dialog.getByRole("region", { name: "The subcontractor" }));
+    await expect(contractor.getAllByRole("textbox")).toHaveLength(2);
+    // Known already, so it is folded up.
+    const company = within(dialog.getByRole("group", { name: "Our company" }));
+    await expect(company.getByText("From Settings")).toBeVisible();
+    await expect(company.getByLabelText("Company name")).not.toBeVisible();
+    const tax = contractor.getByLabelText("Tax number");
     await waitFor(() => expect(tax).toHaveFocus());
     await userEvent.type(tax, "00000001");
 
-    const email = dialog.getByLabelText("Email of the contact");
+    const email = contractor.getByLabelText("Email of the contact");
     await userEvent.clear(email);
     await userEvent.type(email, "not an address");
     await userEvent.click(dialog.getByRole("button", { name: "Save details" }));
@@ -77,6 +87,103 @@ export const MissingOnly: Story = {
   },
 };
 
+const firstOrderMissing: ContractFieldKey[] = [
+  "company.registrationNumber",
+  "contractor.businessName",
+  "contractor.seat",
+  "contractor.taxNumber",
+  "contractor.frameworkContractDate",
+  "project.taskHu",
+  "project.taskEn",
+  "project.durationHu",
+  "project.durationEn",
+];
+/** The first order: everything about the business comes from QUiCK, the usual terms from the app. */
+export const Prefilled: Story = {
+  args: {
+    state: {
+      status: "ready",
+      form: {
+        fields: [...contractFieldKeys("order")],
+        details: {
+          ...known,
+          ...Object.fromEntries(firstOrderMissing.map((key) => [key, null])),
+          "company.contactEmail": "office@example.com",
+        },
+        missing: firstOrderMissing,
+        suggestions: {
+          "contractor.businessName": "Example Works Ltd.",
+          "contractor.seat": "1000 Exampletown, High Street 1",
+          "contractor.taxNumber": "00000001-0-00",
+          "project.taskHu": "Tanácsadás\nFejlesztés",
+          "project.taskEn": "Consulting\nDevelopment",
+          "project.durationHu": "Határozatlan",
+          "project.durationEn": "Open-ended",
+        },
+        quickPartner: "Example Works Ltd.",
+      },
+    },
+  },
+  play: async ({ args }) => {
+    const dialog = within(await screen.findByRole("dialog"));
+    await expect(dialog.getByText(/filled in from QUiCK \(Example Works Ltd\.\)/)).toBeVisible();
+    const terms = within(dialog.getByRole("group", { name: "Standard terms" }));
+    await expect(terms.getByText("Already filled in")).toBeVisible();
+    await expect(terms.getByLabelText("Duration in English")).not.toBeVisible();
+
+    const company = within(dialog.getByRole("group", { name: "Our company" }));
+    await expect(company.getByText("1 detail missing")).toBeVisible();
+    await userEvent.click(company.getByText("Our company"));
+    await userEvent.type(company.getByLabelText("Company registration number"), "00-00-000001");
+    await expect(company.getByText("From Settings")).toBeVisible();
+
+    // A mistake in a folded part is shown, not only refused.
+    const email = company.getByLabelText("Email of the contact");
+    await userEvent.clear(email);
+    await userEvent.type(email, "not an address");
+    await userEvent.click(company.getByText("Our company"));
+    await expect(email).not.toBeVisible();
+    await userEvent.click(dialog.getByRole("button", { name: "Save details" }));
+    await expect(email).toBeVisible();
+    await expect(email).toHaveFocus();
+    await userEvent.clear(email);
+    await userEvent.type(email, "new@example.com");
+    await userEvent.click(dialog.getByRole("button", { name: "Save details" }));
+
+    // The parts nobody saw go with it, and of what was known only the change.
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      "company.registrationNumber": "00-00-000001",
+      "company.contactEmail": "new@example.com",
+      "contractor.businessName": "Example Works Ltd.",
+      "contractor.seat": "1000 Exampletown, High Street 1",
+      "contractor.taxNumber": "00000001-0-00",
+      "contractor.frameworkContractDate": "",
+      "project.taskHu": "Tanácsadás\nFejlesztés",
+      "project.taskEn": "Consulting\nDevelopment",
+      "project.durationHu": "Határozatlan",
+      "project.durationEn": "Open-ended",
+    });
+  },
+};
+/** Nothing else to ask for: a folded form would look empty. */
+export const OnlyTheCompany: Story = {
+  args: {
+    state: {
+      status: "ready",
+      form: {
+        fields: [...contractFieldKeys("order")],
+        details: { ...known, "company.registrationNumber": null },
+        missing: ["company.registrationNumber"],
+        suggestions: {},
+        quickPartner: null,
+      },
+    },
+  },
+  play: async () => {
+    const dialog = within(await screen.findByRole("dialog"));
+    await expect(dialog.getByLabelText("Company registration number")).toBeVisible();
+  },
+};
 export const Everything: Story = { args: { mode: "all" } };
 /** An employee's identifiers: masked once known, and checked when typed. Both numbers are made up. */
 export const Amendment: Story = {
@@ -95,6 +202,7 @@ export const Amendment: Story = {
         },
         missing: ["employee.taxIdentifier"],
         suggestions: {},
+        quickPartner: null,
       },
     },
   },
@@ -137,6 +245,7 @@ export const BirthDate: Story = {
         details: Object.fromEntries(contractFieldKeys("amendment").map((key) => [key, null])),
         missing: ["employee.birthDate"],
         suggestions: {},
+        quickPartner: null,
       },
     },
   },

@@ -36,7 +36,7 @@ const meta = {
   title: "Sheet/TerminationForm",
   component: TerminationForm,
   args: {
-    details: { fields, details, missing: [], suggestions: {} },
+    details: { fields, details, missing: [], suggestions: {}, quickPartner: null },
     today: "2027-01-15",
     remainingLeaveDays: 12.5,
     onSubmit: fn(),
@@ -112,6 +112,7 @@ export const FromPayslip: Story = {
         "employee.taxIdentifier": "8123456786",
       },
       payslipMonth: "2026-12-01",
+      quickPartner: null,
     },
   },
   play: async ({ canvasElement }) => {
@@ -124,7 +125,7 @@ export const FromPayslip: Story = {
 /** The first document of a company: its details are asked for in the open. */
 export const NothingKnown: Story = {
   args: {
-    details: { fields, details: {}, missing: fields, suggestions: {} },
+    details: { fields, details: {}, missing: fields, suggestions: {}, quickPartner: null },
     remainingLeaveDays: null,
   },
 };

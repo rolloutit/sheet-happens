@@ -51,12 +51,28 @@ describe("QUiCK client", () => {
       }),
       json({
         next: null,
-        results: [{ id: 2, name: "Client Ltd.", is_customer: true, is_vendor: false }],
+        results: [
+          {
+            ...{ id: 2, name: "Client Ltd.", is_customer: true, is_vendor: false },
+            ...{
+              zip_code: "1000",
+              city: "Mintaváros",
+              address: "Fő út 1.",
+              tax_number: "00000001142",
+            },
+          },
+          { id: 3, name: "Foreign Ltd.", city: "Exampletown", address: "", tax_number: "XX 123" },
+        ],
       }),
     );
     expect(await fetchQuickPartners(deps)).toEqual([
-      { id: 1, name: "Anna Example", isClient: false },
-      { id: 2, name: "Client Ltd.", isClient: true },
+      { id: 1, name: "Anna Example", isClient: false, address: null, taxNumber: null },
+      {
+        ...{ id: 2, name: "Client Ltd.", isClient: true },
+        ...{ address: "1000 Mintaváros, Fő út 1.", taxNumber: "00000001-1-42" },
+      },
+      // A town alone is not an address, and only a Hungarian number is written another way.
+      { id: 3, name: "Foreign Ltd.", isClient: false, address: null, taxNumber: "XX 123" },
     ]);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "https://api.quick.riport.co.hu/1/partners/?page_size=200",

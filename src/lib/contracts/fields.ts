@@ -59,8 +59,8 @@ export const ORDER_FIELDS = [
   { key: "project.nameHu", kind: "text", required: true },
   { key: "project.nameEn", kind: "text", required: true },
   { key: "project.clientName", kind: "text", required: false },
-  { key: "project.taskHu", kind: "paragraph", required: true },
-  { key: "project.taskEn", kind: "paragraph", required: true },
+  { key: "project.taskHu", kind: "list", required: true },
+  { key: "project.taskEn", kind: "list", required: true },
   { key: "project.servicesHu", kind: "list", required: true },
   { key: "project.servicesEn", kind: "list", required: true },
   { key: "project.handoverHu", kind: "paragraph", required: true },
@@ -110,6 +110,23 @@ const keysOf = <Key extends ContractFieldKey>(fields: readonly { key: Key }[]) =
 export const CONTRACT_FIELD_KEYS = keysOf(CONTRACT_FIELDS);
 export const ORDER_FIELD_KEYS = keysOf(ORDER_FIELDS);
 const EMPLOYEE_FIELD_KEYS = keysOf(EMPLOYEE_FIELDS);
+
+export type CompanyFieldKey = Extract<ContractFieldKey, `company.${string}`>;
+export const COMPANY_FIELD_KEYS = CONTRACT_FIELD_KEYS.filter((key): key is CompanyFieldKey =>
+  key.startsWith("company."),
+);
+
+/** What an invoice to us has to show, so these cannot be left blank in the settings. */
+export const INVOICE_COMPANY_KEYS: readonly CompanyFieldKey[] = [
+  "company.legalName",
+  "company.seat",
+  "company.taxNumber",
+];
+
+/** The terms that are the same on nearly every order, so the form keeps them out of the way. */
+export const STANDARD_TERM_KEYS: readonly ContractFieldKey[] = ORDER_FIELD_KEYS.filter((key) =>
+  /^project\.(handover|duration|expectedHours|penalty|otherTerms)/.test(key),
+);
 
 /** The employer's papers are in Hungarian only and name no contact, so they ask for less of it. */
 const EMPLOYER_FIELD_KEYS = [
