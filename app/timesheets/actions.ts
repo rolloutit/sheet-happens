@@ -77,6 +77,7 @@ const invoiceUploadErrorResults: Record<string, string> = {
   "Invoice PDF is too large.": "invoiceFileTooLarge",
   "Invoice must be a PDF.": "invoicePdfRequired",
   "Invoice number is required.": "invoiceNumberRequired",
+  "Invoice number is a bank account number.": "invoiceNumberIsAccount",
   "Invoice amount is invalid.": "invoiceAmountInvalid",
   "Invoice amount must be positive.": "invoiceAmountInvalid",
   "Cancellation invoice amount must be negative.": "invoiceCancellationAmountInvalid",

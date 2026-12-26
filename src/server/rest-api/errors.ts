@@ -176,6 +176,11 @@ export const INVOICE_UPLOAD_ERRORS: Record<string, DomainMapping> = {
   "Invoice PDF is too large.": { status: 413, code: "PAYLOAD_TOO_LARGE", field: "file" },
   "Invoice must be a PDF.": { status: 415, code: "UNSUPPORTED_MEDIA_TYPE", field: "file" },
   "Invoice number is required.": { status: 400, code: "VALIDATION", field: "invoiceNumber" },
+  "Invoice number is a bank account number.": {
+    status: 400,
+    code: "VALIDATION",
+    field: "invoiceNumber",
+  },
   "Invoice amount is invalid.": { status: 400, code: "VALIDATION", field: "declaredAmount" },
   "Invoice amount must be positive.": {
     status: 400,

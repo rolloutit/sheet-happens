@@ -45,6 +45,12 @@ const checks = (text: string, changes: Partial<typeof expected> = {}) =>
   checkInvoiceText(text, { ...expected, ...changes });
 
 describe("checkInvoiceText", () => {
+  it("does not take a bank account number for the invoice number", () => {
+    const account = "11111111-11111111-11111111";
+    const { invoiceNumber } = checks(`${INVOICE}\n${account}`, { invoiceNumber: account });
+    expect(invoiceNumber).toBe("missing");
+  });
+
   it("finds both parties, the number and the net amount", () => {
     expect(checks(INVOICE)).toEqual({
       buyer: found,
