@@ -99,6 +99,7 @@ describe("the amounts QUiCK did not read", () => {
 describe("the days QUiCK did not read", () => {
   const days = {
     ...{ issuedOn: "2026-11-05", performedOn: "2026-10-31", dueOn: null, hasNoTerm: false },
+    isPerformanceSaid: false,
   };
 
   it("are filled in where the item has none", () => {
@@ -119,6 +120,78 @@ describe("the days QUiCK did not read", () => {
     expect(due({}, { issuedOn: null })).toBeUndefined();
     expect(due({ issuedOn: "2026-05-11" }, { issuedOn: null })).toBeUndefined();
     expect(due({}, { hasNoTerm: false })).toBeUndefined();
+  });
+});
+
+describe("the days QUiCK misread", () => {
+  const says = (rest: Partial<InvoiceDays> = {}): InvoiceDays => ({
+    ...{ issuedOn: "2026-11-05", performedOn: "2026-10-31", isPerformanceSaid: false },
+    ...{ dueOn: "2026-11-12", hasNoTerm: false, ...rest },
+  });
+  /** What is written: the day of issue, that of the work, and the due date. */
+  const written = (
+    there: [issuedOn: string | null, fulfilledOn: string | null, dueOn: string | null],
+    days: InvoiceDays,
+    correct: Parameters<typeof planDays>[2] = { since: "2026-10-01", uploadedOn: "2026-11-06" },
+  ) => {
+    const [issuedOn, fulfilledOn, dueOn] = there;
+    const change = planDays(item({ issuedOn, fulfilledOn, dueOn }), days, correct);
+    return [change.created_at, change.fulfilled_at, change.due_at].map(
+      (day) => day?.slice(0, 10) ?? null,
+    );
+  };
+
+  it("give way to what the invoice says", () => {
+    // The due date with the day and the month swapped, as all three.
+    expect(written(["2026-12-11", "2026-12-11", "2026-12-11"], says())).toEqual([
+      ...["2026-11-05", "2026-10-31", "2026-11-12"],
+    ]);
+    // The due date itself, as all three.
+    expect(written(["2026-11-12", "2026-11-12", "2026-11-12"], says())).toEqual([
+      ...["2026-11-05", "2026-10-31", null],
+    ]);
+    const said = says({ performedOn: "2026-10-30", isPerformanceSaid: true });
+    expect(written(["2026-11-05", "2026-10-31", "2026-11-12"], said)).toEqual([
+      ...[null, "2026-10-30", null],
+    ]);
+  });
+
+  it("stay when the invoice does not say another one and they can be right", () => {
+    expect(written(["2026-11-05", "2026-11-12", "2026-11-12"], says())).toEqual([null, null, null]);
+    expect(written(["2026-11-05", "2026-10-15", "2026-11-12"], says())).toEqual([null, null, null]);
+    const unclear = says({ issuedOn: null, performedOn: null, dueOn: null });
+    expect(written(["2026-05-11", "2026-05-11", "2026-05-11"], unclear)).toEqual([
+      ...[null, null, null],
+    ]);
+    const noTerm = says({ dueOn: null, hasNoTerm: true });
+    expect(written(["2026-11-05", "2026-10-31", "2026-11-30"], noTerm)).toEqual([null, null, null]);
+  });
+
+  it("are replaced when they cannot be right", () => {
+    expect(written(["2026-11-05", "2026-09-30", "2026-11-12"], says())[1]).toBe("2026-10-31");
+    expect(written(["2026-11-05", "2026-11-13", "2026-11-12"], says())[1]).toBe("2026-10-31");
+    const noTerm = says({ dueOn: null, hasNoTerm: true });
+    expect(written(["2026-05-11", "2026-10-31", "2026-05-11"], noTerm)).toEqual([
+      ...["2026-11-05", null, "2026-11-20"],
+    ]);
+    expect(written(["2026-11-05", "2026-10-31", "2026-05-11"], noTerm)[2]).toBe("2026-11-20");
+    // Without a term that is understood there is nothing better.
+    expect(written(["2026-05-11", null, "2026-05-11"], says({ dueOn: null }))[2]).toBeNull();
+  });
+
+  it("are not taken from the only day on the invoice", () => {
+    const only: Parameters<typeof written>[0] = ["2026-11-05", "2026-11-05", "2026-11-05"];
+    expect(written(only, says({ dueOn: null, hasNoTerm: true }))).toEqual([
+      ...[null, "2026-10-31", "2026-11-20"],
+    ]);
+    expect(written(only, says({ dueOn: null }))).toEqual([null, "2026-10-31", null]);
+    const said = says({ performedOn: "2026-11-05", isPerformanceSaid: true, dueOn: "2026-11-05" });
+    expect(written(only, said)).toEqual([null, null, null]);
+  });
+
+  it("stay when they may be somebody's decision", () => {
+    const misread: Parameters<typeof written>[0] = ["2026-12-11", "2026-12-11", "2026-12-11"];
+    expect(written(misread, says(), null)).toEqual([null, null, null]);
   });
 });
 

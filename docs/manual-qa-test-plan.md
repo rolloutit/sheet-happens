@@ -5847,8 +5847,12 @@ created`, and no new cost type appears in QUiCK. Take it off both projects: it i
   the amount, or within about half an hour. There is one item for it, also when it is sent again.
 - When QUiCK reads no amount from an uploaded invoice, the item gets the accepted net amount divided by the
   hours, the VAT, the day of issue, performance and payment, and in another currency the MNB rate of the day of
-  performance. Compare each with the PDF and with the daily rate on mnb.hu. What was entered there by hand
-  meanwhile stays.
+  performance. Compare each with the PDF and with the daily rate on mnb.hu. An amount that was
+  entered there by hand meanwhile stays.
+- When QUiCK reads the days of an uploaded invoice wrong, such as 8 December as 12 August, or the due date as
+  all three days, they are right after it was divided, and the MNB rate is that of the right day of
+  performance. Change a day in QUiCK by hand after that and send the invoice again: the day stays. The days of
+  a scan are not corrected.
 - Send an invoice with a day of issue and nothing about when to pay. In QUiCK it is due 15 days after the
   issue, and is not among the incomplete ones. With `Payment within 8 days` on it the due date stays empty.
 - Submit 1 hour 5 minutes at 20.00 EUR, and invoice 1.08 hours, so 21.60 instead of 21.67. QUiCK gets 21.60,

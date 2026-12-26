@@ -129,6 +129,7 @@ describe("readInvoiceDays", () => {
     ).toEqual({
       issuedOn: "2026-11-05",
       performedOn: "2026-10-30",
+      isPerformanceSaid: true,
       dueOn: "2026-11-19",
       hasNoTerm: false,
     });
@@ -136,6 +137,7 @@ describe("readInvoiceDays", () => {
       ...{
         issuedOn: "2026-11-05",
         performedOn: "2026-10-31",
+        isPerformanceSaid: true,
         dueOn: "2026-11-13",
         hasNoTerm: false,
       },
@@ -144,16 +146,19 @@ describe("readInvoiceDays", () => {
 
   it("takes the end of the period when no single day of the work is on it", () => {
     for (const text of ["", "Perioada: 01.10.2026-31.10.2026", "Period: October 2026"]) {
-      expect(days(`Invoice date: 5 November 2026\n${text}`).performedOn).toBe("2026-10-31");
+      expect(days(`Invoice date: 5 November 2026\n${text}`)).toMatchObject({
+        ...{ performedOn: "2026-10-31", isPerformanceSaid: false },
+      });
     }
     expect(
-      days("Rechnungsdatum: 05.11.2026\nLeistungsdatum entspricht Rechnungsdatum").performedOn,
-    ).toBe("2026-11-05");
+      days("Rechnungsdatum: 05.11.2026\nLeistungsdatum entspricht Rechnungsdatum"),
+    ).toMatchObject({ performedOn: "2026-11-05", isPerformanceSaid: true });
   });
 
   it("knows nothing of a file that could not be read", () => {
     expect(days(" ")).toEqual({
-      ...{ issuedOn: null, performedOn: null, dueOn: null, hasNoTerm: false },
+      ...{ issuedOn: null, performedOn: null, isPerformanceSaid: false },
+      ...{ dueOn: null, hasNoTerm: false },
     });
   });
 
