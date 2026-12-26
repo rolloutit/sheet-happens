@@ -16,6 +16,10 @@ export type QuickErrorCode =
   | "project_unpaired"
   /** QUiCK has not read the uploaded file yet, or found no amount in it. */
   | "not_read_yet"
+  /** Of our own upload: QUiCK read no amount, and the VAT or the currency is not sure enough to fill it in. */
+  | "details_missing"
+  /** The central bank did not give the exchange rate. */
+  | "rate_unavailable"
   | "amount_differs"
   | "mixed_vat"
   /** The item is under another partner or number, or under none. */

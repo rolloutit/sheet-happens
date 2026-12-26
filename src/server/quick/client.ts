@@ -37,6 +37,8 @@ export type QuickFileText = {
 
 export type QuickRemoteCostType = { id: number; name: string };
 export type QuickPartner = { id: number; name: string };
+/** `isClient`: only ever billed by us, so no invoice or payslip is under their name. */
+export type QuickListedPartner = QuickPartner & { isClient: boolean };
 export type QuickExpense = {
   id: number;
   partnerId: number | null;
@@ -55,6 +57,8 @@ export type QuickExpenseLine = {
   netCents: number | null;
   vatCents: number | null;
   vatId: number | null;
+  /** Of that rate, like 27. Null when QUiCK does not say. */
+  vatPercent: number | null;
   tagIds: number[];
 };
 export type QuickExpenseDetail = {
@@ -69,8 +73,11 @@ export type QuickExpenseDetail = {
   /** Whether the amounts of the lines can still be changed. They cannot once it is checked. */
   isEditable: boolean;
   /** Days like `2026-11-30`. */
+  issuedOn: string | null;
   fulfilledOn: string | null;
   dueOn: string | null;
+  /** QUiCK gives a rate of 1 to an item that has none yet. */
+  hasExchangeRate: boolean;
   paymentMethod: string | null;
   tagIds: number[];
   lines: QuickExpenseLine[];
@@ -93,7 +100,12 @@ export type QuickPayslipItem = {
 const id = z.number().int();
 const named = z.object({ id, name: z.string() });
 const costTypesSchema = z.object({ expense_types: z.array(named) });
-const partnersSchema = z.object({ next: z.string().nullish(), results: z.array(named) });
+const partnersSchema = z.object({
+  next: z.string().nullish(),
+  results: z.array(
+    named.extend({ is_customer: z.boolean().nullish(), is_vendor: z.boolean().nullish() }),
+  ),
+});
 const expensesSchema = z.object({
   next: z.string().nullish(),
   results: z.object({
@@ -129,6 +141,8 @@ export const expenseDetailSchema = z.object({
   currency: reference,
   excluded_from_accounting: z.boolean().nullish(),
   ...{ fulfilled_at: z.string().nullish(), due_at: z.string().nullish() },
+  ...{ issued_at: z.string().nullish(), exchange_date: z.string().nullish() },
+  exchange_rate: money,
   payment_method: z.string().nullish(),
   tags: z.array(z.object({ id })).nullish(),
   editable_fields: z
@@ -137,7 +151,8 @@ export const expenseDetailSchema = z.object({
   assignments: z.array(
     z.object({
       id,
-      ...{ expense_type: reference, vat: reference, net_amount: money, vat_amount: money },
+      ...{ expense_type: reference, net_amount: money, vat_amount: money },
+      vat: z.object({ id: id.nullish(), percent: money }).nullish(),
       tags: z.array(z.object({ id })).nullish(),
     }),
   ),
@@ -152,11 +167,17 @@ export async function fetchQuickCostTypes(deps: QuickDeps = {}): Promise<QuickRe
   return expense_types;
 }
 
-/** Only the id and the name: bank accounts and addresses have no business here. */
-export async function fetchQuickPartners(deps: QuickDeps = {}): Promise<QuickPartner[]> {
-  const partners: QuickPartner[] = [];
+/** Only the id, the name and the kind: bank accounts and addresses have no business here. */
+export async function fetchQuickPartners(deps: QuickDeps = {}): Promise<QuickListedPartner[]> {
+  const partners: QuickListedPartner[] = [];
   await eachPage("/1/partners/", {}, partnersSchema, deps, (page) => {
-    partners.push(...page.results.map(({ id, name }) => ({ id, name })));
+    partners.push(
+      ...page.results.map(({ id, name, is_customer, is_vendor }) => ({
+        ...{ id, name },
+        // Left empty on some of them, and then it says nothing.
+        isClient: is_customer === true && is_vendor === false,
+      })),
+    );
   });
   return partners;
 }
@@ -297,18 +318,26 @@ export function toExpenseDetail(expense: z.infer<typeof expenseDetailSchema>): Q
     currencyCode: expense.currency?.name ?? null,
     isExcluded: expense.excluded_from_accounting ?? false,
     isEditable: invoice.includes("assignments") && assignment.includes("net_amount"),
+    issuedOn: expense.issued_at?.slice(0, 10) || null,
     fulfilledOn: expense.fulfilled_at?.slice(0, 10) || null,
     dueOn: expense.due_at?.slice(0, 10) || null,
+    hasExchangeRate:
+      Boolean(expense.exchange_date) || ![0, 1].includes(Number(expense.exchange_rate ?? 0)),
     paymentMethod: expense.payment_method || null,
     tagIds: (expense.tags ?? []).map((tag) => tag.id),
     lines: expense.assignments.map((line) => ({
       id: line.id,
       costTypeId: line.expense_type?.id ?? null,
       ...{ netCents: toCents(line.net_amount), vatCents: toCents(line.vat_amount) },
-      vatId: line.vat?.id ?? null,
+      ...{ vatId: line.vat?.id ?? null, vatPercent: toPercent(line.vat?.percent) },
       tagIds: (line.tags ?? []).map((tag) => tag.id),
     })),
   };
+}
+
+function toPercent(percent: string | number | null | undefined) {
+  if (percent === null || percent === undefined || percent === "") return null;
+  return Number.isFinite(Number(percent)) ? Number(percent) : null;
 }
 
 function toCents(amount: string | number | null | undefined) {

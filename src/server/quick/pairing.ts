@@ -1,7 +1,13 @@
 import { prisma } from "@/src/server/db/client";
 import { parseDateOnly } from "@/src/server/time-tracking/dates";
 
-import { fetchQuickPartners, isQuickConfigured, type QuickDeps, type QuickPartner } from "./client";
+import {
+  fetchQuickPartners,
+  isQuickConfigured,
+  type QuickDeps,
+  type QuickListedPartner,
+  type QuickPartner,
+} from "./client";
 import {
   auditQuick,
   removeUnusedPendingTypes,
@@ -13,6 +19,7 @@ import {
 } from "./cost-types";
 import { QuickError, type QuickErrorCode } from "./errors";
 import { suggestByName } from "./names";
+import { suggestPartners, type QuickPartnerSuggestion } from "./partner-suggestions";
 
 export type QuickCostTypeOption = {
   id: string;
@@ -34,7 +41,9 @@ export type QuickMemberRow = {
   memberName: string;
   isEmployee: boolean;
   partner: QuickPartner | null;
-  suggestedPartner: QuickPartner | null;
+  /** The partner is only a client of ours, so it was chosen by mistake. */
+  isPartnerClient: boolean;
+  suggestion: QuickPartnerSuggestion | null;
   restCostTypeId: string | null;
 };
 export type QuickPairing = {
@@ -45,7 +54,7 @@ export type QuickPairing = {
   internalCostTypeId: string | null;
   projects: QuickProjectRow[];
   members: QuickMemberRow[];
-  /** Null while QUiCK cannot be asked; `partnersError` says why. */
+  /** Without the clients. Null while QUiCK cannot be asked; `partnersError` says why. */
   partners: QuickPartner[] | null;
   partnersError: QuickErrorCode | null;
 };
@@ -56,6 +65,8 @@ export type QuickPairingChanges = {
   members?: {
     memberId: string;
     partnerId?: number | null;
+    /** `partnerId` is only a suggestion, for as long as this is still the saved partner. */
+    suggestedOver?: number | null;
     restCostType?: CostTypeChoice | null;
   }[];
   settings?: {
@@ -65,7 +76,7 @@ export type QuickPairingChanges = {
 };
 
 const PARTNERS_KEPT_MS = 10 * 60 * 1000;
-let keptPartners: { at: number; partners: QuickPartner[] } | null = null;
+let keptPartners: { at: number; partners: QuickListedPartner[] } | null = null;
 
 /** Asked for once in ten minutes, and kept in memory only: most of them are nobody's we know. */
 async function listPartners(deps: QuickDeps) {
@@ -76,10 +87,6 @@ async function listPartners(deps: QuickDeps) {
   return keptPartners.partners;
 }
 
-export function forgetQuickPartners() {
-  keptPartners = null;
-}
-
 /** Everything the pairing page shows: what may still appear in a month somebody looks at. */
 export async function getQuickPairing(today: string, deps: QuickDeps = {}): Promise<QuickPairing> {
   const recently = {
@@ -88,7 +95,7 @@ export async function getQuickPairing(today: string, deps: QuickDeps = {}): Prom
   const isConfigured = isQuickConfigured(deps.env);
   let partnersError: QuickErrorCode | null = isConfigured ? null : "not_configured";
 
-  const [costTypes, settings, projects, members, partners] = await Promise.all([
+  const [costTypes, settings, projects, members, listed] = await Promise.all([
     prisma.quickCostType.findMany(),
     prisma.quickSettings.findUnique({ where: { id: "system" } }),
     prisma.project.findMany({
@@ -126,6 +133,25 @@ export async function getQuickPairing(today: string, deps: QuickDeps = {}): Prom
     .sort(byName);
   const usable = options.filter(({ state }) => state !== "missing");
 
+  const clientIds = new Set(listed?.filter(({ isClient }) => isClient).map(({ id }) => id));
+  const partners = listed
+    ?.filter(({ isClient }) => !isClient)
+    .map(({ id, name }) => ({ id, name }));
+  const taken = new Set(members.map((member) => member.quickMemberPairing?.partnerId));
+  // A row without a partner was saved like that by an admin, who may have declined a suggestion.
+  const isOpen = ({ quickMemberPairing: paired }: (typeof members)[number]) =>
+    !paired || (paired.partnerId !== null && clientIds.has(paired.partnerId));
+  const suggestions = partners
+    ? await suggestPartners(
+        members.filter(isOpen).map(({ id, displayName, currentProfile }) => ({
+          ...{ memberId: id, memberName: displayName },
+          isEmployee: currentProfile === "EMPLOYEE",
+        })),
+        partners.filter(({ id }) => !taken.has(id)),
+        ...([today, deps] as const),
+      )
+    : new Map<string, QuickPartnerSuggestion>();
+
   return {
     ...{ isConfigured, partnersError, costTypes: options },
     costTypesSyncedAt: settings?.costTypesSyncedAt?.toISOString() ?? null,
@@ -135,9 +161,7 @@ export async function getQuickPairing(today: string, deps: QuickDeps = {}): Prom
       .map(({ id, name, colorToken, isInternal, quickPairing }) => ({
         ...{ projectId: id, projectName: name, projectColorToken: colorToken, isInternal },
         costTypeId: quickPairing?.costTypeId ?? null,
-        suggestedCostTypeId: quickPairing
-          ? null
-          : (suggestByName(name, usable, "project")?.id ?? null),
+        suggestedCostTypeId: quickPairing ? null : (suggestByName(name, usable)?.id ?? null),
       }))
       .sort((left, right) => left.projectName.localeCompare(right.projectName, "hu")),
     members: members
@@ -149,12 +173,13 @@ export async function getQuickPairing(today: string, deps: QuickDeps = {}): Prom
         return {
           ...{ memberId: id, memberName: displayName, partner },
           isEmployee: currentProfile === "EMPLOYEE",
-          suggestedPartner: partner ? null : suggestByName(displayName, partners ?? [], "person"),
+          isPartnerClient: partner !== null && clientIds.has(partner.id),
+          suggestion: suggestions.get(id) ?? null,
           restCostTypeId: paired?.restCostTypeId ?? null,
         };
       })
       .sort((left, right) => left.memberName.localeCompare(right.memberName, "hu")),
-    partners: partners && [...partners].sort(byName),
+    partners: partners?.sort(byName) ?? null,
   };
 }
 
@@ -167,7 +192,11 @@ export async function saveQuickPairing(
   const { projects = [], members = [], settings } = changes;
   // The name is QUiCK's own, never the one the browser sent.
   const partners = members.some(({ partnerId }) => partnerId != null)
-    ? new Map((await listPartners(deps)).map((partner) => [partner.id, partner.name]))
+    ? new Map(
+        (await listPartners(deps))
+          .filter(({ isClient }) => !isClient)
+          .map((partner) => [partner.id, partner.name]),
+      )
     : new Map<number, string>();
 
   await writeQuick(async (tx) => {
@@ -228,7 +257,15 @@ async function pairMember(
     rest: known?.restCostType ?? null,
   };
   const after = { ...before };
-  if (change.partnerId !== undefined && change.partnerId !== before.partnerId) {
+  // Somebody else may have decided since the suggestion was shown, also that there is no partner.
+  const isOutdated =
+    change.suggestedOver !== undefined &&
+    (change.suggestedOver !== before.partnerId ||
+      (change.suggestedOver === null && known !== null) ||
+      (await tx.quickMemberPairing.count({
+        where: { partnerId: change.partnerId, memberId: { not: memberId } },
+      })) > 0);
+  if (change.partnerId !== undefined && change.partnerId !== before.partnerId && !isOutdated) {
     after.partnerId = change.partnerId;
     after.partnerName = change.partnerId === null ? null : (partners.get(change.partnerId) ?? null);
     if (after.partnerId !== null && after.partnerName === null) {
@@ -238,19 +275,18 @@ async function pairMember(
   if (change.restCostType !== undefined) {
     after.rest = change.restCostType && (await resolveCostType(tx, change.restCostType, actor));
   }
-  if (after.partnerId === before.partnerId && after.rest?.id === before.rest?.id) return;
+  // The row is kept when it is empty: it says that an admin wants no partner here, so none is suggested.
+  const isDeclined = change.partnerId === null && !known;
+  const isSame = after.partnerId === before.partnerId && after.rest?.id === before.rest?.id;
+  if (isSame && !isDeclined) return;
 
-  if (after.partnerId === null && after.rest === null) {
-    await tx.quickMemberPairing.delete({ where: { memberId } });
-  } else {
-    const data = {
-      ...{ partnerId: after.partnerId, partnerName: after.partnerName },
-      ...{ restCostTypeId: after.rest?.id ?? null, updatedByMemberId: actor.actorMemberId },
-    };
-    await tx.quickMemberPairing.upsert({
-      ...{ where: { memberId }, create: { memberId, ...data }, update: data },
-    });
-  }
+  const data = {
+    ...{ partnerId: after.partnerId, partnerName: after.partnerName },
+    ...{ restCostTypeId: after.rest?.id ?? null, updatedByMemberId: actor.actorMemberId },
+  };
+  await tx.quickMemberPairing.upsert({
+    ...{ where: { memberId }, create: { memberId, ...data }, update: data },
+  });
   // The id of the partner says who was paired without a name in the log.
   const logged = ({ partnerId, rest }: typeof before) => ({
     ...{ partnerId, restCostType: rest?.name ?? null },

@@ -77,11 +77,14 @@ async function readFile(expenseId: number, deps: QuickDeps): Promise<FileReading
   const reading: FileReading =
     bytes === "too_large"
       ? { sha256: null, text: "", isWhole: false }
-      : { sha256: sha256Of(bytes), ...(await (deps.readFile ?? readText)(bytes)) };
+      : { sha256: sha256Of(bytes), ...(await readInvoiceText(bytes, deps)) };
   readings.set(expenseId, reading);
   if (readings.size > MAX_READINGS) readings.delete(readings.keys().next().value!);
   return reading;
 }
+
+export const readInvoiceText = (bytes: Uint8Array, deps: QuickDeps) =>
+  (deps.readFile ?? readText)(bytes);
 
 /** The text of a PDF or a photo, with what stands in pictures. */
 async function readText(bytes: Uint8Array): Promise<QuickFileText> {

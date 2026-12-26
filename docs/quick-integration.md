@@ -71,6 +71,16 @@ allows one forint for each line, or 0.01% of the total, because the split was ro
   for the rest.
 - Both cost type fields list what QUiCK has and offer "Create new" with a name. The list is
   fetched whenever the pairing page is opened, and the last one is kept, so the form also works while QUiCK is down.
+- The partner is the name somebody's payslips or invoices are under in QUiCK: an employee's own name, a
+  contractor's company. It only tells which item is whose; the split comes from the hours. Whoever has none
+  yet is suggested one, filled in on the form and saved by an admin:
+  - by an accepted invoice of the last six months that is in QUiCK with the same number and net amount,
+  - otherwise by the name, in any order, with one more given name, or for a contractor with `ev.` or a
+    register number next to it. Two that fit as well are no suggestion.
+  - A partner that is only a client in QUiCK cannot be chosen. One that was is shown with a warning.
+  - "No partner" is remembered: a `quick_member_pairings` row without a partner gets no suggestion. The same
+    row holds somebody's own rest cost type, so whoever has only that is chosen by hand.
+  - A contractor whose invoice is under a partner that is already somebody else's gets no suggestion.
 - An admin preview of a month's split, compared with what was booked for past months. This step writes nothing to
   QUiCK: a new cost type is only marked as to be created.
 
@@ -144,7 +154,8 @@ What is sent:
 
 - The accepted invoices of the person with that number, divided by the lines of their submitted timesheets.
   A month that is not accepted yet is not counted, so the amounts differ and the invoice waits for it.
-- Totals and VAT stay as they are in QUiCK. The VAT is divided like the net amount, and tags stay.
+- Totals and VAT stay as they are in QUiCK. The VAT is divided like the net amount, and tags stay. When QUiCK
+  read no amount from our upload, it is filled in (see "What QUiCK did not read").
 - The partner and the number are filled in only where QUiCK has none.
 - An item that is divided like this already is not written at all.
 
@@ -159,6 +170,8 @@ What a person has to look at is shown on `Missing invoices`, and nothing is writ
 | `partner_unpaired` | The contractor has no QUiCK partner. A new one is created in QUiCK by hand        |
 | `project_unpaired` | An internal project without the shared cost type, or a similar name in QUiCK      |
 | `not_read_yet`     | QUiCK has not read the amount from the uploaded file                              |
+| `details_missing`  | It never read it, and the VAT or the currency is not sure enough to fill it in    |
+| `rate_unavailable` | Divided, but the central bank (MNB) has not given the exchange rate               |
 | `amount_differs`   | Another net amount or currency than on the timesheets                             |
 | `mixed_vat`        | More than one VAT rate: the hours do not say which part has which                 |
 | `details_differ`   | The same invoice under another partner or none, or with other signs in its number |
@@ -206,6 +219,32 @@ Tesseract for scans and photos (`docs/ocr.md`), and neither the file nor its tex
 - **Another invoice**: it is not asked about again for this invoice, and the search goes on.
 
 What arrives in QUiCK _after_ our upload, from NAV or by hand, is not noticed.
+
+#### What QUiCK did not read
+
+Built: `src/server/quick/invoice-fill.ts`, `readInvoiceDays` in `src/server/invoices/invoice-dates.ts` and
+`src/server/exchange-rates/mnb.ts`.
+
+In the first live run QUiCK recognised the partner, the number and the currency at once, and put the cost
+types of the partner's last invoice on the item, but no amount, day or exchange rate. So on an item that was
+**uploaded from here**, what is still empty is filled in:
+
+- **The amounts**, 20 minutes after the upload: the accepted net amount, divided by the hours. The VAT is that
+  of the rate on the item, which QUiCK takes over from the last invoice. So the total with that VAT has to
+  stand on the PDF, and for 0% no total with a VAT of 1 to 27% may. Otherwise nothing is written and a person
+  is asked (`details_missing`).
+- **The day of issue and the due date**, only when the PDF says them clearly next to their label. A day that
+  can be read in two ways is left empty.
+- **The day of performance**: the one on the PDF. Without one, or with a period, the last day of the
+  timesheet's month.
+
+What is there already is never changed. On an item somebody else entered none of this is filled in.
+
+**The exchange rate** is filled in on any item in another currency that has none: the official daily rate of
+MNB for the day of performance. On a day without a rate, such as a weekend, that is the last one before it, and
+when the day is still to come, the last one there is. Out of 67 items in euro in QUiCK 63 had the rate of that
+day. When MNB does not answer, the split is written without it, and the next attempt adds the rate. The service
+has no HTTPS address, so the answer is used only in exactly the expected form.
 
 **A cancellation is not sent.** The invoice it cancels was never accepted here, so it may not be in QUiCK,
 and a cancellation alone would make the costs too low. It stays on the list for a person.
@@ -301,7 +340,9 @@ too, and a checked item says that its amounts cannot be edited. The link to the 
 
 To see in the first live run:
 
-- How long QUiCK takes to read an uploaded file, and whether it reads the VAT rate.
+- Whether QUiCK ever reads the amounts of an uploaded file. It had not after 20 minutes in the first run.
+- Whether the day of issue is kept. An item shows it as `issued_at`, which cannot be written, and the only
+  name for it among the fields that can is `created_at`. When it is not kept, the log says so.
 - Whether what is written on a payslip stays when QUiCK reads the file afterwards. If it is overwritten, the
   20 minutes have to be longer.
 - Which day it shows as the issue date of a payslip. The API has no `issued_at` to write, and `created_at`

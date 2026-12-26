@@ -26,6 +26,8 @@ let costTypes = [
 const partners = [
   { id: 71, name: "Tesztelő Teri" },
   { id: 72, name: "Vállalkozó Vali e.v." },
+  { id: 73, name: "Vali Works Kft. (db test)" },
+  { id: 74, name: "Client Zrt. (db test)", is_customer: true, is_vendor: false },
 ];
 let expenses: unknown[] = [];
 const asked = new Set<string>();
@@ -200,9 +202,96 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("QUiCK pairing in Postgres", ()
       ...{ costTypeId: null, suggestedCostTypeId: await typeId("Atlas (db test)") },
     });
     const members = new Map(pairing.members.map((row) => [row.memberId, row]));
-    expect(members.get(ids.employee)?.suggestedPartner).toEqual(partners[0]);
-    expect(members.get(ids.contractor)?.suggestedPartner).toBeNull();
-    expect(pairing.partners).toHaveLength(2);
+    const byName = (partner: unknown) => ({ partner, invoiceNumber: null });
+    expect(members.get(ids.employee)?.suggestion).toEqual(byName(partners[0]));
+    expect(members.get(ids.contractor)?.suggestion).toEqual(byName(partners[1]));
+    // Without the one that is only a client.
+    expect(pairing.partners?.map(({ id }) => id).sort()).toEqual([71, 72, 73]);
+  });
+
+  const rowOf = async (memberId: string, today = "2024-05-15") =>
+    (await getQuickPairing(today, deps)).members.find((row) => row.memberId === memberId);
+
+  it("suggests the company an accepted invoice is under", async () => {
+    const { id: timesheetId, currentRevisionId } = await prisma.timesheet.findFirstOrThrow({
+      where: { contractorMemberId: ids.contractor },
+    });
+    const uploadedByMemberId = ids.contractor;
+    const file = await prisma.document.create({
+      data: {
+        ...{ type: "CONTRACTOR_INVOICE", ownerMemberId: ids.contractor, uploadedByMemberId },
+        ...{ storageKey: "quick-db-test/a", originalFilename: "a.pdf", storageBucket: "test" },
+        ...{ contentType: "application/pdf", byteSize: 1 },
+      },
+    });
+    const { id } = await prisma.contractorInvoice.create({
+      data: {
+        ...{ timesheetId, timesheetRevisionId: currentRevisionId!, documentId: file.id },
+        ...{ invoiceNumber: "2023/1", declaredAmount: "30000", currencyCode: "HUF" },
+        ...{ status: "ACCEPTED", role: "ORIGINAL", uploadedByMemberId },
+      },
+    });
+    const suggestion = async () => (await rowOf(ids.contractor, "2023-08-15"))?.suggestion;
+    // Somebody else's with the same number.
+    expenses = [expense(71, "2023/1", [[2, 45_000]])];
+    expect(await suggestion()).toMatchObject({ partner: { id: 72 }, invoiceNumber: null });
+    expenses.push(expense(73, "2023/1", [[2, 30_000]]));
+    expect(await suggestion()).toEqual({
+      ...{ partner: { id: 73, name: partners[2]!.name }, invoiceNumber: "2023/1" },
+    });
+    // Two that fit do not say which one it is, so the name counts again.
+    expenses.push(expense(72, "2023/1", [[2, 30_000]]));
+    expect(await suggestion()).toMatchObject({ partner: { id: 72 }, invoiceNumber: null });
+    // The company on the invoice is somebody else's already, and the name must not say another one.
+    expenses = [expense(73, "2023/1", [[2, 30_000]])];
+    const pair = (partnerId: number | null) =>
+      saveQuickPairing({ members: [{ memberId: ids.employee, partnerId }] }, actor(), deps);
+    await pair(73);
+    expect(await suggestion()).toBeNull();
+    await prisma.quickMemberPairing.delete({ where: { memberId: ids.employee } });
+    await prisma.auditLog.deleteMany({ where: { action: "quick_pairing.member_changed" } });
+    expenses = [];
+    await prisma.contractorInvoice.delete({ where: { id } });
+    await prisma.document.delete({ where: { id: file.id } });
+  });
+
+  it("does not suggest a partner again that was declined, and none that is taken", async () => {
+    const save = (change: { partnerId: number | null; suggestedOver?: number | null }) =>
+      saveQuickPairing({ members: [{ memberId: ids.contractor, ...change }] }, actor(), deps);
+    await save({ partnerId: null });
+    expect(await rowOf(ids.contractor)).toMatchObject({ partner: null, suggestion: null });
+
+    // Nor does a page that was opened before that bring it back.
+    await save({ partnerId: 72, suggestedOver: null });
+    expect((await rowOf(ids.contractor))?.partner).toBeNull();
+
+    // It is declined for somebody with a rest cost type of their own as well.
+    const restCostTypeId = (await prisma.quickCostType.findFirstOrThrow()).id;
+    await prisma.quickMemberPairing.update({
+      where: { memberId: ids.contractor },
+      data: { restCostTypeId },
+    });
+    expect((await rowOf(ids.contractor))?.suggestion).toBeNull();
+
+    // A suggestion shown before somebody else chose one does not take its place.
+    await save({ partnerId: 71 });
+    await save({ partnerId: 72, suggestedOver: null });
+    expect((await rowOf(ids.contractor))?.partner?.id).toBe(71);
+    expect((await rowOf(ids.employee))?.suggestion).toBeNull();
+    const late = { memberId: ids.employee, partnerId: 71, suggestedOver: null };
+    await saveQuickPairing({ members: [late] }, actor(), deps);
+    expect((await rowOf(ids.employee))?.partner).toBeNull();
+    await expect(save({ partnerId: 74 })).rejects.toThrow("unknown_partner");
+
+    // One that was chosen before clients were left out.
+    await prisma.quickMemberPairing.update({
+      where: { memberId: ids.contractor },
+      data: { partnerId: 74, partnerName: partners[3]!.name },
+    });
+    expect(await rowOf(ids.contractor)).toMatchObject({
+      ...{ isPartnerClient: true, suggestion: { partner: { id: 72 } } },
+    });
+    await prisma.quickMemberPairing.delete({ where: { memberId: ids.contractor } });
   });
 
   it("notes in the audit log only a fetch that changed the list", async () => {
@@ -375,6 +464,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("QUiCK pairing in Postgres", ()
 async function cleanUp() {
   const members = { email: { endsWith: "@quick-db-test.example" } };
   await prisma.timesheet.deleteMany({ where: { contractor: members } });
+  await prisma.document.deleteMany({ where: { owner: members } });
   await prisma.timeEntry.deleteMany({ where: { member: members } });
   await prisma.auditLog.deleteMany({ where: { action: { startsWith: "quick_" } } });
   await prisma.projectAssignment.deleteMany({ where: { member: members } });

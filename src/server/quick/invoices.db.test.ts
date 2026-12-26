@@ -17,6 +17,7 @@ import { processQuickSends, QUICK_AUTO_SEND_ENV } from "./sends";
 
 const MINUTE = 60_000;
 const HUF = { id: 1, name: "HUF" };
+const EUR = { id: 2, name: "EUR" };
 const PARTNER = 81;
 let ourCompany = "";
 const VAT = { id: 27, name: "27%" };
@@ -27,7 +28,7 @@ type Line = {
   net_amount: string | null;
   vat_amount: string | null;
   gross_amount: string | null;
-  vat: { id: number; name: string } | null;
+  vat: { id: number; name: string; percent?: number } | null;
   tags: number[];
 };
 type Item = {
@@ -40,12 +41,17 @@ type Item = {
   /** What stands in its file. Null for one without a file. */
   file: string | null;
   lines: Line[];
+  currency?: typeof HUF;
+  /** The days and the exchange rate, by their names in an answer. */
+  details?: Record<string, string>;
 };
 let quick: {
   types: { id: number; name: string }[];
   items: Item[];
   writes: string[];
   nextId: number;
+  /** Of the central bank. Null while it does not answer. */
+  rates?: [day: string, rate: string][] | null;
 };
 
 const line = (net: number, type: number | null, rest: Partial<Line> = {}): Line => ({
@@ -64,7 +70,8 @@ const detail = (item: Item) => ({
   id: item.id,
   partner: item.partner && { id: item.partner, name: "x" },
   artifact_filename: item.file && "there.pdf",
-  ...{ invoice_number: item.invoice_number, currency: HUF },
+  ...{ invoice_number: item.invoice_number, currency: item.currency ?? HUF },
+  ...item.details,
   excluded_from_accounting: item.excluded,
   assignments: item.lines.map((own) => ({
     ...own,
@@ -82,6 +89,19 @@ const detail = (item: Item) => ({
 const answer = async (input: string | URL | Request, init?: RequestInit) => {
   const { pathname, searchParams } = new URL(String(input));
   const body = () => JSON.parse(String(init!.body));
+  if (pathname === "/arfolyamok.asmx") {
+    // The central bank gets the days and the currency, and no token.
+    expect(JSON.stringify(init)).not.toContain("Token");
+    if (!quick.rates) return new Response(null, { status: 503 });
+    return new Response(
+      quick.rates
+        .map(
+          ([day, rate]) =>
+            `&lt;Day date="${day}"&gt;&lt;Rate unit="1" curr="EUR"&gt;${rate}&lt;/Rate&gt;&lt;/Day&gt;`,
+        )
+        .join(""),
+    );
+  }
   if (pathname.startsWith("/file/")) {
     // The link is signed, and the token is not for the storage.
     expect(init?.headers).toBeUndefined();
@@ -142,6 +162,10 @@ const answer = async (input: string | URL | Request, init?: RequestInit) => {
     if (item.checked) return new Response("{}", { status: 400 });
     if (change.partner) item.partner = change.partner;
     if (change.invoice_number) item.invoice_number = change.invoice_number;
+    // The day of issue has another name in a change.
+    const { created_at: issued_at, fulfilled_at, due_at, exchange_rate, exchange_date } = change;
+    const details = { issued_at, fulfilled_at, due_at, exchange_rate, exchange_date };
+    item.details = { ...item.details, ...JSON.parse(JSON.stringify(details)) };
     if (change.assignments) {
       item.lines = change.assignments.map((own: Partial<Line> & { vat?: number }) => {
         const before = item.lines.find((old) => old.id === own.id);
@@ -196,6 +220,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
     month: string,
     invoiceNumber: string,
     hours: Partial<Record<"atlas" | "vega" | "internal", number>>,
+    currencyCode = "HUF",
   ) {
     const day = new Date(`${month}-05`);
     const memberId = ids.member;
@@ -203,13 +228,13 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
     const sheet = await prisma.timesheet.create({
       data: {
         ...{ contractorMemberId: memberId, periodStart: new Date(`${month}-01`) },
-        ...{ periodEnd: new Date(`${month}-28`), currencyCode: "HUF", status: "INVOICED" },
+        ...{ periodEnd: new Date(`${month}-28`), currencyCode, status: "INVOICED" },
       },
     });
     const revision = await prisma.timesheetRevision.create({
       data: {
         ...{ timesheetId: sheet.id, revisionNumber: 1, status: "INVOICED" },
-        ...{ submittedAt: now, currencyCode: "HUF", createdByMemberId: memberId },
+        ...{ submittedAt: now, currencyCode, createdByMemberId: memberId },
         ...{ totalMinutes: total * 60, totalAmount: String(total * 10_000) },
       },
     });
@@ -240,7 +265,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
         data: {
           ...{ timesheetRevisionId: revision.id, sourceTimeEntryId: entry.id, ...key },
           ...{ projectAssignmentId: assignment.id, localDate: day, durationMinutes: own * 60 },
-          ...{ description: "Db test", currencyCode: "HUF" },
+          ...{ description: "Db test", currencyCode },
           ...{
             hourlyRate: "10000",
             rateSource: "PROJECT_OVERRIDE",
@@ -259,7 +284,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
     const { id } = await prisma.contractorInvoice.create({
       data: {
         ...{ timesheetId: sheet.id, timesheetRevisionId: revision.id, documentId: file.id },
-        ...{ role: "ORIGINAL", status: "UPLOADED", invoiceNumber, currencyCode: "HUF" },
+        ...{ role: "ORIGINAL", status: "UPLOADED", invoiceNumber, currencyCode },
         ...{ declaredAmount: String(total * 10_000), uploadedByMemberId: memberId },
       },
     });
@@ -402,6 +427,89 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
     await requestInvoiceSend(id, { actorMemberId: ids.admin }, { ...deps, now });
     expect(await tick()).toMatchObject({ sent: 1 });
     expect(quick.writes).toHaveLength(writes);
+  });
+
+  describe("when QUiCK does not read the amount", () => {
+    const text = "Invoice date: 5 July 2023\nDue date: 20 July 2023\nTotal: 40,000.00 EUR";
+    const reading = (own: string) => ({
+      ...deps,
+      readFile: async () => ({ text: own, isWhole: true }),
+    });
+    const blank = (type: number | null) =>
+      line(0, type, {
+        ...{ net_amount: null, vat_amount: null, gross_amount: null },
+        vat: { id: 60, name: "0%", percent: 0 },
+      });
+    const tickWith = (minutesLater: number, own = text) => {
+      now = new Date(now.getTime() + minutesLater * MINUTE);
+      return processQuickSends({ now, deps: reading(own) });
+    };
+    /** Uploaded, and QUiCK knows the partner, the number and the last cost types, but no amount. */
+    const uploaded = async () => {
+      quick.types.push({ id: 2, name: "Qvega" });
+      quick.rates = [["2023-06-27", "370,05"]];
+      await accepted("2023-06", "E-6", { atlas: 3, vega: 1 }, "EUR");
+      expect(await tickWith(0)).toMatchObject({ retrying: 1 });
+      const [item] = quick.items as [Item];
+      Object.assign(item, { partner: PARTNER, invoice_number: "E-6", currency: EUR });
+      item.lines = [blank(2), blank(1)];
+      return item;
+    };
+
+    it("waits for it first, and then fills in the split, the days and the rate", async () => {
+      const item = await uploaded();
+      await tickWith(1);
+      await tickWith(5);
+      expect(await row()).toMatchObject({ lastError: "not_read_yet" });
+      expect(quick.writes).toEqual(["POST /2/expenses/create/"]);
+
+      expect(await tickWith(15)).toMatchObject({ sent: 1 });
+      expect(booked(item)).toEqual({ Qatlas: [30_000, 0], Qvega: [10_000, 0] });
+      expect(item.details).toEqual({
+        ...{ issued_at: "2023-07-05T12:00:00Z", due_at: "2023-07-20T12:00:00Z" },
+        // No day of the work is on it, so the last one of the month, with the last rate before that.
+        ...{ fulfilled_at: "2023-06-28T12:00:00Z" },
+        ...{ exchange_rate: "370.05", exchange_date: "2023-06-28" },
+      });
+      expect(quick.items).toHaveLength(1);
+    });
+
+    it("keeps what somebody has entered there meanwhile", async () => {
+      const item = await uploaded();
+      item.details = { issued_at: "2023-07-04", due_at: "2023-07-31", fulfilled_at: "2023-06-27" };
+      await tickWith(21);
+      expect(await row()).toMatchObject({ status: "SENT" });
+      expect(item.details).toEqual({
+        ...{ issued_at: "2023-07-04", due_at: "2023-07-31", fulfilled_at: "2023-06-27" },
+        ...{ exchange_rate: "370.05", exchange_date: "2023-06-27" },
+      });
+    });
+
+    it("writes nothing while the VAT is not clear, and all but the rate while MNB does not answer", async () => {
+      const item = await uploaded();
+      await tickWith(21, "Net: 40,000.00 EUR, total: 48,400.00 EUR");
+      expect(await row()).toMatchObject({ status: "PENDING", lastError: "details_missing" });
+      expect(quick.writes).toEqual(["POST /2/expenses/create/"]);
+      quick.rates = null;
+      await tickWith(60);
+      expect(await row()).toMatchObject({ status: "PENDING", lastError: "rate_unavailable" });
+      expect(booked(item)).toEqual({ Qatlas: [30_000, 0], Qvega: [10_000, 0] });
+      expect(item.details).toMatchObject({ fulfilled_at: "2023-06-28T12:00:00Z" });
+      expect(item.details).not.toHaveProperty("exchange_rate");
+
+      quick.rates = [["2023-06-28", "371,00"]];
+      expect(await tickWith(180)).toMatchObject({ sent: 1 });
+      expect(item.details).toMatchObject({ exchange_rate: "371.00" });
+    });
+
+    it("leaves an empty one of somebody else alone", async () => {
+      add("E-6", [blank(1)], { currency: EUR });
+      await accepted("2023-06", "E-6", { atlas: 4 }, "EUR");
+      await tickWith(0);
+      await tickWith(60);
+      expect(await row()).toMatchObject({ lastError: "not_read_yet" });
+      expect(quick.writes).toEqual([]);
+    });
   });
 
   it("adds up the months of one invoice, and waits until the last one is accepted", async () => {

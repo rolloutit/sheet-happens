@@ -4499,7 +4499,9 @@
       "not_found": "Ez már nem létezik, vagy közben megváltozott. Töltsd újra az oldalt.",
       "partner_unpaired": "Ehhez a személyhez nincs QUiCK-partner párosítva. Állítsd be a párosításnál. Ha a QUiCK még nem ismeri, az első számláját vagy bérjegyzékét ott kell feltölteni.",
       "project_unpaired": "Az egyik projekthez nem egyértelmű a költségtípus. Válaszd ki a párosításnál.",
-      "not_read_yet": "A QUiCK még nem dolgozta fel a feltöltött fájlt, vagy nem engedi módosítani. Később újra megpróbáljuk. Ha számla, és ott sosem jelenik meg az összeg, írd be ott kézzel, és mi szétosztjuk.",
+      "not_read_yet": "A QUiCK még nem dolgozta fel a feltöltött fájlt, vagy nem engedi módosítani. Később újra megpróbáljuk.",
+      "details_missing": "A QUiCK nem olvasta ki a számla összegét, és mi sem tudjuk biztosan kitölteni, mert az áfa vagy a pénznem nem egyértelmű. Írd be ott a nettó összeget és az áfát, és mi szétosztjuk.",
+      "rate_unavailable": "A QUiCK-ben már szét van osztva, de az MNB még nem adta meg az árfolyamot. Később újra megpróbáljuk.",
       "amount_differs": "A QUiCK-ben más összeg vagy pénznem szerepel, mint amit itt jóváhagytak. Nézd meg, melyik a helyes.",
       "mixed_vat": "A számlán többféle áfakulcs van, ezért kézzel kell szétosztani a QUiCK-ben.",
       "details_differ": "Van a QUiCK-ben olyan tétel, ami ez lehet, de más partnerrel vagy számmal, vagy ezek hiányoznak róla. Javítsd ott vagy a párosításnál.",
@@ -4699,17 +4701,38 @@
       },
       "people": {
         "title": "Emberek",
-        "description": "A partner mondja meg, melyik bérjegyzék vagy számla kié. Alkalmazottnál az is beállítható, hova menjen a bér projektre nem jutó része. Aki nem rögzít órát, annak a teljes bére oda megy.",
-        "suggest": "{count, plural, one {# azonos nevű partner kitöltése} other {# azonos nevű partner kitöltése}}",
+        "description": "A partner az, akinek a nevén a bérjegyzék vagy a számla a QUiCK-ben szerepel, nem pedig az ügyfél.",
+        "contractorHelp": "<strong>Alvállalkozó:</strong> a saját cége vagy egyéni vállalkozása a partner, például Minta Annánál „Minta Anna ev.”. Emberenként egyszer kell megadni.",
+        "employeeHelp": "<strong>Alkalmazott:</strong> saját maga a partner, például „Minta Péter”, mert a QUiCK-ben a bérjegyzéke ezen a néven van.",
+        "restHelp": "<strong>Jobb oldali mező (Projektre nem jutó bér helye):</strong> ide megy az alkalmazott bérének projektre nem jutó része (szabadság, betegség, nem rögzített idő). Aki nem rögzít órát, annak a teljes bére ide megy.",
         "employee": "Alkalmazott",
         "contractor": "Alvállalkozó",
-        "partnerOf": "{name} partnere",
+        "partnerOf": "{name}: kinek a nevén van a QUiCK-ben",
         "noPartner": "Nincs partner",
         "searchPartner": "Partner keresése…",
         "noPartnerFound": "Nincs ilyen partner",
-        "restOf": "{name} projektre nem jutó bére",
+        "restOf": "{name}: projektre nem jutó bér helye",
         "generalRest": "Általános: {name}",
-        "generalRestUnset": "Általános (nincs beállítva)"
+        "generalRestUnset": "Általános (nincs beállítva)",
+        "partnerField": "Kinek a nevén van a QUiCK-ben?",
+        "restField": "Projektre nem jutó bér helye",
+        "byName": "A neve alapján javasolt.",
+        "byInvoice": "Javasolt, mert a QUiCK-ben ezen a néven van a {number} számú számlája.",
+        "clientPartner": "{partner} a QUiCK-ben csak vevő, ezért nem jó partnernek.",
+        "savesSuggested": "{count, plural, one {# javaslat is mentődik.} other {# javaslat is mentődik.}}",
+        "groups": {
+          "missing": {
+            "title": "Még nincs partnere ({count})",
+            "hint": "Válaszd ki, kinek a nevén van a QUiCK-ben. Akit a QUiCK még nem ismer, azt hagyd üresen: az első számlája vagy bérjegyzéke után már választható lesz."
+          },
+          "suggested": {
+            "title": "Javasolt ({count})",
+            "hint": "Ezeket előre kitöltöttük. Nézd át, javítsd ki, ami nem jó, aztán mentsd el egyszerre."
+          },
+          "done": {
+            "title": "Beállítva ({count})"
+          }
+        }
       },
       "field": {
         "none": "Nincs költségtípus",
