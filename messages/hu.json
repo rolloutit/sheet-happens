@@ -1009,8 +1009,9 @@
       "invoiceFileRequired": "Válassz ki egy PDF számlafájlt.",
       "invoiceFileTooLarge": "A PDF számla túl nagy.",
       "invoicePdfRequired": "Csak PDF számla tölthető fel.",
-      "invoiceNumberRequired": "Add meg a számlaszámot.",
-      "invoiceNumberUsed": "Ezt a számlaszámot már használtad egy korábbi számlán. Minden számlának saját sorszáma kell legyen.",
+      "invoiceNumberRequired": "Add meg a számla sorszámát.",
+      "invoiceNumberUsed": "Ezt a sorszámot már használtad egy korábbi számlán. Minden számlának saját sorszáma kell legyen.",
+      "invoiceNumberIsAccount": "Ez egy bankszámlaszám. A számla sorszámát add meg, ahogy a PDF-en áll, például: E-AB-2026-5.",
       "invoiceAmountInvalid": "Adj meg érvényes pozitív számlaösszeget.",
       "invoiceCancellationAmountInvalid": "A sztornó számla összege az elutasított számla negatív összege kell legyen.",
       "invoiceCancellationCurrencyInvalid": "A sztornó számla pénznemének egyeznie kell az elutasított számla pénznemével.",
@@ -1078,8 +1079,9 @@
       "uploadedDescription": "A jóváhagyott timesheet revízióhoz feltöltött számla.",
       "cancellationDescription": "Először töltsd fel az elutasított számla sztornó számláját.",
       "replacementDescription": "A sztornó számla feltöltve. Töltsd fel a javított számlát.",
-      "invoiceNumber": "Számlaszám",
-      "invoiceNumberPlaceholder": "Számlaszám",
+      "invoiceNumber": "Számla sorszáma",
+      "invoiceNumberPlaceholder": "Például: E-AB-2026-5",
+      "invoiceNumberHint": "A számla egyedi azonosítója, ahogy a PDF-en áll. Nem a bankszámlaszámod.",
       "declaredAmount": "Számla összege",
       "netAmount": "Számla nettó összege",
       "netAmountHint": "ÁFA nélkül, ahogy a jóváhagyott timesheeten szerepel.",
@@ -1146,8 +1148,9 @@
       "invoiceFileRequired": "Válassz ki egy PDF számlafájlt.",
       "invoiceFileTooLarge": "A PDF számla túl nagy.",
       "invoicePdfRequired": "Csak PDF számla tölthető fel.",
-      "invoiceNumberRequired": "Add meg a számlaszámot.",
-      "invoiceNumberUsed": "Ezt a számlaszámot már használtad egy korábbi számlán. Minden számlának saját sorszáma kell legyen.",
+      "invoiceNumberRequired": "Add meg a számla sorszámát.",
+      "invoiceNumberUsed": "Ezt a sorszámot már használtad egy korábbi számlán. Minden számlának saját sorszáma kell legyen.",
+      "invoiceNumberIsAccount": "Ez egy bankszámlaszám. A számla sorszámát add meg, ahogy a PDF-en áll, például: E-AB-2026-5.",
       "invoiceAmountInvalid": "Adj meg pozitív számlaösszeget.",
       "invoiceCurrencyInvalid": "A számla pénzneme nem támogatott.",
       "invoiceStorageMissing": "Ebben a környezetben nincs beállítva a számlatárolás.",
@@ -1325,14 +1328,14 @@
           "name": "Név",
           "address": "Cím",
           "taxNumber": "Adószám",
-          "invoiceNumber": "Megadott számlaszám",
+          "invoiceNumber": "Megadott sorszám",
           "issueDate": "Kiállítás kelte",
           "performanceDate": "Teljesítés ideje, ha eltér a kelttől",
           "service": "Szolgáltatás megnevezése",
           "hours": "Timesheet órái, összesen vagy projektenként",
           "hourlyRate": "Óradíj",
           "amount": "Timesheet összege (nettó)",
-          "unique": "Új számlaszám"
+          "unique": "Új sorszám"
         },
         "status": {
           "found": "rendben",
@@ -1340,11 +1343,11 @@
           "unknown": "nincs mihez hasonlítani"
         },
         "lumpSum": "A számlán az órák helyett 1 egység és egy végösszeg áll. Kérj olyan számlát, amelyen a timesheet órái és az óradíj is szerepel.",
-        "usedBySame": "{name} ezt a számlaszámot már használta: <link>{month}</link>.",
-        "usedByOther": "{name} is használt ilyen számlaszámot: <link>{month}</link>. Két külön kiállítónál ez lehet véletlen egyezés.",
+        "usedBySame": "{name} ezt a sorszámot már használta: <link>{month}</link>.",
+        "usedByOther": "{name} is használt ilyen sorszámot: <link>{month}</link>. Két külön kiállítónál ez lehet véletlen egyezés.",
         "limits": "Azt nézi, hogy az adatok szerepelnek-e a PDF szövegében. Azt nem, hogy a megfelelő helyen állnak-e, és hogy a számla minden jogszabálynak megfelel-e.",
         "pictures": {
-          "read": "A számla vagy egy része kép, ezért gépi felismerés olvasta el. Ez félreolvashat egy-egy számjegyet, ezért az összeget, az órákat és a számlaszámot nézd meg te is.",
+          "read": "A számla vagy egy része kép, ezért gépi felismerés olvasta el. Ez félreolvashat egy-egy számjegyet, ezért az összeget, az órákat és a számla sorszámát nézd meg te is.",
           "unread": "A számla egy része kép, és azt nem sikerült elolvasni. Ami ott áll, az itt hiányzónak látszik."
         },
         "unconfirmed": {
@@ -4618,7 +4621,7 @@
       }
     },
     "invoices": {
-      "subtitle": "Azok az elfogadott alvállalkozói számlák, amelyek nincsenek a QUiCK-ben, vagy ott vannak, de a szétosztásuk nem sikerült. A partner és a számlaszám alapján keressük őket. Csak adminok látják.",
+      "subtitle": "Azok az elfogadott alvállalkozói számlák, amelyek nincsenek a QUiCK-ben, vagy ott vannak, de a szétosztásuk nem sikerült. A partner és a számla sorszáma alapján keressük őket. Csak adminok látják.",
       "checked": "{count, plural, =0 {Nincs elfogadott számla} other {# elfogadott számla}} a {from} és {to} közötti hónapokra.",
       "missing": "Ebből {count} nincs a QUiCK-ben.",
       "nothingMissing": "Mindegyik megvan a QUiCK-ben.",
@@ -4655,13 +4658,13 @@
       "suspect": {
         "state": "Lehet, hogy már fent van",
         "label": "A QUiCK-ben:",
-        "noNumber": "nincs számlaszám",
+        "noNumber": "nincs sorszám",
         "noAmount": "még nincs összeg",
         "same": {
           "button": "Ez az",
           "buttonFor": "{number}: ez az a QUiCK-ben",
           "title": "Ez ugyanaz a számla?",
-          "description": "{name}, {number}, {amount}. A QUiCK-ben: {item}. Nem töltünk fel semmit, ezt a tételt osztjuk szét az órák szerint. Ha már van rajta számlaszám vagy partner, azt nem írjuk át.",
+          "description": "{name}, {number}, {amount}. A QUiCK-ben: {item}. Nem töltünk fel semmit, ezt a tételt osztjuk szét az órák szerint. Ha már van rajta sorszám vagy partner, azt nem írjuk át.",
           "confirm": "Igen, ez az"
         },
         "other": {

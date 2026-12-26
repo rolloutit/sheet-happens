@@ -523,7 +523,7 @@ function InvoiceUploadForm({
     >
       <input type="hidden" name="periodStart" value={preview.periodStart} />
       <input type="hidden" name="invoiceRole" value={workflow.invoiceRole} />
-      <Field label={t("invoice.invoiceNumber")} required>
+      <Field label={t("invoice.invoiceNumber")} required hint={t("invoice.invoiceNumberHint")}>
         {({ id, describedBy, invalid }) => (
           <Input
             id={id}
@@ -863,6 +863,7 @@ function getActionResultMessage(result: string, t: TimesheetsTranslator) {
     "invoicePdfRequired",
     "invoiceNumberRequired",
     "invoiceNumberUsed",
+    "invoiceNumberIsAccount",
     "businessDetailsSaved",
     "businessDetailsMissing",
     "businessDetailsInvalid",
