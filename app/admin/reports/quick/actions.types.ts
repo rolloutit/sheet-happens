@@ -1,4 +1,4 @@
-import type { QuickPayslipSplit } from "@/src/server/quick";
+import type { InvoiceNumberSuggestion, QuickPayslipSplit } from "@/src/server/quick";
 
 export type QuickActionState = { status: "success" | "error"; message: string };
 
@@ -12,3 +12,9 @@ export type QuickPayslipSplitState =
 
 /** The admin's answer about an item in QUiCK that may be the invoice. */
 export type QuickSuspectInput = { invoiceId: string; expenseId: number; isSame: boolean };
+
+/** `shared`: nothing was changed, because the person's invoices of these months have that number. */
+export type QuickNumberCorrectionState = QuickActionState | { status: "shared"; months: string[] };
+export type QuickNumberSuggestionsState =
+  | { status: "success"; suggestions: InvoiceNumberSuggestion[] }
+  | { status: "error"; message: string };

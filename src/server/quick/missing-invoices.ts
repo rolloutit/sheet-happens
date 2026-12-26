@@ -1,7 +1,7 @@
 import { shiftDateValue } from "@/src/lib/leave-days";
 import { prisma } from "@/src/server/db/client";
 import type { QuickSendStatus } from "@/src/server/db/generated/enums";
-import { invoiceNumberKey } from "@/src/server/invoices/invoice-number";
+import { invoiceNumberKey, isUsableInvoiceNumber } from "@/src/server/invoices/invoice-number";
 import { formatDateOnly, parseDateOnly } from "@/src/server/time-tracking/dates";
 
 import {
@@ -34,6 +34,8 @@ export type QuickMissingInvoice = {
   memberId: string;
   memberName: string;
   invoiceNumber: string;
+  /** Not when a bank account number or a word was given for it. */
+  hasUsableNumber: boolean;
   isCancellation: boolean;
   /** Like `2026-11`. */
   month: string;
@@ -159,19 +161,21 @@ export async function getQuickMissingInvoices(
     if (isThere && isDone) return [];
     const isWaiting = send?.status === "PENDING" && !send.lastError;
     const isCancellation = invoice.role === "CANCELLATION";
+    const hasUsableNumber = isUsableInvoiceNumber(invoiceNumber);
     const suspect = items.get(send?.suspectExpenseId ?? -1);
     return [
       {
         ...{ invoiceId: invoice.id, timesheetId: timesheet.id, invoiceNumber },
         ...{ memberId: timesheet.contractorMemberId, memberName: displayName },
-        ...{ isCancellation, canSend: partnerId !== null && !isCancellation && !isWaiting },
+        ...{ isCancellation, hasUsableNumber },
+        canSend: partnerId !== null && !isCancellation && !isWaiting && hasUsableNumber,
         month: formatDateOnly(timesheet.periodStart).slice(0, 7),
         ...{ amount: invoice.declaredAmount.toFixed(2), currencyCode: invoice.currencyCode },
         acceptedAt: invoice.reviewedAt?.toISOString() ?? null,
         reason: partnerId === null ? "no_partner" : isThere ? "not_split" : "not_found",
         // Only `sends.ts` writes it, and only codes.
         send: send && { status: send.status, lastError: send.lastError as QuickErrorCode | null },
-        suspect: suspect && !isCancellation ? toSuspect(suspect) : null,
+        suspect: suspect && !isCancellation && hasUsableNumber ? toSuspect(suspect) : null,
       },
     ];
   });

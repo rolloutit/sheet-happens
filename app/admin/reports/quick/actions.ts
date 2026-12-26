@@ -15,12 +15,15 @@ import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
 import {
   approvePayslip,
+  correctInvoiceNumber,
   decideQuickSuspect,
   getPayslipSplit,
   QuickError,
   requestInvoiceSend,
   saveQuickPairing,
+  suggestInvoiceNumbers,
   syncQuickCostTypes,
+  type InvoiceNumberCorrection,
   type QuickActor,
   type QuickPairingChanges,
 } from "@/src/server/quick";
@@ -28,6 +31,8 @@ import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 
 import type {
   QuickActionState,
+  QuickNumberCorrectionState,
+  QuickNumberSuggestionsState,
   QuickPayslipInput,
   QuickPayslipSplitState,
   QuickSuspectInput,
@@ -65,6 +70,12 @@ const decisionSchema = z.strictObject({
   expenseId: z.number().int().positive(),
   isSame: z.boolean(),
 });
+const correctionSchema = z.strictObject({
+  invoiceId: z.uuid(),
+  from: z.string().max(200),
+  to: z.string().max(200),
+  isShared: z.boolean(),
+});
 const payslipSchema = z.strictObject({
   payslipId: z.uuid(),
   grossAmount: z.string().max(20),
@@ -97,6 +108,27 @@ export async function decideQuickSuspectAction(
   );
 }
 
+/** What the number of an accepted invoice may be, from QUiCK and from its PDF. Only reads. */
+export async function suggestQuickInvoiceNumbersAction(
+  invoiceId: string,
+): Promise<QuickNumberSuggestionsState> {
+  const result = await run(() => suggestInvoiceNumbers(z.uuid().parse(invoiceId)));
+  return "error" in result
+    ? { status: "error", message: result.error }
+    : { status: "success", suggestions: result.value };
+}
+
+/** Corrects the number of an accepted invoice, in this app only. */
+export async function correctQuickInvoiceNumberAction(
+  input: InvoiceNumberCorrection,
+): Promise<QuickNumberCorrectionState> {
+  const result = await run((actor) => correctInvoiceNumber(correctionSchema.parse(input), actor));
+  if ("error" in result) return { status: "error", message: result.error };
+  const { sharedWith } = result.value;
+  if (sharedWith.length > 0) return { status: "shared", months: sharedWith };
+  return succeed("numberCorrected");
+}
+
 /** What each cost type would get of a payslip. Nothing is approved or sent with it. */
 export async function getQuickPayslipSplitAction(
   input: QuickPayslipInput,
@@ -118,12 +150,22 @@ export async function approveQuickPayslipAction(
   );
 }
 
-async function write(
-  success: "fetched" | "saved" | "queued" | "payslipQueued" | "itemConfirmed" | "itemRuledOut",
-  work: Work<unknown>,
-): Promise<QuickActionState> {
+type Success =
+  | "fetched"
+  | "saved"
+  | "queued"
+  | "payslipQueued"
+  | "itemConfirmed"
+  | "itemRuledOut"
+  | "numberCorrected";
+
+async function write(success: Success, work: Work<unknown>): Promise<QuickActionState> {
   const result = await run(work);
   if ("error" in result) return { status: "error", message: result.error };
+  return succeed(success);
+}
+
+async function succeed(success: Success): Promise<QuickActionState> {
   for (const path of [
     QUICK_PREVIEW_PATH,
     QUICK_PAYSLIPS_PATH,

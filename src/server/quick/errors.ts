@@ -29,6 +29,8 @@ export type QuickErrorCode =
   | "maybe_there"
   /** The invoice is there under another number: its file is this one, or has this number on it. */
   | "number_differs"
+  /** The number here is a bank account number, or none at all: it has to be corrected first. */
+  | "invalid_number"
   /** The files of the items are still being compared, which goes on with the next attempt. */
   | "still_comparing"
   /** Of a payslip: the hours, the pairing or the file changed since an admin looked at the split. */

@@ -180,6 +180,7 @@ What a person has to look at is shown on `Missing invoices`, and nothing is writ
 | `maybe_there`      | An item that may be this one, and its file cannot tell. An admin decides           |
 | `number_differs`   | An item of the partner under another number, whose file is this invoice            |
 | `still_comparing`  | Comparing the files took longer than one attempt. The next one goes on             |
+| `invalid_number`   | The number here is a bank account number, or has no digit. It has to be corrected  |
 | `several_items`    | More than one item with that partner and number                                    |
 | `excluded`         | Somebody took it out of the accounting                                             |
 | `locked_differs`   | Checked already, with another split. Not tried again until somebody asks           |
@@ -219,6 +220,23 @@ Tesseract for scans and photos (`docs/ocr.md`), and neither the file nor its tex
 - **This is it**: that item is divided, whatever number or partner is on it. It can belong to one invoice
   only. If its amount turns out to be another one, both answers are offered again.
 - **Another invoice**: it is not asked about again for this invoice, and the search goes on.
+
+#### Correcting the number of an invoice
+
+Built: `src/server/quick/number-correction.ts`. Some people gave the bank account number on their invoice for
+its number. That finds nothing in QUiCK, so the PDF would be uploaded a second time, and two invoices with the
+same account number would be added up as one. An invoice with such a number, or one without a digit like
+`no-invoice`, is therefore never sent.
+
+`Correct number` on `Missing invoices` changes the number of an accepted invoice, also of one that is paid. It
+writes in this app only. When QUiCK has an item with that partner and number, the row disappears.
+
+- It suggests the numbers of the partner's items in QUiCK that are on the PDF. When there is none, those with
+  the same amount, and what the PDF calls its number. The numbers of the person's other invoices are left out.
+- A number that another invoice of the person has is saved only when the admin says that it is one invoice for
+  both months.
+- What the queue knows of the invoice moves to the new number, unless another month still has the old one.
+- The old and the new number are in the audit log (`invoice.number_corrected`).
 
 What arrives in QUiCK _after_ our upload, from NAV or by hand, is not noticed.
 

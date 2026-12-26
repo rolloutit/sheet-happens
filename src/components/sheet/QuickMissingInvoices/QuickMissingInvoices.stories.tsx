@@ -11,6 +11,7 @@ const invoice = (
 ): QuickMissingInvoice => ({
   ...{ invoiceId: invoiceNumber, timesheetId: `sheet-${invoiceNumber}`, invoiceNumber },
   ...{ memberId: memberName, memberName, isCancellation: false, month: "2026-11" },
+  ...{ hasUsableNumber: true },
   ...{ amount: "1200000.00", currencyCode: "HUF", acceptedAt: "2026-12-07T09:30:00.000Z" },
   ...{ reason: "not_found", canSend: true, send: null, suspect: null, ...rest },
 });
@@ -46,6 +47,16 @@ const meta = {
   args: {
     ...{ report, timezone: "Europe/Budapest", pairingHref: "/admin/reports/quick/pairing" },
     onDecide: fn(async () => ({ status: "success" as const, message: "Saved." })),
+    onSuggestNumbers: fn(async () => ({
+      status: "success" as const,
+      suggestions: [
+        {
+          ...{ invoiceNumber: "E-2026-12", isOnPdf: true },
+          inQuick: { amount: "1200000.00", currencyCode: "HUF" },
+        },
+      ],
+    })),
+    onCorrectNumber: fn(async () => ({ status: "success" as const, message: "Number corrected." })),
     onSend: fn(async () => ({
       ...{ status: "success" as const, message: "The invoice is waiting to be sent." },
     })),
@@ -142,6 +153,77 @@ export const MayBeThere: Story = {
 };
 export const MayBeThereOnPhone: Story = {
   ...{ args: MayBeThere.args, globals: { locale: "hu" } },
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+};
+const wrongNumber: Report = {
+  ...report,
+  invoices: [
+    invoice("11111111-11111111-11111111", "Béla Example", {
+      ...{ hasUsableNumber: false, canSend: false },
+    }),
+    invoice("E-2026-11", "Cili Example"),
+  ],
+};
+/** A bank account number was given for it. It cannot be sent, only corrected. */
+export const CorrectsNumber: Story = {
+  args: { report: wrongNumber },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const table = within(canvas.getByRole("table"));
+    await expect(table.getByText("Wrong number")).toBeVisible();
+    await expect(canvas.getAllByRole("button", { name: /^Send / })).toHaveLength(1);
+    await userEvent.click(
+      canvas.getByRole("button", { name: /Correct the number of 11111111-11111111-11111111/ }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    await expect(dialog.getByRole("link", { name: "Open the invoice" })).toHaveAttribute(
+      "href",
+      "/admin/timesheets/sheet-11111111-11111111-11111111/invoice/11111111-11111111-11111111",
+    );
+    await expect(dialog.getByRole("button", { name: "Save the number" })).toBeDisabled();
+    await userEvent.click(await dialog.findByRole("button", { name: /E-2026-12/ }));
+    await expect(dialog.getByRole("textbox", { name: /Right number/ })).toHaveValue("E-2026-12");
+    await userEvent.click(dialog.getByRole("button", { name: "Save the number" }));
+    await expect(args.onCorrectNumber).toHaveBeenCalledWith({
+      ...{ invoiceId: "11111111-11111111-11111111", from: "11111111-11111111-11111111" },
+      ...{ to: "E-2026-12", isShared: false },
+    });
+    await expect(await canvas.findByText("Number corrected.")).toBeVisible();
+  },
+};
+/** The number is on the invoice of another month: saved only when it is one invoice for both. */
+export const CorrectsToSharedNumber: Story = {
+  args: {
+    report: wrongNumber,
+    onSuggestNumbers: fn(async () => ({ status: "success" as const, suggestions: [] })),
+    onCorrectNumber: fn(async ({ isShared }: { isShared: boolean }) =>
+      isShared
+        ? { status: "success" as const, message: "Number corrected." }
+        : { status: "shared" as const, months: ["2026-10"] },
+    ),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /number of 11111111/ }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await expect(await dialog.findByText(/No number was found/)).toBeVisible();
+    const input = dialog.getByRole("textbox", { name: /Right number/ });
+    await userEvent.type(input, "E-10");
+    await userEvent.click(dialog.getByRole("button", { name: "Save the number" }));
+    await expect(await dialog.findByText(/used here too: October 2026/)).toBeVisible();
+    // Another number is asked about again.
+    await userEvent.type(input, "0");
+    await expect(dialog.queryByText(/used here too/)).toBeNull();
+    await userEvent.click(dialog.getByRole("button", { name: "Save the number" }));
+    await userEvent.click(await dialog.findByRole("button", { name: "Yes, it is one invoice" }));
+    await expect(args.onCorrectNumber).toHaveBeenLastCalledWith(
+      expect.objectContaining({ to: "E-100", isShared: true }),
+    );
+    await expect(await canvas.findByText("Number corrected.")).toBeVisible();
+  },
+};
+export const WrongNumberOnPhone: Story = {
+  ...{ args: { report: wrongNumber }, globals: { locale: "hu" } },
   parameters: { viewport: { defaultViewport: "mobile1" } },
 };
 export const SendsOnAccept: Story = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isBankAccountNumber } from "./invoice-number";
+import { isBankAccountNumber, isUsableInvoiceNumber, readInvoiceNumbers } from "./invoice-number";
 
 describe("isBankAccountNumber", () => {
   it.each([
@@ -33,5 +33,33 @@ describe("isBankAccountNumber", () => {
     "",
   ])("lets %j be an invoice number", (value) => {
     expect(isBankAccountNumber(value)).toBe(false);
+  });
+});
+
+describe("isUsableInvoiceNumber", () => {
+  it.each([
+    ["E-AB-2026-5", true],
+    ["2031/00007", true],
+    ["no-invoice", false],
+    ["", false],
+    ["11111111-11111111-11111111", false],
+  ])("%j: %s", (value, expected) => {
+    expect(isUsableInvoiceNumber(value)).toBe(expected);
+  });
+});
+
+describe("readInvoiceNumbers", () => {
+  it.each([
+    ["Számla sorszáma: E-AB-2026-5\nKelte: 2026.09.11.", ["E-AB-2026-5"]],
+    ["SZÁMLASZÁM\n2031/00007.", ["2031/00007"]],
+    ["Invoice No. INV–0042 Date 01/02/2031", ["INV-0042"]],
+    // The bank account is under the same word.
+    ["Sorszám: AB-1 Számlaszám: 11111111-11111111-11111111", ["AB-1"]],
+    ["Számla száma: AB2031 NR. 0042", []],
+    ["Számla sorszáma Kelte 2031.01.02", []],
+    ["Számla sorszáma: 2031.01.02", []],
+    ["No label, E-AB-2026-5", []],
+  ])("reads %j", (text, expected) => {
+    expect(readInvoiceNumbers(text)).toEqual(expected);
   });
 });

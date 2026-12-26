@@ -12,6 +12,12 @@ export { syncQuickCostTypes, type CostTypeChoice, type QuickActor } from "./cost
 export { decideQuickSuspect } from "./decisions";
 export * from "./errors";
 export * from "./missing-invoices";
+export {
+  correctInvoiceNumber,
+  suggestInvoiceNumbers,
+  type InvoiceNumberCorrection,
+  type InvoiceNumberSuggestion,
+} from "./number-correction";
 export * from "./pairing";
 export type { QuickPartnerSuggestion } from "./partner-suggestions";
 export * from "./payslip-approval";

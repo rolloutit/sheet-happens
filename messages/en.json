@@ -4732,7 +4732,8 @@
       "invalid_amount": "Enter an amount above zero with at most two decimals.",
       "maybe_there": "It is not uploaded until you decide whether the one in QUiCK is this invoice.",
       "number_differs": "It is in QUiCK under another number: the file there is this invoice. Check which number is right.",
-      "still_comparing": "The files in QUiCK are still being compared with this invoice. It goes on by itself."
+      "still_comparing": "The files in QUiCK are still being compared with this invoice. It goes on by itself.",
+      "invalid_number": "This is not the number of an invoice, but a bank account number or plain text. Until it is corrected, it is not sent to QUiCK."
     },
     "gaps": {
       "title": "Something is missing, so not every amount has a cost type:",
@@ -4849,7 +4850,7 @@
         "accepted": "Accepted",
         "amount": "Amount",
         "state": "State",
-        "send": "Send"
+        "send": "Action"
       },
       "send": {
         "PENDING": "Waiting to be sent",
@@ -4889,6 +4890,27 @@
           "description": "{name}, {number}, {amount}. In QUiCK: {item}. That item is left alone and is not asked about again for this invoice. If nothing else looks like it, the PDF is uploaded. An uploaded invoice cannot be deleted from here.",
           "confirm": "Yes, another one"
         }
+      },
+      "number": {
+        "wrong": "Wrong number",
+        "button": "Correct number",
+        "buttonFor": "Correct the number of {number} ({month})",
+        "title": "Correct the invoice number",
+        "description": "{name}, {month}, {amount}. The number now: {number}. It is corrected here in Sheet Happens only, and nothing changes in QUiCK.",
+        "openPdf": "Open the invoice",
+        "suggestions": "Suggested numbers",
+        "looking": "Looking in QUiCK and on the PDF…",
+        "noSuggestion": "No number was found. Look at the invoice and type it in.",
+        "inBoth": "On the PDF and in QUiCK too, with {amount}",
+        "inQuick": "The same amount in QUiCK: {amount}. It was not found on the PDF, so check it.",
+        "onPdf": "Read from the PDF, not found in QUiCK",
+        "label": "Right number",
+        "hint": "Exactly as it stands on the invoice. If QUiCK writes it with other signs, as it is there.",
+        "shared": "This number is used here too: {months}. Save it only if one invoice is for all of these months, because they are handled as one.",
+        "save": "Save the number",
+        "saveShared": "Yes, it is one invoice",
+        "cancel": "Cancel",
+        "close": "Close dialog"
       }
     },
     "pairing": {
@@ -4969,7 +4991,8 @@
         "queued": "The invoice is waiting to be sent. It goes in a minute or two.",
         "payslipQueued": "The payslip is waiting to be sent. It goes in a minute or two, but QUiCK has to process it first, so it can take half an hour until it is done.",
         "itemConfirmed": "Saved. That item will be divided in a minute or two.",
-        "itemRuledOut": "Saved. The search goes on in a minute or two."
+        "itemRuledOut": "Saved. The search goes on in a minute or two.",
+        "numberCorrected": "Number corrected. If QUiCK has it like this, it is off the list."
       },
       "errors": {
         "notAllowed": "Only admins can do this.",
