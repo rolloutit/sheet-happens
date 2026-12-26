@@ -6,7 +6,8 @@ import { cn } from "@/src/lib/utils";
 
 /**
  * Says that the click on the tab around it was taken and its page is on the way. It takes no room, and
- * waits a moment first, so a page that is there at once does not flash.
+ * waits a moment first, so a page that is there at once does not flash. It has the colour of the text,
+ * because the open tab can be clicked too, and that one is filled with the primary colour.
  */
 export function LinkTabPending() {
   const { pending } = useLinkStatus();
@@ -20,7 +21,7 @@ export function LinkTabPending() {
         pending && "opacity-100 transition-opacity delay-100",
       )}
     >
-      <span className={cn("block h-full rounded-full bg-primary", pending && "animate-pulse")} />
+      <span className={cn("block h-full rounded-full bg-current", pending && "animate-pulse")} />
     </span>
   );
 }
