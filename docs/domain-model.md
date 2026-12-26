@@ -547,6 +547,31 @@ Scope:
 - One payslip record per employee/month.
 - Document storage uses the shared document metadata table.
 
+### The accountant's PDF of everybody
+
+The accountant sends one PDF with a page per person. "Process payslips" on `/admin/payslips` sorts it
+(`src/server/payslips/batch.ts`, the rules in `batch-pages.ts`), an admin checks the result, and only
+then is each person's page saved through the same `uploadPayslip` as a single upload.
+
+- No model reads it and nothing leaves the app. The month, the name and the ten-digit tax identifier are
+  read from the text of the page. A scanned page has no text, so the admin chooses the person.
+- The tax identifier is compared with the one on the person's own latest stored payslip. It is read again
+  each time and stored nowhere else. Without an earlier payslip the name decides.
+- A full name or a known tax identifier is a certain match and is ticked. A name that fits only in part,
+  a different tax identifier, two pages for one person, a month that is missing, in the future or already
+  uploaded, and another employer each wait for the admin's own tick, with the reason written out.
+- Two pages of the same person and month are one payslip.
+- Nothing is saved before the admin finishes: the browser keeps the file and sends it again for the
+  review, for a page to look at and for the upload.
+- Each stored file is cut from the PDF and holds nothing of anybody else's page. The cut is read back and
+  compared before it is saved.
+- The payslips are saved one by one. One that fails is reported and the others stand. A month that is
+  taken is replaced only when the admin ticked it knowing that.
+- The leave balance follows here also when the name fits only in part, because the admin confirmed the
+  person. A single upload and the "from payslips" run on `/admin/leave` still want the full name.
+- Somebody unknown can be added as an employee on the spot, from the first day of the payslip's month
+  unless changed. That is an ordinary invitation, email included.
+
 ## Leave
 
 Leave is an employee-only module: who is away when, recorded by the employee (or, for them, by an

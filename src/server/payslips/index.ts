@@ -26,6 +26,13 @@ export type {
   UploadPayslipInput,
 } from "./payslips";
 export {
+  cutPayslipBatchPages,
+  importPayslipBatch,
+  PayslipBatchError,
+  reviewPayslipBatch,
+} from "./batch";
+export type { PayslipBatchErrorCode, PayslipBatchFailure, PayslipBatchResult } from "./batch";
+export {
   reconcileLeaveFromLatestPayslips,
   reconcileLeaveFromPayslip,
 } from "./leave-reconciliation";

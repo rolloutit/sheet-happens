@@ -83,6 +83,20 @@ describe("reconcileLeaveFromPayslip", () => {
     expect(holder.db.state.allowances).toHaveLength(0);
   });
 
+  it("takes a name that fits in part only once an admin has confirmed the person", async () => {
+    const reconcile = (name: string, personConfirmed: boolean) =>
+      reconcileLeaveFromPayslip({
+        ...{ payslipId: "p-1", bytes: buildSyntheticPayslipPdf({ name }) },
+        ...{ actorMemberId: "admin-1", personConfirmed },
+      });
+    const mismatch = { status: "skipped", reason: "name_mismatch" };
+    expect(await reconcile("Teszt Elek Imre", false)).toMatchObject(mismatch);
+    // Confirmed or not, somebody else's figures are never taken.
+    expect(await reconcile("Minta Mária", true)).toMatchObject(mismatch);
+    expect(holder.db.state.statements).toHaveLength(0);
+    expect(await reconcile("Teszt Elek Imre", true)).toMatchObject({ status: "updated" });
+  });
+
   it("accepts the name in the other order", async () => {
     const outcome = await run(buildSyntheticPayslipPdf({ name: "Elek Teszt" }));
     expect(outcome).toMatchObject({ status: "updated" });

@@ -87,6 +87,8 @@ Replace placeholder values before sharing a concrete test run:
 - `{SICK_NOTE_FILE}`: a PDF, JPG or PNG no larger than 10 MB, used as a sick note.
 - `{LEAVE_MONTH}`: a month after the current one with a public holiday on a weekday, for example the month holding 23 October or 1 May.
 - `{PAYSLIP_REPLACEMENT_PDF_FILE}`: different valid PDF file used to replace a payslip.
+- `{PAYSLIP_BATCH_PDF_FILE}`: the accountant's PDF with a payslip per page: at least one of an employee in the
+  app and one of somebody who is not.
 - `{NON_PDF_FILE}`: non-PDF file used to test payslip file validation.
 
 ## General Rules
@@ -1586,6 +1588,30 @@ Expected result:
 - The PDF is private: preview and download work only through authenticated application access.
 - The month overview increments its posted count and removes the employee from the missing list when applicable.
 - Audit log entries exist for `payslip.uploaded`, `payslip.previewed`, and `payslip.downloaded`.
+
+### Admin Can Process The Accountant's PDF Of Everybody
+
+1. Sign in as `{ADMIN_EMAIL}` and open `https://{DOMAIN_NAME}/admin/payslips`.
+2. Confirm `Process payslips` is the highlighted button and `Upload payslip` the quieter one beside it.
+3. Click `Process payslips` and add `{PAYSLIP_BATCH_PDF_FILE}`.
+4. Confirm each page has a row with a green, amber or red mark, and that amber and red rows say why.
+5. Click `View` on a few rows and confirm that only that person's page is shown.
+6. On an amber row that is right, tick the checkbox.
+7. On a red row, choose `Add as a new employee`. Confirm that the name and the first working day are filled
+   in, then enter `{INVITED_EMAIL}`.
+8. Leave another red row as it is and click `Finish`.
+9. Read the results, then click `Done`.
+10. Process the same file again.
+
+Expected result:
+
+- Nothing is saved, and no email is sent, before `Finish`.
+- Only ticked rows are uploaded. The red row that was left alone is not.
+- Active employees without a page in the PDF are listed under the rows.
+- Each employee sees only their own page as their payslip.
+- The new person is on the People page as an invited employee and has the payslip.
+- The second time, the uploaded rows are amber, unticked and say that they would replace a payslip.
+- The dialog works in Hungarian and English, in light and dark theme, and on a phone.
 
 ### Payslip File Validation And Replacement
 
