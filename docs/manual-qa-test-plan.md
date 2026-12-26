@@ -5868,3 +5868,8 @@ created`, and no new cost type appears in QUiCK. Take it off both projects: it i
 - A cancellation has no `Send`, and says `By hand in QUiCK` (`Kézzel a QUiCK-ben`).
 - With `QUICK_SEND_ACCEPTED_INVOICES=true` an invoice is sent within some minutes after it is accepted, and
   the page says so.
+- Click through the tabs of `Reports` and of `QUiCK`. The new page and its tabs are there at once, and
+  `Loading from QUiCK…` (`Betöltés a QUiCK-ből…`) with a grey table stands under them until QUiCK answers.
+  Another tab can be opened meanwhile. Choosing another month shows the same.
+- On a slow connection (DevTools, `Slow 4G`) the clicked tab is underlined until its page opens. It is not
+  when the page is there at once.
