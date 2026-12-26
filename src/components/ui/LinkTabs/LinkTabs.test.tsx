@@ -30,4 +30,11 @@ describe("LinkTabs", () => {
     expect(container.querySelector("[data-pending]")).not.toBeNull();
     expect(screen.getByRole("link", { name: "Hours" })).toBeInTheDocument();
   });
+
+  it("draws the line in the colour of the text, so it shows on the open tab too", () => {
+    status.pending = true;
+    const { container } = show();
+    expect(screen.getByRole("link", { current: "page" })).toHaveClass("bg-primary");
+    expect(container.querySelector("[data-pending] > span")).toHaveClass("bg-current");
+  });
 });
