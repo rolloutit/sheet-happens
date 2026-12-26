@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { QuickExpenseDetail, QuickExpenseLine } from "./client";
-import { isDividedLike, planInvoiceChange, type InvoiceShare } from "./invoice-lines";
+import {
+  isDividedLike,
+  planInvoiceChange,
+  roundingOf,
+  type InvoiceShare,
+  type SubmittedHours,
+} from "./invoice-lines";
 
 const line = (rest: Partial<QuickExpenseLine> = {}): QuickExpenseLine => ({
   ...{
@@ -22,8 +28,15 @@ const item = (lines: QuickExpenseLine[], rest: Partial<QuickExpenseDetail> = {})
   ...{ issuedOn: null, hasExchangeRate: false },
   ...{ paymentMethod: null, tagIds: [], lines, ...rest },
 });
-const plan = (expense: QuickExpenseDetail, shares: InvoiceShare[], currencyCode = "HUF") =>
-  planInvoiceChange(expense, { partnerId: 5, invoiceNumber: "E-7", currencyCode, shares });
+const plan = (
+  expense: QuickExpenseDetail,
+  shares: InvoiceShare[],
+  currencyCode = "HUF",
+  roundingCents = 0,
+) =>
+  planInvoiceChange(expense, {
+    ...{ partnerId: 5, invoiceNumber: "E-7", currencyCode, shares, roundingCents },
+  });
 const code = (work: () => unknown) => {
   try {
     work();
@@ -127,5 +140,49 @@ describe("dividing an invoice in QUiCK", () => {
     expect(refused(item(twoRates))).toBe("mixed_vat");
     // A forint of rounding is not another amount.
     expect(refused(item([line({ netCents: 299_900 })]))).toBeNull();
+  });
+});
+
+describe("an invoice that rounds in another place", () => {
+  const hours = (rest: Partial<SubmittedHours> = {}): SubmittedHours => ({
+    ...{ entries: 1, minutes: 60, hourlyRateCents: 2_000, cents: 2_000, ...rest },
+  });
+
+  it("may be off by what two decimals of the hours leave out", () => {
+    // 65 minutes are 1.08 hours there, so 21.60 in place of 21.67.
+    expect(roundingOf([hours({ minutes: 65, cents: 2_167 })], "EUR")).toBeGreaterThanOrEqual(7);
+    // Cut off instead of rounded: 1.13 for 68 minutes.
+    expect(roundingOf([hours({ minutes: 68, cents: 2_267 })], "EUR")).toBeGreaterThanOrEqual(7);
+    // Hours that have two decimals are the same on both.
+    expect(roundingOf([hours({ minutes: 63, cents: 2_100 })], "EUR")).toBe(1);
+    expect(roundingOf([hours()], "HUF")).toBe(50);
+  });
+
+  it("may be off by the cents of the entries, and by no other difference", () => {
+    // Three entries of 20 minutes, 6.67 each.
+    expect(roundingOf([hours({ entries: 3, cents: 2_001 })], "EUR")).toBe(2);
+    expect(roundingOf([hours({ entries: 3, cents: 900 })], "EUR")).toBe(2);
+  });
+
+  it("keeps its own total, which is divided by the hours", () => {
+    const shares = [
+      { quickId: 7, cents: 90_000 },
+      { quickId: 8, cents: 10_000 },
+    ];
+    const lines = [line({ netCents: 99_990, vatCents: 0 })];
+    const expense = item(lines, { currencyCode: "EUR" });
+    expect(plan(expense, shares, "EUR", 10)!.assignments).toMatchObject([
+      { expense_type: 7, net_amount: "899.91" },
+      { expense_type: 8, net_amount: "99.99" },
+    ]);
+    expect(code(() => plan(expense, shares, "EUR", 9))).toBe("amount_differs");
+  });
+
+  it("is divided already when its parts are off by no more than its total", () => {
+    const shares = [{ quickId: 7, cents: 200_000_00 }];
+    const expense = item([line({ netCents: 199_940_00 })]);
+    expect(plan(expense, shares, "HUF", 60_00)).toBeNull();
+    expect(isDividedLike(expense, shares, 60_00)).toBe(true);
+    expect(isDividedLike(expense, shares)).toBe(false);
   });
 });
