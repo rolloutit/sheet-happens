@@ -14,7 +14,12 @@ import {
 import { getQuickMissingInvoices } from "@/src/server/quick";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import { ReportTabs } from "../../ReportTabs";
-import { decideQuickSuspectAction, sendQuickInvoiceAction } from "../actions";
+import {
+  correctQuickInvoiceNumberAction,
+  decideQuickSuspectAction,
+  sendQuickInvoiceAction,
+  suggestQuickInvoiceNumbersAction,
+} from "../actions";
 import { QuickTabs } from "../QuickTabs";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +56,8 @@ async function MissingInvoices({ timezone }: { timezone: string }) {
       pairingHref={QUICK_PAIRING_PATH}
       onSend={sendQuickInvoiceAction}
       onDecide={decideQuickSuspectAction}
+      onSuggestNumbers={suggestQuickInvoiceNumbersAction}
+      onCorrectNumber={correctQuickInvoiceNumberAction}
     />
   );
 }

@@ -4732,7 +4732,8 @@
       "invalid_amount": "Írj be egy nullánál nagyobb összeget, legfeljebb két tizedesjeggyel.",
       "maybe_there": "Addig nem töltjük fel, amíg el nem döntöd, hogy a QUiCK-ben lévő tétel ez a számla-e.",
       "number_differs": "Más számmal már fent van a QUiCK-ben: az ottani fájl ez a számla. Nézd meg, melyik szám a helyes.",
-      "still_comparing": "Még tart a QUiCK-ben lévő fájlok összevetése ezzel a számlával. Magától folytatódik."
+      "still_comparing": "Még tart a QUiCK-ben lévő fájlok összevetése ezzel a számlával. Magától folytatódik.",
+      "invalid_number": "Ez nem a számla sorszáma, hanem bankszámlaszám vagy puszta szöveg. Amíg nincs kijavítva, nem küldjük a QUiCK-be."
     },
     "gaps": {
       "title": "Hiányzik valami, ezért nem minden összegnek van költségtípusa:",
@@ -4849,7 +4850,7 @@
         "accepted": "Elfogadva",
         "amount": "Összeg",
         "state": "Állapot",
-        "send": "Küldés"
+        "send": "Teendő"
       },
       "send": {
         "PENDING": "Küldésre vár",
@@ -4889,6 +4890,28 @@
           "description": "{name}, {number}, {amount}. A QUiCK-ben: {item}. Ahhoz a tételhez nem nyúlunk, és ennél a számlánál többet nem kérdezünk rá. Ha más hasonló tétel nincs, feltöltjük a PDF-et. A feltöltött számlát innen nem lehet törölni.",
           "confirm": "Igen, másik"
         }
+      },
+      "number": {
+        "wrong": "Rossz sorszám",
+        "button": "Sorszám javítása",
+        "buttonFor": "{number} ({month}): sorszám javítása",
+        "title": "A számla sorszámának javítása",
+        "description": "{name}, {month}, {amount}. A mostani sorszám: {number}. A sorszámot csak itt, a Sheet Happensben javítjuk, a QUiCK-ben nem írjuk át.",
+        "goesOn": "Ennek a számlának már kérted a küldését. A javítás után folytatjuk: ha megvan a QUiCK-ben, szétosztjuk, különben feltöltjük a PDF-et.",
+        "openPdf": "A számla megnyitása",
+        "suggestions": "Javasolt sorszámok",
+        "looking": "Megnézzük a QUiCK-ben és a PDF-en…",
+        "noSuggestion": "Nem találtunk sorszámot. Nézd meg a számlán, és írd be.",
+        "inBoth": "A PDF-en és a QUiCK-ben is ez áll, ott {amount}",
+        "inQuick": "Ugyanekkora összeg a QUiCK-ben: {amount}. A PDF-en nem találtuk meg, ezért nézd meg.",
+        "onPdf": "A PDF-en olvastuk, a QUiCK-ben nem találtuk",
+        "label": "Helyes sorszám",
+        "hint": "Pontosan úgy, ahogy a számlán áll. Ha a QUiCK-ben más írásjellel szerepel, akkor úgy, ahogy ott.",
+        "shared": "Ugyanez a sorszám szerepel itt is: {months}. Csak akkor mentsd el, ha egyetlen számla szól ezekre a hónapokra, mert egy számlaként kezeljük őket.",
+        "save": "Sorszám mentése",
+        "saveShared": "Igen, ez egy közös számla",
+        "cancel": "Mégse",
+        "close": "Ablak bezárása"
       }
     },
     "pairing": {
@@ -4969,7 +4992,8 @@
         "queued": "A számla küldésre vár. Egy-két percen belül sorra kerül.",
         "payslipQueued": "A bérjegyzék küldésre vár. Egy-két percen belül sorra kerül, de a QUiCK feldolgozása után még fél óra is lehet, mire kész.",
         "itemConfirmed": "Elmentve. Egy-két percen belül szétosztjuk azt a tételt.",
-        "itemRuledOut": "Elmentve. Egy-két percen belül folytatjuk a keresést."
+        "itemRuledOut": "Elmentve. Egy-két percen belül folytatjuk a keresést.",
+        "numberCorrected": "Sorszám javítva. Ha így már megvan a QUiCK-ben, lekerült a listáról."
       },
       "errors": {
         "notAllowed": "Ezt csak admin teheti meg.",

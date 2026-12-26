@@ -12,7 +12,13 @@ import { invoiceNumberKey } from "@/src/server/invoices/invoice-number";
 import type { ObjectStorage } from "@/src/server/storage";
 import { acceptInvoiceForAdmin } from "@/src/server/timesheets/admin-review";
 
-import { decideQuickSuspect, getQuickMissingInvoices, requestInvoiceSend } from ".";
+import {
+  correctInvoiceNumber,
+  decideQuickSuspect,
+  getQuickMissingInvoices,
+  requestInvoiceSend,
+  suggestInvoiceNumbers,
+} from ".";
 import { processQuickSends, QUICK_AUTO_SEND_ENV } from "./sends";
 
 const MINUTE = 60_000;
@@ -877,6 +883,159 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
     });
   });
 
+  describe("with a bank account number for its number", () => {
+    const ACCOUNT = "11111111-11111111-11111111";
+    const correct = (
+      { invoiceId }: { invoiceId: string },
+      to: string,
+      { from = ACCOUNT, isShared = false } = {},
+    ) => correctInvoiceNumber({ invoiceId, from, to, isShared }, { actorMemberId: ids.admin }, now);
+    const listed = async () =>
+      (await getQuickMissingInvoices("2023-07-20", deps)).invoices!.filter(
+        ({ memberId }) => memberId === ids.member,
+      );
+    const numbers = async () =>
+      (
+        await prisma.contractorInvoice.findMany({
+          where: { timesheet: { contractorMemberId: ids.member } },
+          orderBy: { timesheet: { periodStart: "asc" } },
+        })
+      ).map(({ invoiceNumber }) => invoiceNumber);
+
+    it.each([ACCOUNT, "no-invoice"])("never sends %j", async (number) => {
+      const { invoiceId } = await accepted("2023-06", number, { atlas: 4 });
+      await tick();
+      expect(await row()).toMatchObject({ status: "PENDING", lastError: "invalid_number" });
+      expect(quick.writes).toEqual([]);
+      await expect(
+        requestInvoiceSend(invoiceId, { actorMemberId: ids.admin }, deps),
+      ).rejects.toMatchObject({ code: "invalid_number" });
+      expect(await listed()).toMatchObject([{ hasUsableNumber: false, canSend: false }]);
+    });
+
+    it("takes two invoices off the list that had the same one, without a write", async () => {
+      autoSend("false");
+      add("E-5", [line(10_000, 1)]);
+      add("E-6", [line(40_000, 1)]);
+      const may = await accepted("2023-05", ACCOUNT, { atlas: 1 });
+      const june = await accepted("2023-06", ACCOUNT, { atlas: 4 });
+      expect(await listed()).toHaveLength(2);
+      expect(await correct(may, " E-5 ")).toEqual({ sharedWith: [] });
+      expect(await listed()).toMatchObject([{ month: "2023-06" }]);
+      await correct(june, "E-6");
+      expect(await listed()).toEqual([]);
+      expect(await numbers()).toEqual(["E-5", "E-6"]);
+      expect(quick.writes).toEqual([]);
+      expect(
+        await prisma.auditLog.findFirstOrThrow({
+          where: { action: "invoice.number_corrected", targetId: may.invoiceId },
+        }),
+      ).toMatchObject({
+        ...{ actorMemberId: ids.admin, before: { invoiceNumber: ACCOUNT } },
+        after: { invoiceNumber: "E-5", timesheetId: may.timesheetId },
+      });
+    });
+
+    it("goes on with one that waited to be sent", async () => {
+      const item = add("E-6", [line(40_000, null)]);
+      const { invoiceId } = await accepted("2023-06", ACCOUNT, { atlas: 4 });
+      await tick();
+      const { id } = await row();
+      await prisma.quickSend.update({ where: { id }, data: { otherExpenseIds: [item.id] } });
+      await correct({ invoiceId }, "E-6");
+      expect(await row()).toMatchObject({
+        ...{ id, documentKey: "E-6", status: "PENDING", lastError: null, otherExpenseIds: [] },
+      });
+      expect(await tick()).toMatchObject({ sent: 1 });
+      expect(booked(item)).toEqual({ Qatlas: [40_000, 10_800] });
+      expect(quick.writes).not.toContain("POST /2/expenses/create/");
+    });
+
+    it("lets go of the item that was found by the wrong number", async () => {
+      add("E-5", [line(70_000, 1)]);
+      const item = add("E-6", [line(40_000, 1)]);
+      const { invoiceId } = await accepted("2023-06", "E-5", { atlas: 4 });
+      await tick();
+      expect(await row()).toMatchObject({ lastError: "amount_differs" });
+      await correct({ invoiceId }, "E-6", { from: "E-5" });
+      expect(await tick()).toMatchObject({ sent: 1 });
+      expect(await row()).toMatchObject({ documentKey: "E-6", expenseId: item.id });
+
+      // One that is done is forgotten, and nothing is sent without being asked for.
+      await correct({ invoiceId }, "E-7", { from: "E-6" });
+      expect(await prisma.quickSend.count({ where: { memberId: ids.member } })).toBe(0);
+    });
+
+    it("keeps its own upload", async () => {
+      const { invoiceId } = await accepted("2023-06", "E-5", { atlas: 4 });
+      await tick();
+      const { expenseId } = await row();
+      await correct({ invoiceId }, "E-6", { from: "E-5" });
+      expect(await row()).toMatchObject({ documentKey: "E-6", expenseId, isOwnUpload: true });
+      await tick();
+      expect(quick.writes).toEqual(["POST /2/expenses/create/"]);
+    });
+
+    it("leaves the send to the other month that still has the number", async () => {
+      const may = await accepted("2023-05", ACCOUNT, { atlas: 1 });
+      await accepted("2023-06", ACCOUNT, { atlas: 4 });
+      await correct(may, "E-5");
+      expect(await row()).toMatchObject({ documentKey: ACCOUNT });
+    });
+
+    it("asks before two months share a number", async () => {
+      await accepted("2023-05", "E-5", { atlas: 1 });
+      const june = await accepted("2023-06", ACCOUNT, { atlas: 4 });
+      expect(await correct(june, "e-5")).toEqual({ sharedWith: ["2023-05"] });
+      expect(await numbers()).toEqual(["E-5", ACCOUNT]);
+      expect(await correct(june, "E-5", { isShared: true })).toEqual({ sharedWith: [] });
+      expect(await numbers()).toEqual(["E-5", "E-5"]);
+    });
+
+    it("refuses another wrong one, and a page that is out of date", async () => {
+      const june = await accepted("2023-06", ACCOUNT, { atlas: 4 });
+      for (const to of [ACCOUNT, "none", "", `E-${"6".repeat(120)}`]) {
+        await expect(correct(june, to)).rejects.toMatchObject({ code: "invalid_number" });
+      }
+      await expect(correct(june, "E-6", { from: "E-1" })).rejects.toMatchObject({
+        code: "not_found",
+      });
+      const july = await invoice("2023-07", ACCOUNT, { atlas: 4 });
+      await expect(correct(july, "E-7")).rejects.toMatchObject({ code: "not_found" });
+      expect(await numbers()).toEqual([ACCOUNT, ACCOUNT]);
+    });
+
+    it("suggests what is in QUiCK, first of all what is on the PDF too", async () => {
+      add("E-5", [line(40_000, 1)]);
+      add("E-6", [line(40_000, 1)]);
+      add("E-7", [line(70_000, 1)]);
+      add("X-6", [line(40_000, 1)], { partner: 99 });
+      add(ACCOUNT, [line(40_000, 1)]);
+      await accepted("2023-05", "E-5", { atlas: 4 });
+      const { invoiceId } = await accepted("2023-06", ACCOUNT, { atlas: 4 });
+      const suggest = (text: string, rest: Partial<typeof deps> = {}) =>
+        suggestInvoiceNumbers(invoiceId, {
+          ...{ ...deps, ...rest },
+          readFile: async () => ({ text, isWhole: true }),
+        });
+      const inQuick = { amount: "40000.00", currencyCode: "HUF" };
+
+      expect(await suggest("Számla sorszáma: E-9")).toEqual([
+        { invoiceNumber: "E-6", isOnPdf: false, inQuick },
+        { invoiceNumber: "E-9", isOnPdf: true, inQuick: null },
+      ]);
+      expect(await suggest("Számla sorszáma: E-7")).toEqual([
+        { invoiceNumber: "E-7", isOnPdf: true, inQuick: { ...inQuick, amount: "70000.00" } },
+      ]);
+      // Without QUiCK there is still the PDF, and without both it can be typed in.
+      const down = (async () => new Response(null, { status: 503 })) as unknown as typeof fetch;
+      expect(await suggest("Számla sorszáma: E-7", { fetch: down })).toEqual([
+        { invoiceNumber: "E-7", isOnPdf: true, inQuick: null },
+      ]);
+      expect(await suggest("", { fetch: down })).toEqual([]);
+    });
+  });
+
   it("uploads next to the invoice of somebody else with the same number", async () => {
     add("E-6", [line(70_000, 1)], { partner: 99 });
     await accepted("2023-06", "E-6", { atlas: 4 });
@@ -949,7 +1108,11 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
     await prisma.timesheet.updateMany({ where: { contractor }, data: { currentRevisionId: null } });
     await prisma.timesheet.deleteMany({ where: { contractor } });
     await prisma.timeEntry.deleteMany({ where: { member: contractor } });
-    await prisma.auditLog.deleteMany({ where: { action: { startsWith: "quick_" } } });
+    await prisma.auditLog.deleteMany({
+      where: {
+        OR: ["quick_", "invoice.number_"].map((start) => ({ action: { startsWith: start } })),
+      },
+    });
     if (keepPairing) return;
     await prisma.quickMemberPairing.deleteMany({ where: { member: contractor } });
     await prisma.quickProjectPairing.deleteMany({

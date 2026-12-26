@@ -5986,6 +5986,13 @@ created`, and no new cost type appears in QUiCK. Take it off both projects: it i
 - `Another invoice` leaves that item alone. The next doubtful one is shown, and when there is none left, the
   PDF is uploaded.
 - An invoice of the same amount every month is not asked about when its earlier ones are in Sheet Happens.
+- An accepted invoice whose number is a bank account number, or a word like `no-invoice`, has `Wrong number`
+  (`Rossz sorszám`) and no `Send`. `Correct number` (`Sorszám javítása`) opens the PDF, suggests the number
+  that QUiCK and the PDF have, and lets another one be typed in. A bank account number is refused.
+- After saving a number that is in QUiCK with the same partner, the row is gone and nothing has changed in
+  QUiCK. The timesheet shows the new number, and the audit log both.
+- Give it the number of another month's invoice of the same person: it is saved only after
+  `Yes, it is one invoice` (`Igen, ez egy közös számla`). `Cancel` changes nothing.
 - An invoice for two months waits until both are accepted, and is then divided by the hours of both.
 - An invoice checked in QUiCK with another split is not changed. It is listed as `Not divided`
   (`Nincs szétosztva`), with the reason.
