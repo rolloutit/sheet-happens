@@ -2598,7 +2598,13 @@
       "socialSecurityNumberInvalid": "This is not a valid TAJ number. Check its 9 digits.",
       "taxIdentifierInvalid": "This is not a valid tax identifier. Check its 10 digits.",
       "show": "Show",
-      "showFor": "Show: {field}"
+      "showFor": "Show: {field}",
+      "fromSettings": "From Settings",
+      "companyHint": "These are the details in Settings → Company details. What you change here applies to every new order and amendment.",
+      "fromQuick": "The details of the business are filled in from QUiCK ({partner}). Check them before you save.",
+      "standardTerms": "Standard terms",
+      "filledIn": "Already filled in",
+      "blanks": "{count, plural, one {# detail missing} other {# details missing}}"
     },
     "list": {
       "title": "{kind, select, amendment {Base salaries and amendments} other {Orders}}",
@@ -4137,11 +4143,16 @@
     },
     "company": {
       "title": "Company details",
-      "description": "The details of our own company. They go on the orders, and contractors' invoices are compared with them to see whether they are made out to us.",
-      "fields": {
-        "name": "Company name",
-        "address": "Registered office",
-        "taxNumber": "Tax number"
+      "description": "The details of our own company. They go on the orders and the contract amendments.",
+      "sections": {
+        "invoices": {
+          "title": "For invoices and contracts",
+          "description": "Contractors’ invoices are compared with these to see whether they are made out to us."
+        },
+        "contracts": {
+          "title": "Only for orders and amendments",
+          "description": "Enter these once here and they are filled in whenever you make an order. What stays blank is asked for when a document is made."
+        }
       },
       "save": "Save"
     }

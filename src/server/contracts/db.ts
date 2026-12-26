@@ -1,5 +1,6 @@
 import { prisma } from "@/src/server/db/client";
 import type { Prisma } from "@/src/server/db/generated/client";
+import type { QuickDeps } from "@/src/server/quick/client";
 
 export type ContractTx = Prisma.TransactionClient;
 
@@ -9,7 +10,7 @@ export type ActorContext = {
 };
 
 /** `tx` joins a transaction that is already open, which is how the tests leave nothing behind. */
-export type ContractDeps = { tx?: ContractTx; now?: Date };
+export type ContractDeps = { tx?: ContractTx; now?: Date; quick?: QuickDeps };
 
 export function inTransaction<T>(deps: ContractDeps, work: (tx: ContractTx) => Promise<T>) {
   return deps.tx ? work(deps.tx) : prisma.$transaction(work);
