@@ -22,6 +22,12 @@ import {
   type ProjectFeeRow,
 } from "@/src/server/client-billing";
 import { removeBaseSalary } from "@/src/server/salaries";
+import {
+  listSalaryProposals,
+  saveFirstSalaries,
+  type FirstSalary,
+  type SalaryProposal,
+} from "@/src/server/salaries/payslip-salaries";
 import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 
 import type {
@@ -53,6 +59,15 @@ const salaryChangeSchema = z.object({
     .object({ validFrom: z.string().refine(isDateValue), amount: amountSchema })
     .nullable(),
 });
+const firstSalariesSchema = z
+  .array(
+    z.object({
+      memberId: idSchema,
+      validFrom: z.string().refine(isDateValue),
+      amount: amountSchema,
+    }),
+  )
+  .max(500);
 const changePaySchema = z.object({
   memberId: idSchema,
   projectAssignmentId: idSchema.nullable(),
@@ -114,6 +129,23 @@ export async function removeBaseSalaryAction(periodId: string): Promise<ClientBi
   return write("salaryRemoved", (actor) => removeBaseSalary(idSchema.parse(periodId), actor));
 }
 
+/** Reads the payslips of everybody without a base salary, so it runs when an admin asks for it. */
+export async function getSalaryProposalsAction(): Promise<
+  ClientBillingReadState<SalaryProposal[]>
+> {
+  return read(async () => listSalaryProposals());
+}
+
+export async function saveFirstSalariesAction(
+  salaries: FirstSalary[],
+): Promise<ClientBillingActionState> {
+  return write(
+    "salariesAdded",
+    (actor) => saveFirstSalaries(firstSalariesSchema.parse(salaries), actor),
+    { count: salaries.length },
+  );
+}
+
 export async function addProjectFeeAction(
   input: ProjectFeeActionInput,
 ): Promise<ClientBillingActionState> {
@@ -137,8 +169,15 @@ async function read<T>(
 }
 
 async function write(
-  success: "payChanged" | "clientRateRemoved" | "salaryRemoved" | "feeAdded" | "feeRemoved",
+  success:
+    | "payChanged"
+    | "clientRateRemoved"
+    | "salaryRemoved"
+    | "salariesAdded"
+    | "feeAdded"
+    | "feeRemoved",
   work: (actor: ActorContext) => Promise<unknown>,
+  { count = 1 }: { count?: number } = {},
 ): Promise<ClientBillingActionState> {
   const t = await getTranslations("ClientBilling");
 
@@ -155,7 +194,7 @@ async function write(
     revalidatePath("/admin/rates");
     revalidatePath("/admin/projects");
     revalidatePath("/dashboard");
-    return { status: "success", message: t(`success.${success}`) };
+    return { status: "success", message: t(`success.${success}`, { count }) };
   } catch (error) {
     if (error instanceof z.ZodError) return { status: "error", message: t("errors.fixFields") };
     return mapClientBillingError(error, t);

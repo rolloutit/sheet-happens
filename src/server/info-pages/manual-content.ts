@@ -602,6 +602,15 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - A change can be entered ahead of time and takes effect on its date.
         - Employees have one internal rate for every project, so theirs is changed as the default rate.
 
+        ### Base salaries from the payslips
+
+        - When somebody has no base salary, the **Base salaries and amendments** tab shows **Fill in from payslips**.
+        - The amount is the contracted base salary on the latest payslip. Bonuses, allowances and sick days do not change it.
+        - It starts on the first day of the month whose payslip shows this amount first. If the oldest payslip shows it too, it may have started earlier: change the date then. For somebody hired in that month it is the day they started.
+        - After a raise the earlier salary is not saved. Add it afterwards with **Manage** (**Add the earlier salary**), because the contract amendment and the reports of the earlier months need it.
+        - Every line can be corrected, and only the salaries of the ticked people are saved, all at once.
+        - For somebody without a readable payslip, use **Enter salary**.
+
         ### Currency rules
 
         - A submitted month must resolve to a single currency.
@@ -1352,6 +1361,15 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - A kettőt egyszerre mentjük. Ha az egyik nem menthető, a másik sem változik.
         - A változás előre is beírható, és a megadott napon lép életbe.
         - Az alkalmazottnak egy belső óradíja van minden projektre, ezért azt a központi óradíjnál kell módosítani.
+
+        ### Alapbérek a bérjegyzékekből
+
+        - Ha valakinek nincs megadva az alapbére, az **Alapbérek és szerződésmódosítások** fülön megjelenik a **Kitöltés a bérjegyzékekből** gomb.
+        - Az összeg a legutóbbi bérjegyzék besorolási bére. A jutalom, a pótlék és a betegség nem változtat rajta.
+        - A kezdő nap annak a hónapnak az első napja, amelyik bérjegyzéken először szerepel ennyi. Ha a legrégebbin is ennyi volt, akkor korábban is kezdődhetett: ilyenkor írd át a dátumot. Aki abban a hónapban lépett be, annál a belépés napja áll ott.
+        - Ha emelés volt, a korábbi alapbér nem mentődik el. Add meg utána a **Kezelés** gombbal (**Korábbi alapbér megadása**), mert a szerződésmódosításhoz és a korábbi hónapok riportjához is kell.
+        - Minden sor átírható, és csak a kipipált emberek bére mentődik el, egyszerre.
+        - Akinek nincs olvasható bérjegyzéke, annál az **Alapbér megadása** gombbal írhatod be.
 
         ### Pénznem szabályok
 

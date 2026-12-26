@@ -4,6 +4,7 @@ import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
 import { AuthorizationError } from "@/src/server/auth/session";
 import * as service from "@/src/server/client-billing";
 import * as salaries from "@/src/server/salaries";
+import * as payslipSalaries from "@/src/server/salaries/payslip-salaries";
 import * as actions from "./client-billing-actions";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -26,10 +27,15 @@ vi.mock("@/src/server/salaries", async () => ({
   ...(await vi.importActual<object>("@/src/server/salaries/errors")),
   removeBaseSalary: vi.fn(),
 }));
+vi.mock("@/src/server/salaries/payslip-salaries", () => ({
+  listSalaryProposals: vi.fn(),
+  saveFirstSalaries: vi.fn(),
+}));
 
 const id = "11111111-1111-4111-8111-111111111111";
 const rate = { validFrom: "2027-01-01", hourlyRate: "50", currencyCode: "EUR" };
 const pay = { memberId: id, projectAssignmentId: id, internal: null, client: rate };
+const firstSalary = { memberId: id, validFrom: "2026-01-01", amount: "654321" };
 const calls: Record<keyof typeof actions, () => Promise<{ status: string }>> = {
   addProjectFeeAction: () =>
     actions.addProjectFeeAction({
@@ -43,13 +49,15 @@ const calls: Record<keyof typeof actions, () => Promise<{ status: string }>> = {
   getLastClientRateAction: () => actions.getLastClientRateAction(id, id),
   getPayChangeContextAction: () => actions.getPayChangeContextAction(id),
   getProjectFeesAction: () => actions.getProjectFeesAction(id),
+  getSalaryProposalsAction: () => actions.getSalaryProposalsAction(),
   removeBaseSalaryAction: () => actions.removeBaseSalaryAction(id),
   removeClientRateAction: () => actions.removeClientRateAction(id),
   removeProjectFeeAction: () => actions.removeProjectFeeAction(id),
+  saveFirstSalariesAction: () => actions.saveFirstSalariesAction([firstSalary]),
 };
-const services = [...Object.values(service), ...Object.values(salaries)].filter((value) =>
-  vi.isMockFunction(value),
-);
+const services = [service, salaries, payslipSalaries]
+  .flatMap((module) => Object.values<unknown>(module))
+  .filter((value) => vi.isMockFunction(value));
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -112,6 +120,26 @@ describe("client billing actions", () => {
     vi.mocked(service.changePay).mockClear();
     await actions.changePayAction({ ...change, salary: { ...salary, amount: "a lot" } });
     expect(service.changePay).not.toHaveBeenCalled();
+  });
+
+  it("saves no salary from the payslips when one of them is not valid", async () => {
+    vi.mocked(requireAdminAppMemberForAction).mockResolvedValue({
+      member: { id: "admin", timezone: "UTC" },
+    } as never);
+    const wrong = [{ amount: "654 321" }, { validFrom: "2026-02-30" }, { memberId: "x" }];
+    for (const each of wrong) {
+      expect(
+        await actions.saveFirstSalariesAction([firstSalary, { ...firstSalary, ...each }]),
+      ).toEqual({ status: "error", message: "errors.fixFields" });
+    }
+    expect(payslipSalaries.saveFirstSalaries).not.toHaveBeenCalled();
+
+    vi.mocked(payslipSalaries.saveFirstSalaries).mockRejectedValue(
+      new salaries.SalaryError("already_known"),
+    );
+    expect(await actions.saveFirstSalariesAction([firstSalary])).toMatchObject({
+      message: "errors.salary_already_known",
+    });
   });
 
   it("keeps the amounts of a failed save out of the log", async () => {

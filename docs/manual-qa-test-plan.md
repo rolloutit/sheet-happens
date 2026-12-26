@@ -5712,6 +5712,22 @@ védelmét.`, with no English text on it.
 - After a salary change the app offers a contract amendment. `Base salaries and amendments` on
   `/admin/rates?tab=salaries` shows who has no salary entered and whose amendment is missing, a draft, not signed or
   signed. The first salary on record says `Not needed`.
+- With employees who have no salary, the salaries tab says how many there are and has a button,
+  `Fill in from payslips` (`Kitöltés a bérjegyzékekből`). With none it does not. Somebody hired again, who
+  has an ended salary on record, is not counted.
+- The window lists each of them with the base salary of the latest payslip, not the gross of the month, and
+  a first day. Compare both with the PDF, for somebody with a bonus, a sick week and a raise too.
+- After a raise the first day is the first of the month in which the payslip shows the new amount. For
+  somebody hired in the month of their first payslip it is the day they started. Otherwise the row says that it
+  may have started earlier.
+- The row of a raise says that the earlier salary has to be added under `Manage`. Add it: the list then asks
+  for an amendment.
+- Somebody whose latest payslip paid nothing is not ticked, and the row says why. Those without a payslip,
+  or with one that cannot be read, are listed at the bottom.
+- Correct an amount and a day, untick somebody, and save: only the ticked ones get a salary, with the
+  corrected values. Opened again, the window lists only the rest. `Cancel` saves nothing.
+- Open the window in two tabs and save in both: the second one is refused, and nothing of it is saved.
+- At 390 px and in both themes every field can be read and reached, and the save button too.
 - The first amendment asks for birth data, mother's name, TAJ, tax identifier and the date of the
   contract; the next one asks for none. A mistyped TAJ or tax identifier is refused, and a saved one is
   masked until `Show` is clicked.

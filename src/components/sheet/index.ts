@@ -190,6 +190,8 @@ export type {
 } from "./ReviewQueueTable";
 export { SettingsPanels } from "./SettingsPanels";
 export type { SettingsPanelsProps, SettingsSection } from "./SettingsPanels";
+export { SalaryProposalsDialog } from "./SalaryProposalsDialog";
+export type { SalaryProposalsDialogProps, SalaryProposalsState } from "./SalaryProposalsDialog";
 export { SecurityMethodList, securityMethodStateTone } from "./SecurityMethodList";
 export type {
   SecurityMethod,
