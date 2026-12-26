@@ -117,6 +117,8 @@ export type {
   PayslipAdminTableLabels,
   PayslipAdminTableProps,
 } from "./PayslipAdminTable";
+export { PayslipBatchReviewList } from "./PayslipBatchReview";
+export type { PayslipBatchReviewListProps } from "./PayslipBatchReview";
 export { PayslipMonthList } from "./PayslipMonthList";
 export type {
   PayslipMonthItem,

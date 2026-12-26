@@ -5075,7 +5075,8 @@
       "confirmUpload": "Feltöltés",
       "confirmReplace": "Csere és feltöltés",
       "confirmDelete": "Bérjegyzék törlése",
-      "clear": "Szűrők törlése"
+      "clear": "Szűrők törlése",
+      "processBatch": "Bérjegyzékek feldolgozása"
     },
     "employee": {
       "subtitle": "A havi bérjegyzékeid, a legfrissebbtől visszafelé.",
@@ -5165,13 +5166,110 @@
       "pdfRequired": "Csak PDF-fájl tölthető fel.",
       "storageMissing": "A bérjegyzék-tárolás nincs konfigurálva.",
       "uploadFailed": "Nem sikerült feltölteni a bérjegyzéket.",
-      "deleteFailed": "Nem sikerült törölni a bérjegyzéket."
+      "deleteFailed": "Nem sikerült törölni a bérjegyzéket.",
+      "batchFailed": "Nem sikerült feldolgozni a PDF-et. Próbáld újra."
     },
     "pager": {
       "navigation": "Bérjegyzék oldalak",
       "summary": "{page}. oldal / {totalPages}, {totalItems} bérjegyzék",
       "previous": "Előző",
       "next": "Következő"
+    },
+    "batch": {
+      "title": "Bérjegyzékek feldolgozása",
+      "description": {
+        "file": "Töltsd fel a könyvelőtől kapott, összefűzött PDF-et. Az app oldalanként kiválogatja, melyik kié és melyik hónapra szól. Mentés előtt mindent átnézhetsz.",
+        "review": "Nézd át, kihez melyik oldal kerül. A bizonytalan sorok nincsenek bepipálva, és mindegyiknél ott az oka. A véglegesítésig semmi nem mentődik."
+      },
+      "dropzone": "Húzd ide az összefűzött bérjegyzék PDF-et",
+      "dropzoneDescription": "Csak PDF, legfeljebb 10 MB.",
+      "reading": "Az oldalak kiválogatása…",
+      "loadingPages": "Az oldal betöltése…",
+      "listLabel": "Bérjegyzékek a PDF-ben",
+      "summary": {
+        "matched": "{count} rendben",
+        "check": "{count} ellenőrizendő",
+        "unmatched": "{count} gazdátlan"
+      },
+      "status": {
+        "matched": "Megtaláltuk",
+        "check": "Ellenőrizd",
+        "unmatched": "Nem találtuk"
+      },
+      "pages": "{count, plural, one {{pages}. oldal} other {oldalak: {pages}}}",
+      "unnamed": "Név nélküli oldal",
+      "include": "Feltöltés: {name}",
+      "goesTo": "ide kerül: {name}",
+      "open": "Megnézem",
+      "openPages": "Megnézem: {name}",
+      "chosenByHand": "Kézzel választottad ki.",
+      "monthLabel": "Hónap: {name}",
+      "monthPlaceholder": "Válassz hónapot",
+      "personLabel": "Alkalmazott: {name}",
+      "personPlaceholder": "Válassz alkalmazottat",
+      "reasons": {
+        "unreadable": "Ezen az oldalon nincs olvasható szöveg, lehet, hogy szkennelt kép. Nézd meg, és válaszd ki, kié.",
+        "name_missing": "Nem található rajta név és adóazonosító. Lehet, hogy az előző oldal folytatása vagy nem bérjegyzék.",
+        "no_match": "Nincs ilyen nevű alkalmazott az appban.",
+        "no_wage": "Nincs rajta munkabér, ezért lehet, hogy nem alkalmazott, hanem például bérbeadó.",
+        "contractor": "Az appban vállalkozóként szerepel. Bérjegyzéket akkor kaphat, ha az Emberek oldalon alkalmazottra váltod.",
+        "archived": "Archivált tag. Ha kell neki a bérjegyzék, előbb állítsd vissza az Emberek oldalon.",
+        "several_people": "Több tagnak is ez a neve. Válaszd ki, melyiküké.",
+        "partial_name": "A név csak részben egyezik: az appban {name}. Ha ő az, pipáld be. A következő hónapban már az adóazonosítójáról is felismerjük.",
+        "name_changed": "Az adóazonosító {name} korábbi bérjegyzékével egyezik, de a név más. Lehet, hogy nevet változtatott.",
+        "tax_id_differs": "A név egyezik, de az adóazonosító más, mint {name} előző bérjegyzékén. Lehet, hogy egy másik, azonos nevű ember.",
+        "same_person_twice": "Ugyanahhoz az emberhez és hónaphoz több sor is tartozik. Csak az egyiket pipáld be.",
+        "month_missing": "Nem olvasható ki, melyik hónapra szól. Válaszd ki.",
+        "future_month": "Jövőbeli hónapra szól: {month}. Csak akkor pipáld be, ha ez biztosan jó.",
+        "other_month": "Más hónapra szól, mint a többi: ez {month}, a többi {mainMonth}.",
+        "already_uploaded": "Erre a hónapra már van feltöltött bérjegyzéke. Ha bepipálod, ez lecseréli.",
+        "inactive": "Inaktív alkalmazott.",
+        "several_pages": "Több oldal tartozik hozzá, ezek egy fájlba kerülnek.",
+        "other_employer": "A munkáltató adószáma nem egyezik a Beállításokban megadott cégével."
+      },
+      "missing": {
+        "title": "Nincs bérjegyzék a PDF-ben ({count})",
+        "description": "Aktív alkalmazottak, akiknek erre a hónapra korábban feltöltött bérjegyzékük sincs."
+      },
+      "newEmployee": {
+        "add": "Felvétel új alkalmazottként",
+        "title": "Új alkalmazott: {name}",
+        "hint": "A véglegesítéskor kap egy meghívót e-mailben, a bérjegyzék pedig hozzá kerül. A kezdőnap alapból a bérjegyzék hónapjának első napja, írd át, ha később kezdett.",
+        "lastName": "Vezetéknév",
+        "firstName": "Keresztnév",
+        "email": "E-mail",
+        "startDate": "Első munkanap",
+        "cancel": "Mégsem veszem fel"
+      },
+      "incomplete": "{count, plural, one {Egy bepipált sor hiányos vagy ütközik egy másikkal.} other {# bepipált sor hiányos vagy ütközik egy másikkal.}} Javítsd, vagy vedd ki a pipát.",
+      "finish": "Véglegesítés ({count})",
+      "results": {
+        "listLabel": "A feldolgozás eredménye",
+        "summary": "{done} bérjegyzék feltöltve, {failed} nem sikerült.",
+        "uploaded": "Feltöltve.",
+        "replaced": "Lecserélve.",
+        "leave": "Szabadság: {text}",
+        "invitation": {
+          "sent": "Felvéve alkalmazottként, a meghívót elküldtük.",
+          "not_sent": "Felvéve alkalmazottként, de a meghívó e-mail nem ment el. Küldd el újra az Emberek oldalon."
+        },
+        "failures": {
+          "already_uploaded": "Erre a hónapra közben már került fel bérjegyzék, ezért nem cseréltük le.",
+          "month_differs": "A megadott hónap nem az, ami a bérjegyzéken szerepel.",
+          "same_person_twice": "Ehhez az emberhez és hónaphoz már feltöltöttünk egyet ebből a PDF-ből.",
+          "email_taken": "Ezzel az e-mail-címmel már van tag az appban, ezért nem vettük fel újra.",
+          "invitation_pending": "Ennek az e-mail-címnek már van függő meghívója.",
+          "invitation_failed": "Nem sikerült felvenni alkalmazottként. A bérjegyzék sem került fel.",
+          "employee_required": "Nem alkalmazott, ezért nem kaphat bérjegyzéket.",
+          "failed": "Nem sikerült feltölteni."
+        },
+        "again": "Vissza a kimaradtakhoz",
+        "done": "Kész"
+      },
+      "errors": {
+        "unreadable": "A PDF nem olvasható. Lehet, hogy sérült vagy jelszóval védett.",
+        "too_many_pages": "A PDF legfeljebb 200 oldalas lehet."
+      }
     }
   },
   "Leave": {

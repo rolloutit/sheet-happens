@@ -5075,7 +5075,8 @@
       "confirmUpload": "Upload",
       "confirmReplace": "Replace and upload",
       "confirmDelete": "Delete payslip",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "processBatch": "Process payslips"
     },
     "employee": {
       "subtitle": "Your monthly payslips, newest first.",
@@ -5165,13 +5166,110 @@
       "pdfRequired": "Only PDF files can be uploaded.",
       "storageMissing": "Payslip storage is not configured.",
       "uploadFailed": "The payslip could not be uploaded.",
-      "deleteFailed": "The payslip could not be deleted."
+      "deleteFailed": "The payslip could not be deleted.",
+      "batchFailed": "The PDF could not be processed. Try again."
     },
     "pager": {
       "navigation": "Payslip pages",
       "summary": "Page {page} of {totalPages}, {totalItems} payslips",
       "previous": "Previous",
       "next": "Next"
+    },
+    "batch": {
+      "title": "Process payslips",
+      "description": {
+        "file": "Upload the combined PDF from the accountant. The app sorts out whose each page is and which month it is for. You can check everything before it is saved.",
+        "review": "Check which page goes to whom. Uncertain rows are not ticked, and each one says why. Nothing is saved until you finish."
+      },
+      "dropzone": "Drop the combined payslip PDF here",
+      "dropzoneDescription": "PDF only, up to 10 MB.",
+      "reading": "Sorting the pages…",
+      "loadingPages": "Loading the page…",
+      "listLabel": "Payslips in the PDF",
+      "summary": {
+        "matched": "{count} fine",
+        "check": "{count} to check",
+        "unmatched": "{count} without a person"
+      },
+      "status": {
+        "matched": "Found",
+        "check": "Check this",
+        "unmatched": "Not found"
+      },
+      "pages": "{count, plural, one {page {pages}} other {pages {pages}}}",
+      "unnamed": "Page without a name",
+      "include": "Upload: {name}",
+      "goesTo": "goes to {name}",
+      "open": "View",
+      "openPages": "View: {name}",
+      "chosenByHand": "Chosen by you.",
+      "monthLabel": "Month: {name}",
+      "monthPlaceholder": "Choose a month",
+      "personLabel": "Employee: {name}",
+      "personPlaceholder": "Choose an employee",
+      "reasons": {
+        "unreadable": "This page has no readable text, it may be a scanned picture. View it and choose whose it is.",
+        "name_missing": "There is no name and tax identifier on it. It may continue the page before it, or not be a payslip.",
+        "no_match": "There is no employee of this name in the app.",
+        "no_wage": "There is no wage on it, so this may not be an employee but, for example, a landlord.",
+        "contractor": "They are a contractor in the app. They can have a payslip once you change them to an employee on the People page.",
+        "archived": "An archived member. If they need the payslip, restore them on the People page first.",
+        "several_people": "Several members have this name. Choose whose it is.",
+        "partial_name": "The name matches only in part: in the app it is {name}. Tick the row if this is them. From next month they are recognized by their tax identifier too.",
+        "name_changed": "The tax identifier matches the earlier payslip of {name}, but the name is different. They may have changed their name.",
+        "tax_id_differs": "The name matches, but the tax identifier is not the one on the previous payslip of {name}. This may be another person of the same name.",
+        "same_person_twice": "Several rows are for the same person and month. Tick only one of them.",
+        "month_missing": "The month cannot be read. Choose it.",
+        "future_month": "It is for a month in the future: {month}. Tick it only if that is right.",
+        "other_month": "It is for another month than the rest: this one is {month}, the rest {mainMonth}.",
+        "already_uploaded": "They already have a payslip for this month. If you tick the row, this one replaces it.",
+        "inactive": "An inactive employee.",
+        "several_pages": "Several pages belong to it. They go into one file.",
+        "other_employer": "The employer's tax number is not that of the company in Settings."
+      },
+      "missing": {
+        "title": "No payslip in the PDF ({count})",
+        "description": "Active employees who have no payslip uploaded earlier for this month either."
+      },
+      "newEmployee": {
+        "add": "Add as a new employee",
+        "title": "New employee: {name}",
+        "hint": "They get an invitation by email when you finish, and the payslip goes to them. The first working day starts as the first day of the payslip's month. Change it if they started later.",
+        "lastName": "Last name",
+        "firstName": "First name",
+        "email": "Email",
+        "startDate": "First working day",
+        "cancel": "Do not add"
+      },
+      "incomplete": "{count, plural, one {One ticked row is incomplete or clashes with another.} other {# ticked rows are incomplete or clash with another.}} Correct it or untick it.",
+      "finish": "Finish ({count})",
+      "results": {
+        "listLabel": "Result of the processing",
+        "summary": "{done, plural, one {# payslip} other {# payslips}} uploaded, {failed} failed.",
+        "uploaded": "Uploaded.",
+        "replaced": "Replaced.",
+        "leave": "Leave: {text}",
+        "invitation": {
+          "sent": "Added as an employee, and the invitation was sent.",
+          "not_sent": "Added as an employee, but the invitation email was not sent. Send it again on the People page."
+        },
+        "failures": {
+          "already_uploaded": "A payslip was uploaded for this month in the meantime, so it was not replaced.",
+          "month_differs": "The chosen month is not the one on the payslip.",
+          "same_person_twice": "One payslip from this PDF was already uploaded for this person and month.",
+          "email_taken": "A member with this email address is already in the app, so they were not added again.",
+          "invitation_pending": "This email address already has a pending invitation.",
+          "invitation_failed": "They could not be added as an employee. The payslip was not uploaded either.",
+          "employee_required": "They are not an employee, so they cannot have a payslip.",
+          "failed": "The upload failed."
+        },
+        "again": "Back to the ones left out",
+        "done": "Done"
+      },
+      "errors": {
+        "unreadable": "The PDF cannot be read. It may be damaged or protected with a password.",
+        "too_many_pages": "The PDF can have up to 200 pages."
+      }
     }
   },
   "Leave": {

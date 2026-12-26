@@ -7,6 +7,7 @@ import {
 import { getObjectStorage, type ObjectStorage } from "@/src/server/storage";
 import { formatDateOnly } from "@/src/server/time-tracking/dates";
 
+import { namesOverlap } from "./batch-pages";
 import { parsePayslipLeave, payslipNameMatchesMember } from "./leave-statement";
 import { extractPdfTextItems } from "./pdf-text";
 
@@ -28,6 +29,8 @@ export async function reconcileLeaveFromPayslip(
     payslipId: string;
     /** The uploaded bytes; otherwise the stored document is read. */
     bytes?: Uint8Array;
+    /** An admin looked at whose payslip this is, so a name that fits only in part is enough. */
+    personConfirmed?: boolean;
     actorMemberId: string;
     requestMetadata?: RequestMetadata;
   },
@@ -69,7 +72,10 @@ export async function reconcileLeaveFromPayslip(
     if (!parsed.ok) return { status: "skipped", reason: parsed.reason, year: periodYear };
     const { figures } = parsed;
 
-    if (!payslipNameMatchesMember(figures.name, payslip.employee)) {
+    const isSamePerson =
+      payslipNameMatchesMember(figures.name, payslip.employee) ||
+      (input.personConfirmed && namesOverlap(figures.name, payslip.employee));
+    if (!isSamePerson) {
       return { status: "skipped", reason: "name_mismatch", year: periodYear };
     }
     if (figures.year !== periodYear || figures.month !== periodMonth) {
