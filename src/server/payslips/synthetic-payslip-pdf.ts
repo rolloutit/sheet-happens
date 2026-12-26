@@ -1,5 +1,5 @@
 /**
- * A tiny hand-written one-page PDF for tests: standard Helvetica with WinAnsi encoding, one
+ * A tiny hand-written PDF for tests: standard Helvetica with WinAnsi encoding, one
  * `Tf/Td/Tj` per text run at the given position, plus a classic xref table. It exists so the text
  * extraction is exercised on real PDF bytes without a real payslip ever entering the repository.
  */
@@ -22,20 +22,34 @@ function escapePdfString(text: string) {
 }
 
 export function buildSyntheticPdf(texts: readonly SyntheticPdfText[]): Uint8Array {
-  const stream = texts
-    .map(
-      ({ text, x, y, size = 10 }) =>
-        `BT /F1 ${size} Tf ${x} ${y} Td (${escapePdfString(text)}) Tj ET`,
-    )
-    .join("\n");
+  return buildSyntheticPdfPages([texts]);
+}
+
+/** The same with a page for each list of texts, all of them on the one font. */
+export function buildSyntheticPdfPages(
+  pages: ReadonlyArray<readonly SyntheticPdfText[]>,
+): Uint8Array {
+  const FONT = 3;
+  const pageObject = (index: number) => FONT + 1 + index * 2;
 
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 5 0 R " +
-      "/Resources << /Font << /F1 4 0 R >> >> >>",
+    `<< /Type /Pages /Kids [${pages.map((_, index) => `${pageObject(index)} 0 R`).join(" ")}] ` +
+      `/Count ${pages.length} >>`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    ...pages.flatMap((texts, index) => {
+      const stream = texts
+        .map(
+          ({ text, x, y, size = 10 }) =>
+            `BT /F1 ${size} Tf ${x} ${y} Td (${escapePdfString(text)}) Tj ET`,
+        )
+        .join("\n");
+      return [
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] " +
+          `/Contents ${pageObject(index) + 1} 0 R /Resources << /Font << /F1 ${FONT} 0 R >> >> >>`,
+        `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+      ];
+    }),
   ];
 
   let body = "%PDF-1.4\n";
@@ -53,9 +67,9 @@ export function buildSyntheticPdf(texts: readonly SyntheticPdfText[]): Uint8Arra
   return new TextEncoder().encode(body);
 }
 
-/** A payslip-shaped page for a fake employee, content stream deliberately out of reading order. */
-export function buildSyntheticPayslipPdf(options: {
+export type SyntheticPayslip = {
   name?: string;
+  taxIdentifier?: string;
   header?: string;
   total?: string;
   used?: string;
@@ -67,9 +81,31 @@ export function buildSyntheticPayslipPdf(options: {
   /** Next to "Rendszeres jövedelem:", together with `base`. */
   regular?: string;
   omitLeaveBlock?: boolean;
-}) {
+  /** A "Munkabér" line. Not printed by default. */
+  wage?: boolean;
+  employerTaxNumber?: string;
+};
+
+export function buildSyntheticPayslipPdf(payslip: SyntheticPayslip) {
+  return buildSyntheticPdf(syntheticPayslipTexts(payslip));
+}
+
+/** The accountant's file: a page per payslip. A list of texts makes a page of something else. */
+export function buildSyntheticPayslipBatchPdf(
+  pages: ReadonlyArray<SyntheticPayslip | readonly SyntheticPdfText[]>,
+) {
+  return buildSyntheticPdfPages(
+    pages.map((page) =>
+      Array.isArray(page) ? page : syntheticPayslipTexts(page as SyntheticPayslip),
+    ),
+  );
+}
+
+/** A payslip-shaped page for a fake employee, content stream deliberately out of reading order. */
+function syntheticPayslipTexts(options: SyntheticPayslip): SyntheticPdfText[] {
   const {
     name = "Teszt Elek",
+    taxIdentifier = "1234567890",
     header = "2026. november",
     total = "33",
     used = "11",
@@ -78,10 +114,12 @@ export function buildSyntheticPayslipPdf(options: {
     base,
     regular = base,
     omitLeaveBlock = false,
+    wage = false,
+    employerTaxNumber = "12345678-2-18",
   } = options;
   const items: SyntheticPdfText[] = [
     { text: total, x: 126.5, y: 329.1 },
-    { text: `${name} (1234567890)`, x: 15.7, y: 786.1 },
+    { text: `${name} (${taxIdentifier})`, x: 15.7, y: 786.1 },
     { text: "Összes járandóság:", x: 18, y: 168.4 },
     { text: "0", x: 354.2, y: 262.4 },
     { text: "Fizetett szabadság:", x: 21, y: 713.2 },
@@ -89,8 +127,9 @@ export function buildSyntheticPayslipPdf(options: {
     { text: header, x: 239.2, y: 804.7 },
     { text: "B É R J E G Y Z É K", x: 217.8, y: 818.5 },
     { text: "Összes levonás:", x: 149.3, y: 168.4 },
-    { text: "Teszt Kft. (12345678-2-18)", x: 434.4, y: 786.1 },
+    { text: `Teszt Kft. (${employerTaxNumber})`, x: 434.4, y: 786.1 },
   ];
+  if (wage) items.push({ text: "Munkabér", x: 21, y: 740 });
   if (gross) items.push({ text: gross, x: 112, y: 167.6, size: 5 });
   if (base) {
     items.push(
@@ -112,5 +151,5 @@ export function buildSyntheticPayslipPdf(options: {
       { text: "Felhasználható:", x: 21, y: 295.4 },
     );
   }
-  return buildSyntheticPdf(items);
+  return items;
 }
