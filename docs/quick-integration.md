@@ -244,8 +244,9 @@ What is there already is never changed. On an item somebody else entered none of
 invoice has the hours of a project in one row, to two decimals, so 65 minutes at 20.00 are 21.60 there and
 21.67 here. The books need the total of the invoice, so that one is taken and divided by the hours. How far it
 may be from the timesheet is calculated from the submitted minutes and rates (`roundingOf`): some cents, or in
-forints some tens of them. Anything farther is a real difference, and a person is asked. So is one where two
-amounts on the PDF would fit. The same holds for an amount that QUiCK read itself, or somebody entered.
+forints some tens of them. Anything farther is a real difference, and a person is asked. So is one where the
+timesheet's own total is not on the PDF and two others would fit. An amount that QUiCK read itself, or
+somebody entered, may be off by the same.
 
 **The exchange rate** is filled in on any item in another currency that has none: the official daily rate of
 MNB for the day of performance. On a day without a rate, such as a weekend, that is the last one before it, and

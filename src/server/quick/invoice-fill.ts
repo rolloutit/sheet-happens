@@ -47,15 +47,14 @@ export function withAmounts(
   const isOnInvoice = (cents: number) => hasAmount(plain, fromCents(cents), currencyCode);
   const unit = currencyCode === "HUF" ? 100 : 1;
   const steps = Math.floor(roundingCents / unit);
-  const nets = Array.from(
-    { length: 2 * steps + 1 },
-    (_, index) => accepted + (index - steps) * unit,
-  )
-    .filter((net) => isOnInvoice(net + vatOf(net, percent)))
-    // The VAT may be rounded in another place too, so the total alone does not tell another net.
-    .filter((net) => net === accepted || isOnInvoice(net));
-  const [net] = nets;
-  if (net === undefined || nets.length > 1) throw new QuickError("details_missing");
+  const hasTotalOf = (net: number) => isOnInvoice(net + vatOf(net, percent));
+  // The VAT may be rounded in another place too, so the total alone does not tell another net.
+  const near = () =>
+    Array.from({ length: 2 * steps + 1 }, (_, index) => accepted + (index - steps) * unit).filter(
+      (net) => hasTotalOf(net) && isOnInvoice(net),
+    );
+  const [net, ...others] = hasTotalOf(accepted) ? [accepted] : near();
+  if (net === undefined || others.length > 0) throw new QuickError("details_missing");
   // Without VAT the total is the net, which stands on an invoice with VAT as well.
   const hasHiddenVat =
     percent === 0 &&

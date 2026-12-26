@@ -63,6 +63,9 @@ describe("the amounts QUiCK did not read", () => {
     expect(amounts(withAmounts(withVat, near, "Net 1,000.42, total 1,270.53 EUR"))).toEqual([
       [100_042, 27_011],
     ]);
+    // The approved amount is taken when it is there, whatever stands next to it.
+    const both = "Total 1,000.50 EUR, to pay 1,000.45 EUR";
+    expect(amounts(withAmounts(item(), near, both))[0]).toEqual([100_050, 0]);
     const forints = wanted("HUF", [60_000_00, 40_000_00], 70_00);
     const text = "Nettó 99 950 Ft";
     expect(amounts(withAmounts(item({ currencyCode: "HUF" }), forints, text))[0]).toEqual([
