@@ -249,8 +249,8 @@ run QUiCK swapped the day and the month, and entered one date of the invoice as 
 
 - What the PDF clearly says wins over what QUiCK shows.
 - A day that the PDF does not say is replaced, by the end of the month or by the 15 days, only when it cannot
-  be right (work before the timesheet's month, a due date before the issue) or is the same as one that was
-  misread.
+  be right (work before the timesheet's month, a due date before the issue), is the same as one that was
+  misread, or when all three are the same: then QUiCK had only one day to enter.
 - With the day of performance the exchange rate changes too. While MNB does not answer, the days stay.
 - On a scan nothing is corrected, because we may have misread it ourselves.
 - When it is sent again later, the days stay: by then they are somebody's decision.

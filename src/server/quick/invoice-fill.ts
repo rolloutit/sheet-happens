@@ -84,7 +84,8 @@ const DEFAULT_TERM_DAYS = 15;
 /**
  * The days to write. QUiCK sometimes swaps the day and the month, or enters one day of the invoice as all
  * three. With `correct`, such a day gives way to what the invoice clearly says. One the invoice does not
- * say is replaced only when it cannot be right, or is the same as another one that was misread.
+ * say is replaced only when it cannot be right, is the same as another one that was misread, or all three
+ * are the same: then QUiCK had only one to enter.
  */
 export function planDays(
   expense: QuickExpenseDetail,
@@ -92,6 +93,8 @@ export function planDays(
   /** Null leaves what is there. Otherwise when the work began, and by when the invoice was issued. */
   correct: { since: string; uploadedOn: string } | null = null,
 ): QuickExpenseChange {
+  const { issuedOn: issued, fulfilledOn: fulfilled, dueOn: due } = expense;
+  const isOneDay = issued !== null && issued === fulfilled && issued === due;
   const misread = new Set<string>();
   const plan = (there: string | null, own: string | null, isWrong: (day: string) => boolean) => {
     if (own === null || there === own) return null;
@@ -111,14 +114,14 @@ export function planDays(
   const dueOn = plan(
     expense.dueOn,
     days.dueOn ?? byDefault,
-    (day) => days.dueOn !== null || day < days.issuedOn!,
+    (day) => days.dueOn !== null || isOneDay || day < days.issuedOn!,
   );
   // Work that goes on may count as done on the day it is to be paid.
   const latest = [correct?.uploadedOn ?? "", dueOn ?? expense.dueOn ?? ""].sort().at(-1)!;
   const performedOn = plan(
     expense.fulfilledOn,
     days.performedOn,
-    (day) => days.isPerformanceSaid || day < correct!.since || day > latest,
+    (day) => days.isPerformanceSaid || isOneDay || day < correct!.since || day > latest,
   );
   return {
     // QUiCK shows it as `issued_at`, and takes it under this name.

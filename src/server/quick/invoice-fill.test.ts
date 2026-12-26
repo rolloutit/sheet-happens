@@ -179,6 +179,16 @@ describe("the days QUiCK misread", () => {
     expect(written(["2026-05-11", null, "2026-05-11"], says({ dueOn: null }))[2]).toBeNull();
   });
 
+  it("are not taken from the only day on the invoice", () => {
+    const only: Parameters<typeof written>[0] = ["2026-11-05", "2026-11-05", "2026-11-05"];
+    expect(written(only, says({ dueOn: null, hasNoTerm: true }))).toEqual([
+      ...[null, "2026-10-31", "2026-11-20"],
+    ]);
+    expect(written(only, says({ dueOn: null }))).toEqual([null, "2026-10-31", null]);
+    const said = says({ performedOn: "2026-11-05", isPerformanceSaid: true, dueOn: "2026-11-05" });
+    expect(written(only, said)).toEqual([null, null, null]);
+  });
+
   it("stay when they may be somebody's decision", () => {
     const misread: Parameters<typeof written>[0] = ["2026-12-11", "2026-12-11", "2026-12-11"];
     expect(written(misread, says(), null)).toEqual([null, null, null]);
