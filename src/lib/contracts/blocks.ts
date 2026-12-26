@@ -14,7 +14,7 @@ import {
  * these, so none of the three can say something the others do not.
  */
 
-/** Set in the pay change and only shown here: nobody can type over them. */
+/** Set in the pay change or the form of a termination, and only shown here: nobody can type over them. */
 export const CONTRACT_VALUE_KEYS = [
   "fee",
   "feeInWords",
@@ -28,12 +28,13 @@ type Money = { amount: string; currencyCode: string };
 
 /**
  * The amounts and dates of a document. The person's own pay, an hour on an order and a month on an
- * amendment, and nothing else: there is no field for what the client pays, so it cannot get into a
+ * amendment, none on a paper that ends the employment, and nothing else: there is no field for what the client pays, so it cannot get into a
  * document.
  */
 export type ContractValues = {
-  fee: Money;
+  fee: Money | null;
   previousFee: Money | null;
+  /** The first day of the pay, or the last day of the employment. */
   effectiveFrom: string;
   issuedOn: string;
 };
@@ -98,7 +99,7 @@ export function formatContractValue(
   const locale = LOCALES[language];
   if (key === "feeInWords") {
     // Only the Hungarian amendment has it.
-    return hungarianAmountInWords(values.fee.amount, values.fee.currencyCode);
+    return values.fee ? hungarianAmountInWords(values.fee.amount, values.fee.currencyCode) : "";
   }
   if (key === "fee" || key === "previousFee") {
     const money = values[key];

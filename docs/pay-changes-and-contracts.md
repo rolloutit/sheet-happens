@@ -192,8 +192,11 @@ As built for amendments:
 - TAJ and tax identifier are checked by their check digit on entry and masked once saved.
 - The employee's name is offered with the family name first, because the paper is Hungarian.
 
-Not included: electronic signing, sending documents by email, showing them to the member, other
-contract types, and reading data out of uploaded files.
+The two documents that end an employment are described in
+[ending an employment](employment-termination.md).
+
+Not included: electronic signing, sending documents by email, showing them to the member, and other
+contract types.
 
 ## Order
 

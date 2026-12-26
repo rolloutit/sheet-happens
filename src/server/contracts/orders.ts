@@ -13,7 +13,7 @@ import {
 } from "./db";
 import { getDetailsForm, loadDetails, saveDetails, type ContractDetailsInput } from "./details";
 import { ContractError } from "./errors";
-import type { ContractSubject, KindRules } from "./kind";
+import { termsOf, type ContractSubject, type KindRules } from "./kind";
 import { alignFeeRow, buildOrderContent, carryOverText } from "./order-content";
 import { listPayStretches, type PayStretch } from "./pay";
 import {
@@ -228,7 +228,7 @@ export async function createOrder(
       tx,
       {
         ...{ kind: "order", memberId, projectAssignmentId: assignment.id },
-        ...{ stretch, version, reference, issuedOn: target.today },
+        ...{ terms: termsOf(stretch), version, reference, issuedOn: target.today },
         content: { hu: contentIn("hu"), en: contentIn("en") },
       },
       actor,
@@ -286,7 +286,7 @@ export const orderRules: KindRules = {
       assignmentId: assignmentOf(record),
       effectiveFrom: toIsoDay(record.effectiveFrom),
     });
-    return { ...subjectOf(assignment, stretch), stretch };
+    return { ...subjectOf(assignment, stretch), terms: termsOf(stretch) };
   },
   align: (content, { values, ...input }) =>
     alignFeeRow(content, { ...input, replacesEarlierPay: values.previousFee !== null }),
@@ -313,7 +313,7 @@ function subjectOf(assignment: AssignmentRecord, stretch: PayStretch | null): Co
     projectName: assignment.project.name,
     assignmentId: assignment.id,
     scope: { kind: "order", memberId, projectId },
-    stretch,
+    terms: stretch && termsOf(stretch),
     buildReference: (effectiveFrom, version) => orderReference(assignment, effectiveFrom, version),
   };
 }

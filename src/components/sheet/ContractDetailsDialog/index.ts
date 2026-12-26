@@ -1,4 +1,4 @@
-export { ContractDetailsDialog } from "./ContractDetailsDialog";
+export { ContractDetailsDialog, DetailField, useDetailProblem } from "./ContractDetailsDialog";
 export type {
   ContractDetailsDialogProps,
   ContractDetailsState,

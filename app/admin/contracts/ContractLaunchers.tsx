@@ -144,6 +144,40 @@ export function ContractDetailsEditor({
   );
 }
 
+/** Sends a signed PDF and shows the page with it. */
+export function useSignedCopyUpload({
+  onClose,
+  onSaved,
+}: {
+  onClose: () => void;
+  onSaved: (message: string) => void;
+}) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  /** `target` says which document it belongs to, in the fields the action reads. */
+  function upload(file: File, target: Record<string, string>) {
+    const formData = new FormData();
+    formData.set("file", file);
+    formData.set("amountConfirmed", "on");
+    for (const [key, value] of Object.entries(target)) formData.set(key, value);
+    setError(null);
+    startTransition(async () => {
+      const saved = await uploadSignedCopyAction(formData);
+      if (saved.status === "error") {
+        setError(saved.message);
+        return;
+      }
+      router.refresh();
+      onSaved(saved.message ?? "");
+      onClose();
+    });
+  }
+
+  return { error, pending, upload };
+}
+
 /** The signed PDF of a document made here (`documentId`) or somewhere else. */
 export function SignedCopyUpload({
   subject,
@@ -158,31 +192,13 @@ export function SignedCopyUpload({
 }) {
   const locale = useLocale();
   const payLabel = usePayLabel();
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const { error, pending, upload } = useSignedCopyUpload({ onClose, onSaved });
 
   function submit(file: File) {
-    const formData = new FormData();
-    formData.set("file", file);
-    formData.set("amountConfirmed", "on");
-    if (documentId) formData.set("documentId", documentId);
-    else {
-      if (subject.assignmentId) formData.set("assignmentId", subject.assignmentId);
-      else formData.set("memberId", subject.memberId);
-      formData.set("day", subject.pay.effectiveFrom);
-    }
-    setError(null);
-    startTransition(async () => {
-      const saved = await uploadSignedCopyAction(formData);
-      if (saved.status === "error") {
-        setError(saved.message);
-        return;
-      }
-      router.refresh();
-      onSaved(saved.message ?? "");
-      onClose();
-    });
+    const { memberId, assignmentId, pay } = subject;
+    if (documentId) upload(file, { documentId });
+    else
+      upload(file, { ...(assignmentId ? { assignmentId } : { memberId }), day: pay.effectiveFrom });
   }
 
   return (

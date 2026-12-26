@@ -44,6 +44,8 @@ export type PeopleMemberRow = {
   weeklyTargetMinutes: number | null;
   deletedAt: Date | null;
   anonymizedAt: Date | null;
+  /** Of the papers that ended their employment. */
+  _count?: { contractDocuments: number };
   profilePeriods?: Array<{
     profile: PeopleMemberProfile;
     validFrom: Date;
@@ -65,6 +67,8 @@ export type AdminPersonRow = PersonTableRow & {
   weeklyTargetMinutes: number | null;
   /** Personal data erased: a pseudonym that cannot be restored. */
   anonymized: boolean;
+  /** Anonymized, and a paper that ended their employment is still kept. */
+  hasKeptTermination?: boolean;
   /** The day they were archived in Budapest, `YYYY-MM-DD`; only on somebody who is. */
   archivedOn?: string;
 };
@@ -169,6 +173,15 @@ function buildPersonSelect(today: Date) {
     weeklyTargetMinutes: true,
     deletedAt: true,
     anonymizedAt: true,
+    _count: {
+      select: {
+        contractDocuments: {
+          where: {
+            type: { in: ["EMPLOYMENT_TERMINATION_AGREEMENT", "EMPLOYMENT_TERMINATION_NOTICE"] },
+          },
+        },
+      },
+    },
     profilePeriods: {
       where: {
         validFrom: {
@@ -273,6 +286,9 @@ export function mapMemberToPersonRow(member: PeopleMemberRow): AdminPersonRow {
     defaultTrackingMode: member.defaultTrackingMode,
     weeklyTargetMinutes: member.weeklyTargetMinutes,
     anonymized: Boolean(member.anonymizedAt),
+    ...(member.anonymizedAt && member._count?.contractDocuments
+      ? { hasKeptTermination: true }
+      : {}),
     ...(member.deletedAt
       ? { archivedOn: getTodayIsoInTimezone("Europe/Budapest", member.deletedAt) }
       : {}),

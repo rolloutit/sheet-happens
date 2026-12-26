@@ -1,3 +1,4 @@
+import type { ObjectStorage } from "@/src/server/storage";
 import { prisma } from "@/src/server/db/client";
 import type { Prisma } from "@/src/server/db/generated/client";
 
@@ -9,7 +10,12 @@ export type ActorContext = {
 };
 
 /** `tx` joins a transaction that is already open, which is how the tests leave nothing behind. */
-export type ContractDeps = { tx?: ContractTx; now?: Date };
+export type ContractDeps = {
+  tx?: ContractTx;
+  now?: Date;
+  /** Where the payslip is that the details of an employee are read from. */
+  storage?: Pick<ObjectStorage, "getObject">;
+};
 
 export function inTransaction<T>(deps: ContractDeps, work: (tx: ContractTx) => Promise<T>) {
   return deps.tx ? work(deps.tx) : prisma.$transaction(work);

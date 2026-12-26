@@ -67,6 +67,10 @@ export function buildSyntheticPayslipPdf(options: {
   /** Next to "Rendszeres jövedelem:", together with `base`. */
   regular?: string;
   omitLeaveBlock?: boolean;
+  taxIdentifier?: string;
+  /** The line under the employee's name, and the one under the employer's. Not printed by default. */
+  address?: string;
+  employerSeat?: string;
 }) {
   const {
     name = "Teszt Elek",
@@ -78,10 +82,13 @@ export function buildSyntheticPayslipPdf(options: {
     base,
     regular = base,
     omitLeaveBlock = false,
+    taxIdentifier = "1234567890",
+    address,
+    employerSeat,
   } = options;
   const items: SyntheticPdfText[] = [
     { text: total, x: 126.5, y: 329.1 },
-    { text: `${name} (1234567890)`, x: 15.7, y: 786.1 },
+    { text: `${name} (${taxIdentifier})`, x: 15.7, y: 786.1 },
     { text: "Összes járandóság:", x: 18, y: 168.4 },
     { text: "0", x: 354.2, y: 262.4 },
     { text: "Fizetett szabadság:", x: 21, y: 713.2 },
@@ -91,6 +98,8 @@ export function buildSyntheticPayslipPdf(options: {
     { text: "Összes levonás:", x: 149.3, y: 168.4 },
     { text: "Teszt Kft. (12345678-2-18)", x: 434.4, y: 786.1 },
   ];
+  if (address) items.push({ text: address, x: 15.7, y: 773.2 });
+  if (employerSeat) items.push({ text: employerSeat, x: 438.1, y: 773.2 });
   if (gross) items.push({ text: gross, x: 112, y: 167.6, size: 5 });
   if (base) {
     items.push(

@@ -13,7 +13,7 @@ import {
 } from "./db";
 import { getDetailsForm, loadDetails, saveDetails, type ContractDetailsInput } from "./details";
 import { ContractError } from "./errors";
-import type { ContractSubject, KindRules } from "./kind";
+import { termsOf, type ContractSubject, type KindRules } from "./kind";
 import { listPayStretches, type Pay, type PayStretch } from "./pay";
 import {
   bestDocument,
@@ -184,7 +184,7 @@ export async function createAmendment(
       tx,
       {
         ...{ kind: "amendment", memberId, projectAssignmentId: null },
-        ...{ stretch, version, issuedOn: target.today },
+        ...{ terms: termsOf(stretch), version, issuedOn: target.today },
         reference: amendmentReference(member, stretch.from, version),
         content: { hu: buildAmendmentContent(details), en: null },
       },
@@ -195,7 +195,7 @@ export async function createAmendment(
 
 export async function getDetailsForEmployee(memberId: string, deps: ContractDeps = {}) {
   const tx = deps.tx ?? prisma;
-  return getDetailsForm(tx, await findDetailsScope(tx, memberId));
+  return getDetailsForm(tx, await findDetailsScope(tx, memberId), deps);
 }
 
 export async function saveDetailsForEmployee(
@@ -240,7 +240,7 @@ export const amendmentRules: KindRules = {
       memberId: record.memberId,
       effectiveFrom: toIsoDay(record.effectiveFrom),
     });
-    return { ...subjectOf(member, stretch), stretch };
+    return { ...subjectOf(member, stretch), terms: termsOf(stretch) };
   },
   // Both salaries are always in it, so a change of either only changes the linked values.
   align: (content) => content,
@@ -259,7 +259,7 @@ function subjectOf(member: MemberRecord, stretch: PayStretch | null): ContractSu
     projectName: null,
     assignmentId: null,
     scope: { kind: "amendment", memberId: member.id },
-    stretch,
+    terms: stretch && termsOf(stretch),
     buildReference: (effectiveFrom, version) => amendmentReference(member, effectiveFrom, version),
   };
 }

@@ -256,7 +256,7 @@ runs("subcontractor orders", () => {
       });
       await world.finish(id);
       await setPay("37");
-      expect((await getContractForEditing(id, world.deps)).values.fee.amount).toBe("36");
+      expect((await getContractForEditing(id, world.deps)).values.fee?.amount).toBe("36");
       expect((await world.rows())[0]!.amountDiffers).toBe(true);
 
       // The next version is about the pay of today, and the finished one is void once it is done.
@@ -265,7 +265,7 @@ runs("subcontractor orders", () => {
         world.actor,
         world.deps,
       );
-      expect((await getContractForEditing(next.id, world.deps)).values.fee.amount).toBe("37");
+      expect((await getContractForEditing(next.id, world.deps)).values.fee?.amount).toBe("37");
       await world.finish(next.id);
       const [row] = await world.rows();
       expect(row!.history.map(({ version, status }) => [version, status])).toEqual([

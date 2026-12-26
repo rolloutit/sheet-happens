@@ -332,6 +332,7 @@ export function InactiveMembersClient({
 
       <ArchiveMemberDialog
         member={archiving}
+        isEmployee={archiving?.profile === "EMPLOYEE"}
         pending={archiving !== null && pendingKey === `archive:${archiving.id}`}
         onOpenChange={(open) => {
           if (!open) setArchiving(null);

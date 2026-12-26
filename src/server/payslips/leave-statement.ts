@@ -6,8 +6,9 @@ import type { PdfTextItem } from "./pdf-text";
  * located by its text, its value is the numeric run on the same baseline to its right.
  *
  * Pure and deterministic. Only the three leave numbers, the period and the employee's name leave
- * this module; the tax id on the name line, salary and address are never kept. The gross and the base
- * salary have readers of their own, `gross-salary.ts` and `base-salary.ts`, each with one caller.
+ * this module; the tax id on the name line, salary and address are never kept. The gross salary, the
+ * base salary and the header with the two parties have readers of their own, `gross-salary.ts`,
+ * `base-salary.ts` and `payslip-parties.ts`, each with one caller.
  */
 
 export type PayslipLeaveFigures = {

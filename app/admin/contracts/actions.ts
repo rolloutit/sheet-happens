@@ -5,7 +5,12 @@ import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 
-import { CONTRACT_FIELD_KEYS, type ContractKind } from "@/src/lib/contracts";
+import {
+  CONTRACT_FIELD_KEYS,
+  TERMINATION_KINDS,
+  type ContractKind,
+  type TerminationInput,
+} from "@/src/lib/contracts";
 import { isDateValue } from "@/src/lib/date-values";
 import { requireAdminAppMemberForAction } from "@/src/server/auth/app-access";
 import { AuthenticationError, AuthorizationError } from "@/src/server/auth/session";
@@ -14,6 +19,7 @@ import {
   createAmendment,
   createNextVersion,
   createOrder,
+  createTermination,
   finishContract,
   getContractForEditing,
   getDetailsForAssignment,
@@ -25,6 +31,8 @@ import {
   saveContractDraft,
   saveDetailsForAssignment,
   saveDetailsForEmployee,
+  saveDetailsForLeaver,
+  terminationSchema,
   uploadSignedCopy,
   withdrawContract,
   type ActorContext,
@@ -39,7 +47,11 @@ import type { ContractActionError, ContractActionResult } from "./actions.types"
 import { amendmentRow, orderRow, type ContractOwner, type ContractRow } from "./contract-rows";
 
 const idSchema = z.uuid();
-const ownerSchema = z.object({ memberId: idSchema, assignmentId: idSchema.nullable() });
+const ownerSchema = z.object({
+  memberId: idSchema,
+  assignmentId: idSchema.nullable(),
+  termination: z.enum(TERMINATION_KINDS).optional(),
+});
 const daySchema = z.string().refine(isDateValue);
 const fieldsSchema = z.partialRecord(z.enum(CONTRACT_FIELD_KEYS), z.string().max(10_000));
 const editSchema = z.object({
@@ -49,6 +61,13 @@ const editSchema = z.object({
   content: z.object({ hu: z.unknown().optional(), en: z.unknown().optional() }),
   issuedOn: z.string(),
   checkLanguage: z.enum(["hu", "en"]).nullable(),
+});
+const terminationRequestSchema = z.object({
+  memberId: idSchema,
+  input: terminationSchema,
+  fields: fieldsSchema,
+  lawConfirmed: z.boolean(),
+  replaces: z.object({ id: idSchema, revision: z.number().int().nonnegative() }).nullable(),
 });
 
 export async function getContractDetailsAction(
@@ -66,9 +85,10 @@ export async function saveContractDetailsAction(
 ): Promise<ContractActionResult> {
   return run(
     async ({ actor }) => {
-      const { memberId, assignmentId } = ownerSchema.parse(owner);
+      const { memberId, assignmentId, termination } = ownerSchema.parse(owner);
       const fields = fieldsSchema.parse(input);
-      if (assignmentId) await saveDetailsForAssignment({ assignmentId, fields }, actor);
+      if (termination) await saveDetailsForLeaver({ memberId, fields }, actor);
+      else if (assignmentId) await saveDetailsForAssignment({ assignmentId, fields }, actor);
       else await saveDetailsForEmployee({ memberId, fields }, actor);
       return null;
     },
@@ -111,6 +131,19 @@ export async function createContractAction(
     },
     { refresh: true },
   );
+}
+
+/** The agreement or the notice that ends an employment, from what its form asked for. */
+export async function createTerminationAction(request: {
+  memberId: string;
+  input: TerminationInput;
+  fields: ContractDetailsInput;
+  lawConfirmed: boolean;
+  replaces: { id: string; revision: number } | null;
+}): Promise<ContractActionResult<{ id: string }>> {
+  return run(({ actor }) => createTermination(terminationRequestSchema.parse(request), actor), {
+    refresh: true,
+  });
 }
 
 export async function createNextVersionAction(
@@ -237,7 +270,10 @@ async function run<T>(
       },
       today: getTodayIsoInTimezone(member.timezone),
     });
-    if (options.refresh) revalidatePath("/admin/rates");
+    if (options.refresh) {
+      revalidatePath("/admin/rates");
+      revalidatePath("/admin/people/[memberId]/termination", "page");
+    }
     return {
       status: "success",
       data,

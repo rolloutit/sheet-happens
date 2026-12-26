@@ -21,6 +21,14 @@ export type ContractErrorCode =
   /** The check digit of a TAJ number or a tax identifier does not match. */
   | "invalid_identifier"
   | "invalid_date"
+  /** Another paper that ends the same employment is still being written. */
+  | "draft_open"
+  /** The days of a termination contradict each other or the law. */
+  | "invalid_dates"
+  /** An employer's notice has to say why. */
+  | "reason_missing"
+  /** Nobody has said that no ban on dismissal applies. */
+  | "law_not_confirmed"
   | "file_type"
   | "file_size"
   | "not_confirmed"

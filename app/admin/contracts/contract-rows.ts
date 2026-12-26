@@ -1,9 +1,17 @@
-import type { ContractKind } from "@/src/lib/contracts";
+import { isTerminationKind, type ContractKind, type TerminationKind } from "@/src/lib/contracts";
+import { personLinks } from "@/src/lib/person-links";
 import { ratesHref } from "@/src/lib/rates-tabs";
 import type { AmendmentStatusRow, ContractSummary, OrderStatusRow } from "@/src/server/contracts";
 
-/** Whose details a document needs: with an assignment it is an order, without one an amendment. */
-export type ContractOwner = { memberId: string; assignmentId: string | null };
+/**
+ * Whose details a document needs: with an assignment it is an order, without one an amendment, unless
+ * it says that it ends the employment.
+ */
+export type ContractOwner = {
+  memberId: string;
+  assignmentId: string | null;
+  termination?: TerminationKind;
+};
 
 export type ContractPay = { amount: string; currencyCode: string; effectiveFrom: string };
 
@@ -70,5 +78,7 @@ export function subjectName({
 }
 
 /** Where the list is that a document is on. */
-export const listRoute = (kind: ContractKind) =>
-  ratesHref(kind === "order" ? "orders" : "salaries");
+export const listRoute = ({ kind, memberId }: { kind: ContractKind; memberId: string }) =>
+  isTerminationKind(kind)
+    ? personLinks.termination(memberId)
+    : ratesHref(kind === "order" ? "orders" : "salaries");

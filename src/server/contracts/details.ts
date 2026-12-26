@@ -12,6 +12,7 @@ import {
   type ContractDetails,
   type ContractFieldGroup,
   type ContractFieldKey,
+  type ContractKind,
 } from "@/src/lib/contracts";
 import { isDateValue } from "@/src/lib/date-values";
 
@@ -26,10 +27,12 @@ import {
 } from "./db";
 import { ContractError } from "./errors";
 import { DEFAULT_PROJECT_TERMS } from "./order-content";
+import { PAYSLIP_FIELDS, suggestFromPayslip } from "./payslip-details";
 
 /** Whose details: the company is one record, the others belong to the person or the project. */
 export type DetailsScope =
-  { kind: "order"; memberId: string; projectId: string } | { kind: "amendment"; memberId: string };
+  | { kind: "order"; memberId: string; projectId: string }
+  | { kind: Exclude<ContractKind, "order">; memberId: string };
 
 export type ContractDetailsInput = Partial<Record<ContractFieldKey, string>>;
 
@@ -41,6 +44,8 @@ export type ContractDetailsForm = {
   missing: ContractFieldKey[];
   /** What the app already knows about a missing field. Offered in the form, never saved unseen. */
   suggestions: ContractDetailsInput;
+  /** `YYYY-MM-DD`: the month of the payslip some of the suggestions were read from. */
+  payslipMonth?: string | null;
 };
 
 /** What a contractor may enter themselves, and an invoice has to show. */
@@ -74,11 +79,18 @@ export async function loadDetails(tx: ContractTx, scope: DetailsScope): Promise<
 export async function getDetailsForm(
   tx: ContractTx,
   scope: DetailsScope,
+  deps: ContractDeps = {},
 ): Promise<ContractDetailsForm> {
   const fields = [...contractFieldKeys(scope.kind)];
   const details = await loadDetails(tx, scope);
   const missing = fields.filter((key) => (details[key] ?? null) === null);
-  const known = missing.length > 0 ? await loadSuggestions(tx, scope) : {};
+  const payslip =
+    scope.kind !== "order" && missing.some((key) => PAYSLIP_FIELDS.includes(key))
+      ? await suggestFromPayslip(tx, scope.memberId, deps)
+      : null;
+  // A payslip spells a name the way the authorities know it; the app only how people use it.
+  const known: ContractDetailsInput =
+    missing.length > 0 ? { ...(await loadSuggestions(tx, scope)), ...payslip?.fields } : {};
 
   return {
     fields,
@@ -87,6 +99,7 @@ export async function getDetailsForm(
     suggestions: Object.fromEntries(
       missing.flatMap((key) => (known[key] ? [[key, known[key]]] : [])),
     ),
+    payslipMonth: missing.some((key) => payslip?.fields[key]) ? payslip!.month : null,
   };
 }
 
@@ -109,13 +122,18 @@ async function loadSuggestions(tx: ContractTx, scope: DetailsScope): Promise<Con
   });
   const company = payroll ? { "company.legalName": payroll.employerName } : {};
 
-  if (scope.kind === "amendment") {
+  if (scope.kind !== "order") {
     const [first] = member.employmentSchedules;
     return {
       ...company,
       // The paper is Hungarian, so the family name comes first, whatever the app shows.
       "employee.legalName": `${member.lastName} ${member.firstName}`.trim(),
-      ...(first ? { "employee.contractDate": toIsoDay(first.validFrom) } : {}),
+      ...(first
+        ? {
+            "employee.contractDate": toIsoDay(first.validFrom),
+            "employee.employmentStart": toIsoDay(first.validFrom),
+          }
+        : {}),
     };
   }
   const { name } = await tx.project.findUniqueOrThrow({

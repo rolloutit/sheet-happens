@@ -7,12 +7,16 @@ import { renderTypstDocument } from "@/src/server/pdf";
 import { buildAmendmentContent } from "./amendment-content";
 import { buildOrderContent } from "./order-content";
 import { printContract } from "./printed";
+import { buildTerminationContent } from "./termination-content";
 import {
+  agreementInput,
   amendmentDetails,
   amendmentValues,
+  noticeInput,
   orderDetails,
   orderValues,
   readZipEntry,
+  terminationDetails,
   wordText,
 } from "./test-support";
 import { renderContractWord } from "./word";
@@ -38,6 +42,19 @@ describe.each([
     atLeast: 35,
     boxes: [true, false],
   },
+  ...[agreementInput, noticeInput].map((input) => ({
+    name: input.kind,
+    contract: {
+      language: "hu" as const,
+      values: {
+        ...{ fee: null, previousFee: null, issuedOn: input.issuedOn },
+        effectiveFrom: "2027-02-28",
+      },
+      content: buildTerminationContent(terminationDetails, input),
+    },
+    atLeast: 35,
+    boxes: [true, false],
+  })),
 ])("the files of $name", ({ contract, atLeast, boxes }) => {
   const { content, values, language } = contract;
   const printed = printContract({ ...contract, reference: "REF-1" });

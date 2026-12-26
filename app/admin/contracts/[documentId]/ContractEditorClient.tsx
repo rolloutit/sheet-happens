@@ -23,6 +23,7 @@ import { SegmentedControl } from "@/src/components/ui/SegmentedControl";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
 import {
   fillGaps,
+  isTerminationKind,
   listGaps,
   type ContractContent,
   type ContractFieldKey,
@@ -54,6 +55,8 @@ export function ContractEditorClient({ initialContract }: { initialContract: Con
   const [contract, setContract] = useState(initialContract);
   const { kind, languages } = contract;
   const translated = languages.length > 1;
+  // Its dates belong together, so they are changed in its form and not one by one.
+  const termination = isTerminationKind(kind) ? kind : undefined;
   const { draft, save, change, flush, reset, stop, getRevision } =
     useContractDraft(initialContract);
   const [language, setLanguage] = useState<ContractLanguage>(
@@ -118,7 +121,7 @@ export function ContractEditorClient({ initialContract }: { initialContract: Con
     startTransition(async () => {
       // Before the text: what was typed into the form must not be lost when the draft cannot be saved.
       const saved = await saveContractDetailsAction(
-        { memberId: contract.memberId, assignmentId: contract.assignmentId },
+        { memberId: contract.memberId, assignmentId: contract.assignmentId, termination },
         fields,
       );
       if (saved.status === "error") {
@@ -153,8 +156,15 @@ export function ContractEditorClient({ initialContract }: { initialContract: Con
         return;
       }
       stop();
-      if (withdrawn.data.removed) router.push(listRoute(kind));
+      if (withdrawn.data.removed) router.push(listRoute(contract));
       else router.refresh();
+    });
+  }
+
+  /** Stored first: the form has to know the latest revision to write the text again. */
+  function reopenForm() {
+    startTransition(async () => {
+      if (await flush()) router.push(listRoute(contract));
     });
   }
 
@@ -225,7 +235,11 @@ export function ContractEditorClient({ initialContract }: { initialContract: Con
               items={languages.map((each) => ({ value: each, label: t(`editor.${each}`) }))}
             />
           ) : null}
-          {isDraft ? (
+          {isDraft && termination ? (
+            <Button type="button" variant="soft" disabled={pending} onClick={reopenForm}>
+              {t("editor.reopenForm")}
+            </Button>
+          ) : isDraft ? (
             <Field label={t("editor.issuedOn", { kind })} className="w-48">
               {({ id }) => (
                 <DatePicker

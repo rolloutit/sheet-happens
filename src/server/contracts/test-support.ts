@@ -1,7 +1,12 @@
 /** Made-up parties for the tests. Every value is unique, so a test can look for any one of them. */
 import { inflateRawSync } from "node:zlib";
 
-import type { ContractDetails, ContractValues } from "@/src/lib/contracts";
+import type {
+  ContractDetails,
+  ContractValues,
+  EmployerNoticeInput,
+  MutualTerminationInput,
+} from "@/src/lib/contracts";
 import { DEFAULT_PROJECT_TERMS } from "./order-content";
 
 export const orderDetails: ContractDetails = {
@@ -57,6 +62,47 @@ export const amendmentDetails: ContractDetails = {
   "employee.socialSecurityNumber": "123456788",
   "employee.taxIdentifier": "8123456786",
   "employee.contractDate": "2024-05-06",
+};
+
+/** Employed since a day on which three full years are over by the end of January 2027. */
+export const terminationDetails: ContractDetails = {
+  "company.legalName": "Példa Fővállalkozó Kft.",
+  "company.seat": "1000 Mintaváros, Fő út 1.",
+  "company.registrationNumber": "00-00-000001",
+  "company.taxNumber": "00000001-0-00",
+  "company.representativeName": "Őszi Űrhajós",
+  "company.representativeTitleHu": "ügyvezető",
+  "company.signingPlace": "Mintaváros",
+  "company.handoverPlace": "",
+  "employee.legalName": "Kőműves Hajnalka Tünde",
+  "employee.address": "2000 Próbafalva, Kőris utca 2.",
+  "employee.taxIdentifier": "8123456786",
+  "employee.jobTitle": "szoftvertesztelő",
+  "employee.employmentStart": "2024-02-01",
+};
+
+export const terminationReason =
+  "A Munkáltató 2027. január 4-én úgy döntött, hogy 2027. március 1-jétől megszünteti a kézi tesztelést.\nEmiatt a Munkavállaló munkaköre megszűnik.";
+
+export const noticeInput: EmployerNoticeInput = {
+  kind: "employerNotice",
+  issuedOn: "2027-01-15",
+  leaveDays: "",
+  noticeFrom: "2027-01-16",
+  noticeDays: 30,
+  release: "half",
+  situation: "none",
+  reasonCategory: "operation",
+  reason: terminationReason,
+  otherJob: "none",
+};
+
+export const agreementInput: MutualTerminationInput = {
+  kind: "mutualTermination",
+  issuedOn: "2027-01-15",
+  leaveDays: "4.5",
+  lastDay: "2027-02-28",
+  lastWorkingDay: "2027-02-28",
 };
 
 export const amendmentValues: ContractValues = {

@@ -611,6 +611,16 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Every line can be corrected, and only the salaries of the ticked people are saved, all at once.
         - For somebody without a readable payslip, use **Enter salary**.
 
+        ### When an employee leaves
+
+        - Open the person's page and press **End employment**. It is there for employees only; the archive window links to it, too.
+        - Choose a **mutual agreement** or a **notice by the employer**. The form writes the Hungarian text, which can still be edited, then finished and downloaded as Word or PDF.
+        - Company details are general settings and are asked for once. The name, address, tax identifier, job title and first day are kept with the person, and what is missing is offered from their latest payslip.
+        - A notice needs reasons. Say what happened, when, and why it leads to a dismissal: in court the company has to prove it, and nothing can be added later.
+        - The form counts the notice period, the release from work and the severance pay. Check them with payroll, and have an employment lawyer look at the text.
+        - Upload the signed copy on the same page.
+        - The document does not end the work schedule and does not archive the person. Do both separately after the last working day.
+
         ### Currency rules
 
         - A submitted month must resolve to a single currency.
@@ -1370,6 +1380,16 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Ha emelés volt, a korábbi alapbér nem mentődik el. Add meg utána a **Kezelés** gombbal (**Korábbi alapbér megadása**), mert a szerződésmódosításhoz és a korábbi hónapok riportjához is kell.
         - Minden sor átírható, és csak a kipipált emberek bére mentődik el, egyszerre.
         - Akinek nincs olvasható bérjegyzéke, annál az **Alapbér megadása** gombbal írhatod be.
+
+        ### Ha egy alkalmazott távozik
+
+        - Nyisd meg a személy oldalát, és nyomd meg a **Munkaviszony megszüntetése** gombot. Csak alkalmazottnál látszik, és az archiválás ablaka is ide vezet.
+        - Válassz: **közös megegyezés** vagy **munkáltatói felmondás**. Az űrlap elkészíti a magyar szöveget, amelyet még átírhatsz, majd lezárhatsz, és letölthetsz Wordben vagy PDF-ben.
+        - A cégadatok általános beállítások, egyszer kell megadni őket. A név, a lakcím, az adóazonosító, a munkakör és az első munkanap a személynél marad meg, és ami hiányzik, azt az utolsó bérjegyzékéből ajánljuk fel.
+        - A felmondást indokolni kell. Írd le, mi történt, mikor, és miért vezet felmondáshoz: a perben ezt a cégnek kell bizonyítania, és később új indok már nem adható hozzá.
+        - Az űrlap kiszámolja a felmondási időt, a felmentést és a végkielégítést. Egyeztesd a bérszámfejtővel, a szöveget pedig nézesd meg munkajogásszal.
+        - Az aláírt példányt ugyanezen az oldalon töltheted fel.
+        - Az okirat nem zárja le a munkarendet, és nem archiválja a személyt. Mindkettőt külön kell megtenni az utolsó munkanap után.
 
         ### Pénznem szabályok
 

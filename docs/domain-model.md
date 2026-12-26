@@ -229,6 +229,21 @@ only, like the orders above, and with the same life: versions, draft → downloa
   They are masked on screen until asked for, appear in no audit row, log, report, MCP or REST answer,
   and are deleted when the member is anonymized.
 
+## Ending An Employment
+
+Two more documents with the life of an amendment, for employees only: the mutual agreement and the
+employer's notice (`docs/employment-termination.md`).
+
+- They are about no pay, and `effective_from` is the last day of the employment.
+- A person has one open draft at a time. Writing its text again replaces it, whichever kind it was.
+- Finishing or signing one makes every other unsigned one of the person void, whatever its day or kind.
+- The notice period, the release from work and the severance pay are counted from the first day of
+  employment and the day of handing over. A notice shorter than the law's is only warned about, because
+  the app does not know the unpaid periods that do not count.
+- A notice needs a reason and the confirmation that no ban on dismissal applies.
+- The answers of the form live with the draft only. Finishing or voiding it deletes them.
+- A document changes nothing else: the schedule is ended and the person archived separately.
+
 ## Time Tracking
 
 Tracking mode:

@@ -7,6 +7,8 @@ export const personHref = (memberId: string) => `/admin/people/${memberId}` as R
 export const personLinks = {
   /** The edit drawer, over the list of people. */
   edit: (memberId: string) => `/admin/people?member=${memberId}` as Route,
+  /** The papers that end an employment. */
+  termination: (memberId: string) => `${personHref(memberId)}/termination` as Route,
   rates: (memberId: string) => `/admin/rates?member=${memberId}` as Route,
   payslips: (memberId: string) => `/admin/payslips?employeeMemberId=${memberId}` as Route,
   /** The list hides the paid months unless asked. */

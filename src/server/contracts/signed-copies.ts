@@ -13,6 +13,7 @@ import {
 } from "./db";
 import { ContractError } from "./errors";
 import { amendmentReference, lockAmendmentTarget, type AmendmentTarget } from "./amendments";
+import { termsOf } from "./kind";
 import { lockOrderTarget, orderReference, type OrderTarget } from "./orders";
 import {
   auditOf,
@@ -24,7 +25,7 @@ import {
   voidUnsignedVersions,
 } from "./records";
 
-type SignedCopyDeps = ContractDeps & { storage?: ObjectStorage };
+type SignedCopyDeps = Omit<ContractDeps, "storage"> & { storage?: ObjectStorage };
 
 /**
  * Files the signed PDF: on a document made here, or on its own for one that was made elsewhere. The
@@ -194,7 +195,7 @@ async function uploadedContract(
   const reference = referenceOf(version);
   const created = await insertContract(
     tx,
-    { ...identity, stretch, version, reference, issuedOn: today, content: null },
+    { ...identity, terms: termsOf(stretch), version, reference, issuedOn: today, content: null },
     actor,
   );
   return findContract(tx, created.id);
