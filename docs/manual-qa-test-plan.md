@@ -1279,13 +1279,16 @@ Expected result:
 7. Try uploading a non-PDF file.
 8. Try uploading a PDF larger than 10 MB.
 9. Try uploading with an empty invoice number.
-10. Try uploading with a zero or negative amount.
+10. Try uploading with a bank account number in place of the invoice number, such as
+    `11111111-11111111-11111111` or an IBAN.
+11. Try uploading with a zero or negative amount.
 
 Expected result:
 
 - The contractor cannot upload an invoice before approval.
 - The unavailable invoice step remains visible and explains how it becomes available.
 - Invalid file, amount, and invoice number attempts show clear error messages.
+- The field is called `Számla sorszáma` in Hungarian, and says that it is not the bank account number.
 - Invalid attempts do not change the timesheet status.
 - Invalid attempts do not create invoice or document records.
 
