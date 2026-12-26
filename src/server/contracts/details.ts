@@ -3,6 +3,7 @@ import {
   contractField,
   contractFieldGroup,
   contractFieldKeys,
+  INVOICE_COMPANY_KEYS,
   type ContractDetails,
   type ContractFieldGroup,
   type ContractFieldKey,
@@ -167,6 +168,10 @@ export async function saveDetails(
   await inTransaction(deps, async (tx) => {
     const before = await loadDetails(tx, scope);
     const changed = values.filter(([key, value]) => before[key] !== value);
+    // As on the settings page: contractors' invoices are compared with these.
+    if (changed.some(([key, value]) => value === null && isNeededOnInvoices(key))) {
+      throw new ContractError("invalid_field");
+    }
 
     for (const group of CONTRACT_FIELD_GROUPS) {
       const data = Object.fromEntries(
@@ -232,6 +237,10 @@ async function writeGroup(
     update: data,
   });
   return { type: "project_order_terms", id: projectId };
+}
+
+function isNeededOnInvoices(key: ContractFieldKey) {
+  return INVOICE_COMPANY_KEYS.some((needed) => needed === key);
 }
 
 function columnOf(key: ContractFieldKey) {

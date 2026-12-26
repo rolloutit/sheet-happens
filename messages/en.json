@@ -4884,7 +4884,7 @@
         },
         "INVALID_ATTACHMENT_MODE": "Choose how the notes are attached: as separate files or in one zip file."
       },
-      "companyDetailsInvalid": "Check the company details: all of them are required, and the tax number has to be complete.",
+      "companyDetailsInvalid": "Check the company details: the name, the registered office and the complete tax number are required, and the email has to be a valid address.",
       "companyDetailsUpdateFailed": "The company details could not be saved."
     }
   },

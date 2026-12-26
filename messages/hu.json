@@ -4884,7 +4884,7 @@
         },
         "INVALID_ATTACHMENT_MODE": "Válaszd ki, hogyan menjenek az igazolások: külön fájlokként vagy egy zip-fájlban."
       },
-      "companyDetailsInvalid": "Ellenőrizd a cégadatokat: mindegyik kötelező, és az adószámot teljes egészében add meg.",
+      "companyDetailsInvalid": "Ellenőrizd a cégadatokat: a cégnév, a székhely és a teljes adószám kötelező, az e-mail-cím pedig legyen érvényes.",
       "companyDetailsUpdateFailed": "A cégadatokat nem sikerült menteni."
     }
   },

@@ -235,6 +235,9 @@ runs("subcontractor orders", () => {
       await saveCompanyDetails({ ...ours, "company.representativeName": "" }, actor, deps);
       const { details, missing } = await getDetailsForm(tx, scope);
       expect(details).toMatchObject(ours);
+      await expect(saveDetails(scope, { "company.taxNumber": "" }, actor, deps)).rejects.toThrow(
+        "invalid_field",
+      );
       // Left blank there, so an order still asks for it.
       expect(missing).toContain("company.representativeName");
       expect(await getCompanyDetails(tx)).toMatchObject(ours);
