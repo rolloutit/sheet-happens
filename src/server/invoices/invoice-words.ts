@@ -67,6 +67,28 @@ const DUE_DATE = `
   срок за плащане|падеж|термін оплати|срок оплаты|датум доспећа|рок плаћања|датум валуте|
   ημερομηνία λήξης|son ödeme tarihi|vade tarihi|hạn thanh toán`;
 
+/** What says when to pay without a date: `Payment terms`, `upon receipt`. */
+const PAYMENT_TERMS = `
+  fizetési feltétel*|payment term*|terms of payment|payment condition*|terms|
+  zahlungsbedingung*|zahlungskondition*|zahlung innerhalb|zahlbar|
+  conditions de paiement|modalités de paiement|délai de paiement|condiciones de pago|plazo de pago|
+  condizioni di pagamento|termini di pagamento|condições de pagamento|prazo de pagamento|
+  betalingstermijn|betalingsvoorwaard*|betalningsvillkor|betalingsbetingelser|
+  warunki płatności|platební podmínky|platobné podmienky|plačilni pogoji|uvjeti plaćanja|uslovi plaćanja|
+  condiții de plată|termen de plata|условия за плащане|умови оплати|условия оплаты|услови плаћања|
+  όροι πληρωμής|ödeme koşulları|điều khoản thanh toán|
+  upon receipt|on receipt|on presentation|upon presentation|immediately|end of the month|end of month|
+  azonnal|kézhezvételkor|kézhezvétel*|hónap végéig|sofort|nach erhalt|bei erhalt|à réception|dès réception|
+  a la recepción|inmediato|a vista|al ricevimento|immediato|à vista|imediato|direct te betalen|na ontvangst|
+  omgående|natychmiast*|po otrzymaniu|ihned|okamžitě|ihneď|takoj|odmah|la primire|imediat|
+  веднага|при получаване|негайно|при отриманні|немедленно|при получении|одмах|άμεσα|hemen`;
+
+const DAY_COUNT = `
+  nap|napon|napos|napot|naptári nap*|munkanap*|day|days|calendar day*|business day*|working day*|
+  tag|tage|tagen|kalendertag*|werktag*|arbeitstag*|jour|jours|día|días|giorno|giorni|dia|dias|dag|dagen|dagar|dage|
+  dzień|dni|dnia|dnů|dnu|dní|dnech|dan|dana|dneva|zi|zile|ден|дни|дня|дней|день|днів|дан|дана|
+  ημέρα|ημέρες|ημερών|gün|ngày`;
+
 /** Says nothing about which date it is. Beside the date itself it is the invoice's own. */
 const ANY_DATE = "date|dátum|datum|dato|fecha|data|дата|датум|ημερομηνία|tarih|ngày|dated|issued";
 
@@ -159,6 +181,8 @@ export const words = {
   anyPeriod: whole(anyOf(ANY_PERIOD)),
   /** `Date due`, but not the two headings `Date` and `Due date`. */
   dueDate: whole(`${anyOf(DUE_DATE)}|date${GAP}due(?!${GAP}date)`),
+  paymentTerms: whole(anyOf(PAYMENT_TERMS)),
+  dayCount: whole(anyOf(DAY_COUNT)),
   anyDate: whole(anyOf(ANY_DATE)),
   dated: whole(anyOf(DATED)),
   hours: whole(anyOf(HOURS)),

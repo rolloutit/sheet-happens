@@ -1,3 +1,4 @@
+import { shiftDateValue } from "@/src/lib/leave-days";
 import { roundMoney } from "@/src/server/cost-split/rounding";
 import type { InvoiceDays } from "@/src/server/invoices/invoice-dates";
 import { normalizeTypography } from "@/src/server/invoices/invoice-number";
@@ -77,6 +78,9 @@ export function withAmounts(
 export const lacksDays = ({ issuedOn, fulfilledOn, dueOn }: QuickExpenseDetail) =>
   issuedOn === null || fulfilledOn === null || dueOn === null;
 
+/** What is entered for an invoice that does not say when to pay, from the day of issue. */
+const DEFAULT_TERM_DAYS = 15;
+
 export function planDays(expense: QuickExpenseDetail, days: InvoiceDays): QuickExpenseChange {
   const change: QuickExpenseChange = {};
   // QUiCK shows it as `issued_at`, and takes it under this name.
@@ -84,7 +88,14 @@ export function planDays(expense: QuickExpenseDetail, days: InvoiceDays): QuickE
   if (expense.fulfilledOn === null && days.performedOn) {
     change.fulfilled_at = noonOf(days.performedOn);
   }
-  if (expense.dueOn === null && days.dueOn) change.due_at = noonOf(days.dueOn);
+  // QUiCK sometimes swaps the day and the month. Then the item stays incomplete, and somebody looks at it.
+  const isSureOfIssue = expense.issuedOn === null || expense.issuedOn === days.issuedOn;
+  const dueOn =
+    days.dueOn ??
+    (days.hasNoTerm && days.issuedOn && isSureOfIssue
+      ? shiftDateValue(days.issuedOn, DEFAULT_TERM_DAYS)
+      : null);
+  if (expense.dueOn === null && dueOn) change.due_at = noonOf(dueOn);
   return change;
 }
 

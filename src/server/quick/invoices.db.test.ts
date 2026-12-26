@@ -494,6 +494,26 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("contractor invoices to QUiCK i
       expect(booked(item)).toEqual({ Qatlas: [29_975.51, 0], Qvega: [10_824.49, 0] });
     });
 
+    it("enters 15 days when the invoice does not say when to pay, but not for a scan", async () => {
+      const own = "Invoice date: 5 July 2023\nTotal: 40,000.00 EUR";
+      const item = await uploaded();
+      await tickWith(21, own);
+      expect(item.details).toMatchObject({ due_at: "2023-07-20T12:00:00Z" });
+
+      for (const rest of [{ isWhole: false }, { isWhole: true, isPicture: true }]) {
+        await cleanDocuments({ keepPairing: true });
+        Object.assign(quick, { items: [], types: quick.types.slice(0, 1) });
+        const scan = await uploaded();
+        now = new Date(now.getTime() + 21 * MINUTE);
+        const readFile = async () => ({ text: own, ...rest });
+        expect(await processQuickSends({ now, deps: { ...deps, readFile } })).toMatchObject({
+          sent: 1,
+        });
+        expect(scan.details).toMatchObject({ issued_at: "2023-07-05T12:00:00Z" });
+        expect(scan.details).not.toHaveProperty("due_at");
+      }
+    });
+
     it("keeps what somebody has entered there meanwhile", async () => {
       const item = await uploaded();
       item.details = { issued_at: "2023-07-04", due_at: "2023-07-31", fulfilled_at: "2023-06-27" };

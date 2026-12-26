@@ -85,11 +85,13 @@ export const sendInvoice: QuickSender = async (row, deps) => {
   const fillIn = async (expense: QuickExpenseDetail, split: WantedInvoice) => {
     const isEmpty = hasNoAmount(expense);
     if (!isEmpty && !lacksDays(expense)) return null;
-    const { text } = await readInvoiceText(await readOwnFile(), deps);
+    const { text, isWhole, isPicture } = await readInvoiceText(await readOwnFile(), deps);
     const days = readInvoiceDays(text, {
       ...{ invoiceNumber, period: { start: since, end: until } },
       uploadedOn: getTodayIsoInTimezone(COMPANY_TIMEZONE, latest.createdAt),
     });
+    // What was not read, or not read well, may say when to pay.
+    days.hasNoTerm &&= isWhole && !isPicture;
     return { days, expense: isEmpty ? withAmounts(expense, split, text) : expense, isEmpty };
   };
 

@@ -126,9 +126,19 @@ describe("readInvoiceDays", () => {
       days(
         "Számla kelte: 2026. november 5.\nTeljesítés: 2026.10.30.\nFizetési határidő: 2026.11.19.",
       ),
-    ).toEqual({ issuedOn: "2026-11-05", performedOn: "2026-10-30", dueOn: "2026-11-19" });
+    ).toEqual({
+      issuedOn: "2026-11-05",
+      performedOn: "2026-10-30",
+      dueOn: "2026-11-19",
+      hasNoTerm: false,
+    });
     expect(days("Kelt Teljesítés Fizetési határidő\n2026.11.05. 2026.10.31. 2026.11.13.")).toEqual({
-      ...{ issuedOn: "2026-11-05", performedOn: "2026-10-31", dueOn: "2026-11-13" },
+      ...{
+        issuedOn: "2026-11-05",
+        performedOn: "2026-10-31",
+        dueOn: "2026-11-13",
+        hasNoTerm: false,
+      },
     });
   });
 
@@ -142,7 +152,9 @@ describe("readInvoiceDays", () => {
   });
 
   it("knows nothing of a file that could not be read", () => {
-    expect(days(" ")).toEqual({ issuedOn: null, performedOn: null, dueOn: null });
+    expect(days(" ")).toEqual({
+      ...{ issuedOn: null, performedOn: null, dueOn: null, hasNoTerm: false },
+    });
   });
 
   it("knows which of two days it is when the other makes no sense", () => {
@@ -165,5 +177,48 @@ describe("readInvoiceDays", () => {
 
   it("does not take a day before the issue for the term of payment", () => {
     expect(days("Invoice date: 5 November 2026\nDue date: 1 November 2026").dueOn).toBeNull();
+  });
+
+  it.each([
+    "Development 12.5 h 20.00 250.00 EUR",
+    "Amount due: 250.00 EUR",
+    "Total due\n250.00 EUR",
+    "Total due (EUR) 250.00",
+    "Contract of 1 July 2026\nDate of performance: 9 November 2026",
+    "Balance due EUR 250.00",
+    "Net 250.00 EUR",
+    "Net 100 EUR, VAT 0",
+    "Data emiterii: 05.11.2026\nCota TVA (0% - Taxare inversa)\nh 8.58 15.50 132.99",
+  ])("knows that nothing is about when to pay in %j", (text) => {
+    expect(days(`Invoice date: 5 November 2026\n${text}`)).toMatchObject({
+      ...{ dueOn: null, hasNoTerm: true },
+    });
+  });
+
+  it.each([
+    "Due date: 1 November 2026",
+    "Due date: 11/12/2026",
+    "Amount due 11/12/2026",
+    "Due on receipt",
+    "Amount due upon receipt",
+    "Please pay until 30 November 2026",
+    "Balance due immediately",
+    "Payable immediately",
+    "Payable by the end of the month",
+    "Zahlbar sofort",
+    "Azonnal fizetendő",
+    "Net 30",
+    "Payment terms: immediately",
+    "Payment within eight days of receiving the invoice",
+    "To be paid in 14 calendar days",
+    "Fizetési határidő: 8 nap",
+    "Fizetendő 8 (nyolc) napon belül",
+    "Zahlbar innerhalb von 14 Tagen",
+    "Termen de plată: 30 zile",
+    "Плащане до 10 дни",
+  ])("does not say so when %j is on it", (text) => {
+    expect(days(`Invoice date: 5 November 2026\n${text}`)).toMatchObject({
+      ...{ dueOn: null, hasNoTerm: false },
+    });
   });
 });

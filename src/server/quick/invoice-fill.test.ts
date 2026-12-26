@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { InvoiceDays } from "@/src/server/invoices/invoice-dates";
+
 import type { QuickExpenseDetail, QuickExpenseLine } from "./client";
 import { hasNoAmount, planDays, rateDayOf, withAmounts } from "./invoice-fill";
 
@@ -95,13 +97,28 @@ describe("the amounts QUiCK did not read", () => {
 });
 
 describe("the days QUiCK did not read", () => {
-  const days = { issuedOn: "2026-11-05", performedOn: "2026-10-31", dueOn: null };
+  const days = {
+    ...{ issuedOn: "2026-11-05", performedOn: "2026-10-31", dueOn: null, hasNoTerm: false },
+  };
 
   it("are filled in where the item has none", () => {
     expect(planDays(item(), days)).toEqual({
       ...{ created_at: "2026-11-05T12:00:00Z", fulfilled_at: "2026-10-31T12:00:00Z" },
     });
     expect(planDays(item({ issuedOn: "2026-11-04", fulfilledOn: "2026-10-30" }), days)).toEqual({});
+  });
+
+  it("are due 15 days after the issue when the invoice does not say when to pay", () => {
+    const due = (own: Partial<QuickExpenseDetail>, rest: Partial<InvoiceDays> = {}) =>
+      planDays(item(own), { ...days, hasNoTerm: true, ...rest }).due_at;
+    expect(due({})).toBe("2026-11-20T12:00:00Z");
+    expect(due({ issuedOn: "2026-11-05" })).toBe("2026-11-20T12:00:00Z");
+    // One of the two days of issue is wrong.
+    expect(due({ issuedOn: "2026-05-11" })).toBeUndefined();
+    expect(due({ dueOn: "2026-11-10" })).toBeUndefined();
+    expect(due({}, { issuedOn: null })).toBeUndefined();
+    expect(due({ issuedOn: "2026-05-11" }, { issuedOn: null })).toBeUndefined();
+    expect(due({}, { hasNoTerm: false })).toBeUndefined();
   });
 });
 
