@@ -174,6 +174,10 @@ describe("the list of salaries and amendments", () => {
     fireEvent.click(save);
     // What was corrected stays there after a refusal.
     expect(await screen.findByText("Refused.")).toBeVisible();
+    // The refusal shows a moment before the button can be pressed again.
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save 1 salary" })).toBeEnabled(),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Save 1 salary" }));
     expect(await screen.findByText("Saved.")).toBeVisible();
     expect(actions.saveFirstSalariesAction).toHaveBeenLastCalledWith([first]);
