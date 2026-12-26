@@ -117,6 +117,8 @@ export type {
   PayslipAdminTableLabels,
   PayslipAdminTableProps,
 } from "./PayslipAdminTable";
+export { PayslipBatchReviewList } from "./PayslipBatchReview";
+export type { PayslipBatchReviewListProps } from "./PayslipBatchReview";
 export { PayslipMonthList } from "./PayslipMonthList";
 export type {
   PayslipMonthItem,
@@ -165,6 +167,8 @@ export { ReportExportDialog } from "./ReportExportDialog";
 export type { ReportExportDialogProps, ReportExportFormat } from "./ReportExportDialog";
 export { ReportFilterBar } from "./ReportFilterBar";
 export type { ReportFilterBarProps, ReportView } from "./ReportFilterBar";
+export { ReportLoading } from "./ReportLoading";
+export type { ReportLoadingProps } from "./ReportLoading";
 export { Reports } from "./Reports";
 export type { ReportsProps, ReportTableRow } from "./Reports";
 export { ReportStatTile } from "./ReportStatTile";
@@ -188,6 +192,8 @@ export type {
 } from "./ReviewQueueTable";
 export { SettingsPanels } from "./SettingsPanels";
 export type { SettingsPanelsProps, SettingsSection } from "./SettingsPanels";
+export { SalaryProposalsDialog } from "./SalaryProposalsDialog";
+export type { SalaryProposalsDialogProps, SalaryProposalsState } from "./SalaryProposalsDialog";
 export { SecurityMethodList, securityMethodStateTone } from "./SecurityMethodList";
 export type {
   SecurityMethod,

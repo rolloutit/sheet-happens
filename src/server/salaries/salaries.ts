@@ -13,7 +13,7 @@ import type { Prisma } from "@/src/server/db/generated/client";
 import { SalaryError } from "./errors";
 
 type Tx = Prisma.TransactionClient;
-type ActorContext = {
+export type ActorContext = {
   actorMemberId: string;
   requestMetadata?: { ipAddress?: string | null; userAgent?: string | null };
 };
@@ -92,7 +92,12 @@ export async function listSalaryPeriods(
  */
 export async function setBaseSalary(
   tx: Tx,
-  input: SalaryChange & { memberId: string; note?: string | null },
+  input: SalaryChange & {
+    memberId: string;
+    note?: string | null;
+    /** Refuse when there is a salary on record, whatever it is. */
+    onlyIfNone?: boolean;
+  },
   actor: ActorContext,
 ) {
   const { memberId, previous } = input;
@@ -112,6 +117,7 @@ export async function setBaseSalary(
   if (member.currentProfile !== "EMPLOYEE") throw new SalaryError("not_an_employee");
 
   const periods = await readPeriods(tx, memberId);
+  if (input.onlyIfNone && periods.length > 0) throw new SalaryError("already_known");
   const same = (period: { amount: string; currencyCode: string }) =>
     period.currencyCode === next.currencyCode &&
     Number(period.amount) === Number(next.monthlyAmount);

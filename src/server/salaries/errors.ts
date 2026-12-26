@@ -8,6 +8,9 @@ export type SalaryErrorCode =
   | "previous_known"
   /** The earlier salary has to start before the new one, and be another amount. */
   | "previous_invalid"
+  /** Only somebody without a salary was to get one, and there is one now. */
+  | "already_known"
+  | "nothing_chosen"
   | "invalid_amount"
   | "invalid_currency"
   | "invalid_date";

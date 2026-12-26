@@ -77,6 +77,8 @@ allows one forint for each line, or 0.01% of the total, because the split was ro
   - by an accepted invoice of the last six months that is in QUiCK with the same number and net amount,
   - otherwise by the name, in any order, with one more given name, or for a contractor with `ev.` or a
     register number next to it. Two that fit as well are no suggestion.
+  - The address and tax number of a contractor's partner are offered for their next order
+    (`docs/pay-changes-and-contracts.md`). They are read when needed and not kept with the pairing.
   - A partner that is only a client in QUiCK cannot be chosen. One that was is shown with a warning.
   - "No partner" is remembered: a `quick_member_pairings` row without a partner gets no suggestion. The same
     row holds somebody's own rest cost type, so whoever has only that is chosen by hand.
@@ -235,10 +237,25 @@ types of the partner's last invoice on the item, but no amount, day or exchange 
   is asked (`details_missing`).
 - **The day of issue and the due date**, only when the PDF says them clearly next to their label. A day that
   can be read in two ways is left empty.
+- **Without a due date on the invoice** it is 15 days after the day of issue (`DEFAULT_TERM_DAYS`), because
+  QUiCK lists an item without one as incomplete. Only when nothing on it is about when to pay. With a number
+  of days, with a day that is not clear, or on a scan, where it may only be unread, it stays empty for a
+  person.
 - **The day of performance**: the one on the PDF. Without one, or with a period, the last day of the
   timesheet's month.
 
-What is there already is never changed. On an item somebody else entered none of this is filled in.
+An amount that is there is never changed. On an item somebody else entered none of this is filled in.
+
+**A day that QUiCK misread** is corrected on our own upload, when it is booked for the first time. In the live
+run QUiCK swapped the day and the month, and entered one date of the invoice as all three days (`planDays`):
+
+- What the PDF clearly says wins over what QUiCK shows.
+- A day that the PDF does not say is replaced, by the end of the month or by the 15 days, only when it cannot
+  be right (work before the timesheet's month, a due date before the issue), is the same as one that was
+  misread, or when all three are the same: then QUiCK had only one day to enter.
+- With the day of performance the exchange rate changes too. While MNB does not answer, the days stay.
+- On a scan nothing is corrected, because we may have misread it ourselves.
+- When it is sent again later, the days stay: by then they are somebody's decision.
 
 **The invoice may round in another place** than the timesheet, which rounds the amount of every entry. An
 invoice has the hours of a project in one row, to two decimals, so 65 minutes at 20.00 are 21.60 there and

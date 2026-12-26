@@ -87,6 +87,8 @@ Replace placeholder values before sharing a concrete test run:
 - `{SICK_NOTE_FILE}`: a PDF, JPG or PNG no larger than 10 MB, used as a sick note.
 - `{LEAVE_MONTH}`: a month after the current one with a public holiday on a weekday, for example the month holding 23 October or 1 May.
 - `{PAYSLIP_REPLACEMENT_PDF_FILE}`: different valid PDF file used to replace a payslip.
+- `{PAYSLIP_BATCH_PDF_FILE}`: the accountant's PDF with a payslip per page: at least one of an employee in the
+  app and one of somebody who is not.
 - `{NON_PDF_FILE}`: non-PDF file used to test payslip file validation.
 
 ## General Rules
@@ -1279,13 +1281,16 @@ Expected result:
 7. Try uploading a non-PDF file.
 8. Try uploading a PDF larger than 10 MB.
 9. Try uploading with an empty invoice number.
-10. Try uploading with a zero or negative amount.
+10. Try uploading with a bank account number in place of the invoice number, such as
+    `11111111-11111111-11111111` or an IBAN.
+11. Try uploading with a zero or negative amount.
 
 Expected result:
 
 - The contractor cannot upload an invoice before approval.
 - The unavailable invoice step remains visible and explains how it becomes available.
 - Invalid file, amount, and invoice number attempts show clear error messages.
+- The field is called `Számla sorszáma` in Hungarian, and says that it is not the bank account number.
 - Invalid attempts do not change the timesheet status.
 - Invalid attempts do not create invoice or document records.
 
@@ -1355,6 +1360,33 @@ Expected result:
 - Where our company's details are not filled in, the line says there is nothing to compare with, and
   the panel links to the settings.
 - Accepting and rejecting stay possible whatever the check says.
+
+### Order Form Is Filled In From Settings And QUiCK
+
+Set up: a contractor with a rate, no order and no business details, who is paired with a partner in
+`Reports → QUiCK → Pairing`. A project that never had an order.
+
+1. As `{ADMIN_EMAIL}`, open `https://{DOMAIN_NAME}/settings?section=company`. Fill in everything but the
+   representative's name, and save.
+2. On `https://{DOMAIN_NAME}/admin/rates?tab=orders` click `Create order` for the contractor.
+3. Open `Our company`, enter the representative's name, then open `Standard terms`.
+4. Enter the date of the framework contract and whether VAT is added, then `Save and continue`.
+5. Open the settings again.
+6. Start an order for a contractor without a QUiCK partner.
+
+Expected result:
+
+- Step 1: the place of signing and the contact's email are offered before the first save. The form is
+  refused without a name, seat or tax number, and accepted with any other field blank.
+- Step 2: `Our company` and `Standard terms` are folded up. `Our company` says that 1 detail is missing.
+- The business name, registered office and tax number are filled in from QUiCK, with a note that names the
+  partner. A Hungarian tax number has its hyphens. What QUiCK does not know is blank.
+- The task has four items and the services one, in both languages.
+- Step 3: once the name is entered, `Our company` says `From Settings`.
+- Step 4: the order opens with all of these in it, and the task as a list.
+- Step 5: the representative's name is there.
+- Step 6: the business details are blank and there is no note about QUiCK.
+- Nothing has changed in QUiCK.
 
 ### Contractor Adds Their Business Details Before The First Invoice
 
@@ -1556,6 +1588,30 @@ Expected result:
 - The PDF is private: preview and download work only through authenticated application access.
 - The month overview increments its posted count and removes the employee from the missing list when applicable.
 - Audit log entries exist for `payslip.uploaded`, `payslip.previewed`, and `payslip.downloaded`.
+
+### Admin Can Process The Accountant's PDF Of Everybody
+
+1. Sign in as `{ADMIN_EMAIL}` and open `https://{DOMAIN_NAME}/admin/payslips`.
+2. Confirm `Process payslips` is the highlighted button and `Upload payslip` the quieter one beside it.
+3. Click `Process payslips` and add `{PAYSLIP_BATCH_PDF_FILE}`.
+4. Confirm each page has a row with a green, amber or red mark, and that amber and red rows say why.
+5. Click `View` on a few rows and confirm that only that person's page is shown.
+6. On an amber row that is right, tick the checkbox.
+7. On a red row, choose `Add as a new employee`. Confirm that the name and the first working day are filled
+   in, then enter `{INVITED_EMAIL}`.
+8. Leave another red row as it is and click `Finish`.
+9. Read the results, then click `Done`.
+10. Process the same file again.
+
+Expected result:
+
+- Nothing is saved, and no email is sent, before `Finish`.
+- Only ticked rows are uploaded. The red row that was left alone is not.
+- Active employees without a page in the PDF are listed under the rows.
+- Each employee sees only their own page as their payslip.
+- The new person is on the People page as an invited employee and has the payslip.
+- The second time, the uploaded rows are amber, unticked and say that they would replace a payslip.
+- The dialog works in Hungarian and English, in light and dark theme, and on a phone.
 
 ### Payslip File Validation And Replacement
 
@@ -5396,6 +5452,54 @@ Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light 
 - As an admin, open `/admin/people/nonsense`, a made-up id, and the address of an
   anonymized person: "Person not found", without a name or an email.
 
+## Ending An Employment
+
+Design: `docs/employment-termination.md`. Run as an admin, in Hungarian and English, light and dark, with
+made-up people only.
+
+### Getting there
+
+- An employee's page has `End employment` (`Munkaviszony megszüntetése`), a contractor's does not. The
+  archive window of an employee links to the same page; a contractor's window has no such link.
+- As a member, open that address: "Admin access required". As an admin, open it for a contractor and for
+  a made-up id: not found.
+
+### The form
+
+- With a payslip in the person's own name uploaded, the form offers their name, address, tax identifier,
+  job title and first day, and names the month. Leave without sending: none of it is saved.
+- With a payslip in somebody else's name nothing is offered from it.
+- The company details are asked for the first time only. After that they are under a closed heading.
+- `By mutual agreement` asks for no reason. `By the employer's notice` does, and shows the last day, the
+  release and the severance pay as they are typed.
+- First day of employment 2, 3, 5, 8, 10, 15, 18 and 20 years ago: 30, 35, 45, 50, 55, 60, 70 and 90 days.
+- Severance pay for a reason about the company: none under three years, then 1, 2, 3, 4, 5 and 6 months
+  from 3, 5, 10, 15, 20 and 25 years. About conduct or ability: none. Near retirement: more.
+- Send a notice without a reason, without its kind, or without the confirmation at the bottom: it is not
+  made, and the first problem gets the focus.
+- Type a short reason, one without a year, and `átszervezés miatt`: a hint appears, and it can be sent
+  once it is long enough.
+- `Reaches retirement age within five years` with a reason about the company asks for another job; with
+  conduct it warns that the conduct has to be grave. A pensioner needs no reason.
+
+### The document
+
+- `Write the text` opens the editor. The reason stands in it word for word, one paragraph for each line.
+  The last day is locked and changes in the form only.
+- `Back to the form` keeps every answer. Writing the text again replaces what was edited by hand.
+- `Finish and download`: Word and PDF say the same as the editor, with ő and ű, and two signatures.
+- After that the form is empty again. `Make void` works until a signed copy is uploaded.
+- Upload the signed PDF from the list: the window names the last day, and no pay.
+- `Remove signed copy` asks first, then the document waits for its signature again.
+- `New version` of a finished document, back to the form, another last day, finish: the first one is void.
+- `New version` while another draft is open: refused, with the reason.
+- Leave the last working day blank, write the text, go back to the form and move the last day: the last
+  working day moves with it. One typed by hand stays.
+- Anonymize somebody with a finished document: their row under the archived people has `Documents kept`,
+  which opens the documents and the signed PDF, without a form and without buttons to change them.
+- The audit log names the fields that were saved, without their values and without the reason.
+- The person's schedule, status and projects are unchanged.
+
 ## Page Titles
 
 The sticky header names the page; the page itself does not say it again.
@@ -5709,6 +5813,22 @@ védelmét.`, with no English text on it.
 - After a salary change the app offers a contract amendment. `Base salaries and amendments` on
   `/admin/rates?tab=salaries` shows who has no salary entered and whose amendment is missing, a draft, not signed or
   signed. The first salary on record says `Not needed`.
+- With employees who have no salary, the salaries tab says how many there are and has a button,
+  `Fill in from payslips` (`Kitöltés a bérjegyzékekből`). With none it does not. Somebody hired again, who
+  has an ended salary on record, is not counted.
+- The window lists each of them with the base salary of the latest payslip, not the gross of the month, and
+  a first day. Compare both with the PDF, for somebody with a bonus, a sick week and a raise too.
+- After a raise the first day is the first of the month in which the payslip shows the new amount. For
+  somebody hired in the month of their first payslip it is the day they started. Otherwise the row says that it
+  may have started earlier.
+- The row of a raise says that the earlier salary has to be added under `Manage`. Add it: the list then asks
+  for an amendment.
+- Somebody whose latest payslip paid nothing is not ticked, and the row says why. Those without a payslip,
+  or with one that cannot be read, are listed at the bottom.
+- Correct an amount and a day, untick somebody, and save: only the ticked ones get a salary, with the
+  corrected values. Opened again, the window lists only the rest. `Cancel` saves nothing.
+- Open the window in two tabs and save in both: the second one is refused, and nothing of it is saved.
+- At 390 px and in both themes every field can be read and reached, and the save button too.
 - The first amendment asks for birth data, mother's name, TAJ, tax identifier and the date of the
   contract; the next one asks for none. A mistyped TAJ or tax identifier is refused, and a saved one is
   masked until `Show` is clicked.
@@ -5844,8 +5964,14 @@ created`, and no new cost type appears in QUiCK. Take it off both projects: it i
   the amount, or within about half an hour. There is one item for it, also when it is sent again.
 - When QUiCK reads no amount from an uploaded invoice, the item gets the accepted net amount divided by the
   hours, the VAT, the day of issue, performance and payment, and in another currency the MNB rate of the day of
-  performance. Compare each with the PDF and with the daily rate on mnb.hu. What was entered there by hand
-  meanwhile stays.
+  performance. Compare each with the PDF and with the daily rate on mnb.hu. An amount that was
+  entered there by hand meanwhile stays.
+- When QUiCK reads the days of an uploaded invoice wrong, such as 8 December as 12 August, or the due date as
+  all three days, they are right after it was divided, and the MNB rate is that of the right day of
+  performance. Change a day in QUiCK by hand after that and send the invoice again: the day stays. The days of
+  a scan are not corrected.
+- Send an invoice with a day of issue and nothing about when to pay. In QUiCK it is due 15 days after the
+  issue, and is not among the incomplete ones. With `Payment within 8 days` on it the due date stays empty.
 - Submit 1 hour 5 minutes at 20.00 EUR, and invoice 1.08 hours, so 21.60 instead of 21.67. QUiCK gets 21.60,
   and the parts add up to it. With 21.00 on the invoice nothing is filled in, and the row asks for the amount.
 - An uploaded invoice whose total with VAT does not fit the VAT rate in QUiCK is not filled in: the row asks
@@ -5868,3 +5994,8 @@ created`, and no new cost type appears in QUiCK. Take it off both projects: it i
 - A cancellation has no `Send`, and says `By hand in QUiCK` (`Kézzel a QUiCK-ben`).
 - With `QUICK_SEND_ACCEPTED_INVOICES=true` an invoice is sent within some minutes after it is accepted, and
   the page says so.
+- Click through the tabs of `Reports` and of `QUiCK`. The new page and its tabs are there at once, and
+  `Loading from QUiCK…` (`Betöltés a QUiCK-ből…`) with a grey table stands under them until QUiCK answers.
+  Another tab can be opened meanwhile. Choosing another month shows the same.
+- On a slow connection (DevTools, `Slow 4G`) the clicked tab is underlined until its page opens. It is not
+  when the page is there at once.

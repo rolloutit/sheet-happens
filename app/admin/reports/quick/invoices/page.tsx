@@ -1,8 +1,10 @@
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
 import { AppShell } from "@/src/components/layout/AppShell";
 import { PageIntro } from "@/src/components/layout/PageIntro";
 import { QuickMissingInvoices } from "@/src/components/sheet/QuickMissingInvoices";
+import { ReportLoading } from "@/src/components/sheet/ReportLoading";
 import { QUICK_INVOICES_PATH, QUICK_PAIRING_PATH } from "@/src/lib/quick-routes";
 import {
   mapMemberToShellProfile,
@@ -19,10 +21,7 @@ export const dynamic = "force-dynamic";
 
 export default async function QuickInvoicesPage() {
   const { member: admin } = await requireAdminAppMember(QUICK_INVOICES_PATH);
-  const [t, report] = await Promise.all([
-    getTranslations("QuickSplit"),
-    getQuickMissingInvoices(getTodayIsoInTimezone(admin.timezone)),
-  ]);
+  const t = await getTranslations("QuickSplit");
 
   return (
     <AppShell
@@ -35,14 +34,23 @@ export default async function QuickInvoicesPage() {
         <PageIntro description={t("invoices.subtitle")} />
         <ReportTabs current="quick" />
         <QuickTabs current="invoices" />
-        <QuickMissingInvoices
-          report={report}
-          timezone={admin.timezone}
-          pairingHref={QUICK_PAIRING_PATH}
-          onSend={sendQuickInvoiceAction}
-          onDecide={decideQuickSuspectAction}
-        />
+        <Suspense fallback={<ReportLoading label={t("loading")} />}>
+          <MissingInvoices timezone={admin.timezone} />
+        </Suspense>
       </section>
     </AppShell>
+  );
+}
+
+/** Waits for QUiCK, which can take seconds, so the page around it is there before that. */
+async function MissingInvoices({ timezone }: { timezone: string }) {
+  return (
+    <QuickMissingInvoices
+      report={await getQuickMissingInvoices(getTodayIsoInTimezone(timezone))}
+      timezone={timezone}
+      pairingHref={QUICK_PAIRING_PATH}
+      onSend={sendQuickInvoiceAction}
+      onDecide={decideQuickSuspectAction}
+    />
   );
 }

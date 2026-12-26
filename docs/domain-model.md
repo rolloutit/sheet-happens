@@ -215,6 +215,10 @@ only, like the orders above, and with the same life: versions, draft → downloa
   only.
 - It states the salary it replaces. The first salary on record therefore needs no amendment, and the
   first change asks once for the earlier amount.
+- The first salary can be taken from the payslips: `src/server/salaries/payslip-salaries.ts` reads the
+  "Besorolási bér" line of the latest one, and goes back through the earlier ones to the month it became
+  this much. That is only offered. An admin confirms the amount and the first day, and nobody who has a
+  salary on record is offered one or can be given one this way.
 - Removing a salary lets the one before it run on. An amendment already made for it is kept, and its
   draft can no longer be finished.
 - A finished document that states another new or earlier pay than the app has now is marked in the list,
@@ -224,6 +228,21 @@ only, like the orders above, and with the same life: versions, draft → downloa
 - The employee's identifiers live in `employee_legal_profiles`, read only by `src/server/contracts`.
   They are masked on screen until asked for, appear in no audit row, log, report, MCP or REST answer,
   and are deleted when the member is anonymized.
+
+## Ending An Employment
+
+Two more documents with the life of an amendment, for employees only: the mutual agreement and the
+employer's notice (`docs/employment-termination.md`).
+
+- They are about no pay, and `effective_from` is the last day of the employment.
+- A person has one open draft at a time. Writing its text again replaces it, whichever kind it was.
+- Finishing or signing one makes every other unsigned one of the person void, whatever its day or kind.
+- The notice period, the release from work and the severance pay are counted from the first day of
+  employment and the day of handing over. A notice shorter than the law's is only warned about, because
+  the app does not know the unpaid periods that do not count.
+- A notice needs a reason and the confirmation that no ban on dismissal applies.
+- The answers of the form live with the draft only. Finishing or voiding it deletes them.
+- A document changes nothing else: the schedule is ended and the person archived separately.
 
 ## Time Tracking
 
@@ -407,7 +426,9 @@ Admin invoice review:
   accepted or refused by it, nothing is stored, and no file leaves the app. It finds a value
   anywhere on the invoice and does not judge whether the invoice is lawful. A scan is read with OCR
   (`ocr.md`) when the PDF's own text does not answer everything, and the admin is told so.
-- Our company's name, address and tax number are set by an admin on `/settings` (`company_profile`).
+- Our company's name, address and tax number are set by an admin on `/settings` (`company_profile`),
+  together with what only the orders and amendments print: registration number, representative, contact
+  and place of signing.
   Without a saved name, the employer's of the attendance record is used.
 - A contractor cannot upload an invoice until their own business name, address and tax number are
   known. They are asked once, in place of the upload form, and only for what is missing. They can
@@ -540,6 +561,31 @@ Scope:
 - Contractors are hidden from the payslip employee picker.
 - One payslip record per employee/month.
 - Document storage uses the shared document metadata table.
+
+### The accountant's PDF of everybody
+
+The accountant sends one PDF with a page per person. "Process payslips" on `/admin/payslips` sorts it
+(`src/server/payslips/batch.ts`, the rules in `batch-pages.ts`), an admin checks the result, and only
+then is each person's page saved through the same `uploadPayslip` as a single upload.
+
+- No model reads it and nothing leaves the app. The month, the name and the ten-digit tax identifier are
+  read from the text of the page. A scanned page has no text, so the admin chooses the person.
+- The tax identifier is compared with the one on the person's own latest stored payslip. It is read again
+  each time and stored nowhere else. Without an earlier payslip the name decides.
+- A full name or a known tax identifier is a certain match and is ticked. A name that fits only in part,
+  a different tax identifier, two pages for one person, a month that is missing, in the future or already
+  uploaded, and another employer each wait for the admin's own tick, with the reason written out.
+- Two pages of the same person and month are one payslip.
+- Nothing is saved before the admin finishes: the browser keeps the file and sends it again for the
+  review, for a page to look at and for the upload.
+- Each stored file is cut from the PDF and holds nothing of anybody else's page. The cut is read back and
+  compared before it is saved.
+- The payslips are saved one by one. One that fails is reported and the others stand. A month that is
+  taken is replaced only when the admin ticked it knowing that.
+- The leave balance follows here also when the name fits only in part, because the admin confirmed the
+  person. A single upload and the "from payslips" run on `/admin/leave` still want the full name.
+- Somebody unknown can be added as an employee on the spot, from the first day of the payslip's month
+  unless changed. That is an ordinary invitation, email included.
 
 ## Leave
 

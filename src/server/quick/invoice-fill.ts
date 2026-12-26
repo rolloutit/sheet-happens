@@ -1,3 +1,4 @@
+import { shiftDateValue } from "@/src/lib/leave-days";
 import { roundMoney } from "@/src/server/cost-split/rounding";
 import type { InvoiceDays } from "@/src/server/invoices/invoice-dates";
 import { normalizeTypography } from "@/src/server/invoices/invoice-number";
@@ -10,8 +11,8 @@ import type { WantedInvoice } from "./invoice-lines";
 import type { QuickExpenseChange } from "./writer";
 
 /**
- * What QUiCK did not read from an invoice we uploaded, filled in from the accepted invoice. Only what is
- * empty: a value that is there was read by QUiCK or entered by somebody.
+ * What QUiCK did not read from an invoice we uploaded, filled in from the accepted invoice. An amount
+ * that is there stays: it was read by QUiCK or entered by somebody. So does a day, unless it was misread.
  */
 
 /** The VAT rates of the countries around are all in here. */
@@ -77,15 +78,57 @@ export function withAmounts(
 export const lacksDays = ({ issuedOn, fulfilledOn, dueOn }: QuickExpenseDetail) =>
   issuedOn === null || fulfilledOn === null || dueOn === null;
 
-export function planDays(expense: QuickExpenseDetail, days: InvoiceDays): QuickExpenseChange {
-  const change: QuickExpenseChange = {};
-  // QUiCK shows it as `issued_at`, and takes it under this name.
-  if (expense.issuedOn === null && days.issuedOn) change.created_at = noonOf(days.issuedOn);
-  if (expense.fulfilledOn === null && days.performedOn) {
-    change.fulfilled_at = noonOf(days.performedOn);
-  }
-  if (expense.dueOn === null && days.dueOn) change.due_at = noonOf(days.dueOn);
-  return change;
+/** What is entered for an invoice that does not say when to pay, from the day of issue. */
+const DEFAULT_TERM_DAYS = 15;
+
+/**
+ * The days to write. QUiCK sometimes swaps the day and the month, or enters one day of the invoice as all
+ * three. With `correct`, such a day gives way to what the invoice clearly says. One the invoice does not
+ * say is replaced only when it cannot be right, is the same as another one that was misread, or all three
+ * are the same: then QUiCK had only one to enter.
+ */
+export function planDays(
+  expense: QuickExpenseDetail,
+  days: InvoiceDays,
+  /** Null leaves what is there. Otherwise when the work began, and by when the invoice was issued. */
+  correct: { since: string; uploadedOn: string } | null = null,
+): QuickExpenseChange {
+  const { issuedOn: issued, fulfilledOn: fulfilled, dueOn: due } = expense;
+  const isOneDay = issued !== null && issued === fulfilled && issued === due;
+  const misread = new Set<string>();
+  const plan = (there: string | null, own: string | null, isWrong: (day: string) => boolean) => {
+    if (own === null || there === own) return null;
+    if (there === null) return own;
+    if (!correct || !(misread.has(there) || isWrong(there))) return null;
+    misread.add(there);
+    return own;
+  };
+
+  const issuedOn = plan(expense.issuedOn, days.issuedOn, () => true);
+  // While QUiCK shows another day of issue, nothing is counted from ours.
+  const isSureOfIssue = issuedOn !== null || expense.issuedOn === days.issuedOn;
+  const byDefault =
+    days.hasNoTerm && days.issuedOn && isSureOfIssue
+      ? shiftDateValue(days.issuedOn, DEFAULT_TERM_DAYS)
+      : null;
+  const dueOn = plan(
+    expense.dueOn,
+    days.dueOn ?? byDefault,
+    (day) => days.dueOn !== null || isOneDay || day < days.issuedOn!,
+  );
+  // Work that goes on may count as done on the day it is to be paid.
+  const latest = [correct?.uploadedOn ?? "", dueOn ?? expense.dueOn ?? ""].sort().at(-1)!;
+  const performedOn = plan(
+    expense.fulfilledOn,
+    days.performedOn,
+    (day) => days.isPerformanceSaid || isOneDay || day < correct!.since || day > latest,
+  );
+  return {
+    // QUiCK shows it as `issued_at`, and takes it under this name.
+    ...(issuedOn && { created_at: noonOf(issuedOn) }),
+    ...(performedOn && { fulfilled_at: noonOf(performedOn) }),
+    ...(dueOn && { due_at: noonOf(dueOn) }),
+  };
 }
 
 /**

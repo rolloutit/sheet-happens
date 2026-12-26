@@ -248,7 +248,7 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         ### Invoice upload
 
         - Upload the invoice only after timesheet approval.
-        - Enter invoice metadata, including invoice number, net amount (without VAT), issue date, and currency.
+        - Enter invoice metadata, including the invoice number (not your bank account number), net amount (without VAT), issue date, and currency.
         - Review the rendered PDF preview before submitting the invoice step.
         - The metadata is helpful, but the PDF remains the legal document.
 
@@ -601,6 +601,25 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - Both are saved together. If one is refused, neither is saved.
         - A change can be entered ahead of time and takes effect on its date.
         - Employees have one internal rate for every project, so theirs is changed as the default rate.
+
+        ### Base salaries from the payslips
+
+        - When somebody has no base salary, the **Base salaries and amendments** tab shows **Fill in from payslips**.
+        - The amount is the contracted base salary on the latest payslip. Bonuses, allowances and sick days do not change it.
+        - It starts on the first day of the month whose payslip shows this amount first. If the oldest payslip shows it too, it may have started earlier: change the date then. For somebody hired in that month it is the day they started.
+        - After a raise the earlier salary is not saved. Add it afterwards with **Manage** (**Add the earlier salary**), because the contract amendment and the reports of the earlier months need it.
+        - Every line can be corrected, and only the salaries of the ticked people are saved, all at once.
+        - For somebody without a readable payslip, use **Enter salary**.
+
+        ### When an employee leaves
+
+        - Open the person's page and press **End employment**. It is there for employees only; the archive window links to it, too.
+        - Choose a **mutual agreement** or a **notice by the employer**. The form writes the Hungarian text, which can still be edited, then finished and downloaded as Word or PDF.
+        - Company details are general settings and are asked for once. The name, address, tax identifier, job title and first day are kept with the person, and what is missing is offered from their latest payslip.
+        - A notice needs reasons. Say what happened, when, and why it leads to a dismissal: in court the company has to prove it, and nothing can be added later.
+        - The form counts the notice period, the release from work and the severance pay. Check them with payroll, and have an employment lawyer look at the text.
+        - Upload the signed copy on the same page.
+        - The document does not end the work schedule and does not archive the person. Do both separately after the last working day.
 
         ### Currency rules
 
@@ -998,7 +1017,7 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         ### Számlafeltöltés
 
         - Számlát csak jóváhagyott timesheet után tölts fel.
-        - Add meg a számla metaadatait, például számlaszámot, nettó (ÁFA nélküli) összeget, kiállítási dátumot és pénznemet.
+        - Add meg a számla metaadatait, például a számla sorszámát (nem a bankszámlaszámodat), nettó (ÁFA nélküli) összeget, kiállítási dátumot és pénznemet.
         - Beküldés előtt ellenőrizd a renderelt PDF előnézetet.
         - A metadata hasznos, de a PDF marad a jogi dokumentum.
 
@@ -1352,6 +1371,25 @@ const manualTopics: Record<HelpLocale, ManualTopic[]> = {
         - A kettőt egyszerre mentjük. Ha az egyik nem menthető, a másik sem változik.
         - A változás előre is beírható, és a megadott napon lép életbe.
         - Az alkalmazottnak egy belső óradíja van minden projektre, ezért azt a központi óradíjnál kell módosítani.
+
+        ### Alapbérek a bérjegyzékekből
+
+        - Ha valakinek nincs megadva az alapbére, az **Alapbérek és szerződésmódosítások** fülön megjelenik a **Kitöltés a bérjegyzékekből** gomb.
+        - Az összeg a legutóbbi bérjegyzék besorolási bére. A jutalom, a pótlék és a betegség nem változtat rajta.
+        - A kezdő nap annak a hónapnak az első napja, amelyik bérjegyzéken először szerepel ennyi. Ha a legrégebbin is ennyi volt, akkor korábban is kezdődhetett: ilyenkor írd át a dátumot. Aki abban a hónapban lépett be, annál a belépés napja áll ott.
+        - Ha emelés volt, a korábbi alapbér nem mentődik el. Add meg utána a **Kezelés** gombbal (**Korábbi alapbér megadása**), mert a szerződésmódosításhoz és a korábbi hónapok riportjához is kell.
+        - Minden sor átírható, és csak a kipipált emberek bére mentődik el, egyszerre.
+        - Akinek nincs olvasható bérjegyzéke, annál az **Alapbér megadása** gombbal írhatod be.
+
+        ### Ha egy alkalmazott távozik
+
+        - Nyisd meg a személy oldalát, és nyomd meg a **Munkaviszony megszüntetése** gombot. Csak alkalmazottnál látszik, és az archiválás ablaka is ide vezet.
+        - Válassz: **közös megegyezés** vagy **munkáltatói felmondás**. Az űrlap elkészíti a magyar szöveget, amelyet még átírhatsz, majd lezárhatsz, és letölthetsz Wordben vagy PDF-ben.
+        - A cégadatok általános beállítások, egyszer kell megadni őket. A név, a lakcím, az adóazonosító, a munkakör és az első munkanap a személynél marad meg, és ami hiányzik, azt az utolsó bérjegyzékéből ajánljuk fel.
+        - A felmondást indokolni kell. Írd le, mi történt, mikor, és miért vezet felmondáshoz: a perben ezt a cégnek kell bizonyítania, és később új indok már nem adható hozzá.
+        - Az űrlap kiszámolja a felmondási időt, a felmentést és a végkielégítést. Egyeztesd a bérszámfejtővel, a szöveget pedig nézesd meg munkajogásszal.
+        - Az aláírt példányt ugyanezen az oldalon töltheted fel.
+        - Az okirat nem zárja le a munkarendet, és nem archiválja a személyt. Mindkettőt külön kell megtenni az utolsó munkanap után.
 
         ### Pénznem szabályok
 

@@ -1,6 +1,6 @@
 import { checkInvoiceDates } from "./invoice-dates";
 import { checkInvoiceItems, type InvoicedHours } from "./invoice-items";
-import { normalizeTypography } from "./invoice-number";
+import { isBankAccountNumber, normalizeTypography } from "./invoice-number";
 import { fold, hasAmount, plainLetters } from "./invoice-text";
 
 /** `unknown`: the app has nothing to compare with, which is not the same as a fault on the invoice. */
@@ -54,6 +54,8 @@ export function checkInvoiceText(
 
   return {
     ...checkInvoiceIdentity(rawText, expected),
+    // One given by mistake is on the invoice too.
+    ...(isBankAccountNumber(expected.invoiceNumber) && { invoiceNumber: "missing" as const }),
     ...checkInvoiceDates(plain, expected),
     ...checkInvoiceItems(plain, expected),
   };

@@ -7,10 +7,13 @@ import { contractFieldKeys } from "@/src/lib/contracts";
 import { buildAmendmentContent } from "@/src/server/contracts/amendment-content";
 import { buildOrderContent } from "@/src/server/contracts/order-content";
 import type { ContractForEditing } from "@/src/server/contracts";
+import { buildTerminationContent } from "@/src/server/contracts/termination-content";
 import {
   amendmentDetails,
   amendmentValues,
+  noticeInput,
   orderDetails,
+  terminationDetails,
 } from "@/src/server/contracts/test-support";
 
 const actions = vi.hoisted(() => ({
@@ -18,7 +21,8 @@ const actions = vi.hoisted(() => ({
   saveContractAction: vi.fn(),
   saveContractDetailsAction: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push }) }));
 vi.mock("../actions", () => actions);
 
 const { ContractEditorClient } = await import("./ContractEditorClient");
@@ -44,6 +48,7 @@ function orderWith(taxNumber: string | null): ContractForEditing {
       details,
       missing: taxNumber ? [] : ["contractor.taxNumber"],
       suggestions: {},
+      quickPartner: null,
     },
   };
 }
@@ -61,7 +66,8 @@ it("keeps the details from the form when the text cannot be saved", async () => 
   fireEvent.click(screen.getByRole("button", { name: "I checked it" }));
   fireEvent.click(screen.getByRole("button", { name: "Fill in missing details" }));
   const dialog = within(screen.getByRole("dialog"));
-  fireEvent.change(dialog.getByRole("textbox"), { target: { value: "99-TAX" } });
+  const contractor = within(dialog.getByRole("region", { name: "The subcontractor" }));
+  fireEvent.change(contractor.getByRole("textbox"), { target: { value: "99-TAX" } });
   fireEvent.click(dialog.getByRole("button", { name: "Save details" }));
 
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -83,7 +89,7 @@ it("shows an amendment in its one language, without what belongs to a project", 
     content: { hu: buildAmendmentContent(amendmentDetails) },
     form: {
       ...{ fields: [...contractFieldKeys("amendment")], details: amendmentDetails },
-      ...{ missing: [], suggestions: {} },
+      ...{ missing: [], suggestions: {}, quickPartner: null },
     },
   };
   const { unmount } = render(
@@ -107,4 +113,29 @@ it("shows an amendment in its one language, without what belongs to a project", 
       expect.objectContaining({ checkLanguage: null, content: { hu: expect.anything() } }),
     ),
   );
+});
+
+it("takes the dates of a termination from its form, and goes back there with the text saved", async () => {
+  actions.saveContractAction.mockResolvedValue({ status: "success", data: { revision: 2 } });
+  const notice: ContractForEditing = {
+    ...orderWith("1"),
+    ...{ kind: "employerNotice", languages: ["hu"], checkLanguage: null },
+    ...{ projectName: null, assignmentId: null },
+    values: { ...amendmentValues, fee: null, previousFee: null, effectiveFrom: "2027-02-14" },
+    content: { hu: buildTerminationContent(terminationDetails, noticeInput) },
+    form: {
+      ...{ fields: [...contractFieldKeys("employerNotice")], details: terminationDetails },
+      ...{ missing: [], suggestions: {}, quickPartner: null },
+    },
+  };
+  const { container } = render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <ContractEditorClient initialContract={notice} />
+    </NextIntlClientProvider>,
+  );
+  expect(container.querySelector('input[type="date"]')).toBeNull();
+  expect(screen.queryByLabelText(/date/i)).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Back to the form" }));
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/people/m1/termination"));
 });

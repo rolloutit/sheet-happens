@@ -8,7 +8,9 @@ import type { AmendmentStatusRow, ContractSummary, OrderStatusRow } from "@/src/
 
 const actions = vi.hoisted(() => ({
   getPayChangeContextAction: vi.fn(() => new Promise(() => {})),
+  getSalaryProposalsAction: vi.fn(),
   removeBaseSalaryAction: vi.fn(),
+  saveFirstSalariesAction: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("@/app/admin/contracts/actions", () => ({}));
@@ -139,5 +141,54 @@ describe("the list of salaries and amendments", () => {
     await waitFor(() => expect(screen.getByText("Gone.")).toBeVisible());
     expect(actions.removeBaseSalaryAction).toHaveBeenCalledWith("s2");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("fills in the missing salaries from the payslips, and saves nothing by itself", async () => {
+    const missing = amendmentRow({
+      ...{ ...employee, salary: null, effectiveFrom: null, state: "unknown", periods: [] },
+      ...{ memberId: "m9", memberName: "Nagy Béla" },
+    });
+    const first = { memberId: "m9", validFrom: "2026-04-01", amount: "654321" };
+    actions.getSalaryProposalsAction.mockResolvedValue({
+      status: "success",
+      data: [
+        {
+          ...{ memberId: "m9", memberName: "Nagy Béla", status: "found" },
+          salary: {
+            ...{ amount: "654321.00", currencyCode: "HUF", month: "2026-11" },
+            ...{ validFrom: first.validFrom, basis: "change", isUnpaid: false },
+          },
+        },
+      ],
+    });
+    actions.saveFirstSalariesAction
+      .mockResolvedValueOnce({ status: "error", message: "Refused." })
+      .mockResolvedValueOnce({ status: "success", message: "Saved." });
+    renderSection([amendmentRow(employee), missing]);
+    expect(screen.getByText(/^1 employee has no base salary/)).toBeVisible();
+    expect(actions.getSalaryProposalsAction).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Fill in from payslips" }));
+    const save = await screen.findByRole("button", { name: "Save 1 salary" });
+    expect(actions.saveFirstSalariesAction).not.toHaveBeenCalled();
+    fireEvent.click(save);
+    // What was corrected stays there after a refusal.
+    expect(await screen.findByText("Refused.")).toBeVisible();
+    // The refusal shows a moment before the button can be pressed again.
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save 1 salary" })).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save 1 salary" }));
+    expect(await screen.findByText("Saved.")).toBeVisible();
+    expect(actions.saveFirstSalariesAction).toHaveBeenLastCalledWith([first]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("offers no payslips when everybody has a salary, or had one before being hired again", () => {
+    const hiredAgain = amendmentRow({
+      ...{ ...employee, salary: null, effectiveFrom: null, state: "unknown", memberId: "m9" },
+    });
+    renderSection([amendmentRow(employee), hiredAgain]);
+    expect(screen.queryByRole("button", { name: "Fill in from payslips" })).toBeNull();
   });
 });

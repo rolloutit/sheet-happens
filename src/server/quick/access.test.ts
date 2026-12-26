@@ -33,6 +33,8 @@ describe("who can reach QUiCK", () => {
       "app/admin/reports/quick/page.tsx",
       "app/admin/reports/quick/pairing/page.tsx",
       "app/admin/reports/quick/payslips/page.tsx",
+      // Asks who the business of one contractor is, for their order.
+      "src/server/contracts/details.ts",
       // Only asks which cost type the rest of a salary goes to, and is admin only itself.
       "src/server/margin/margin.ts",
       // Runs the queue, and gets nothing back but how many were sent.
@@ -43,6 +45,7 @@ describe("who can reach QUiCK", () => {
     const importsOf = (name: string) =>
       files.find(({ file }) => file === name)!.source.match(/"@\/src\/server\/quick[^"]*"/g);
     expect(importsOf("src/server/margin/margin.ts")).toEqual(['"@/src/server/quick/rest-targets"']);
+    expect(importsOf("src/server/contracts/details.ts")).toContain('"@/src/server/quick/partners"');
     for (const file of [
       "src/server/notifications/dispatcher.ts",
       "src/server/timesheets/admin-review.ts",

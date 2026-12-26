@@ -30,4 +30,12 @@ export {
   type OrderTarget,
 } from "./orders";
 export type { ContractSummary } from "./records";
+export {
+  createTermination,
+  getTerminationForm,
+  saveDetailsForLeaver,
+  terminationSchema,
+  type TerminationDocument,
+  type TerminationForm,
+} from "./terminations";
 export { createSignedCopyReadUrl, removeSignedCopy, uploadSignedCopy } from "./signed-copies";

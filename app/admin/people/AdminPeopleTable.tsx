@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Route } from "next";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useCallback, useState, useTransition } from "react";
 
@@ -48,7 +49,7 @@ import { Input } from "@/src/components/ui/Input";
 import { Pager } from "@/src/components/ui/Pager";
 import type { MemberPreferenceOptions } from "@/src/lib/member-preferences";
 import { usePickerLabels } from "@/src/i18n/picker-labels";
-import { personHref } from "@/src/lib/person-links";
+import { personHref, personLinks } from "@/src/lib/person-links";
 import { useHistoryParam } from "@/src/lib/use-history-param";
 import { deleteSearchParamValue, setSearchParamList } from "@/src/lib/search-params";
 import { cn } from "@/src/lib/utils";
@@ -317,6 +318,7 @@ export function AdminPeopleTable({
                 setMessage(null);
               }}
               anonymized={Boolean(getAdminPersonRow(rows, row)?.anonymized)}
+              hasKeptTermination={Boolean(getAdminPersonRow(rows, row)?.hasKeptTermination)}
               onAnonymize={() => {
                 setAnonymizingMember(getAdminPersonRow(rows, row));
                 setMessage(null);
@@ -349,6 +351,7 @@ export function AdminPeopleTable({
       />
       <ArchiveMemberDialog
         member={archivingMember}
+        isEmployee={archivingMember?.profileValue === "EMPLOYEE"}
         pending={archivingMember ? isPending(archivingMember, "archive") : false}
         onOpenChange={(open) => {
           if (!open) setArchivingMember(null);
@@ -629,6 +632,7 @@ function PersonActionsMenu({
   onArchive,
   onChangePay,
   anonymized,
+  hasKeptTermination,
   onAnonymize,
 }: {
   row: PersonTableRow;
@@ -645,13 +649,25 @@ function PersonActionsMenu({
   onArchive: () => void;
   onChangePay: () => void;
   anonymized: boolean;
+  hasKeptTermination: boolean;
   onAnonymize: () => void;
 }) {
   const t = useTranslations("AdminPeople");
   const tPay = useTranslations("ClientBilling.dialog");
 
-  // Nothing is left to do with a pseudonym.
-  if (anonymized) return null;
+  // Nothing is left to do with a pseudonym, but its papers have to be found while they are kept.
+  if (anonymized) {
+    return hasKeptTermination ? (
+      <Button asChild variant="link" size="sm">
+        <Link
+          href={personLinks.termination(row.id)}
+          aria-label={`${t("actions.keptDocuments")}: ${row.name}`}
+        >
+          {t("actions.keptDocuments")}
+        </Link>
+      </Button>
+    ) : null;
+  }
 
   if (row.state === "locked") {
     return (

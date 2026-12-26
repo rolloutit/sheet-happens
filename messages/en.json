@@ -1011,6 +1011,7 @@
       "invoicePdfRequired": "Only PDF invoices can be uploaded.",
       "invoiceNumberRequired": "Enter the invoice number.",
       "invoiceNumberUsed": "You already used this invoice number on an earlier invoice. Every invoice needs a number of its own.",
+      "invoiceNumberIsAccount": "This is a bank account number. Enter the number of the invoice as it stands on the PDF, for example: E-AB-2026-5.",
       "invoiceAmountInvalid": "Enter a valid positive invoice amount.",
       "invoiceCancellationAmountInvalid": "The cancellation invoice amount must be the negative amount of the rejected invoice.",
       "invoiceCancellationCurrencyInvalid": "The cancellation invoice currency must match the rejected invoice currency.",
@@ -1079,7 +1080,8 @@
       "cancellationDescription": "Upload the cancellation invoice for the rejected invoice first.",
       "replacementDescription": "The cancellation invoice is uploaded. Upload the corrected invoice.",
       "invoiceNumber": "Invoice number",
-      "invoiceNumberPlaceholder": "Invoice number",
+      "invoiceNumberPlaceholder": "For example: E-AB-2026-5",
+      "invoiceNumberHint": "The invoice's own number, as it stands on the PDF. Not your bank account number.",
       "declaredAmount": "Invoice amount",
       "netAmount": "Net invoice amount",
       "netAmountHint": "Without VAT, as on the approved timesheet.",
@@ -1148,6 +1150,7 @@
       "invoicePdfRequired": "Only PDF invoices can be uploaded.",
       "invoiceNumberRequired": "Enter the invoice number.",
       "invoiceNumberUsed": "You already used this invoice number on an earlier invoice. Every invoice needs a number of its own.",
+      "invoiceNumberIsAccount": "This is a bank account number. Enter the number of the invoice as it stands on the PDF, for example: E-AB-2026-5.",
       "invoiceAmountInvalid": "Enter a positive invoice amount.",
       "invoiceCurrencyInvalid": "The invoice currency is not supported.",
       "invoiceStorageMissing": "Invoice storage is not configured for this environment.",
@@ -1560,6 +1563,7 @@
       "resetAuthenticator": "Reset authenticator",
       "deactivate": "Deactivate",
       "reactivate": "Reactivate",
+      "keptDocuments": "Documents kept",
       "restoreAccount": "Restore account",
       "archive": "Archive",
       "cancel": "Cancel",
@@ -1572,7 +1576,8 @@
       "title": "Archive member?",
       "titleNamed": "Archive {name}?",
       "description": "This blocks future app access and revokes active sessions, but keeps historical records for reporting, invoices, payslips, and audit history.",
-      "warning": "This is not GDPR erasure. To erase personal data, anonymize the member after archiving."
+      "warning": "This is not GDPR erasure. To erase personal data, anonymize the member after archiving.",
+      "termination": "If their employment ends now, too, <link>create the document for it</link>."
     },
     "anonymizeDialog": {
       "title": "Anonymize {name}?",
@@ -1680,6 +1685,7 @@
   "PersonPage": {
     "back": "Back to people",
     "edit": "Edit details",
+    "termination": "End employment",
     "archived": {
       "title": "Archived person",
       "since": "Archived on {date}",
@@ -2379,6 +2385,32 @@
       "previousSalary": "Earlier gross monthly salary",
       "previousFrom": "Since when"
     },
+    "payslipSalaries": {
+      "notice": "{count, plural, one {# employee has no base salary entered.} other {# employees have no base salary entered.}} We can fill it in from the latest payslips, and you only have to check it.",
+      "open": "Fill in from payslips",
+      "title": "Base salaries from the payslips",
+      "description": "The gross monthly base salary on the payslip, without bonuses and allowances. Check it, correct it where needed, and save it all at once. Nothing changes until you save.",
+      "loading": "Reading the payslips. This can take half a minute...",
+      "retry": "Try again",
+      "close": "Close",
+      "cancel": "Cancel",
+      "save": "{count, plural, =0 {Save salaries} one {Save # salary} other {Save # salaries}}",
+      "empty": "Every employee has a base salary already.",
+      "source": "Payslip of {month}",
+      "basis": {
+        "change": "It has been this much since the date given, and was another amount before. That one is not saved here: add it under Manage afterwards, because the amendment needs it.",
+        "employment": "It has been this much since the first day of employment.",
+        "first_payslip": "The payslips show this much since the date given. If it started earlier, change the date."
+      },
+      "unpaid": "Nothing was paid in the month of this payslip, for example because of unpaid leave. If you save it, the reports count it as a cost.",
+      "amount": "Gross monthly salary ({currency})",
+      "from": "From",
+      "amountInvalid": "Enter an amount above zero.",
+      "notFoundTitle": "Enter these yourself",
+      "notFoundHint": "Close this window and choose Enter salary next to the name.",
+      "unreadable": "no monthly base salary can be read from the payslip of {month}",
+      "noPayslip": "has no payslip uploaded"
+    },
     "rates": {
       "title": "Client rates",
       "description": "What the client pays per hour, by person and project. Only admins see this. A change can be entered ahead of time.",
@@ -2452,7 +2484,8 @@
       "clientRateRemoved": "The client rate is removed.",
       "feeAdded": "The instalment is added.",
       "feeRemoved": "The instalment is removed.",
-      "salaryRemoved": "The salary is removed."
+      "salaryRemoved": "The salary is removed.",
+      "salariesAdded": "{count, plural, one {# salary is saved.} other {# salaries are saved.}}"
     },
     "errors": {
       "loadFailed": "The rates could not be loaded. Try again.",
@@ -2477,7 +2510,9 @@
       "salary_not_an_employee": "Only employees can have a base salary.",
       "salary_unchanged": "The salary is already this much on that day.",
       "salary_previous_known": "The earlier salary is already known. Open this window again.",
-      "salary_previous_invalid": "The earlier salary has to start before the new one and be a different amount."
+      "salary_previous_invalid": "The earlier salary has to start before the new one and be a different amount.",
+      "salary_already_known": "Somebody has entered the salary of one of them meanwhile. Close this window and open it again.",
+      "salary_nothing_chosen": "Choose at least one person."
     },
     "perMonth": "{amount}/month"
   },
@@ -2499,7 +2534,8 @@
         "representativeTitleEn": "Title of the representative in English",
         "contactName": "Name of the contact",
         "contactEmail": "Email of the contact",
-        "signingPlace": "Place of signing"
+        "signingPlace": "Place of signing",
+        "handoverPlace": "Where work equipment is handed over"
       },
       "contractor": {
         "businessName": "Business name",
@@ -2540,7 +2576,9 @@
       "hints": {
         "list": "One item per line.",
         "clientName": "Leave it blank to keep the client off the order.",
-        "optional": "Optional."
+        "optional": "Optional.",
+        "handoverPlace": "Leave it blank for the registered office.",
+        "employmentStart": "Check it against the employment contract: the notice period and the severance pay depend on it."
       },
       "employee": {
         "legalName": "Full name",
@@ -2549,13 +2587,16 @@
         "motherName": "Mother's name",
         "socialSecurityNumber": "Social security number (TAJ)",
         "taxIdentifier": "Tax identifier",
-        "contractDate": "Date of the employment contract"
+        "contractDate": "Date of the employment contract",
+        "address": "Home address",
+        "jobTitle": "Job title in Hungarian",
+        "employmentStart": "First day of employment"
       }
     },
     "details": {
-      "titleMissing": "Missing details for the {kind, select, amendment {amendment} other {order}}",
+      "titleMissing": "Missing details for the {kind, select, amendment {amendment} mutualTermination {agreement} employerNotice {notice} other {order}}",
       "titleAll": "Details for the {kind, select, amendment {amendments} other {orders}}",
-      "descriptionMissing": "You only give these once; the next {kind, select, amendment {amendment} other {order}} will not ask for them. Leave blank what you don't know yet.",
+      "descriptionMissing": "{kind, select, amendment {You only give these once; the next amendment will not ask for them.} mutualTermination {You only give these once.} employerNotice {You only give these once.} other {You only give these once; the next order will not ask for them.}} Leave blank what you don't know yet.",
       "descriptionAll": "{subject}. A change applies to new {kind, select, amendment {amendments} other {orders}}; the text of drafts already started stays as it is.",
       "choose": "Choose",
       "emailInvalid": "This is not a valid email address.",
@@ -2566,7 +2607,13 @@
       "socialSecurityNumberInvalid": "This is not a valid TAJ number. Check its 9 digits.",
       "taxIdentifierInvalid": "This is not a valid tax identifier. Check its 10 digits.",
       "show": "Show",
-      "showFor": "Show: {field}"
+      "showFor": "Show: {field}",
+      "fromSettings": "From Settings",
+      "companyHint": "These are the details in Settings → Company details. What you change here applies to every new order and amendment.",
+      "fromQuick": "The details of the business are filled in from QUiCK ({partner}). Check them before you save.",
+      "standardTerms": "Standard terms",
+      "filledIn": "Already filled in",
+      "blanks": "{count, plural, one {# detail missing} other {# details missing}}"
     },
     "list": {
       "title": "{kind, select, amendment {Base salaries and amendments} other {Orders}}",
@@ -2645,11 +2692,11 @@
       "removeSalaryConfirm": "Remove salary"
     },
     "upload": {
-      "title": "Upload signed {kind, select, amendment {amendment} other {order}}",
-      "description": "{subject}: {pay}, from {date}.",
+      "title": "Upload signed {kind, select, amendment {amendment} mutualTermination {agreement} employerNotice {notice} other {order}}",
+      "description": "{kind, select, mutualTermination {{subject}: the last day of employment is {date}.} employerNotice {{subject}: the last day of employment is {date}.} other {{subject}: {pay}, from {date}.}}",
       "file": "Signed PDF",
       "fileHint": "PDF, up to 10 MB.",
-      "confirm": "I checked: the PDF also says {pay} and {date}.",
+      "confirm": "{kind, select, mutualTermination {I checked: the PDF also gives {date} as the last day of employment, and both parties have signed it.} employerNotice {I checked: the PDF also gives {date} as the last day of employment, and the employer has signed it.} other {I checked: the PDF also says {pay} and {date}.}}",
       "submit": "Upload",
       "cancel": "Cancel",
       "close": "Close"
@@ -2665,12 +2712,12 @@
       "close": "Close"
     },
     "editor": {
-      "eyebrow": "{kind, select, amendment {Employment contract amendment} other {Order}}",
+      "eyebrow": "{kind, select, amendment {Employment contract amendment} mutualTermination {Mutual agreement} employerNotice {Notice by the employer} other {Order}}",
       "title": "{subject}",
-      "back": "Back to rates and pay",
-      "intro": "Click into the text and change it. Locked amounts and dates come from the {kind, select, amendment {salary} other {rate}} and cannot be changed here.",
-      "introFinished": "This {kind, select, amendment {amendment} other {order}} is finished and its text no longer changes. To change something, create a new version of it.",
-      "introVoid": "This {kind, select, amendment {amendment} other {order}} is void. You can only read its text.",
+      "back": "{kind, select, mutualTermination {Back to ending the employment} employerNotice {Back to ending the employment} other {Back to rates and pay}}",
+      "intro": "{kind, select, mutualTermination {Read it through. Click into the text to change it; the locked dates are changed in the form.} employerNotice {Read it through, above all the reasons. Click into the text to change it; the locked dates are changed in the form.} amendment {Click into the text and change it. Locked amounts and dates come from the salary and cannot be changed here.} other {Click into the text and change it. Locked amounts and dates come from the rate and cannot be changed here.}}",
+      "introFinished": "This {kind, select, amendment {amendment} mutualTermination {agreement} employerNotice {notice} other {order}} is finished and its text no longer changes. To change something, create a new version of it.",
+      "introVoid": "This {kind, select, amendment {amendment} mutualTermination {agreement} employerNotice {notice} other {order}} is void. You can only read its text.",
       "languages": "Language of the order",
       "hu": "Hungarian",
       "en": "English",
@@ -2693,8 +2740,8 @@
       "keepTerms": "Remember the project's text",
       "keepTermsHint": "The next orders of this project will start with this text.",
       "finish": "Finish and download",
-      "finishTitle": "Is the {kind, select, amendment {amendment} other {order}} ready?",
-      "finishBody": "Once finished, the text and the amount no longer change, and you can download it as Word or PDF. A later change makes a new version.",
+      "finishTitle": "Is the {kind, select, amendment {amendment} mutualTermination {agreement} employerNotice {notice} other {order}} ready?",
+      "finishBody": "Once finished, the text no longer changes, and you can download it as Word or PDF. A later change makes a new version.",
       "finishConfirm": "Finish",
       "downloads": "Download",
       "download": {
@@ -2717,14 +2764,15 @@
       "withdrawFinished": "Make void",
       "withdrawDraftTitle": "Delete the draft?",
       "withdrawDraftBody": "The text of the draft is lost for good.",
-      "withdrawFinishedTitle": "Make the {kind, select, amendment {amendment} other {order}} void?",
-      "withdrawFinishedBody": "A signed copy can no longer be uploaded to it. {kind, select, amendment {The salary will need a new amendment.} other {The rate will need a new order.}}",
+      "withdrawFinishedTitle": "Make the {kind, select, amendment {amendment} mutualTermination {agreement} employerNotice {notice} other {order}} void?",
+      "withdrawFinishedBody": "A signed copy can no longer be uploaded to it. {kind, select, amendment {The salary will need a new amendment.} mutualTermination {If it has been signed, it may still be valid: only do this if it was never handed over.} employerNotice {If it has been handed over, it may still be valid: only do this if it was not.} other {The rate will need a new order.}}",
       "cancel": "Cancel",
-      "close": "Close"
+      "close": "Close",
+      "reopenForm": "Back to the form"
     },
     "sheet": {
       "label": {
-        "hu": "{kind, select, amendment {Text of the amendment} other {Hungarian text of the order}}",
+        "hu": "{kind, select, amendment {Text of the amendment} mutualTermination {Text of the agreement} employerNotice {Text of the notice} other {Hungarian text of the order}}",
         "en": "English text of the order"
       },
       "textOf": "{place}, text {number}",
@@ -2735,7 +2783,7 @@
       "partyRole": "Role of party {number}",
       "rowLabel": "Name of row {number}",
       "unnamedRow": "Row {number}",
-      "locked": "{kind, select, amendment {Comes from the salary and cannot be changed here} other {Comes from the rate and cannot be changed here}}",
+      "locked": "{kind, select, amendment {Comes from the salary and cannot be changed here} mutualTermination {Can be changed in the form} employerNotice {Can be changed in the form} other {Comes from the rate and cannot be changed here}}",
       "gap": "Missing: {field}",
       "moveUp": "Move {row} up",
       "moveDown": "Move {row} down",
@@ -2746,7 +2794,8 @@
       "introduction": "Opening text",
       "clause": "Clause {number}",
       "removeClause": "Remove clause {number}",
-      "addClause": "Add clause"
+      "addClause": "Add clause",
+      "middle": "Paragraph {number}"
     },
     "success": {
       "detailsSaved": "The details are saved.",
@@ -2765,18 +2814,182 @@
       "not_a_draft": "This document is finished. Create a new version to change it.",
       "wrong_status": "This document has changed in the meantime. Refresh the page.",
       "gaps_left": "Some details are still missing from the text. Fill them in first.",
-      "value_missing": "The amount and the dates cannot be left out of the text.",
+      "value_missing": "The amount and the locked dates cannot be left out of the text.",
       "invalid_content": "The text could not be saved. Reload the page.",
       "invalid_field": "One of the details is wrong or too long. Check the form.",
       "invalid_date": "Choose a valid date.",
       "file_type": "Only a PDF can be uploaded.",
       "file_size": "The file is too large. The limit is 10 MB.",
-      "not_confirmed": "Confirm that the amount and the date match.",
+      "not_confirmed": "Confirm that you have checked the uploaded copy.",
       "render_failed": "The PDF could not be made. Try again.",
       "failed": "That did not work. Try again.",
-      "not_an_employee": "Contract amendments can only be made for employees.",
+      "not_an_employee": "This document can only be made for employees.",
       "no_salary_change": "The salary does not change on this day. Refresh the page.",
-      "invalid_identifier": "The TAJ number or the tax identifier is wrong. Check the digits."
+      "invalid_identifier": "The TAJ number or the tax identifier is wrong. Check the digits.",
+      "draft_open": "There is already a draft that ends this person's employment. Finish or delete it first.",
+      "invalid_dates": "The dates contradict each other or the law. Check them.",
+      "reason_missing": "A notice needs detailed reasons.",
+      "law_not_confirmed": "Confirm that no ban on dismissal applies."
+    }
+  },
+  "Termination": {
+    "kept": "The personal data of this person has been deleted. The documents made before are kept, and no new one can be made.",
+    "backToPeople": "Back to people",
+    "title": "End employment: {name}",
+    "back": "Back to the person",
+    "intro": "The form writes the text of the document. You can still change it before you download it as Word or PDF. The document is in Hungarian.",
+    "lawyer": "The template follows the Hungarian Labour Code as in force in December 2026, but it is not legal advice. Have an employment lawyer look at it before you hand it over, above all a notice.",
+    "after": "Creating the document does not end the work schedule and does not archive the person. Do that separately after their last working day.",
+    "documents": {
+      "title": "Documents",
+      "kind": {
+        "mutualTermination": "Mutual agreement",
+        "employerNotice": "Notice by the employer"
+      },
+      "lastDay": "Last day: {date}",
+      "version": "Version {version}",
+      "open": "Open",
+      "openSigned": "Signed PDF",
+      "upload": "Upload signed",
+      "actionFor": "{action}: {document}"
+    },
+    "form": {
+      "title": "New document",
+      "titleDraft": "Details of the draft",
+      "draft": "A draft has already been started. If you write its text again from here, anything changed by hand is lost.",
+      "openDraft": "Open draft",
+      "kind": "How does the employment end?",
+      "kinds": {
+        "mutualTermination": "By mutual agreement",
+        "employerNotice": "By the employer's notice"
+      },
+      "kindHints": {
+        "mutualTermination": "Both of you want it and agree on the day. It needs no reasons, and there is no notice period or severance pay.",
+        "employerNotice": "The company decides. It needs precise reasons, the notice period applies, and after three years there is usually severance pay, too."
+      },
+      "employee": "The employee",
+      "employeeHint": "Saved with the person, so it is not asked for again.",
+      "payslip": "What was missing has been filled in from the payslip of {month}. Check it before you go on.",
+      "company": "Company details",
+      "companyHint": "A general setting: it applies to every document and is given once.",
+      "companyKnown": "The company details are on record",
+      "dates": "Dates",
+      "issuedOn": {
+        "mutualTermination": "Date of signing",
+        "employerNotice": "Day of handing it over"
+      },
+      "issuedOnHint": {
+        "mutualTermination": "This is the date on the document.",
+        "employerNotice": "This is the date on the document, and the day the notice is given."
+      },
+      "lastDay": "Last day of employment",
+      "lastWorkingDay": "Last day at work",
+      "lastWorkingDayHint": "If it is earlier, they are released from work in between, on absence pay.",
+      "noticeFrom": "First day of the notice period",
+      "noticeFromHint": "The day after handing it over at the earliest. For somebody on sick leave, only once they have recovered.",
+      "noticeDays": "Notice period (days)",
+      "noticeDaysHint": "By law it is {days} days. It can be longer by agreement.",
+      "noticeTooShort": "This is shorter than the {days} days the law gives. Only leave it so if a longer unpaid period has to be taken off the employment.",
+      "release": "Release from work",
+      "releases": {
+        "half": "For half of the notice period (the minimum)",
+        "whole": "For the whole notice period"
+      },
+      "leaveDays": "Leave to pay out (days)",
+      "leaveDaysHint": "Left blank, the text names no number.",
+      "leaveDaysKnown": "The app has {days} days left for the whole year. Enter the share due up to the last day. Left blank, the text names no number.",
+      "result": "What this comes to",
+      "resultLastDay": "Last day of employment",
+      "resultWork": "Works",
+      "resultWorkUntil": "until {date}",
+      "resultNoWork": "Not after the notice is given",
+      "resultRelease": "Released",
+      "resultReleaseFrom": "for {days} days, from {date}",
+      "resultSeverance": "Severance pay",
+      "resultMonths": "{count, plural, one {# month} other {# months}} of absence pay",
+      "resultNone": {
+        "pensioner": "None, because they are a pensioner",
+        "conduct": "None, because the reason is their conduct",
+        "ability": "None, because the reason is their ability",
+        "shortService": "None, because the employment is shorter than three years"
+      },
+      "resultHint": "Check it with payroll. Some unpaid periods longer than 30 days do not count towards the years of employment.",
+      "situation": "Special situation",
+      "situationHint": "The law asks more of a notice in these. Only choose what the person has told you.",
+      "situations": {
+        "none": "None of these",
+        "nearRetirement": "Reaches retirement age within five years",
+        "parent": "Mother of a child under three, or a father raising one alone",
+        "rehabilitation": "Receives rehabilitation benefit",
+        "pensioner": "Pensioner"
+      },
+      "reason": "Reasons",
+      "reasonIntro": "Most labour lawsuits are decided on this. The reason has to be true, clear and a sound cause for the dismissal, and in court the company has to prove it. No new reason can be added later. Write it in Hungarian.",
+      "reasonCategory": "What is the reason about?",
+      "reasonCategories": {
+        "operation": "The company's operation",
+        "conduct": "The employee's conduct",
+        "ability": "The employee's ability",
+        "health": "The employee's health"
+      },
+      "guides": {
+        "operation": "Say what has changed at the company, when and by whom it was decided, and why this work is no longer needed because of it.",
+        "conduct": "Say exactly what they did or failed to do, when, which rule or instruction they broke, whether they were warned, and what came of it.",
+        "ability": "Say which requirement they did not meet, how and when it was measured, and whether they got feedback and time to improve.",
+        "health": "Say which task they cannot do, and on which day the occupational health doctor stated it. Do not name an illness or a diagnosis."
+      },
+      "example": "Example",
+      "exampleHint": "Only a sample, do not copy it: write down the facts of your own case.",
+      "examples": {
+        "operation": "On 10 November 2026 the managing director of the Employer decided to close the in-house customer service from 1 January 2027, because an outside provider takes over its tasks. The Employee's job in customer service therefore ceases to exist, and its tasks are not needed in any other job.",
+        "conduct": "On 5 and 12 October 2026 the Employee did not come to work, without notice or proof. On 13 October 2026 the Employer warned them in writing that an absence has to be reported in advance. On 19 October 2026 the Employee was again absent without proof, so their team could not deliver the promised work that day.",
+        "ability": "The job requires closing at least 40 cases a month without help. The Employee closed 18 cases in July 2026, 21 in August and 19 in September. The Employer gave written feedback on 31 July and 31 August 2026 and assigned a colleague to train them in September, but their performance did not improve.",
+        "health": "In the opinion of the occupational health doctor of 3 November 2026 the Employee is not fit for the job of warehouse worker. The job involves regular lifting, from which the Employer cannot exempt them."
+      },
+      "reasonText": "What happened?",
+      "reasonHint": "Every new line becomes a paragraph.",
+      "reasonOptional": "Not required for a pensioner. Left blank, the text says so.",
+      "hints": {
+        "title": "Look at it again",
+        "short": "It is short. An outsider should understand what happened and why it leads to a dismissal.",
+        "noDate": "There is no date in it. Say when it happened.",
+        "vague": "It has a general phrase in it (such as loss of confidence or reorganisation). Add the facts behind it."
+      },
+      "grave": "In this situation conduct is only a reason if it is so grave that it would justify dismissal with immediate effect: a deliberate or grossly negligent, substantial breach, or behaviour that makes the employment impossible. The reasons have to show this.",
+      "otherJob": "Is there another suitable job?",
+      "otherJobHint": "In this situation notice can only be given if one of the two is true.",
+      "otherJobs": {
+        "none": "There is no suitable vacant job",
+        "declined": "We offered one, but they did not accept it"
+      },
+      "law": "Bans on dismissal",
+      "lawIntro": "The notice is unlawful if any of these applies on the day it is handed over:",
+      "lawItems": {
+        "pregnancy": "they are pregnant, or have been in human reproduction treatment for no more than six months",
+        "leave": "they are on maternity, paternity or parental leave, or on unpaid leave to care for a child",
+        "care": "they are away to care for a seriously ill relative (at most five working days a year)",
+        "reserve": "they are on active duty as a voluntary reservist",
+        "firstYear": "you agreed on up to one year without notice, and that time is not over yet",
+        "official": "they are a protected trade union official or the chair of the works council, and the consent is missing"
+      },
+      "lawPregnancy": "Do not ask about pregnancy or treatment. The person can rely on it once they tell you: if they do so after the notice, you have 15 days to withdraw it in writing.",
+      "lawScope": "This template is for an employment of indefinite duration, for somebody who is not an executive, and not for a collective redundancy.",
+      "lawConfirm": "I checked: none of the bans applies, and the template fits this case.",
+      "submit": "Write the text",
+      "submitDraft": "Write the text again",
+      "problems": {
+        "required": "This is required.",
+        "beforeIssued": "It cannot be before the date of the document.",
+        "afterLastDay": "It cannot be after the last day of employment.",
+        "beforeStart": "It cannot be before the first day of employment.",
+        "afterIssued": "It cannot be after the day of handing it over.",
+        "noticeFrom": "The day after handing it over at the earliest.",
+        "noticeDays": "It can be between 30 and {max} days.",
+        "leaveDays": "Enter whole or half days, such as 4 or 4.5.",
+        "reason": "Describe it in detail, in a few sentences at least.",
+        "reasonLines": "There can be {max} paragraphs at most.",
+        "lawConfirm": "A notice cannot be made without this."
+      }
     }
   },
   "AdminDeclaredHours": {
@@ -4105,11 +4318,16 @@
     },
     "company": {
       "title": "Company details",
-      "description": "The details of our own company. They go on the orders, and contractors' invoices are compared with them to see whether they are made out to us.",
-      "fields": {
-        "name": "Company name",
-        "address": "Registered office",
-        "taxNumber": "Tax number"
+      "description": "The details of our own company. They go on the orders and the contract amendments.",
+      "sections": {
+        "invoices": {
+          "title": "For invoices and contracts",
+          "description": "Contractors’ invoices are compared with these to see whether they are made out to us."
+        },
+        "contracts": {
+          "title": "Only for orders and amendments",
+          "description": "Enter these once here and they are filled in whenever you make an order. What stays blank is asked for when a document is made."
+        }
       },
       "save": "Save"
     }
@@ -4841,7 +5059,7 @@
         },
         "INVALID_ATTACHMENT_MODE": "Choose how the notes are attached: as separate files or in one zip file."
       },
-      "companyDetailsInvalid": "Check the company details: all of them are required, and the tax number has to be complete.",
+      "companyDetailsInvalid": "Check the company details: the name, the registered office and the complete tax number are required, and the email has to be a valid address.",
       "companyDetailsUpdateFailed": "The company details could not be saved."
     }
   },
@@ -4857,7 +5075,8 @@
       "confirmUpload": "Upload",
       "confirmReplace": "Replace and upload",
       "confirmDelete": "Delete payslip",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "processBatch": "Process payslips"
     },
     "employee": {
       "subtitle": "Your monthly payslips, newest first.",
@@ -4947,13 +5166,110 @@
       "pdfRequired": "Only PDF files can be uploaded.",
       "storageMissing": "Payslip storage is not configured.",
       "uploadFailed": "The payslip could not be uploaded.",
-      "deleteFailed": "The payslip could not be deleted."
+      "deleteFailed": "The payslip could not be deleted.",
+      "batchFailed": "The PDF could not be processed. Try again."
     },
     "pager": {
       "navigation": "Payslip pages",
       "summary": "Page {page} of {totalPages}, {totalItems} payslips",
       "previous": "Previous",
       "next": "Next"
+    },
+    "batch": {
+      "title": "Process payslips",
+      "description": {
+        "file": "Upload the combined PDF from the accountant. The app sorts out whose each page is and which month it is for. You can check everything before it is saved.",
+        "review": "Check which page goes to whom. Uncertain rows are not ticked, and each one says why. Nothing is saved until you finish."
+      },
+      "dropzone": "Drop the combined payslip PDF here",
+      "dropzoneDescription": "PDF only, up to 10 MB.",
+      "reading": "Sorting the pages…",
+      "loadingPages": "Loading the page…",
+      "listLabel": "Payslips in the PDF",
+      "summary": {
+        "matched": "{count} fine",
+        "check": "{count} to check",
+        "unmatched": "{count} without a person"
+      },
+      "status": {
+        "matched": "Found",
+        "check": "Check this",
+        "unmatched": "Not found"
+      },
+      "pages": "{count, plural, one {page {pages}} other {pages {pages}}}",
+      "unnamed": "Page without a name",
+      "include": "Upload: {name}",
+      "goesTo": "goes to {name}",
+      "open": "View",
+      "openPages": "View: {name}",
+      "chosenByHand": "Chosen by you.",
+      "monthLabel": "Month: {name}",
+      "monthPlaceholder": "Choose a month",
+      "personLabel": "Employee: {name}",
+      "personPlaceholder": "Choose an employee",
+      "reasons": {
+        "unreadable": "This page has no readable text, it may be a scanned picture. View it and choose whose it is.",
+        "name_missing": "There is no name and tax identifier on it. It may continue the page before it, or not be a payslip.",
+        "no_match": "There is no employee of this name in the app.",
+        "no_wage": "There is no wage on it, so this may not be an employee but, for example, a landlord.",
+        "contractor": "They are a contractor in the app. They can have a payslip once you change them to an employee on the People page.",
+        "archived": "An archived member. If they need the payslip, restore them on the People page first.",
+        "several_people": "Several members have this name. Choose whose it is.",
+        "partial_name": "The name matches only in part: in the app it is {name}. Tick the row if this is them. From next month they are recognized by their tax identifier too.",
+        "name_changed": "The tax identifier matches the earlier payslip of {name}, but the name is different. They may have changed their name.",
+        "tax_id_differs": "The name matches, but the tax identifier is not the one on the previous payslip of {name}. This may be another person of the same name.",
+        "same_person_twice": "Several rows are for the same person and month. Tick only one of them.",
+        "month_missing": "The month cannot be read. Choose it.",
+        "future_month": "It is for a month in the future: {month}. Tick it only if that is right.",
+        "other_month": "It is for another month than the rest: this one is {month}, the rest {mainMonth}.",
+        "already_uploaded": "They already have a payslip for this month. If you tick the row, this one replaces it.",
+        "inactive": "An inactive employee.",
+        "several_pages": "Several pages belong to it. They go into one file.",
+        "other_employer": "The employer's tax number is not that of the company in Settings."
+      },
+      "missing": {
+        "title": "No payslip in the PDF ({count})",
+        "description": "Active employees who have no payslip uploaded earlier for this month either."
+      },
+      "newEmployee": {
+        "add": "Add as a new employee",
+        "title": "New employee: {name}",
+        "hint": "They get an invitation by email when you finish, and the payslip goes to them. The first working day starts as the first day of the payslip's month. Change it if they started later.",
+        "lastName": "Last name",
+        "firstName": "First name",
+        "email": "Email",
+        "startDate": "First working day",
+        "cancel": "Do not add"
+      },
+      "incomplete": "{count, plural, one {One ticked row is incomplete or clashes with another.} other {# ticked rows are incomplete or clash with another.}} Correct it or untick it.",
+      "finish": "Finish ({count})",
+      "results": {
+        "listLabel": "Result of the processing",
+        "summary": "{done, plural, one {# payslip} other {# payslips}} uploaded, {failed} failed.",
+        "uploaded": "Uploaded.",
+        "replaced": "Replaced.",
+        "leave": "Leave: {text}",
+        "invitation": {
+          "sent": "Added as an employee, and the invitation was sent.",
+          "not_sent": "Added as an employee, but the invitation email was not sent. Send it again on the People page."
+        },
+        "failures": {
+          "already_uploaded": "A payslip was uploaded for this month in the meantime, so it was not replaced.",
+          "month_differs": "The chosen month is not the one on the payslip.",
+          "same_person_twice": "One payslip from this PDF was already uploaded for this person and month.",
+          "email_taken": "A member with this email address is already in the app, so they were not added again.",
+          "invitation_pending": "This email address already has a pending invitation.",
+          "invitation_failed": "They could not be added as an employee. The payslip was not uploaded either.",
+          "employee_required": "They are not an employee, so they cannot have a payslip.",
+          "failed": "The upload failed."
+        },
+        "again": "Back to the ones left out",
+        "done": "Done"
+      },
+      "errors": {
+        "unreadable": "The PDF cannot be read. It may be damaged or protected with a password.",
+        "too_many_pages": "The PDF can have up to 200 pages."
+      }
     }
   },
   "Leave": {

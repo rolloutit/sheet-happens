@@ -49,7 +49,10 @@ affected project of a contractor, the amendment of an employee.
 
 ## Data the documents need
 
-Asked for once, in a form that shows **only what is missing**, then kept.
+Asked for once, in a form that shows **only what is missing**, then kept. Two parts of that form are folded
+up, with a note when something in them is blank: our own company, which is always there to look at and is
+otherwise edited on Settings → Company details, and the standard terms (hand-over, duration, expected hours,
+penalty, other terms).
 
 | Belongs to           | Fields                                                                                                                                               |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -61,6 +64,10 @@ Asked for once, in a form that shows **only what is missing**, then kept.
 - The contractor's business name and contact name are two fields: they differ in one sample.
 - Already known and only offered as defaults: member name and email, employer name from
   `PayrollSettings`, contract date from the first `EmploymentSchedule`, logo from `ORG_LOGO_PDF_PATH`.
+- A contractor's business name, seat and tax number are offered from the QUiCK partner they are paired with
+  (`docs/quick-integration.md`). QUiCK is asked only while one of the three is missing. When it does not
+  answer within 8 seconds, only the name kept with the pairing is offered.
+- The task and the services have a default text too (`DEFAULT_PROJECT_TERMS`), one item per line.
 - Project terms are the starting text for a new person. The next order for the same person and project
   starts from their last one, with the rate and the dates replaced.
 - Preferred language is a setting, not nationality: it only decides which tab opens first.
@@ -105,6 +112,23 @@ words needs a small Hungarian number writer with its own tests.
 
 The old salary comes from `BaseSalaryPeriod`. The first time there is none, so the form asks for it
 and stores it as the earlier period.
+
+### The first base salary, from the payslips
+
+Built 2026-12-26. When an employee has no salary on record, the salaries tab offers to fill it in from the
+payslips. One dialog lists everybody, and an admin corrects and saves it in one step.
+
+- **Amount:** the line "Besorolási bér (Ft/hó)", which is the contracted salary. "Összes járandóság" is
+  not used, because it has bonuses in it and is lower after a sick week.
+- **First day:** the day a payslip was uploaded says nothing, its month does. The payslips are read back
+  to the first month with this amount. If the month before states another one, the salary changed then.
+  If not, it may have started earlier, and the dialog says so. Somebody hired in that month gets the
+  first day of their work schedule.
+- **A raise:** only the present salary is saved, so the list says that no amendment is needed until the
+  earlier one is added under Manage. The dialog says so in the row of everybody it knows a raise of.
+- **No guess:** if the latest payslip cannot be read, no older one is taken instead.
+- **Unpaid leave:** if nothing was paid of the salary in the latest month, the person is not ticked,
+  because the margin report would count a cost that is not there.
 
 ## Editing before download
 
@@ -175,8 +199,11 @@ As built for amendments:
 - TAJ and tax identifier are checked by their check digit on entry and masked once saved.
 - The employee's name is offered with the family name first, because the paper is Hungarian.
 
-Not included: electronic signing, sending documents by email, showing them to the member, other
-contract types, and reading data out of uploaded files.
+The two documents that end an employment are described in
+[ending an employment](employment-termination.md).
+
+Not included: electronic signing, sending documents by email, showing them to the member, and other
+contract types.
 
 ## Order
 

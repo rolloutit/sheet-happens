@@ -1,4 +1,12 @@
-import { AlertTriangle, Archive, ArrowLeft, ArrowUpRight, CheckCircle2, Edit3 } from "lucide-react";
+import {
+  AlertTriangle,
+  Archive,
+  ArrowLeft,
+  ArrowUpRight,
+  CheckCircle2,
+  Edit3,
+  FileX2,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -113,14 +121,25 @@ function PersonHeader({ overview: { person, schedule } }: { overview: PersonOver
             ) : null}
           </div>
         </div>
-        {isArchived ? null : (
-          <Button asChild variant="soft">
-            <Link href={personLinks.edit(person.id)}>
-              <Edit3 className="size-4" aria-hidden="true" />
-              {t("edit")}
-            </Link>
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {/* Their paper can still be missing after they have been archived. */}
+          {person.profileValue === "EMPLOYEE" && !person.anonymized ? (
+            <Button asChild variant="ghost">
+              <Link href={personLinks.termination(person.id)}>
+                <FileX2 className="size-4" aria-hidden="true" />
+                {t("termination")}
+              </Link>
+            </Button>
+          ) : null}
+          {isArchived ? null : (
+            <Button asChild variant="soft">
+              <Link href={personLinks.edit(person.id)}>
+                <Edit3 className="size-4" aria-hidden="true" />
+                {t("edit")}
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
     </header>
   );

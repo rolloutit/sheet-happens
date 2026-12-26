@@ -1,6 +1,7 @@
 /**
- * A subcontractor order and an employment contract amendment, from the rates page to the download and
- * back. They are in one file because both fill in the one record about the company.
+ * A subcontractor order, an employment contract amendment and the notice that ends an employment, from
+ * the form to the download and back. They are in one file because all fill in the one record about the
+ * company.
  *
  * The seeded contractor has a rate of their own on one project and a client rate of `7777.77`
  * (scripts/dev-seed.mjs), which must not turn up anywhere on the way. One seeded employee had a raise.
@@ -13,6 +14,15 @@ import { expect, test, visit } from "../../fixtures";
 
 test.describe.configure({ mode: "serial" });
 
+const COMPANY_FIELDS = [
+  "Company name",
+  "Registered office",
+  "Company registration number",
+  "Tax number",
+  "Name of the representative",
+  "Title of the representative in Hungarian",
+  "Place of signing",
+];
 const CLIENT_RATE = /7[\s,.\u00a0\u202f]?777[.,]77/;
 
 /** A click before the page is hydrated does nothing, so it is repeated until something opens. */
@@ -37,6 +47,11 @@ async function fillDetails(page: Page, kind: "amendment" | "order") {
   await expect(dialog.getByRole("button", { name: "Save and continue" }).or(editor)).toBeVisible();
   if (await editor.isVisible()) return;
 
+  // Our own company is folded up, and on a fresh database not all of it is known.
+  const company = dialog.getByRole("group", { name: "Our company" });
+  if (!(await company.getByRole("textbox").first().isVisible())) {
+    await company.getByText("Our company").click();
+  }
   for (const field of await dialog.getByRole("textbox").all()) {
     if (await field.inputValue()) continue;
     const email = (await field.getAttribute("type")) === "email";
@@ -83,13 +98,13 @@ test("makes an order, edits it, finishes it and takes it back", async ({
   expect(await sheet.textContent()).not.toMatch(CLIENT_RATE);
 
   await test.step("the text saves itself and flags the translation", async () => {
-    const task = sheet.getByRole("textbox", { name: "Task", exact: true });
+    const task = sheet.getByRole("textbox", { name: "Task, text 4" });
     await task.fill("Rewritten by hand");
     await expect(page.getByText("The English text has changed.")).toBeVisible();
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
     await task.press("Enter");
     await page.keyboard.type("A second paragraph");
-    await expect(sheet.getByRole("textbox", { name: "Task, text 2" })).toHaveText(
+    await expect(sheet.getByRole("textbox", { name: "Task, text 5" })).toHaveText(
       "A second paragraph",
     );
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
@@ -257,4 +272,68 @@ test("asks for the salary before the first change, and offers the amendment", as
     await expect(salaryRow(page, "Bence")).toHaveCount(1);
     await expect(salaryRow(page, "Bence")).toContainText(left ? "HUF/month" : "No salary");
   }
+});
+
+test("writes a notice from the form, with the reasons as typed", async ({
+  page,
+  makeAxeBuilder,
+}, testInfo) => {
+  test.slow();
+  await visit(page, "/admin/people");
+  await page.getByRole("link", { name: "Bence Nagy" }).first().click();
+  await page.getByRole("link", { name: "End employment" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("End employment: Bence Nagy");
+  const form = page.getByRole("region", { name: /^(New document|Details of the draft)$/ });
+  const reason = "2026. november 10-én a cég úgy döntött, hogy a munkakört 2027-től megszünteti.";
+
+  await expect(async () => {
+    await form.getByRole("radio", { name: "By the employer's notice" }).check({ force: true });
+    await expect(form.getByLabel("What happened?")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  // Masked, and saved by an earlier run, when the suite runs twice over one database.
+  if (await form.getByRole("button", { name: "Show: Tax identifier" }).isHidden()) {
+    await form.getByLabel("Tax identifier").fill("8123456786");
+  }
+  for (const label of ["Home address", "Job title in Hungarian"]) {
+    await form.getByLabel(label).fill("Példa szöveg");
+  }
+  // Asked for in the first document of the company only.
+  for (const label of COMPANY_FIELDS) {
+    const field = form.getByLabel(label, { exact: true });
+    if ((await field.isVisible()) && !(await field.inputValue())) await field.fill("Példa szöveg");
+  }
+  await form.getByRole("combobox", { name: "What is the reason about?" }).click();
+  await page.getByRole("option", { name: "The company's operation" }).click();
+  await form.getByLabel("What happened?").fill(reason);
+
+  await test.step("the form has no WCAG 2.2 AA violations", async () => {
+    const results = await makeAxeBuilder().include("main").analyze();
+    await testInfo.attach("axe-results.json", {
+      body: JSON.stringify(results.violations, null, 2),
+      contentType: "application/json",
+    });
+    expect(results.violations).toEqual([]);
+  });
+
+  await form.getByRole("button", { name: /^Write the text/ }).click();
+  await expect(form.getByText("A notice cannot be made without this.")).toBeVisible();
+  await form.getByRole("checkbox", { name: /none of the bans applies/ }).click();
+  await form.getByRole("button", { name: /^Write the text/ }).click();
+  await page.waitForURL(/\/admin\/contracts\/[0-9a-f-]{36}$/);
+
+  const sheet = page.getByRole("article", { name: "Text of the notice" });
+  await expect(sheet).toContainText("Munkáltatói felmondás");
+  await expect(sheet).toContainText(reason);
+  await expect(sheet).toContainText("harminc napon belül keresetet");
+
+  await page.getByRole("button", { name: "Finish and download" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Finish" }).click();
+  await expect(page.getByRole("link", { name: "Word", exact: true })).toBeVisible();
+  const { pathname } = new URL(page.url());
+  const word = await page.request.get(`${pathname}/file?lang=hu&format=docx`);
+  expect((await word.body()).subarray(0, 2).toString()).toBe("PK");
+
+  await page.getByRole("button", { name: "Make void" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Make void" }).click();
+  await expect(page.getByText(/is void\./)).toBeVisible();
 });

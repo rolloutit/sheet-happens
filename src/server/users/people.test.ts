@@ -59,6 +59,14 @@ describe("mapMemberToPersonRow", () => {
     ).toMatchObject({ anonymized: true, email: "", state: "locked" });
   });
 
+  it("says of an anonymized member only whether a termination is kept", () => {
+    const gone = { ...baseMember, anonymizedAt: new Date("2026-12-02T00:00:00.000Z") };
+    const kept = (member: PeopleMemberRow) => mapMemberToPersonRow(member).hasKeptTermination;
+    expect(kept({ ...gone, _count: { contractDocuments: 1 } })).toBe(true);
+    expect(kept({ ...gone, _count: { contractDocuments: 0 } })).toBeUndefined();
+    expect(kept({ ...baseMember, _count: { contractDocuments: 1 } })).toBeUndefined();
+  });
+
   it("falls back to composed name and maps invited employees", () => {
     expect(
       mapMemberToPersonRow({

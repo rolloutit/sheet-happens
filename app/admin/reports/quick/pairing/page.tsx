@@ -1,7 +1,9 @@
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
 import { AppShell } from "@/src/components/layout/AppShell";
 import { PageIntro } from "@/src/components/layout/PageIntro";
+import { ReportLoading } from "@/src/components/sheet/ReportLoading";
 import { QUICK_PAIRING_PATH } from "@/src/lib/quick-routes";
 import {
   mapMemberToShellProfile,
@@ -18,10 +20,7 @@ export const dynamic = "force-dynamic";
 
 export default async function QuickPairingPage() {
   const { member: admin } = await requireAdminAppMember(QUICK_PAIRING_PATH);
-  const [t, pairing] = await Promise.all([
-    getTranslations("QuickSplit"),
-    getQuickPairing(getTodayIsoInTimezone(admin.timezone)),
-  ]);
+  const t = await getTranslations("QuickSplit");
 
   return (
     <AppShell
@@ -34,8 +33,16 @@ export default async function QuickPairingPage() {
         <PageIntro description={t("pairing.subtitle")} />
         <ReportTabs current="quick" />
         <QuickTabs current="pairing" />
-        <QuickPairingForm pairing={pairing} timezone={admin.timezone} />
+        <Suspense fallback={<ReportLoading label={t("loading")} />}>
+          <Pairing timezone={admin.timezone} />
+        </Suspense>
       </section>
     </AppShell>
   );
+}
+
+/** Waits for QUiCK, which can take seconds, so the page around it is there before that. */
+async function Pairing({ timezone }: { timezone: string }) {
+  const pairing = await getQuickPairing(getTodayIsoInTimezone(timezone));
+  return <QuickPairingForm pairing={pairing} timezone={timezone} />;
 }

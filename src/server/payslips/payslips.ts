@@ -26,6 +26,8 @@ export type PayslipFileInput = {
 };
 
 export type UploadPayslipInput = {
+  /** See `reconcileLeaveFromPayslip`. */
+  personConfirmed?: boolean;
   employeeMemberId: string;
   actorMemberId: string;
   periodStart: Date;
@@ -304,6 +306,7 @@ export async function uploadPayslip(
       {
         payslipId: result.payslipId,
         bytes: input.file.bytes,
+        personConfirmed: input.personConfirmed,
         actorMemberId: input.actorMemberId,
         requestMetadata: input.requestMetadata,
       },

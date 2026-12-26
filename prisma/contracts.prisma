@@ -12,6 +12,8 @@ model CompanyProfile {
   contactName           String?  @map("contact_name")
   contactEmail          String?  @map("contact_email")
   signingPlace          String?  @map("signing_place")
+  /// Where a leaver hands over their tools. Blank on purpose: at the seat.
+  handoverPlace         String?  @map("handover_place")
   updatedByMemberId     String?  @map("updated_by_member_id") @db.Uuid
   createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -47,7 +49,7 @@ model ContractorProfile {
   @@map("contractor_profiles")
 }
 
-/// Who an employee is on paper, for the amendment of their contract. The most sensitive row about a
+/// Who an employee is on paper, for the documents of their employment. The most sensitive row about a
 /// person here: admin only, read by `src/server/contracts` alone, masked on screen, deleted when the
 /// member is anonymized. The audit log names the fields that changed, never their values.
 model EmployeeLegalProfile {
@@ -62,6 +64,11 @@ model EmployeeLegalProfile {
   taxIdentifier        String?   @map("tax_identifier") @db.VarChar(10)
   /// The day the employment contract itself was signed.
   contractDate         DateTime? @map("contract_date") @db.Date
+  /// Home address, as the payslip prints it.
+  address              String?
+  jobTitle             String?   @map("job_title")
+  /// First day of the employment. The notice period and the severance pay are counted from it.
+  employmentStart      DateTime? @map("employment_start") @db.Date
   updatedByMemberId    String?   @map("updated_by_member_id") @db.Uuid
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -103,24 +110,27 @@ model ProjectOrderTerms {
   @@map("project_order_terms")
 }
 
-/// One version of a contract document: a contractor's order for one project, or an amendment of an
-/// employee's contract, which has no project. The amounts are the person's own pay; what the client
-/// pays has no column here on purpose. Admin only, read by `src/server/contracts`.
+/// One version of a contract document: a contractor's order for one project, an amendment of an
+/// employee's contract, or a paper that ends the employment. Only an order has a project, and the
+/// last kind has no pay. The amounts are the person's own pay; what the client pays has no column here
+/// on purpose. Admin only, read by `src/server/contracts`.
 model ContractDocument {
   id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   type                 DocumentType
   memberId             String                 @map("member_id") @db.Uuid
   projectAssignmentId  String?                @map("project_assignment_id") @db.Uuid
-  /// First day of the pay it is about, which is also what ties it to the rate period.
+  /// First day of the pay it is about, which is also what ties it to the rate period. On a paper that
+  /// ends the employment: its last day.
   effectiveFrom        DateTime               @map("effective_from") @db.Date
   version              Int
   reference            String
   status               ContractDocumentStatus @default(DRAFT)
-  /// On an order. A check in the migration keeps exactly one of this and the base salary.
+  /// On an order. A check in the migration keeps this, the base salary or, on a paper that ends the
+  /// employment, no pay at all.
   hourlyRate           Decimal?               @map("hourly_rate") @db.Decimal(14, 2)
   /// On an amendment: gross, a month.
   baseSalary           Decimal?               @map("base_salary") @db.Decimal(14, 2)
-  currencyCode         String                 @map("currency_code") @db.Char(3)
+  currencyCode         String?                @map("currency_code") @db.Char(3)
   /// The pay it replaces. Null on a first order.
   previousHourlyRate   Decimal?               @map("previous_hourly_rate") @db.Decimal(14, 2)
   previousBaseSalary   Decimal?               @map("previous_base_salary") @db.Decimal(14, 2)
@@ -131,6 +141,9 @@ model ContractDocument {
   /// Hungarian only.
   contentHu            Json?                  @map("content_hu")
   contentEn            Json?                  @map("content_en")
+  /// What the form of a termination was filled in with, so a draft can be made again. It can hint at
+  /// somebody's health, so it is gone as soon as the text is finished.
+  termination          Json?
   /// `hu` or `en`: the other language was edited since this one was last checked.
   checkLanguage        String?                @map("check_language") @db.VarChar(2)
   /// Goes up with every save, so two open editors cannot overwrite each other.
@@ -147,7 +160,7 @@ model ContractDocument {
   signedDocument    Document?          @relation(fields: [signedDocumentId], references: [id], onDelete: SetNull)
   createdBy         Member             @relation("ContractDocumentCreatedBy", fields: [createdByMemberId], references: [id], onDelete: Restrict)
 
-  /// The versions of an amendment have a partial unique index of their own, in the migration.
+  /// What has no project has a partial unique index of its own, in the migration.
   @@unique([projectAssignmentId, effectiveFrom, version])
   @@index([memberId])
   @@map("contract_documents")

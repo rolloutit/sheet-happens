@@ -91,6 +91,7 @@ describe("who can reach salaries and identifiers", () => {
       "app/admin/contracts/[documentId]/signed/route.ts",
       "app/admin/contracts/actions.ts",
       "app/admin/contracts/route-helpers.ts",
+      "app/admin/people/[memberId]/termination/page.tsx",
       "app/admin/rates/page.tsx",
       "app/admin/timesheets/actions.ts",
       "app/settings/actions.ts",
@@ -106,5 +107,18 @@ describe("who can reach salaries and identifiers", () => {
       // Checks for an admin first, and gives back only how many orders are open.
       "src/server/users/person-overview.ts",
     ]);
+  });
+
+  it("is the only one to read a base salary from a payslip", () => {
+    const readers = files.filter(({ source }) => /payslips\/base-salary"/.test(source));
+    expect(readers.map(({ file }) => file)).toEqual(["src/server/salaries/payslip-salaries.ts"]);
+    const importers = files.filter(({ source }) =>
+      /import\s+(?!type)[^;]*from\s+"(@\/src\/server\/salaries|\.)\/payslip-salaries"/.test(source),
+    );
+    expect(importers.map(({ file }) => file)).toEqual([
+      "app/admin/rates/client-billing-actions.ts",
+    ]);
+    const index = files.find(({ file }) => file === "src/server/payslips/index.ts")!.source;
+    expect(index).not.toContain("base-salary");
   });
 });

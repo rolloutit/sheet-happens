@@ -1,7 +1,8 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 
 import { usePickerLabels } from "@/src/i18n/picker-labels";
 import {
@@ -12,10 +13,12 @@ import {
   isIdentifierKind,
   isValidIdentifier,
   maskIdentifier,
+  STANDARD_TERM_KEYS,
   type ContractFieldKey,
 } from "@/src/lib/contracts";
 import { todayDateValue } from "@/src/lib/date-values";
 import type { ContractDetailsForm, ContractDetailsInput } from "@/src/server/contracts";
+import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { DatePicker } from "../../ui/DatePicker";
 import {
@@ -83,68 +86,113 @@ function DetailsForm({
 }: ContractDetailsDialogProps & { form: ContractDetailsForm; pending: boolean }) {
   const t = useTranslations("Contracts");
   const formId = useId();
-  const keys = mode === "missing" ? form.missing : form.fields;
+  // Our own company is always there to look at, folded up; the rest only when it is asked for.
+  const keys = form.fields.filter(
+    (key) => mode === "all" || form.missing.includes(key) || isCompanyField(key),
+  );
   const [values, setValues] = useState<ContractDetailsInput>(() =>
     Object.fromEntries(keys.map((key) => [key, form.details[key] ?? form.suggestions[key] ?? ""])),
   );
   const [showErrors, setShowErrors] = useState(false);
+  const detailProblem = useDetailProblem();
+  const problemOf = (key: ContractFieldKey) => detailProblem(key, values[key]);
   const idOf = (key: ContractFieldKey) => `${formId}-${key.replace(".", "-")}`;
   const focusId = focusField && keys.includes(focusField) ? idOf(focusField) : null;
 
   useEffect(() => {
-    if (focusId) document.getElementById(focusId)?.focus();
+    if (focusId) reveal(focusId);
   }, [focusId]);
-
-  /** What is wrong with a field. A blank one is fine: it is asked for again. */
-  function problemOf(key: ContractFieldKey) {
-    const { kind } = contractField(key);
-    const value = values[key]?.trim();
-    if (!value) return undefined;
-    if (kind === "email") {
-      return EMAIL_PATTERN.test(value) ? undefined : t("details.emailInvalid");
-    }
-    if (kind === "socialSecurityNumber" || kind === "taxIdentifier") {
-      return isValidIdentifier(kind, value) ? undefined : t(`details.${kind}Invalid`);
-    }
-    return undefined;
-  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const wrong = keys.find(problemOf);
     if (wrong) {
       setShowErrors(true);
-      document.getElementById(idOf(wrong))?.focus();
+      reveal(idOf(wrong));
       return;
     }
-    onSubmit(values);
+    // What was only shown is not sent back: somebody else may have changed it since.
+    onSubmit(
+      Object.fromEntries(
+        keys
+          .filter(
+            (key) =>
+              mode === "all" ||
+              form.missing.includes(key) ||
+              values[key] !== (form.details[key] ?? ""),
+          )
+          .map((key) => [key, values[key]]),
+      ),
+    );
   }
+
+  function fieldsOf(own: ContractFieldKey[]) {
+    return (
+      <div className="grid items-start gap-4 sm:grid-cols-2">
+        {own.map((key) => (
+          <DetailField
+            key={key}
+            id={idOf(key)}
+            field={key}
+            value={values[key] ?? ""}
+            disabled={pending}
+            error={showErrors ? problemOf(key) : undefined}
+            onChange={(value) => setValues((before) => ({ ...before, [key]: value }))}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  const blanksIn = (own: ContractFieldKey[]) =>
+    own.filter((key) => contractField(key).required && !values[key]?.trim()).length;
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-6">
       {CONTRACT_FIELD_GROUPS.map((group) => {
-        const own = keys.filter((key) => contractFieldGroup(key) === group);
-        if (own.length === 0) return null;
-        const headingId = `${formId}-${group}`;
+        const all = keys.filter((key) => contractFieldGroup(key) === group);
+        if (all.length === 0) return null;
+        const title = t(`fields.groups.${group}`);
 
+        if (group === "company") {
+          return (
+            <FoldedSection
+              key={group}
+              title={title}
+              blanks={blanksIn(all)}
+              note={t("details.fromSettings")}
+              // With nothing else to ask for, a folded form would look empty.
+              defaultOpen={all.length === keys.length}
+            >
+              <p className="text-sm leading-6 text-muted-foreground">{t("details.companyHint")}</p>
+              {fieldsOf(all)}
+            </FoldedSection>
+          );
+        }
+
+        const headingId = `${formId}-${group}`;
+        const own = all.filter((key) => !STANDARD_TERM_KEYS.includes(key));
+        const standard = all.filter((key) => STANDARD_TERM_KEYS.includes(key));
         return (
           <section key={group} aria-labelledby={headingId} className="grid gap-4">
             <h3 id={headingId} className="font-ui text-sm font-semibold text-foreground">
-              {t(`fields.groups.${group}`)}
+              {title}
             </h3>
-            <div className="grid items-start gap-4 sm:grid-cols-2">
-              {own.map((key) => (
-                <DetailField
-                  key={key}
-                  id={idOf(key)}
-                  field={key}
-                  value={values[key] ?? ""}
-                  disabled={pending}
-                  error={showErrors ? problemOf(key) : undefined}
-                  onChange={(value) => setValues((before) => ({ ...before, [key]: value }))}
-                />
-              ))}
-            </div>
+            {group === "contractor" && form.quickPartner ? (
+              <p className="text-sm leading-6 text-muted-foreground">
+                {t("details.fromQuick", { partner: form.quickPartner })}
+              </p>
+            ) : null}
+            {own.length > 0 ? fieldsOf(own) : null}
+            {standard.length > 0 ? (
+              <FoldedSection
+                title={t("details.standardTerms")}
+                blanks={blanksIn(standard)}
+                note={t("details.filledIn")}
+              >
+                {fieldsOf(standard)}
+              </FoldedSection>
+            ) : null}
           </section>
         );
       })}
@@ -166,7 +214,78 @@ function DetailsForm({
   );
 }
 
-function DetailField({
+const isCompanyField = (key: ContractFieldKey) => contractFieldGroup(key) === "company";
+
+/** Puts the caret in a field, also in one that is folded away. */
+function reveal(id: string) {
+  const control = document.getElementById(id);
+  const folded = control?.closest("details");
+  if (folded) folded.open = true;
+  control?.focus();
+}
+
+/** What is filled in already: one line that says so, or how many of it are still blank. */
+function FoldedSection({
+  title,
+  blanks,
+  note,
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  blanks: number;
+  note: string;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  const t = useTranslations("Contracts.details");
+  const headingId = useId();
+  const [startsOpen] = useState(defaultOpen);
+
+  return (
+    <details
+      // Never changes after the first render, so React leaves the opening to the browser.
+      open={startsOpen}
+      aria-labelledby={headingId}
+      className="group min-w-0 rounded-[var(--radius-md)] border border-border"
+    >
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-md)] px-4 py-3 [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+        />
+        <h3 id={headingId} className="font-ui text-sm font-semibold text-foreground">
+          {title}
+        </h3>
+        {blanks > 0 ? (
+          <Badge tone="warning">{t("blanks", { count: blanks })}</Badge>
+        ) : (
+          <span className="text-sm text-muted-foreground">{note}</span>
+        )}
+      </summary>
+      <div className="grid gap-4 px-4 pt-1 pb-4">{children}</div>
+    </details>
+  );
+}
+
+/** What is wrong with what was typed into a field. A blank one is fine: it is asked for again. */
+export function useDetailProblem() {
+  const t = useTranslations("Contracts.details");
+
+  return (key: ContractFieldKey, typed: string | undefined) => {
+    const { kind } = contractField(key);
+    const value = typed?.trim();
+    if (!value) return undefined;
+    if (kind === "email") return EMAIL_PATTERN.test(value) ? undefined : t("emailInvalid");
+    if (kind === "socialSecurityNumber" || kind === "taxIdentifier") {
+      return isValidIdentifier(kind, value) ? undefined : t(`${kind}Invalid`);
+    }
+    return undefined;
+  };
+}
+
+/** One detail with the control its kind needs. The form of a termination asks for some of them, too. */
+export function DetailField({
   id,
   field,
   value,
@@ -192,11 +311,15 @@ function DetailField({
   const hint =
     field === "project.clientName"
       ? t("fields.hints.clientName")
-      : kind === "list"
-        ? t("fields.hints.list")
-        : required
-          ? undefined
-          : t("fields.hints.optional");
+      : field === "company.handoverPlace"
+        ? t("fields.hints.handoverPlace")
+        : field === "employee.employmentStart"
+          ? t("fields.hints.employmentStart")
+          : kind === "list"
+            ? t("fields.hints.list")
+            : required
+              ? undefined
+              : t("fields.hints.optional");
 
   return (
     <Field
@@ -261,6 +384,8 @@ function DetailField({
               <Textarea
                 {...shared}
                 rows={4}
+                // Grows with its text, so a prefilled list is readable without scrolling inside it.
+                className="field-sizing-content max-h-64"
                 maxLength={maxLength}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}

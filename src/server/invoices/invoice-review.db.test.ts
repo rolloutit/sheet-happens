@@ -7,6 +7,7 @@ import { prisma } from "@/src/server/db/client";
 import { rolledBack, type Tx } from "@/src/server/search/files/db-test-support";
 import type { ObjectStorage } from "@/src/server/storage";
 
+import { saveCompanyDetails } from "@/src/server/contracts/company";
 import { saveDetails, type ContractDetailsInput } from "@/src/server/contracts/details";
 import {
   confirmSellerDetails,
@@ -14,7 +15,6 @@ import {
   getCompanyInvoiceDetails,
   getInvoiceParties,
   getMissingSellerDetails,
-  saveCompanyInvoiceDetails,
 } from "@/src/server/contracts/invoice-parties";
 
 import type { PageReading } from "@/src/server/search/files/ocr";
@@ -35,6 +35,11 @@ const COMPANY = {
   name: "Példa Fővállalkozó Kft.",
   address: "1000 Mintaváros, Fő út 1.",
   taxNumber: "10000001-2-41",
+};
+const OUR_DETAILS = {
+  "company.legalName": COMPANY.name,
+  "company.seat": COMPANY.address,
+  "company.taxNumber": COMPANY.taxNumber,
 };
 const SELLER = {
   name: "Fűtő Győző e.v.",
@@ -200,7 +205,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("the checks of an uploaded invo
     await rolledBack(async (tx) => {
       const member = await addContractor(tx, "Győző");
       const { id } = await addInvoice(tx, member.id, "2019-01", "IC-2019/1");
-      await saveCompanyInvoiceDetails(COMPANY, { actorMemberId: member.id }, { tx });
+      await saveCompanyDetails(OUR_DETAILS, { actorMemberId: member.id }, { tx });
       await fillInSellerDetails(
         { memberId: member.id, values: SELLER },
         { actorMemberId: member.id },
@@ -326,7 +331,7 @@ describe.runIf(process.env.RUN_DB_TESTS === "1")("the checks of an uploaded invo
         taxNumber: null,
       });
 
-      await saveCompanyInvoiceDetails(COMPANY, { actorMemberId }, { tx });
+      await saveCompanyDetails(OUR_DETAILS, { actorMemberId }, { tx });
       expect(await getCompanyInvoiceDetails(tx)).toEqual(COMPANY);
     });
   });

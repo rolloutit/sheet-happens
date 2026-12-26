@@ -15,6 +15,7 @@ vi.mock("@/src/server/contracts", async () => ({
   createAmendment: vi.fn(),
   createNextVersion: vi.fn(),
   createOrder: vi.fn(),
+  createTermination: vi.fn(async () => ({ id: "new" })),
   finishContract: vi.fn(),
   getDetailsForAssignment: vi.fn(),
   getDetailsForEmployee: vi.fn(),
@@ -25,6 +26,9 @@ vi.mock("@/src/server/contracts", async () => ({
   removeSignedCopy: vi.fn(),
   saveDetailsForAssignment: vi.fn(),
   saveDetailsForEmployee: vi.fn(),
+  saveDetailsForLeaver: vi.fn(),
+  terminationSchema: (await vi.importActual<typeof service>("@/src/server/contracts/terminations"))
+    .terminationSchema,
   saveContractDraft: vi.fn(),
   uploadSignedCopy: vi.fn(),
   withdrawContract: vi.fn(),
@@ -46,9 +50,20 @@ function upload(entries: Record<string, string> = {}) {
   for (const [key, value] of Object.entries(entries)) formData.set(key, value);
   return formData;
 }
+const termination: Parameters<typeof actions.createTerminationAction>[0] = {
+  memberId: id,
+  input: {
+    ...{ kind: "mutualTermination", issuedOn: "2027-01-04", leaveDays: "" },
+    ...{ lastDay: "2027-01-31", lastWorkingDay: "2027-01-31" },
+  },
+  fields: { "employee.jobTitle": "Tester" },
+  lawConfirmed: false,
+  replaces: null,
+};
 const calls: Record<keyof typeof actions, () => Promise<{ status: string; message?: string }>> = {
   createNextVersionAction: () => actions.createNextVersionAction(id),
   createContractAction: () => actions.createContractAction(contractor, "2027-01-01"),
+  createTerminationAction: () => actions.createTerminationAction(termination),
   finishContractAction: () => actions.finishContractAction(id, 3),
   getContractAction: () => actions.getContractAction(id),
   getContractDetailsAction: () => actions.getContractDetailsAction(contractor),
@@ -127,6 +142,18 @@ describe("contract actions", () => {
       expect.anything(),
     );
     expect(service.createOrder).not.toHaveBeenCalled();
+  });
+
+  it("saves what the text of a termination misses with the details a termination has", async () => {
+    asAdmin();
+    const fields = { "employee.jobTitle": "Tester" };
+    await actions.saveContractDetailsAction({ ...employee, termination: "employerNotice" }, fields);
+
+    expect(service.saveDetailsForLeaver).toHaveBeenCalledWith(
+      { memberId: id, fields },
+      expect.anything(),
+    );
+    expect(service.saveDetailsForEmployee).not.toHaveBeenCalled();
   });
 
   it("offers an amendment only where a known salary changes", async () => {

@@ -9,7 +9,7 @@ import { formatDateOnly, getTodayIsoInTimezone } from "@/src/server/time-trackin
 import { fetchQuickExpense, type QuickDeps, type QuickExpenseDetail } from "./client";
 import { QuickError } from "./errors";
 import { findInvoiceItem } from "./find-invoice";
-import { hasNoAmount, lacksDays, planDays, rateDayOf, withAmounts } from "./invoice-fill";
+import { hasNoAmount, lacksDays, noonOf, planDays, rateDayOf, withAmounts } from "./invoice-fill";
 import {
   isDividedLike,
   isRead,
@@ -81,16 +81,28 @@ export const sendInvoice: QuickSender = async (row, deps) => {
     .sort()
     .at(-1)!;
 
-  /** What our own file says about what QUiCK left empty on it. */
-  const fillIn = async (expense: QuickExpenseDetail, split: WantedInvoice) => {
+  /** What our own file says about what QUiCK left empty on it, or misread. */
+  const fillIn = async (
+    expense: QuickExpenseDetail,
+    split: WantedInvoice,
+    { isBookedBefore }: { isBookedBefore: boolean },
+  ) => {
     const isEmpty = hasNoAmount(expense);
-    if (!isEmpty && !lacksDays(expense)) return null;
-    const { text } = await readInvoiceText(await readOwnFile(), deps);
+    if (isBookedBefore && !isEmpty && !lacksDays(expense)) return null;
+    const { text, isWhole, isPicture } = await readInvoiceText(await readOwnFile(), deps);
+    const uploadedOn = getTodayIsoInTimezone(COMPANY_TIMEZONE, latest.createdAt);
     const days = readInvoiceDays(text, {
-      ...{ invoiceNumber, period: { start: since, end: until } },
-      uploadedOn: getTodayIsoInTimezone(COMPANY_TIMEZONE, latest.createdAt),
+      ...{ invoiceNumber, period: { start: since, end: until }, uploadedOn },
     });
-    return { days, expense: isEmpty ? withAmounts(expense, split, text) : expense, isEmpty };
+    const isReadWell = isWhole && !isPicture;
+    // What was not read, or not read well, may say when to pay.
+    days.hasNoTerm &&= isReadWell;
+    return {
+      ...{ isEmpty, performedOn: days.performedOn },
+      expense: isEmpty ? withAmounts(expense, split, text) : expense,
+      // Once it was booked, another day there is somebody's decision.
+      days: planDays(expense, days, isReadWell && !isBookedBefore ? { since, uploadedOn } : null),
+    };
   };
 
   return {
@@ -128,7 +140,7 @@ export const sendInvoice: QuickSender = async (row, deps) => {
       return () => uploadQuickExpense({ filename: document.originalFilename, bytes }, deps);
     },
 
-    async book(expenseId, quickIdOf, { isOwnUpload, uploadedMsAgo, now }) {
+    async book(expenseId, quickIdOf, { isOwnUpload, isBookedBefore, uploadedMsAgo, now }) {
       const expense = await fetchQuickExpense(expenseId, deps);
       if (!expense) throw new QuickError("unclear");
       const split = wanted(quickIdOf);
@@ -137,14 +149,19 @@ export const sendInvoice: QuickSender = async (row, deps) => {
         throw new QuickError("not_read_yet");
       }
       // On what somebody else entered only the split is ours, and an exchange rate that is missing.
-      const filled = isOwnUpload ? await fillIn(expense, split) : null;
+      const filled = isOwnUpload ? await fillIn(expense, split, { isBookedBefore }) : null;
       const change: QuickExpenseChange = {
         ...planInvoiceChange(filled?.expense ?? expense, split, {
           ...{ isConfirmed, isFilledIn: filled?.isEmpty },
         }),
-        ...(filled && planDays(expense, filled.days)),
+        ...filled?.days,
       };
-      const rateDay = rateDayOf(expense, filled?.days.performedOn ?? null);
+      // The rate that is there belongs to the day that was misread.
+      const isMoved = expense.fulfilledOn !== null && change.fulfilled_at !== undefined;
+      const rateDay = rateDayOf(
+        isMoved ? { ...expense, fulfilledOn: null, hasExchangeRate: false } : expense,
+        filled?.performedOn ?? null,
+      );
       const today = getTodayIsoInTimezone(COMPANY_TIMEZONE, now);
       const rate =
         rateDay && (await fetchMnbRate(currencyCode, rateDay, { today, fetch: deps.fetch }));
@@ -152,6 +169,9 @@ export const sendInvoice: QuickSender = async (row, deps) => {
         change.exchange_rate = rate.rate;
         // QUiCK names the day the rate is valid on, also when it was published before a weekend.
         change.exchange_date = rateDay > today ? rate.publishedOn : rateDay;
+      } else if (rateDay && isMoved) {
+        // The next attempt can only tell that the rate is wrong as long as the days are.
+        for (const day of ["created_at", "fulfilled_at", "due_at"] as const) delete change[day];
       }
 
       if (Object.keys(change).length > 0) {
@@ -168,10 +188,11 @@ export const sendInvoice: QuickSender = async (row, deps) => {
 
 /** The split is there, so this is no reason to try again. */
 function reportLost(change: QuickExpenseChange, after: QuickExpenseDetail) {
+  const shown = (day: string | null) => day && noonOf(day);
   const lost = [
-    change.created_at && after.issuedOn === null && "issue",
-    change.fulfilled_at && after.fulfilledOn === null && "performance",
-    change.due_at && after.dueOn === null && "due",
+    change.created_at && change.created_at !== shown(after.issuedOn) && "issue",
+    change.fulfilled_at && change.fulfilled_at !== shown(after.fulfilledOn) && "performance",
+    change.due_at && change.due_at !== shown(after.dueOn) && "due",
     change.exchange_date && !after.hasExchangeRate && "exchange rate",
   ].filter(Boolean);
   if (lost.length > 0) console.warn("[quick] Sent, but not shown by QUiCK:", lost.join(", "));

@@ -37,8 +37,13 @@ export type QuickFileText = {
 
 export type QuickRemoteCostType = { id: number; name: string };
 export type QuickPartner = { id: number; name: string };
-/** `isClient`: only ever billed by us, so no invoice or payslip is under their name. */
-export type QuickListedPartner = QuickPartner & { isClient: boolean };
+export type QuickListedPartner = QuickPartner & {
+  /** Only ever billed by us, so no invoice or payslip is under their name. */
+  isClient: boolean;
+  /** In one line, like on an invoice. Null when QUiCK has no more than a town. */
+  address: string | null;
+  taxNumber: string | null;
+};
 export type QuickExpense = {
   id: number;
   partnerId: number | null;
@@ -100,10 +105,14 @@ export type QuickPayslipItem = {
 const id = z.number().int();
 const named = z.object({ id, name: z.string() });
 const costTypesSchema = z.object({ expense_types: z.array(named) });
+const written = z.union([z.string(), z.number()]).nullish();
 const partnersSchema = z.object({
   next: z.string().nullish(),
   results: z.array(
-    named.extend({ is_customer: z.boolean().nullish(), is_vendor: z.boolean().nullish() }),
+    named.extend({
+      ...{ is_customer: z.boolean().nullish(), is_vendor: z.boolean().nullish() },
+      ...{ zip_code: written, city: written, address: written, tax_number: written },
+    }),
   ),
 });
 const expensesSchema = z.object({
@@ -167,19 +176,36 @@ export async function fetchQuickCostTypes(deps: QuickDeps = {}): Promise<QuickRe
   return expense_types;
 }
 
-/** Only the id, the name and the kind: bank accounts and addresses have no business here. */
+/** What an order says about a business, and the kind. Bank accounts have no business here. */
 export async function fetchQuickPartners(deps: QuickDeps = {}): Promise<QuickListedPartner[]> {
   const partners: QuickListedPartner[] = [];
   await eachPage("/1/partners/", {}, partnersSchema, deps, (page) => {
     partners.push(
-      ...page.results.map(({ id, name, is_customer, is_vendor }) => ({
+      ...page.results.map(({ id, name, is_customer, is_vendor, ...partner }) => ({
         ...{ id, name },
         // Left empty on some of them, and then it says nothing.
         isClient: is_customer === true && is_vendor === false,
+        address: toAddress(partner),
+        taxNumber: toTaxNumber(partner.tax_number),
       })),
     );
   });
   return partners;
+}
+
+type Written = z.infer<typeof written>;
+const trimmed = (value: Written) => String(value ?? "").trim();
+
+function toAddress(partner: { zip_code?: Written; city?: Written; address?: Written }) {
+  const street = trimmed(partner.address);
+  if (!street) return null;
+  const town = [partner.zip_code, partner.city].map(trimmed).filter(Boolean).join(" ");
+  return town ? `${town}, ${street}` : street;
+}
+
+/** QUiCK keeps a Hungarian one without its hyphens: `12345678142` is `12345678-1-42`. */
+function toTaxNumber(value: Written) {
+  return trimmed(value).replace(/^(\d{8})(\d)(\d{2})$/, "$1-$2-$3") || null;
 }
 
 /**
@@ -196,12 +222,18 @@ export async function fetchQuickExpenses(
   const costTypeNames = new Map<number, string>();
   const query = { date_field: "fulfilled_at", from_date: range.from, to_date: range.to };
 
-  const read = (page: z.infer<typeof expensesSchema>) => {
+  // At once: a list takes QUiCK seconds, and somebody is waiting for both.
+  const lists = await Promise.all(
+    [query, { ...query, is_incomplete: "true" }].map(async (list) => {
+      const pages: z.infer<typeof expensesSchema>[] = [];
+      await eachPage("/2/expenses/", list, expensesSchema, deps, (page) => pages.push(page));
+      return pages;
+    }),
+  );
+  for (const page of lists.flat()) {
     for (const { id, name } of page.results.expense_types) costTypeNames.set(id, name);
     for (const expense of toExpenses(page)) expenses.set(expense.id, expense);
-  };
-  await eachPage("/2/expenses/", query, expensesSchema, deps, read);
-  await eachPage("/2/expenses/", { ...query, is_incomplete: "true" }, expensesSchema, deps, read);
+  }
   return { expenses: [...expenses.values()], costTypeNames };
 }
 

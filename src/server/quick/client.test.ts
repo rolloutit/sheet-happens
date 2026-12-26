@@ -51,12 +51,28 @@ describe("QUiCK client", () => {
       }),
       json({
         next: null,
-        results: [{ id: 2, name: "Client Ltd.", is_customer: true, is_vendor: false }],
+        results: [
+          {
+            ...{ id: 2, name: "Client Ltd.", is_customer: true, is_vendor: false },
+            ...{
+              zip_code: "1000",
+              city: "Mintaváros",
+              address: "Fő út 1.",
+              tax_number: "00000001142",
+            },
+          },
+          { id: 3, name: "Foreign Ltd.", city: "Exampletown", address: "", tax_number: "XX 123" },
+        ],
       }),
     );
     expect(await fetchQuickPartners(deps)).toEqual([
-      { id: 1, name: "Anna Example", isClient: false },
-      { id: 2, name: "Client Ltd.", isClient: true },
+      { id: 1, name: "Anna Example", isClient: false, address: null, taxNumber: null },
+      {
+        ...{ id: 2, name: "Client Ltd.", isClient: true },
+        ...{ address: "1000 Mintaváros, Fő út 1.", taxNumber: "00000001-1-42" },
+      },
+      // A town alone is not an address, and only a Hungarian number is written another way.
+      { id: 3, name: "Foreign Ltd.", isClient: false, address: null, taxNumber: "XX 123" },
     ]);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "https://api.quick.riport.co.hu/1/partners/?page_size=200",
@@ -110,6 +126,22 @@ describe("QUiCK client", () => {
       page_size: "200",
     };
     expect(queries).toEqual([range, { ...range, is_incomplete: "true" }]);
+  });
+
+  it("asks for both lists of a period at once", async () => {
+    const asked: string[] = [];
+    let answer = () => {};
+    const isAnswered = new Promise<void>((resolve) => (answer = resolve));
+    const slow = async (url: string) => {
+      asked.push(url);
+      await isAnswered;
+      return json({ next: null, results: { currencies: [], expense_types: [], expenses: [] } });
+    };
+    const deps = { env, fetch: slow as unknown as typeof fetch };
+    const booked = fetchQuickExpenses({ from: "2026-11-01", to: "2027-01-31" }, deps);
+    await vi.waitFor(() => expect(asked).toHaveLength(2));
+    answer();
+    expect((await booked).expenses).toEqual([]);
   });
 
   it("lists what was uploaded since a day, also what has no number or was taken out", async () => {

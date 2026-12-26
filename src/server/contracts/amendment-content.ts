@@ -43,7 +43,7 @@ export function buildAmendmentContent(details: ContractDetails): ContractContent
         id: "intro",
         content: [
           text(
-            "Az alábbi Munkáltató és Munkavállaló a közöttük fennálló munkaszerződést közös megegyezéssel, a lent írt pontok szerint módosítja.",
+            "Az alábbi Munkáltató és Munkavállaló a közöttük fennálló munkaszerződést a munka törvénykönyvéről szóló 2012. évi I. törvény 58. §-a alapján, közös megegyezéssel, a lent írt pontok szerint módosítja.",
           ),
         ],
       },
@@ -116,7 +116,7 @@ export function buildAmendmentContent(details: ContractDetails): ContractContent
           line(
             "copies",
             text(
-              "Ez a módosítás három egyező példányban készült. A felek elolvasták, megértették, és mint akaratukkal mindenben megegyezőt aláírják.",
+              "Ez a módosítás három egyező példányban készült, amelyekből legalább egy a Munkavállalóé. A felek elolvasták, megértették, és mint akaratukkal mindenben megegyezőt aláírják.",
             ),
           ),
         ],

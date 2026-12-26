@@ -1,13 +1,7 @@
 import { prisma } from "@/src/server/db/client";
 import { parseDateOnly } from "@/src/server/time-tracking/dates";
 
-import {
-  fetchQuickPartners,
-  isQuickConfigured,
-  type QuickDeps,
-  type QuickListedPartner,
-  type QuickPartner,
-} from "./client";
+import { isQuickConfigured, type QuickDeps, type QuickPartner } from "./client";
 import {
   auditQuick,
   removeUnusedPendingTypes,
@@ -20,6 +14,7 @@ import {
 import { QuickError, type QuickErrorCode } from "./errors";
 import { suggestByName } from "./names";
 import { suggestPartners, type QuickPartnerSuggestion } from "./partner-suggestions";
+import { listPartners } from "./partners";
 
 export type QuickCostTypeOption = {
   id: string;
@@ -74,18 +69,6 @@ export type QuickPairingChanges = {
     internalCostType?: CostTypeChoice | null;
   };
 };
-
-const PARTNERS_KEPT_MS = 10 * 60 * 1000;
-let keptPartners: { at: number; partners: QuickListedPartner[] } | null = null;
-
-/** Asked for once in ten minutes, and kept in memory only: most of them are nobody's we know. */
-async function listPartners(deps: QuickDeps) {
-  if (deps.fetch) return fetchQuickPartners(deps);
-  if (!keptPartners || Date.now() - keptPartners.at > PARTNERS_KEPT_MS) {
-    keptPartners = { at: Date.now(), partners: await fetchQuickPartners(deps) };
-  }
-  return keptPartners.partners;
-}
 
 /** Everything the pairing page shows: what may still appear in a month somebody looks at. */
 export async function getQuickPairing(today: string, deps: QuickDeps = {}): Promise<QuickPairing> {

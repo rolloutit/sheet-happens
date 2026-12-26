@@ -37,6 +37,7 @@ import type { ProjectColorToken } from "@/src/lib/project-colors";
 import { cn } from "@/src/lib/utils";
 import type { ContractSummary } from "@/src/server/contracts";
 import { ManageContractsDialog } from "./ManageContractsDialog";
+import { PayslipSalariesLauncher } from "./PayslipSalariesLauncher";
 import { PayChangeLauncher, type PayChangeTarget } from "./PayChangeLauncher";
 
 type Filter = "all" | "missing" | "unsigned" | "ended";
@@ -185,6 +186,16 @@ export function ContractsSection({
             >
               {message}
             </ResultBanner>
+          ) : null}
+          {kind === "amendment" ? (
+            <PayslipSalariesLauncher
+              // Somebody hired again has a salary on record that ended, and is not offered one.
+              missing={
+                ongoing.filter((row) => row.state === "unknown" && row.salaries.length === 0).length
+              }
+              onOpen={() => setMessage(null)}
+              onSaved={setMessage}
+            />
           ) : null}
           <div className="flex flex-wrap items-center gap-3">
             <label

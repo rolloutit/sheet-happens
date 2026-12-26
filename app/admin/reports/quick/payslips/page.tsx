@@ -1,8 +1,11 @@
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
 import { AppShell } from "@/src/components/layout/AppShell";
 import { PageIntro } from "@/src/components/layout/PageIntro";
 import { QuickPayslips } from "@/src/components/sheet/QuickPayslips";
+import { ReportLoading } from "@/src/components/sheet/ReportLoading";
+import type { DurationDisplayFormat } from "@/src/lib/formatting";
 import {
   lastFinishedMonth,
   parseQuickMonth,
@@ -29,7 +32,7 @@ export default async function QuickPayslipsPage({ searchParams }: QuickPayslipsP
   const { member: admin } = await requireAdminAppMember(QUICK_PAYSLIPS_PATH);
   const today = getTodayIsoInTimezone(admin.timezone);
   const month = parseQuickMonth((await searchParams).month, today);
-  const [t, report] = await Promise.all([getTranslations("QuickSplit"), getQuickPayslips(month)]);
+  const t = await getTranslations("QuickSplit");
 
   return (
     <AppShell
@@ -43,16 +46,36 @@ export default async function QuickPayslipsPage({ searchParams }: QuickPayslipsP
         <ReportTabs current="quick" />
         <QuickTabs current="payslips" />
         <QuickMonthPicker path={QUICK_PAYSLIPS_PATH} month={month} max={lastFinishedMonth(today)} />
-        <QuickPayslips
-          key={month}
-          report={report}
-          timezone={admin.timezone}
-          durationDisplayFormat={admin.durationDisplayFormat}
-          pairingHref={QUICK_PAIRING_PATH}
-          onSplit={getQuickPayslipSplitAction}
-          onApprove={approveQuickPayslipAction}
-        />
+        <Suspense key={month} fallback={<ReportLoading label={t("loading")} />}>
+          <Payslips
+            month={month}
+            timezone={admin.timezone}
+            durationDisplayFormat={admin.durationDisplayFormat}
+          />
+        </Suspense>
       </section>
     </AppShell>
+  );
+}
+
+/** Waits for QUiCK, which can take seconds, so the page around it is there before that. */
+async function Payslips({
+  month,
+  timezone,
+  durationDisplayFormat,
+}: {
+  month: string;
+  timezone: string;
+  durationDisplayFormat: DurationDisplayFormat;
+}) {
+  return (
+    <QuickPayslips
+      report={await getQuickPayslips(month)}
+      timezone={timezone}
+      durationDisplayFormat={durationDisplayFormat}
+      pairingHref={QUICK_PAIRING_PATH}
+      onSplit={getQuickPayslipSplitAction}
+      onApprove={approveQuickPayslipAction}
+    />
   );
 }

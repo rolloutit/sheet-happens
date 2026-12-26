@@ -9,7 +9,7 @@ import type { Prisma } from "@/src/server/db/generated/client";
 import { getObjectStorage, type ObjectStorage } from "@/src/server/storage";
 import { formatDateOnly, getMonthStart, normalizeDateOnly } from "@/src/server/time-tracking";
 
-import { invoiceNumberKey } from "./invoice-number";
+import { invoiceNumberKey, isBankAccountNumber } from "./invoice-number";
 
 export const CONTRACTOR_INVOICE_MAX_BYTES = 10 * 1024 * 1024;
 
@@ -428,6 +428,11 @@ function validateInvoiceUploadInput(input: {
 }) {
   if (!input.invoiceNumber) {
     throw new ContractorInvoiceUploadError("Invoice number is required.");
+  }
+
+  // It is on the invoice as well, so nothing after this would tell.
+  if (isBankAccountNumber(input.invoiceNumber)) {
+    throw new ContractorInvoiceUploadError("Invoice number is a bank account number.");
   }
 
   const amountCents = parseMoneyToCents(input.declaredAmount);
