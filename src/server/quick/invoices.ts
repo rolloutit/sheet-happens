@@ -2,7 +2,7 @@ import { splitTimesheet } from "@/src/server/cost-split";
 import { prisma } from "@/src/server/db/client";
 import { fetchMnbRate } from "@/src/server/exchange-rates/mnb";
 import { readInvoiceDays } from "@/src/server/invoices/invoice-dates";
-import { invoiceNumberKey } from "@/src/server/invoices/invoice-number";
+import { invoiceNumberKey, isUsableInvoiceNumber } from "@/src/server/invoices/invoice-number";
 import { getObjectStorage } from "@/src/server/storage";
 import { formatDateOnly, getTodayIsoInTimezone } from "@/src/server/time-tracking/dates";
 
@@ -52,6 +52,9 @@ export const sendInvoice: QuickSender = async (row, deps) => {
   ).filter(({ invoiceNumber }) => invoiceNumberKey(invoiceNumber) === documentKey);
   const [latest] = accepted;
   if (!latest) return null;
+  // It finds nothing in QUiCK, so the PDF would be there twice. Two invoices with the same account
+  // number instead of theirs would even be added up as one.
+  if (!isUsableInvoiceNumber(latest.invoiceNumber)) throw new QuickError("invalid_number");
 
   const pairing = await prisma.quickMemberPairing.findUnique({ where: { memberId } });
   const partnerId = pairing?.partnerId ?? null;

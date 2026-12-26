@@ -1,6 +1,6 @@
 import { prisma } from "@/src/server/db/client";
 import type { QuickSendKind } from "@/src/server/db/generated/enums";
-import { invoiceNumberKey } from "@/src/server/invoices/invoice-number";
+import { invoiceNumberKey, isUsableInvoiceNumber } from "@/src/server/invoices/invoice-number";
 
 import { isQuickConfigured, type QuickDeps } from "./client";
 import {
@@ -134,6 +134,7 @@ export async function requestInvoiceSend(
       select: { invoiceNumber: true, timesheet: { select: { contractorMemberId: true } } },
     });
     if (!invoice) throw new QuickError("not_found");
+    if (!isUsableInvoiceNumber(invoice.invoiceNumber)) throw new QuickError("invalid_number");
     const memberId = invoice.timesheet.contractorMemberId;
     const documentKey = invoiceNumberKey(invoice.invoiceNumber);
     await requestQuickSend({ kind: "INVOICE", memberId, documentKey }, tx, deps.now);

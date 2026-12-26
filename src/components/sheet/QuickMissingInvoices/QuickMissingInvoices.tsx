@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { Check, Send, X } from "lucide-react";
+import { Check, Pencil, Send, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
@@ -27,6 +27,7 @@ import {
 import { ResultBanner } from "../../ui/ResultBanner";
 import { DataTable } from "../../ui/Table";
 import { ReportFigure } from "../ReportCells";
+import { InvoiceNumberDialog } from "./InvoiceNumberDialog";
 import type { QuickMissingInvoicesProps } from "./QuickMissingInvoices.types";
 
 type SendStatus = NonNullable<QuickMissingInvoice["send"]>["status"];
@@ -48,11 +49,14 @@ export function QuickMissingInvoices({
   pairingHref,
   onSend,
   onDecide,
+  onSuggestNumbers,
+  onCorrectNumber,
 }: QuickMissingInvoicesProps) {
   const t = useTranslations("QuickSplit");
   const locale = useLocale();
   const { invoices, quickError, acceptedCount, sendsOnAccept } = report;
   const [asked, setAsked] = useState<Question | null>(null);
+  const [corrected, setCorrected] = useState<QuickMissingInvoice | null>(null);
   const [result, setResult] = useState<Awaited<ReturnType<typeof onSend>> | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -179,9 +183,12 @@ export function QuickMissingInvoices({
           {
             id: "state",
             header: t("invoices.columns.state"),
-            cell: ({ reason, send, suspect }) => (
+            cell: ({ reason, send, suspect, hasUsableNumber }) => (
               <span className="grid justify-items-start gap-1">
                 <span className="flex flex-wrap gap-2">
+                  {hasUsableNumber ? null : (
+                    <Badge tone="danger">{t("invoices.number.wrong")}</Badge>
+                  )}
                   <Badge tone="warning">
                     {suspect ? t("invoices.suspect.state") : t(`comparison.${reason}`)}
                   </Badge>
@@ -192,9 +199,11 @@ export function QuickMissingInvoices({
                     </Badge>
                   ) : null}
                 </span>
-                {send?.lastError ? (
+                {send?.lastError || !hasUsableNumber ? (
                   <span className="text-xs text-muted-foreground">
-                    {t(`quickErrors.${send.lastError}`)}
+                    {t(
+                      `quickErrors.${hasUsableNumber && send?.lastError ? send.lastError : "invalid_number"}`,
+                    )}
                   </span>
                 ) : null}
                 {suspect ? (
@@ -210,43 +219,62 @@ export function QuickMissingInvoices({
             id: "send",
             header: t("invoices.columns.send"),
             align: "right" as const,
-            cell: (invoice) =>
-              invoice.suspect ? (
-                <span className="flex flex-wrap justify-end gap-2">
-                  {(["same", "other"] as const).map((kind) => (
-                    <Button
-                      key={kind}
-                      type="button"
-                      size="sm"
-                      variant={kind === "same" ? "soft" : "ghost"}
-                      icon={kind === "same" ? Check : X}
-                      disabled={pending}
-                      aria-label={t(`invoices.suspect.${kind}.buttonFor`, {
-                        number: invoice.invoiceNumber,
-                      })}
-                      onClick={() => setAsked({ kind, invoice })}
-                    >
-                      {t(`invoices.suspect.${kind}.button`)}
-                    </Button>
-                  ))}
-                </span>
-              ) : invoice.canSend ? (
+            cell: (invoice) => (
+              <span className="flex flex-wrap items-center justify-end gap-2">
                 <Button
                   type="button"
                   size="sm"
-                  variant="soft"
-                  icon={Send}
+                  variant={invoice.hasUsableNumber ? "ghost" : "soft"}
+                  icon={Pencil}
                   disabled={pending}
-                  aria-label={t("invoices.sendOne", { number: invoice.invoiceNumber })}
-                  onClick={() => setAsked({ kind: "send", invoice })}
+                  aria-label={t("invoices.number.buttonFor", {
+                    ...{ number: invoice.invoiceNumber, month: monthOf(invoice.month) },
+                  })}
+                  onClick={() => {
+                    setResult(null);
+                    setCorrected(invoice);
+                  }}
                 >
-                  {t("invoices.sendButton")}
+                  {t("invoices.number.button")}
                 </Button>
-              ) : (
-                <span className="text-sm text-muted-foreground">
-                  {invoice.isCancellation ? t("invoices.byHand") : "–"}
-                </span>
-              ),
+                {invoice.suspect ? (
+                  <>
+                    {(["same", "other"] as const).map((kind) => (
+                      <Button
+                        key={kind}
+                        type="button"
+                        size="sm"
+                        variant={kind === "same" ? "soft" : "ghost"}
+                        icon={kind === "same" ? Check : X}
+                        disabled={pending}
+                        aria-label={t(`invoices.suspect.${kind}.buttonFor`, {
+                          number: invoice.invoiceNumber,
+                        })}
+                        onClick={() => setAsked({ kind, invoice })}
+                      >
+                        {t(`invoices.suspect.${kind}.button`)}
+                      </Button>
+                    ))}
+                  </>
+                ) : invoice.canSend ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="soft"
+                    icon={Send}
+                    disabled={pending}
+                    aria-label={t("invoices.sendOne", { number: invoice.invoiceNumber })}
+                    onClick={() => setAsked({ kind: "send", invoice })}
+                  >
+                    {t("invoices.sendButton")}
+                  </Button>
+                ) : (
+                  <span className="text-sm text-muted-foreground">
+                    {invoice.isCancellation ? t("invoices.byHand") : null}
+                  </span>
+                )}
+              </span>
+            ),
           },
         ]}
       />
@@ -293,6 +321,19 @@ export function QuickMissingInvoices({
           </DialogContent>
         ) : null}
       </Dialog>
+      {corrected ? (
+        <InvoiceNumberDialog
+          key={corrected.invoiceId}
+          invoice={corrected}
+          onSuggestNumbers={onSuggestNumbers}
+          onCorrectNumber={onCorrectNumber}
+          onClose={() => setCorrected(null)}
+          onCorrected={(next) => {
+            setCorrected(null);
+            setResult(next);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

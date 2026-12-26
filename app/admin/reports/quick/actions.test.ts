@@ -12,16 +12,19 @@ vi.mock("@/src/server/auth/app-access", () => ({ requireAdminAppMemberForAction:
 vi.mock("@/src/server/quick", async () => ({
   ...(await vi.importActual<object>("@/src/server/quick/errors")),
   approvePayslip: vi.fn(),
+  correctInvoiceNumber: vi.fn(async () => ({ sharedWith: [] })),
   decideQuickSuspect: vi.fn(),
   getPayslipSplit: vi.fn(),
   requestInvoiceSend: vi.fn(),
   saveQuickPairing: vi.fn(),
+  suggestInvoiceNumbers: vi.fn(),
   syncQuickCostTypes: vi.fn(),
 }));
 
 const id = "11111111-1111-4111-8111-111111111111";
 const payslip = { payslipId: id, grossAmount: "880000" };
 const suspect = { invoiceId: id, expenseId: 7, isSame: true };
+const correction = { invoiceId: id, from: "11111111-11111111", to: "E-6", isShared: false };
 const fingerprint = "f".repeat(64);
 const calls: Record<keyof typeof actions, () => Promise<{ status: string }>> = {
   fetchQuickCostTypesAction: () => actions.fetchQuickCostTypesAction(),
@@ -33,12 +36,15 @@ const calls: Record<keyof typeof actions, () => Promise<{ status: string }>> = {
     }),
   sendQuickInvoiceAction: () => actions.sendQuickInvoiceAction(id),
   decideQuickSuspectAction: () => actions.decideQuickSuspectAction(suspect),
+  suggestQuickInvoiceNumbersAction: () => actions.suggestQuickInvoiceNumbersAction(id),
+  correctQuickInvoiceNumberAction: () => actions.correctQuickInvoiceNumberAction(correction),
   getQuickPayslipSplitAction: () => actions.getQuickPayslipSplitAction(payslip),
   approveQuickPayslipAction: () => actions.approveQuickPayslipAction({ ...payslip, fingerprint }),
 };
 const services = [
   ...[service.requestInvoiceSend, service.saveQuickPairing, service.syncQuickCostTypes],
   ...[service.getPayslipSplit, service.approvePayslip, service.decideQuickSuspect],
+  ...[service.suggestInvoiceNumbers, service.correctInvoiceNumber],
 ];
 const called = () => services.filter((mock) => vi.mocked(mock).mock.calls.length);
 const asAdmin = () =>
@@ -83,6 +89,15 @@ describe("QUiCK actions", () => {
         status: "error",
       });
     }
+    expect(await actions.suggestQuickInvoiceNumbersAction("x")).toMatchObject({ status: "error" });
+    for (const input of [
+      { ...correction, invoiceId: "x" },
+      { ...correction, isShared: "yes" },
+    ]) {
+      expect(await actions.correctQuickInvoiceNumberAction(input as never)).toMatchObject({
+        status: "error",
+      });
+    }
     for (const input of [
       { ...payslip, payslipId: "x" },
       { ...payslip, today: "2030-01-01" },
@@ -113,6 +128,21 @@ describe("QUiCK actions", () => {
       suspect,
       expect.objectContaining({ actorMemberId: "a" }),
     ]);
+  });
+
+  it("corrects a number as the admin who asked, and asks back when another month has it", async () => {
+    asAdmin();
+    expect(await calls.correctQuickInvoiceNumberAction()).toEqual({
+      ...{ status: "success", message: "pairing.success.numberCorrected" },
+    });
+    expect(vi.mocked(service.correctInvoiceNumber).mock.calls[0]).toEqual([
+      correction,
+      expect.objectContaining({ actorMemberId: "a" }),
+    ]);
+    vi.mocked(service.correctInvoiceNumber).mockResolvedValueOnce({ sharedWith: ["2026-08"] });
+    expect(await calls.correctQuickInvoiceNumberAction()).toEqual({
+      ...{ status: "shared", months: ["2026-08"] },
+    });
   });
 
   it("approves the split that was looked at, on the admin's own day", async () => {

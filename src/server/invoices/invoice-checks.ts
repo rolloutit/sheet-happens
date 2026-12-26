@@ -153,7 +153,7 @@ function hasTaxNumber(text: string, taxNumber: string) {
 }
 
 /** The whole number and not a piece of a longer one: `2026/1` is not on an invoice `AB-2026/1`. */
-function hasInvoiceNumber(text: string, invoiceNumber: string) {
+export function hasInvoiceNumber(text: string, invoiceNumber: string) {
   const parts = normalizeTypography(invoiceNumber).match(/[\p{L}\p{N}]+|[^\p{L}\p{N}\s]/gu) ?? [];
   if (parts.length === 0) return false;
   const pattern = parts.map((part) => part.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")).join("\\s?");

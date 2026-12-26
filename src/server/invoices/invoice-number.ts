@@ -13,6 +13,33 @@ export function invoiceNumberKey(invoiceNumber: string) {
   return normalizeTypography(invoiceNumber).replace(/\s+/g, "").toUpperCase();
 }
 
+/** What an invoice can be told by. Every real one has a digit in it, and `no-invoice` has not. */
+export function isUsableInvoiceNumber(value: string) {
+  return /\d/.test(value) && !isBankAccountNumber(value);
+}
+
+const NUMBER_LABEL =
+  /(?<!\p{L})(?:számla\s?(?:sorszáma?|száma?|azonosító(?:ja)?)|sorszáma?|bizonylatszám|invoice\s?(?:number|no|nr|id|#))[\s.:#]*/giu;
+const NUMBER = /^[\p{L}\p{N}][\p{L}\p{N}/_.-]*/u;
+
+/** What stands on an invoice after the words for its number. Only to suggest: it may be anything. */
+export function readInvoiceNumbers(text: string) {
+  const plain = normalizeTypography(text);
+  const found = [...plain.matchAll(NUMBER_LABEL)].flatMap(({ 0: label, index }) => {
+    const rest = plain.slice(index + label.length);
+    const number = NUMBER.exec(rest)?.[0] ?? "";
+    // `AB2026 NR. 0017` goes on after the space, and so does an account number in groups. A piece of
+    // either is a wrong number.
+    const isWhole = !/^ ?(?:n[ro]\b|\d{4}(?!\d))/i.test(rest.slice(number.length));
+    return isWhole ? [number.replace(/[/_.-]+$/, "")] : [];
+  });
+  const isDate = (value: string) =>
+    /^(?:\d{4}[.-]\d{2}[.-]\d{2}|\d{2}[./-]\d{2}[./-]\d{4})$/.test(value);
+  return [...new Set(found)].filter(
+    (value) => value.length > 2 && isUsableInvoiceNumber(value) && !isDate(value),
+  );
+}
+
 /** How long an IBAN is there. Without it a long invoice number has the right check digits by chance. */
 const IBAN_LENGTHS: Record<string, number> = {
   ...{ AT: 20, BE: 16, BG: 22, CH: 21, CY: 28, CZ: 24, DE: 22, DK: 18, EE: 20, ES: 24, FI: 18 },
