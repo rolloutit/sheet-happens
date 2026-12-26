@@ -1563,6 +1563,7 @@
       "resetAuthenticator": "Authenticator visszaállítása",
       "deactivate": "Deaktiválás",
       "reactivate": "Újraaktiválás",
+      "keptDocuments": "Megőrzött okiratok",
       "restoreAccount": "Fiók visszaállítása",
       "archive": "Archiválás",
       "cancel": "Mégse",
@@ -1575,7 +1576,8 @@
       "title": "Tag archiválása?",
       "titleNamed": "{name} archiválása?",
       "description": "Ez letiltja a későbbi alkalmazáshozzáférést és visszavonja az aktív munkameneteket, de megtartja a történeti adatokat riportokhoz, számlákhoz, bérjegyzékekhez és audit naplóhoz.",
-      "warning": "Ez nem GDPR-törlés. A személyes adatok törléséhez archiválás után anonimizáld a tagot."
+      "warning": "Ez nem GDPR-törlés. A személyes adatok törléséhez archiválás után anonimizáld a tagot.",
+      "termination": "Ha a munkaviszonya is most ér véget, <link>készítsd el hozzá az okiratot</link>."
     },
     "anonymizeDialog": {
       "title": "{name} anonimizálása?",
@@ -1683,6 +1685,7 @@
   "PersonPage": {
     "back": "Vissza az emberekhez",
     "edit": "Adatok szerkesztése",
+    "termination": "Munkaviszony megszüntetése",
     "archived": {
       "title": "Archivált ember",
       "since": "Archiválva: {date}",
@@ -2531,7 +2534,8 @@
         "representativeTitleEn": "Képviselő beosztása angolul",
         "contactName": "Kapcsolattartó neve",
         "contactEmail": "Kapcsolattartó e-mail-címe",
-        "signingPlace": "Keltezés helye"
+        "signingPlace": "Keltezés helye",
+        "handoverPlace": "Munkaeszközök átadásának helye"
       },
       "contractor": {
         "businessName": "Vállalkozás neve",
@@ -2572,7 +2576,9 @@
       "hints": {
         "list": "Soronként egy tétel.",
         "clientName": "Hagyd üresen, ha az ügyfél ne szerepeljen.",
-        "optional": "Nem kötelező."
+        "optional": "Nem kötelező.",
+        "handoverPlace": "Üresen hagyva a székhelyen.",
+        "employmentStart": "Egyeztesd a munkaszerződéssel: a felmondási idő és a végkielégítés ettől függ."
       },
       "employee": {
         "legalName": "Teljes név",
@@ -2581,13 +2587,16 @@
         "motherName": "Anyja neve",
         "socialSecurityNumber": "TAJ-szám",
         "taxIdentifier": "Adóazonosító jel",
-        "contractDate": "Munkaszerződés kelte"
+        "contractDate": "Munkaszerződés kelte",
+        "address": "Lakcím",
+        "jobTitle": "Munkakör",
+        "employmentStart": "Munkaviszony kezdete"
       }
     },
     "details": {
-      "titleMissing": "Hiányzó adatok a {kind, select, amendment {szerződésmódosításhoz} other {megrendelőhöz}}",
+      "titleMissing": "Hiányzó adatok a {kind, select, amendment {szerződésmódosításhoz} mutualTermination {megállapodáshoz} employerNotice {felmondáshoz} other {megrendelőhöz}}",
       "titleAll": "{kind, select, amendment {A szerződésmódosítások adatai} other {A megrendelők adatai}}",
-      "descriptionMissing": "Ezeket egyszer kell megadni, a következő {kind, select, amendment {szerződésmódosításhoz} other {megrendelőhöz}} már nem kérjük. Amit most nem tudsz, hagyd üresen.",
+      "descriptionMissing": "{kind, select, amendment {Ezeket egyszer kell megadni, a következő szerződésmódosításhoz már nem kérjük.} mutualTermination {Ezeket egyszer kell megadni.} employerNotice {Ezeket egyszer kell megadni.} other {Ezeket egyszer kell megadni, a következő megrendelőhöz már nem kérjük.}} Amit most nem tudsz, hagyd üresen.",
       "descriptionAll": "{subject}. A változás az új {kind, select, amendment {szerződésmódosításokra} other {megrendelőkre}} érvényes, a már megnyitott vázlatok szövege nem változik.",
       "choose": "Válassz",
       "emailInvalid": "Ez nem érvényes e-mail-cím.",
@@ -2683,11 +2692,11 @@
       "removeSalaryConfirm": "Alapbér törlése"
     },
     "upload": {
-      "title": "{kind, select, amendment {Aláírt szerződésmódosítás feltöltése} other {Aláírt megrendelő feltöltése}}",
-      "description": "{subject}: {pay}, {date} naptól.",
+      "title": "{kind, select, amendment {Aláírt szerződésmódosítás feltöltése} mutualTermination {Aláírt megállapodás feltöltése} employerNotice {Átvett, aláírt felmondás feltöltése} other {Aláírt megrendelő feltöltése}}",
+      "description": "{kind, select, mutualTermination {{subject}: a munkaviszony utolsó napja {date}} employerNotice {{subject}: a munkaviszony utolsó napja {date}} other {{subject}: {pay}, {date} naptól.}}",
       "file": "Aláírt PDF",
       "fileHint": "PDF, legfeljebb 10 MB.",
-      "confirm": "Megnéztem: a PDF-en is {pay} és {date} szerepel.",
+      "confirm": "{kind, select, mutualTermination {Megnéztem: a PDF-en is {date} a munkaviszony utolsó napja, és mindkét fél aláírta.} employerNotice {Megnéztem: a PDF-en is {date} a munkaviszony utolsó napja, és rajta van a munkáltató aláírása.} other {Megnéztem: a PDF-en is {pay} és {date} szerepel.}}",
       "submit": "Feltöltés",
       "cancel": "Mégse",
       "close": "Bezárás"
@@ -2703,12 +2712,12 @@
       "close": "Bezárás"
     },
     "editor": {
-      "eyebrow": "{kind, select, amendment {Munkaszerződés-módosítás} other {Megrendelő}}",
+      "eyebrow": "{kind, select, amendment {Munkaszerződés-módosítás} mutualTermination {Közös megegyezés} employerNotice {Munkáltatói felmondás} other {Megrendelő}}",
       "title": "{subject}",
-      "back": "Vissza a díjakhoz és bérekhez",
-      "intro": "Kattints a szövegbe, és írd át. A zárolt összegek és dátumok {kind, select, amendment {az alapbérből} other {az óradíjból}} jönnek, azokat itt nem lehet átírni.",
-      "introFinished": "{kind, select, amendment {Ez a szerződésmódosítás} other {Ez a megrendelő}} kész, a szövege már nem változik. Ha módosítani kell, készíts belőle új változatot.",
-      "introVoid": "{kind, select, amendment {Ez a szerződésmódosítás} other {Ez a megrendelő}} érvénytelen, csak a szövege olvasható.",
+      "back": "{kind, select, mutualTermination {Vissza a munkaviszony megszüntetéséhez} employerNotice {Vissza a munkaviszony megszüntetéséhez} other {Vissza a díjakhoz és bérekhez}}",
+      "intro": "{kind, select, mutualTermination {Olvasd végig. A szövegbe kattintva átírhatod, a zárolt dátumokat az űrlapon lehet módosítani.} employerNotice {Olvasd végig, főleg az indokolást. A szövegbe kattintva átírhatod, a zárolt dátumokat az űrlapon lehet módosítani.} amendment {Kattints a szövegbe, és írd át. A zárolt összegek és dátumok az alapbérből jönnek, azokat itt nem lehet átírni.} other {Kattints a szövegbe, és írd át. A zárolt összegek és dátumok az óradíjból jönnek, azokat itt nem lehet átírni.}}",
+      "introFinished": "{kind, select, amendment {Ez a szerződésmódosítás} mutualTermination {Ez a megállapodás} employerNotice {Ez a felmondás} other {Ez a megrendelő}} kész, a szövege már nem változik. Ha módosítani kell, készíts belőle új változatot.",
+      "introVoid": "{kind, select, amendment {Ez a szerződésmódosítás} mutualTermination {Ez a megállapodás} employerNotice {Ez a felmondás} other {Ez a megrendelő}} érvénytelen, csak a szövege olvasható.",
       "languages": "A megrendelő nyelve",
       "hu": "Magyar",
       "en": "Angol",
@@ -2731,8 +2740,8 @@
       "keepTerms": "A projekt szövegének megjegyzése",
       "keepTermsHint": "A projekt következő megrendelői ezzel a szöveggel indulnak.",
       "finish": "Véglegesítés és letöltés",
-      "finishTitle": "{kind, select, amendment {Kész a szerződésmódosítás?} other {Kész a megrendelő?}}",
-      "finishBody": "A véglegesítés után a szöveg és az összeg már nem változik, és letöltheted Wordben vagy PDF-ben. Módosításhoz új változat készül.",
+      "finishTitle": "{kind, select, amendment {Kész a szerződésmódosítás?} mutualTermination {Kész a megállapodás?} employerNotice {Kész a felmondás?} other {Kész a megrendelő?}}",
+      "finishBody": "A véglegesítés után a szöveg már nem változik, és letöltheted Wordben vagy PDF-ben. Módosításhoz új változat készül.",
       "finishConfirm": "Véglegesítés",
       "downloads": "Letöltés",
       "download": {
@@ -2755,14 +2764,15 @@
       "withdrawFinished": "Érvénytelenítés",
       "withdrawDraftTitle": "Törlöd a vázlatot?",
       "withdrawDraftBody": "A vázlat szövege végleg elvész.",
-      "withdrawFinishedTitle": "{kind, select, amendment {Érvényteleníted a szerződésmódosítást?} other {Érvényteleníted a megrendelőt?}}",
-      "withdrawFinishedBody": "Aláírt példány ezután nem tölthető fel hozzá. {kind, select, amendment {Az alapbérhez új szerződésmódosítás} other {Az óradíjhoz új megrendelő}} kell majd.",
+      "withdrawFinishedTitle": "{kind, select, amendment {Érvényteleníted a szerződésmódosítást?} mutualTermination {Érvényteleníted a megállapodást?} employerNotice {Érvényteleníted a felmondást?} other {Érvényteleníted a megrendelőt?}}",
+      "withdrawFinishedBody": "Aláírt példány ezután nem tölthető fel hozzá. {kind, select, amendment {Az alapbérhez új szerződésmódosítás kell majd.} mutualTermination {Ha már aláírtátok, attól még érvényes maradhat: ezt csak akkor válaszd, ha nem adtad oda.} employerNotice {Ha már átadtad, attól még érvényes maradhat: ezt csak akkor válaszd, ha nem adtad oda.} other {Az óradíjhoz új megrendelő kell majd.}}",
       "cancel": "Mégse",
-      "close": "Bezárás"
+      "close": "Bezárás",
+      "reopenForm": "Vissza az űrlaphoz"
     },
     "sheet": {
       "label": {
-        "hu": "{kind, select, amendment {A szerződésmódosítás szövege} other {A megrendelő magyar szövege}}",
+        "hu": "{kind, select, amendment {A szerződésmódosítás szövege} mutualTermination {A megállapodás szövege} employerNotice {A felmondás szövege} other {A megrendelő magyar szövege}}",
         "en": "A megrendelő angol szövege"
       },
       "textOf": "{place}, {number}. szövegrész",
@@ -2773,7 +2783,7 @@
       "partyRole": "{number}. fél szerepe",
       "rowLabel": "{number}. sor neve",
       "unnamedRow": "{number}. sor",
-      "locked": "{kind, select, amendment {Az alapbérből jön, itt nem írható át} other {Az óradíjból jön, itt nem írható át}}",
+      "locked": "{kind, select, amendment {Az alapbérből jön, itt nem írható át} mutualTermination {Az űrlapon módosítható} employerNotice {Az űrlapon módosítható} other {Az óradíjból jön, itt nem írható át}}",
       "gap": "Hiányzik: {field}",
       "moveUp": "{row} feljebb",
       "moveDown": "{row} lejjebb",
@@ -2784,7 +2794,8 @@
       "introduction": "Bevezető szöveg",
       "clause": "{number}. pont",
       "removeClause": "{number}. pont törlése",
-      "addClause": "Új pont"
+      "addClause": "Új pont",
+      "middle": "{number}. bekezdés"
     },
     "success": {
       "detailsSaved": "Az adatokat elmentettük.",
@@ -2803,18 +2814,182 @@
       "not_a_draft": "Ez a dokumentum már kész. A módosításhoz készíts új változatot.",
       "wrong_status": "Ez a dokumentum közben megváltozott. Frissítsd az oldalt.",
       "gaps_left": "Még hiányzik adat a szövegből, addig nem véglegesíthető.",
-      "value_missing": "Az összeg és a dátumok nem maradhatnak ki a szövegből.",
+      "value_missing": "Az összeg és a zárolt dátumok nem maradhatnak ki a szövegből.",
       "invalid_content": "A szöveget nem sikerült menteni. Töltsd újra az oldalt.",
       "invalid_field": "Az egyik adat hibás vagy túl hosszú. Nézd át az űrlapot.",
       "invalid_date": "Válassz érvényes dátumot.",
       "file_type": "Csak PDF tölthető fel.",
       "file_size": "A fájl túl nagy, legfeljebb 10 MB lehet.",
-      "not_confirmed": "Jelöld be, hogy az összeg és a dátum egyezik.",
+      "not_confirmed": "Jelöld be, hogy megnézted a feltöltött példányt.",
       "render_failed": "A PDF nem készült el. Próbáld újra.",
       "failed": "Nem sikerült. Próbáld újra.",
-      "not_an_employee": "Szerződésmódosítás csak alkalmazottnak készülhet.",
+      "not_an_employee": "Ez a dokumentum csak alkalmazottnak készülhet.",
       "no_salary_change": "Ezen a napon nem változik az alapbér. Frissítsd az oldalt.",
-      "invalid_identifier": "A TAJ-szám vagy az adóazonosító jel hibás. Nézd meg újra a számjegyeket."
+      "invalid_identifier": "A TAJ-szám vagy az adóazonosító jel hibás. Nézd meg újra a számjegyeket.",
+      "draft_open": "Ehhez a személyhez már van egy megkezdett vázlat a munkaviszony megszüntetéséről. Előbb azt fejezd be vagy töröld.",
+      "invalid_dates": "A dátumok nem férnek össze egymással vagy a törvénnyel. Nézd át őket.",
+      "reason_missing": "A felmondást részletesen meg kell indokolni.",
+      "law_not_confirmed": "Erősítsd meg, hogy egyik felmondási tilalom sem áll fenn."
+    }
+  },
+  "Termination": {
+    "kept": "Ennek a személynek a személyes adatait töröltük. A korábban elkészült okiratok megmaradnak, újat már nem lehet készíteni.",
+    "backToPeople": "Vissza az emberekhez",
+    "title": "Munkaviszony megszüntetése: {name}",
+    "back": "Vissza a személyhez",
+    "intro": "Az űrlapból elkészül a papír szövege. Azt még átírhatod, mielőtt letöltöd Wordben vagy PDF-ben.",
+    "lawyer": "A minta a Munka törvénykönyve 2026 decemberében hatályos szövegére épül, de nem jogi tanács. Mielőtt odaadod, nézesd meg munkajogásszal, főleg a felmondást.",
+    "after": "A papír elkészítése nem zárja le a munkarendet, és nem archiválja a személyt. Ezt az utolsó munkanap után külön tedd meg.",
+    "documents": {
+      "title": "Elkészült okiratok",
+      "kind": {
+        "mutualTermination": "Közös megegyezés",
+        "employerNotice": "Munkáltatói felmondás"
+      },
+      "lastDay": "Utolsó nap: {date}",
+      "version": "{version}. változat",
+      "open": "Megnyitás",
+      "openSigned": "Aláírt PDF",
+      "upload": "Aláírt feltöltése",
+      "actionFor": "{action}: {document}"
+    },
+    "form": {
+      "title": "Új okirat",
+      "titleDraft": "Vázlat adatai",
+      "draft": "Már van elkezdett vázlat. Ha innen újra elkészíted a szövegét, a kézzel átírt részek elvesznek.",
+      "openDraft": "Vázlat megnyitása",
+      "kind": "Hogyan ér véget a munkaviszony?",
+      "kinds": {
+        "mutualTermination": "Közös megegyezéssel",
+        "employerNotice": "Munkáltatói felmondással"
+      },
+      "kindHints": {
+        "mutualTermination": "Mindketten akarjátok, és együtt állapodtok meg a napjáról. Nem kell indokolni, nincs felmondási idő és végkielégítés.",
+        "employerNotice": "A cég dönt róla. Pontos indokolás kell hozzá, jár a felmondási idő, és három év után többnyire végkielégítés is."
+      },
+      "employee": "Az alkalmazott",
+      "employeeHint": "Elmentjük az illetőhöz, legközelebb már nem kérjük.",
+      "payslip": "Ami hiányzott, a {month} havi bérjegyzékből töltöttük ki. Nézd át, mielőtt továbbmész.",
+      "company": "A cég adatai",
+      "companyHint": "Általános beállítás: minden okiratra érvényes, egyszer kell megadni.",
+      "companyKnown": "A cég adatai megvannak",
+      "dates": "Dátumok",
+      "issuedOn": {
+        "mutualTermination": "Aláírás napja",
+        "employerNotice": "Átadás napja"
+      },
+      "issuedOnHint": {
+        "mutualTermination": "Ez kerül a keltezéshez.",
+        "employerNotice": "Ez kerül a keltezéshez. Ezen a napon közlöd a felmondást."
+      },
+      "lastDay": "Munkaviszony utolsó napja",
+      "lastWorkingDay": "Utolsó munkában töltött nap",
+      "lastWorkingDayHint": "Ha korábbi, a kettő között felmented a munka alól, távolléti díjjal.",
+      "noticeFrom": "Felmondási idő első napja",
+      "noticeFromHint": "Legkorábban az átadás utáni nap. Ha az illető beteg, csak a felépülése után kezdődhet.",
+      "noticeDays": "Felmondási idő (nap)",
+      "noticeDaysHint": "A törvény szerint {days} nap. Megállapodással hosszabb is lehet.",
+      "noticeTooShort": "Ez rövidebb a törvény szerinti {days} napnál. Csak akkor hagyd így, ha a munkaviszonyból ki kell vonni egy hosszabb, fizetés nélküli időszakot.",
+      "release": "Felmentés a munka alól",
+      "releases": {
+        "half": "A felmondási idő felére (ez a minimum)",
+        "whole": "A teljes felmondási időre"
+      },
+      "leaveDays": "Kifizetendő szabadság (nap)",
+      "leaveDaysHint": "Üresen hagyva a szöveg nem mond számot.",
+      "leaveDaysKnown": "Az app szerint az egész évre {days} nap maradt. Az utolsó napig járó, arányos részt írd ide. Üresen hagyva a szöveg nem mond számot.",
+      "result": "Ez jön ki belőle",
+      "resultLastDay": "A munkaviszony utolsó napja",
+      "resultWork": "Dolgozik",
+      "resultWorkUntil": "{date} napjáig",
+      "resultNoWork": "Az átadás után már nem",
+      "resultRelease": "Felmentve",
+      "resultReleaseFrom": "{days} napra, {date} naptól",
+      "resultSeverance": "Végkielégítés",
+      "resultMonths": "{count} havi távolléti díj",
+      "resultNone": {
+        "pensioner": "Nem jár, mert nyugdíjas",
+        "conduct": "Nem jár, mert a magatartása az ok",
+        "ability": "Nem jár, mert a képessége az ok",
+        "shortService": "Nem jár, mert három évnél rövidebb a munkaviszony"
+      },
+      "resultHint": "A bérszámfejtéssel egyeztesd. A 30 napnál hosszabb, fizetés nélküli időszakok egy része nem számít bele a munkában töltött évekbe.",
+      "situation": "Különleges helyzet",
+      "situationHint": "Ilyenkor a törvény többet kér a felmondáshoz. Csak azt jelöld, amiről az illető tájékoztatott.",
+      "situations": {
+        "none": "Egyik sem",
+        "nearRetirement": "Öt éven belül eléri a nyugdíjkorhatárt",
+        "parent": "Három év alatti gyermek anyja, vagy a gyermekét egyedül nevelő apa",
+        "rehabilitation": "Rehabilitációs ellátást kap",
+        "pensioner": "Nyugdíjas"
+      },
+      "reason": "Indokolás",
+      "reasonIntro": "Ezen dől el legtöbbször egy munkaügyi per. Az oknak valósnak, világosnak és okszerűnek kell lennie, és bíróságon a cégnek kell bizonyítania. Később új okkal nem lehet kiegészíteni. Magyarul írd.",
+      "reasonCategory": "Mivel függ össze az ok?",
+      "reasonCategories": {
+        "operation": "A cég működésével",
+        "conduct": "Az alkalmazott magatartásával",
+        "ability": "Az alkalmazott képességével",
+        "health": "Az alkalmazott egészségi állapotával"
+      },
+      "guides": {
+        "operation": "Írd le, mi változott a cégnél, mikor és ki döntött róla, és miért nincs emiatt többé szükség erre a munkára.",
+        "conduct": "Írd le, pontosan mit tett vagy mulasztott el, mikor, melyik szabályt vagy utasítást szegte meg, kapott-e figyelmeztetést, és mi lett a következménye.",
+        "ability": "Írd le, melyik elvárásnak nem felelt meg, hogyan és mikor mértétek, kapott-e visszajelzést és időt a javításra.",
+        "health": "Írd le, melyik feladatot nem tudja ellátni, és melyik nap mondta ki ezt a foglalkozás-egészségügyi orvos. Betegséget, diagnózist ne írj bele."
+      },
+      "example": "Példa",
+      "exampleHint": "Csak minta, ne másold be: a saját eseted tényeit írd le.",
+      "examples": {
+        "operation": "A Munkáltató ügyvezetője 2026. november 10-én úgy döntött, hogy 2027. január 1-jétől megszünteti a belső ügyfélszolgálatot, mert a feladatait külső szolgáltató veszi át. Emiatt a Munkavállaló ügyfélszolgálati munkaköre megszűnik, és a feladataira más munkakörben sincs szükség.",
+        "conduct": "A Munkavállaló 2026. október 5-én és 12-én előzetes értesítés és igazolás nélkül nem jelent meg a munkahelyén. A Munkáltató 2026. október 13-án írásban figyelmeztette, hogy a távolmaradását előre be kell jelentenie. A Munkavállaló ennek ellenére 2026. október 19-én ismét igazolatlanul maradt távol, ezért a csapata aznap nem tudta átadni a vállalt munkát.",
+        "ability": "A munkakör elvárása havonta legalább 40 ügy önálló lezárása. A Munkavállaló 2026 júliusában 18, augusztusában 21, szeptemberében 19 ügyet zárt le. A Munkáltató 2026. július 31-én és augusztus 31-én írásban visszajelzést adott, és szeptemberre betanító kollégát osztott be mellé, a teljesítménye azonban nem javult.",
+        "health": "A foglalkozás-egészségügyi orvos 2026. november 3-án kelt véleménye szerint a Munkavállaló a raktáros munkakör ellátására nem alkalmas. A munkakörhöz rendszeres tehermozgatás tartozik, amely alól a Munkáltató nem tudja mentesíteni."
+      },
+      "reasonText": "Mi történt?",
+      "reasonHint": "Minden új sor külön bekezdés lesz.",
+      "reasonOptional": "Nyugdíjasnál nem kötelező. Üresen hagyva a szöveg ezt írja le.",
+      "hints": {
+        "title": "Nézd át újra",
+        "short": "Rövid. Kívülálló is értse belőle, mi történt és miért vezet felmondáshoz.",
+        "noDate": "Nincs benne dátum. Írd oda, mikor történt.",
+        "vague": "Általános szó van benne (például bizalomvesztés, átszervezés). Írd mellé, milyen tények állnak mögötte."
+      },
+      "grave": "Ebben a helyzetben a magatartás csak akkor lehet ok, ha olyan súlyos, hogy azonnali hatályú felmondásra is alapot adna: szándékos vagy súlyosan gondatlan, jelentős kötelezettségszegés, vagy a munkaviszonyt lehetetlenné tevő viselkedés. Ezt az indokolásból is ki kell olvasni.",
+      "otherJob": "Van másik megfelelő munkakör?",
+      "otherJobHint": "Ebben a helyzetben csak akkor lehet felmondani, ha a kettő közül az egyik igaz.",
+      "otherJobs": {
+        "none": "Nincs betöltetlen, megfelelő munkakör",
+        "declined": "Felajánlottunk egyet, de nem fogadta el"
+      },
+      "law": "Felmondási tilalmak",
+      "lawIntro": "A felmondás jogellenes, ha az átadás napján ezek közül bármelyik fennáll:",
+      "lawItems": {
+        "pregnancy": "várandós, vagy legfeljebb hat hónapja tartó emberi reprodukciós kezelésben részesül",
+        "leave": "szülési, apasági vagy szülői szabadságon, vagy gyermekgondozás miatt fizetés nélküli szabadságon van",
+        "care": "súlyosan beteg hozzátartozója gondozása miatt van távol (évi legfeljebb öt munkanap)",
+        "reserve": "tényleges önkéntes tartalékos katonai szolgálatot teljesít",
+        "firstYear": "megállapodtatok, hogy legfeljebb egy évig nincs felmondás, és ez az idő még tart",
+        "official": "védett szakszervezeti tisztségviselő vagy üzemi tanácsi elnök, és nincs meg a hozzájárulás"
+      },
+      "lawPregnancy": "Várandósságra vagy kezelésre ne kérdezz rá. Az illető akkor hivatkozhat rá, ha tájékoztat róla: ha ezt a felmondás után teszi, 15 napod van írásban visszavonni.",
+      "lawScope": "Ez a minta határozatlan idejű munkaviszonyra való, nem vezető állású munkavállalónak, és nem csoportos létszámcsökkentéshez.",
+      "lawConfirm": "Megnéztem: egyik tilalom sem áll fenn, és a minta erre az esetre való.",
+      "submit": "Szöveg elkészítése",
+      "submitDraft": "Szöveg újra elkészítése",
+      "problems": {
+        "required": "Ezt meg kell adni.",
+        "beforeIssued": "Nem lehet korábbi a keltezésnél.",
+        "afterLastDay": "Nem lehet későbbi a munkaviszony utolsó napjánál.",
+        "beforeStart": "Nem lehet korábbi a munkaviszony kezdeténél.",
+        "afterIssued": "Nem lehet későbbi az átadás napjánál.",
+        "noticeFrom": "Legkorábban az átadás utáni nap lehet.",
+        "noticeDays": "30 és {max} nap között lehet.",
+        "leaveDays": "Egész vagy fél napot írj, például 4 vagy 4,5.",
+        "reason": "Írd le részletesen, legalább néhány mondatban.",
+        "reasonLines": "Legfeljebb {max} bekezdés lehet.",
+        "lawConfirm": "Enélkül nem készíthető felmondás."
+      }
     }
   },
   "AdminDeclaredHours": {

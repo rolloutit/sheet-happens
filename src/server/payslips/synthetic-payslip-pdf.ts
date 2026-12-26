@@ -81,6 +81,9 @@ export type SyntheticPayslip = {
   /** Next to "Rendszeres jövedelem:", together with `base`. */
   regular?: string;
   omitLeaveBlock?: boolean;
+  /** The line under the employee's name, and the one under the employer's. Not printed by default. */
+  address?: string;
+  employerSeat?: string;
   /** A "Munkabér" line. Not printed by default. */
   wage?: boolean;
   employerTaxNumber?: string;
@@ -114,6 +117,8 @@ function syntheticPayslipTexts(options: SyntheticPayslip): SyntheticPdfText[] {
     base,
     regular = base,
     omitLeaveBlock = false,
+    address,
+    employerSeat,
     wage = false,
     employerTaxNumber = "12345678-2-18",
   } = options;
@@ -129,6 +134,8 @@ function syntheticPayslipTexts(options: SyntheticPayslip): SyntheticPdfText[] {
     { text: "Összes levonás:", x: 149.3, y: 168.4 },
     { text: `Teszt Kft. (${employerTaxNumber})`, x: 434.4, y: 786.1 },
   ];
+  if (address) items.push({ text: address, x: 15.7, y: 773.2 });
+  if (employerSeat) items.push({ text: employerSeat, x: 438.1, y: 773.2 });
   if (wage) items.push({ text: "Munkabér", x: 21, y: 740 });
   if (gross) items.push({ text: gross, x: 112, y: 167.6, size: 5 });
   if (base) {

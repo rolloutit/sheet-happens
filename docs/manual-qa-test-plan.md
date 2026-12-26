@@ -5452,6 +5452,54 @@ Design: `docs/person-page.md`. Run as an admin, in Hungarian and English, light 
 - As an admin, open `/admin/people/nonsense`, a made-up id, and the address of an
   anonymized person: "Person not found", without a name or an email.
 
+## Ending An Employment
+
+Design: `docs/employment-termination.md`. Run as an admin, in Hungarian and English, light and dark, with
+made-up people only.
+
+### Getting there
+
+- An employee's page has `End employment` (`Munkaviszony megszüntetése`), a contractor's does not. The
+  archive window of an employee links to the same page; a contractor's window has no such link.
+- As a member, open that address: "Admin access required". As an admin, open it for a contractor and for
+  a made-up id: not found.
+
+### The form
+
+- With a payslip in the person's own name uploaded, the form offers their name, address, tax identifier,
+  job title and first day, and names the month. Leave without sending: none of it is saved.
+- With a payslip in somebody else's name nothing is offered from it.
+- The company details are asked for the first time only. After that they are under a closed heading.
+- `By mutual agreement` asks for no reason. `By the employer's notice` does, and shows the last day, the
+  release and the severance pay as they are typed.
+- First day of employment 2, 3, 5, 8, 10, 15, 18 and 20 years ago: 30, 35, 45, 50, 55, 60, 70 and 90 days.
+- Severance pay for a reason about the company: none under three years, then 1, 2, 3, 4, 5 and 6 months
+  from 3, 5, 10, 15, 20 and 25 years. About conduct or ability: none. Near retirement: more.
+- Send a notice without a reason, without its kind, or without the confirmation at the bottom: it is not
+  made, and the first problem gets the focus.
+- Type a short reason, one without a year, and `átszervezés miatt`: a hint appears, and it can be sent
+  once it is long enough.
+- `Reaches retirement age within five years` with a reason about the company asks for another job; with
+  conduct it warns that the conduct has to be grave. A pensioner needs no reason.
+
+### The document
+
+- `Write the text` opens the editor. The reason stands in it word for word, one paragraph for each line.
+  The last day is locked and changes in the form only.
+- `Back to the form` keeps every answer. Writing the text again replaces what was edited by hand.
+- `Finish and download`: Word and PDF say the same as the editor, with ő and ű, and two signatures.
+- After that the form is empty again. `Make void` works until a signed copy is uploaded.
+- Upload the signed PDF from the list: the window names the last day, and no pay.
+- `Remove signed copy` asks first, then the document waits for its signature again.
+- `New version` of a finished document, back to the form, another last day, finish: the first one is void.
+- `New version` while another draft is open: refused, with the reason.
+- Leave the last working day blank, write the text, go back to the form and move the last day: the last
+  working day moves with it. One typed by hand stays.
+- Anonymize somebody with a finished document: their row under the archived people has `Documents kept`,
+  which opens the documents and the signed PDF, without a form and without buttons to change them.
+- The audit log names the fields that were saved, without their values and without the reason.
+- The person's schedule, status and projects are unchanged.
+
 ## Page Titles
 
 The sticky header names the page; the page itself does not say it again.

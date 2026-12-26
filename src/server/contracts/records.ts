@@ -1,9 +1,17 @@
-import type { ContractContent, ContractKind, ContractValues } from "@/src/lib/contracts";
+import {
+  isTerminationKind,
+  TERMINATION_KINDS,
+  type ContractContent,
+  type ContractKind,
+  type ContractValues,
+  type TerminationInput,
+} from "@/src/lib/contracts";
 import type { Prisma } from "@/src/server/db/generated/client";
 import type { ContractDocumentStatus } from "@/src/server/db/generated/enums";
 
 import { audit, fromIsoDay, toIsoDay, type ActorContext, type ContractTx } from "./db";
 import { ContractError } from "./errors";
+import type { ContractTerms } from "./kind";
 import { samePay, type Pay, type PayStretch } from "./pay";
 
 /** The rows of `contract_documents`, and what is the same for every kind of document. */
@@ -11,21 +19,29 @@ import { samePay, type Pay, type PayStretch } from "./pay";
 export const CONTRACT_TYPES = {
   order: "SUBCONTRACTOR_ORDER",
   amendment: "EMPLOYMENT_AMENDMENT",
+  mutualTermination: "EMPLOYMENT_TERMINATION_AGREEMENT",
+  employerNotice: "EMPLOYMENT_TERMINATION_NOTICE",
 } as const satisfies Record<ContractKind, string>;
 
-export type ContractSummary = {
+export const TERMINATION_TYPES = TERMINATION_KINDS.map((kind) => CONTRACT_TYPES[kind]);
+
+/** What every document has, whether it is about a pay or not. */
+export type DocumentSummary = {
   id: string;
   status: ContractDocumentStatus;
   version: number;
   effectiveFrom: string;
+  /** Made here, so it has a text to open; false for a document that was only uploaded. */
+  hasText: boolean;
+  hasSignedFile: boolean;
+};
+
+export type ContractSummary = DocumentSummary & {
   /** An hourly rate on an order, a gross monthly salary on an amendment. */
   amount: string;
   currencyCode: string;
   /** The pay it says it replaces. */
   previous: Pay | null;
-  /** Made here, so it has a text to open; false for a document that was only uploaded. */
-  hasText: boolean;
-  hasSignedFile: boolean;
 };
 
 export type ContractState = "missing" | "draft" | "unsigned" | "signed";
@@ -56,13 +72,20 @@ export async function findContract(tx: ContractTx, documentId: string) {
     where: { id: documentId, type: { in: Object.values(CONTRACT_TYPES) } },
   });
   if (!record) throw new ContractError("not_found");
-  const kind: ContractKind = record.type === CONTRACT_TYPES.order ? "order" : "amendment";
-  return { ...record, kind };
+  return { ...record, kind: kindOf(record.type) };
+}
+
+export function kindOf(type: string) {
+  const kind = (Object.keys(CONTRACT_TYPES) as ContractKind[]).find(
+    (each) => CONTRACT_TYPES[each] === type,
+  );
+  if (!kind) throw new ContractError("not_found");
+  return kind;
 }
 
 export type ContractRecord = Awaited<ReturnType<typeof findContract>>;
 
-/** Whose pay a document is about and from when. Its versions share these. */
+/** Whose document it is and for which day. Its versions share these. */
 export type ContractIdentity = {
   kind: ContractKind;
   memberId: string;
@@ -82,15 +105,25 @@ export async function listVersions(tx: ContractTx, identity: ContractIdentity) {
     where: versionsOf(identity),
     select: summarySelect,
   });
-  return records.map(toSummary);
+  return records.map(toDocumentSummary);
 }
 
+/**
+ * What a finished or signed document takes the place of: its other versions. An employment ends only
+ * once, so there it is every other paper that would end it, on whatever day and in whatever way.
+ */
 export async function voidUnsignedVersions(
   tx: ContractTx,
   record: ContractIdentity & { id: string },
 ) {
   await tx.contractDocument.updateMany({
-    where: { ...versionsOf(record), status: "DOWNLOADED", id: { not: record.id } },
+    where: {
+      ...(isTerminationKind(record.kind)
+        ? { memberId: record.memberId, type: { in: TERMINATION_TYPES } }
+        : versionsOf(record)),
+      status: "DOWNLOADED",
+      id: { not: record.id },
+    },
     data: { status: "VOID" },
   });
 }
@@ -103,16 +136,17 @@ export type NewContract = {
   kind: ContractKind;
   memberId: string;
   projectAssignmentId: string | null;
-  stretch: PayStretch;
+  terms: ContractTerms;
   issuedOn: string;
   version: number;
   reference: string;
   /** Null for a document made elsewhere, of which only the signed copy is kept. */
   content: { hu: ContractContent; en: ContractContent | null } | null;
+  termination?: TerminationInput | null;
 };
 
 export function insertContract(tx: ContractTx, input: NewContract, actor: ActorContext) {
-  const { kind, memberId, projectAssignmentId, version, reference, content } = input;
+  const { kind, memberId, projectAssignmentId, version, reference, content, termination } = input;
   return tx.contractDocument.create({
     data: {
       type: CONTRACT_TYPES[kind],
@@ -120,9 +154,10 @@ export function insertContract(tx: ContractTx, input: NewContract, actor: ActorC
       projectAssignmentId,
       version,
       reference,
-      ...payColumns(kind, valuesOf(input.stretch, input.issuedOn)),
+      ...payColumns(kind, { ...input.terms, issuedOn: input.issuedOn }),
       ...(content ? { contentHu: asJson(content.hu) } : {}),
       ...(content?.en ? { contentEn: asJson(content.en) } : {}),
+      ...(termination ? { termination } : {}),
       createdByMemberId: actor.actorMemberId,
     },
     select: { id: true },
@@ -135,7 +170,7 @@ export async function insertDraft(tx: ContractTx, input: NewContract, actor: Act
     action: "contract_document.created",
     targetType: "contract_document",
     targetId: created.id,
-    after: auditOf({ ...input, effectiveFrom: fromIsoDay(input.stretch.from) }),
+    after: auditOf({ ...input, effectiveFrom: fromIsoDay(input.terms.effectiveFrom) }),
   });
   return created;
 }
@@ -157,21 +192,10 @@ export function auditOf(record: {
   };
 }
 
-const money = (pay: Pay) => ({ amount: pay.amount, currencyCode: pay.currencyCode });
-
-export function valuesOf(stretch: PayStretch, issuedOn: string): ContractValues {
-  return {
-    fee: money(stretch),
-    previousFee: stretch.previous && money(stretch.previous),
-    effectiveFrom: stretch.from,
-    issuedOn,
-  };
-}
-
 /** The amounts and dates as they were when the row was last written. */
 export function storedValues(record: ContractRecord): ContractValues {
   return {
-    fee: { amount: amountOf(record), currencyCode: record.currencyCode },
+    fee: payOf(record),
     previousFee: previousPayOf(record),
     effectiveFrom: toIsoDay(record.effectiveFrom),
     issuedOn: toIsoDay(record.issuedOn),
@@ -179,38 +203,47 @@ export function storedValues(record: ContractRecord): ContractValues {
 }
 
 export function payColumns(kind: ContractKind, values: ContractValues) {
-  const amount = values.fee.amount;
+  const amount = values.fee?.amount ?? null;
   const previous = values.previousFee?.amount ?? null;
   return {
     ...(kind === "order"
       ? { hourlyRate: amount, previousHourlyRate: previous }
       : { baseSalary: amount, previousBaseSalary: previous }),
-    currencyCode: values.fee.currencyCode,
+    currencyCode: values.fee?.currencyCode ?? null,
     previousCurrencyCode: values.previousFee?.currencyCode ?? null,
     effectiveFrom: fromIsoDay(values.effectiveFrom),
     issuedOn: fromIsoDay(values.issuedOn),
   };
 }
 
-export function toSummary(
-  record: Prisma.ContractDocumentGetPayload<{ select: typeof summarySelect }>,
-): ContractSummary {
+type SummaryRecord = Prisma.ContractDocumentGetPayload<{ select: typeof summarySelect }>;
+
+export function toDocumentSummary(record: SummaryRecord): DocumentSummary {
   return {
     id: record.id,
     status: record.status,
     version: record.version,
     effectiveFrom: toIsoDay(record.effectiveFrom),
-    amount: amountOf(record),
-    currencyCode: record.currencyCode,
-    previous: previousPayOf(record),
     hasText: record.status === "DRAFT" || record.downloadedAt !== null,
     hasSignedFile: record.signedDocumentId !== null,
   };
 }
 
-/** Exactly one of the two is filled in, which the database checks. */
-function amountOf(record: Pick<ContractRecord, "hourlyRate" | "baseSalary">) {
-  return String(record.hourlyRate ?? record.baseSalary);
+/** For an order or an amendment, which the database does not let exist without a pay. */
+export function toSummary(record: SummaryRecord): ContractSummary {
+  const pay = payOf(record);
+  if (!pay) throw new Error("A contract document about a pay has none.");
+  return { ...toDocumentSummary(record), ...pay, previous: previousPayOf(record) };
+}
+
+/** At most one of the two is filled in, which the database checks. */
+function payOf(
+  record: Pick<ContractRecord, "hourlyRate" | "baseSalary" | "currencyCode">,
+): Pay | null {
+  const amount = record.hourlyRate ?? record.baseSalary;
+  return amount && record.currencyCode
+    ? { amount: amount.toString(), currencyCode: record.currencyCode }
+    : null;
 }
 
 function previousPayOf(
@@ -245,7 +278,7 @@ export function differencesFrom(document: ContractSummary | null, stretch: PaySt
 const STATUS_ORDER = ["SIGNED", "DOWNLOADED", "DRAFT"] as const;
 
 /** The one that counts among the versions of a document: signed before finished before draft. */
-export function bestDocument(documents: readonly ContractSummary[]) {
+export function bestDocument<Summary extends DocumentSummary>(documents: readonly Summary[]) {
   for (const status of STATUS_ORDER) {
     const [latest] = documents
       .filter((document) => document.status === status)

@@ -46,6 +46,10 @@ export const Default: Story = {
 export const Amendment: Story = {
   args: { kind: "amendment", subject: "Example Employee", pay: "345,000 HUF/month" },
 };
+/** About no pay: only the last day is to be checked. */
+export const Termination: Story = {
+  args: { kind: "employerNotice", subject: "Example Employee", pay: undefined },
+};
 export const Uploading: Story = { args: { pending: true } };
 export const Failed: Story = { args: { error: "Only a PDF can be uploaded." } };
 export const Mobile: Story = { parameters: { viewport: { defaultViewport: "mobile1" } } };

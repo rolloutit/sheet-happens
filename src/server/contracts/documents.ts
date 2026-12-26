@@ -9,6 +9,7 @@ import {
 } from "@/src/lib/contracts";
 import { isDateValue } from "@/src/lib/date-values";
 import { prisma } from "@/src/server/db/client";
+import { Prisma } from "@/src/server/db/generated/client";
 import type { ContractDocumentStatus } from "@/src/server/db/generated/enums";
 
 import { amendmentRules } from "./amendments";
@@ -17,6 +18,7 @@ import {
   audit,
   fromIsoDay,
   inTransaction,
+  toIsoDay,
   type ActorContext,
   type ContractDeps,
   type ContractTx,
@@ -34,14 +36,19 @@ import {
   nextVersion,
   payColumns,
   storedValues,
-  valuesOf,
   voidUnsignedVersions,
   type ContractRecord,
 } from "./records";
+import { terminationRules } from "./terminations";
 
 /** The life of a document, whatever its kind: draft, finished, signed or void. */
 
-const RULES: Record<ContractKind, KindRules> = { order: orderRules, amendment: amendmentRules };
+const RULES: Record<ContractKind, KindRules> = {
+  order: orderRules,
+  amendment: amendmentRules,
+  mutualTermination: terminationRules,
+  employerNotice: terminationRules,
+};
 
 export function rulesOf(kind: ContractKind) {
   return RULES[kind];
@@ -97,7 +104,7 @@ export async function getContractForEditing(
     checkLanguage: toLanguage(record.checkLanguage),
     revision: record.revision,
     stale: live.stale,
-    form: await getDetailsForm(tx, subject.scope, deps.quick),
+    form: await getDetailsForm(tx, subject.scope, deps),
   };
 }
 
@@ -133,7 +140,7 @@ export async function saveContractDraft(
       where: { id: record.id, revision: edit.revision, status: "DRAFT" },
       data: {
         ...contentColumns(content),
-        issuedOn: fromIsoDay(edit.issuedOn),
+        ...(rules.datedByForm ? {} : { issuedOn: fromIsoDay(edit.issuedOn) }),
         checkLanguage: edit.checkLanguage,
         revision: { increment: 1 },
       },
@@ -168,6 +175,7 @@ export async function finishContract(
         ...contentColumns(content),
         status: "DOWNLOADED",
         downloadedAt: deps.now ?? new Date(),
+        termination: Prisma.DbNull,
         revision: { increment: 1 },
       },
     });
@@ -199,14 +207,16 @@ export async function createNextVersion(
     const contentEn = parseStoredContent(source.contentEn);
 
     const rules = rulesOf(source.kind);
-    const { stretch, scope, buildReference } = await rules.lock(tx, source);
+    const { terms, scope, buildReference } = await rules.lock(tx, source);
     const versions = await listVersions(tx, source);
     const draft = versions.find((version) => version.status === "DRAFT");
     if (draft) return { id: draft.id };
+    if (await rules.findOpenDraft?.(tx, source.memberId)) throw new ContractError("draft_open");
 
     const version = nextVersion(versions);
-    const reference = buildReference(stretch.from, version);
-    const values = valuesOf(stretch, input.today);
+    const reference = buildReference(terms.effectiveFrom, version);
+    const issuedOn = rules.datedByForm ? toIsoDay(source.issuedOn) : input.today;
+    const values = { ...terms, issuedOn };
     const details = await loadDetails(tx, scope);
     const copy = (content: ContractContent, language: ContractLanguage) =>
       rules.copy(content, { language, details, reference, values });
@@ -217,7 +227,7 @@ export async function createNextVersion(
         kind: source.kind,
         memberId: source.memberId,
         projectAssignmentId: source.projectAssignmentId,
-        ...{ stretch, version, reference, issuedOn: input.today },
+        ...{ terms, version, reference, issuedOn },
         content: { hu: copy(contentHu, "hu"), en: contentEn && copy(contentEn, "en") },
       },
       actor,
@@ -282,7 +292,7 @@ export async function keepProjectTerms(
 async function liveDraft(
   tx: ContractTx,
   record: ContractRecord,
-  { stretch, scope }: ContractSubject,
+  { terms, scope }: ContractSubject,
 ): Promise<{ content: ContractTexts; values: ContractValues; stale: boolean }> {
   const { languages, align } = rulesOf(record.kind);
   const texts = { hu: record.contentHu, en: record.contentEn };
@@ -301,7 +311,7 @@ async function liveDraft(
     return { content: contentWith((content) => content), values: stored, stale: false };
   }
 
-  const values = stretch ? valuesOf(stretch, stored.issuedOn) : stored;
+  const values = terms ? { ...terms, issuedOn: stored.issuedOn } : stored;
   const details = await loadDetails(tx, scope);
   const { reference } = record;
   return {
@@ -309,7 +319,7 @@ async function liveDraft(
       fillGaps(align(content, { language, details, reference, values }), details, language),
     ),
     values,
-    stale: !stretch,
+    stale: !terms,
   };
 }
 

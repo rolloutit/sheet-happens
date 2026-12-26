@@ -312,7 +312,7 @@ runs("employment contract amendments", () => {
         world.deps,
       );
       const version = await getContractForEditing(next.id, world.deps);
-      expect(version.values.fee.amount).toBe("360000");
+      expect(version.values.fee?.amount).toBe("360000");
       expect(version.reference).toMatch(/-V2$/);
       expect(JSON.stringify(version.content.hu)).toContain("négy egyező");
       await world.finish(next.id);

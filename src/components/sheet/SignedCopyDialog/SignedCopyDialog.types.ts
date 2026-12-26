@@ -5,8 +5,8 @@ export type SignedCopyDialogProps = {
   kind: ContractKind;
   /** Whose document it is: the person, and the project of an order. */
   subject: string;
-  /** Already formatted: what the uploaded PDF has to say. */
-  pay: string;
+  /** Already formatted: what the uploaded PDF has to say. A paper about no pay has only the date. */
+  pay?: string;
   date: string;
   pending?: boolean;
   error?: string | null;

@@ -26,7 +26,7 @@ export function SignedCopyDialog({
   open,
   kind,
   subject,
-  pay,
+  pay = "",
   date,
   pending = false,
   error,
@@ -55,7 +55,9 @@ export function SignedCopyDialog({
       >
         <DialogHeader className="pr-8">
           <DialogTitle>{t("upload.title", { kind })}</DialogTitle>
-          <DialogDescription>{t("upload.description", { subject, pay, date })}</DialogDescription>
+          <DialogDescription>
+            {t("upload.description", { kind, subject, pay, date })}
+          </DialogDescription>
         </DialogHeader>
         <Dropzone
           label={file?.name ?? t("upload.file")}
@@ -74,7 +76,7 @@ export function SignedCopyDialog({
             onCheckedChange={(next) => setConfirmed(next === true)}
           />
           <label htmlFor={checkboxId} className="text-sm leading-6 text-foreground">
-            {t("upload.confirm", { pay, date })}
+            {t("upload.confirm", { kind, pay, date })}
           </label>
         </div>
         {error ? <ResultBanner tone="error">{error}</ResultBanner> : null}

@@ -7,10 +7,13 @@ import { contractFieldKeys } from "@/src/lib/contracts";
 import { buildAmendmentContent } from "@/src/server/contracts/amendment-content";
 import { buildOrderContent } from "@/src/server/contracts/order-content";
 import type { ContractForEditing } from "@/src/server/contracts";
+import { buildTerminationContent } from "@/src/server/contracts/termination-content";
 import {
   amendmentDetails,
   amendmentValues,
+  noticeInput,
   orderDetails,
+  terminationDetails,
 } from "@/src/server/contracts/test-support";
 
 const actions = vi.hoisted(() => ({
@@ -18,7 +21,8 @@ const actions = vi.hoisted(() => ({
   saveContractAction: vi.fn(),
   saveContractDetailsAction: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push }) }));
 vi.mock("../actions", () => actions);
 
 const { ContractEditorClient } = await import("./ContractEditorClient");
@@ -109,4 +113,29 @@ it("shows an amendment in its one language, without what belongs to a project", 
       expect.objectContaining({ checkLanguage: null, content: { hu: expect.anything() } }),
     ),
   );
+});
+
+it("takes the dates of a termination from its form, and goes back there with the text saved", async () => {
+  actions.saveContractAction.mockResolvedValue({ status: "success", data: { revision: 2 } });
+  const notice: ContractForEditing = {
+    ...orderWith("1"),
+    ...{ kind: "employerNotice", languages: ["hu"], checkLanguage: null },
+    ...{ projectName: null, assignmentId: null },
+    values: { ...amendmentValues, fee: null, previousFee: null, effectiveFrom: "2027-02-14" },
+    content: { hu: buildTerminationContent(terminationDetails, noticeInput) },
+    form: {
+      ...{ fields: [...contractFieldKeys("employerNotice")], details: terminationDetails },
+      ...{ missing: [], suggestions: {}, quickPartner: null },
+    },
+  };
+  const { container } = render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <ContractEditorClient initialContract={notice} />
+    </NextIntlClientProvider>,
+  );
+  expect(container.querySelector('input[type="date"]')).toBeNull();
+  expect(screen.queryByLabelText(/date/i)).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Back to the form" }));
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/people/m1/termination"));
 });

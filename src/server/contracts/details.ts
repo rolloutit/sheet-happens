@@ -7,8 +7,8 @@ import {
   type ContractDetails,
   type ContractFieldGroup,
   type ContractFieldKey,
+  type ContractKind,
 } from "@/src/lib/contracts";
-import type { QuickDeps } from "@/src/server/quick/client";
 import { getPairedBusiness } from "@/src/server/quick/partners";
 
 import { loadCompanySuggestions } from "./company";
@@ -24,10 +24,12 @@ import {
 import { ContractError } from "./errors";
 import { normalizeField } from "./normalize";
 import { DEFAULT_PROJECT_TERMS } from "./order-content";
+import { PAYSLIP_FIELDS, suggestFromPayslip } from "./payslip-details";
 
 /** Whose details: the company is one record, the others belong to the person or the project. */
 export type DetailsScope =
-  { kind: "order"; memberId: string; projectId: string } | { kind: "amendment"; memberId: string };
+  | { kind: "order"; memberId: string; projectId: string }
+  | { kind: Exclude<ContractKind, "order">; memberId: string };
 
 export type ContractDetailsInput = Partial<Record<ContractFieldKey, string>>;
 
@@ -39,6 +41,8 @@ export type ContractDetailsForm = {
   missing: ContractFieldKey[];
   /** What the app already knows about a missing field. Offered in the form, saved with it. */
   suggestions: ContractDetailsInput;
+  /** `YYYY-MM-DD`: the month of the payslip some of the suggestions were read from. */
+  payslipMonth?: string | null;
   /** The partner in QUiCK some of the suggestions about the contractor are from. */
   quickPartner: string | null;
 };
@@ -78,16 +82,22 @@ export async function loadDetails(tx: ContractTx, scope: DetailsScope): Promise<
 export async function getDetailsForm(
   tx: ContractTx,
   scope: DetailsScope,
-  quick: QuickDeps = {},
+  deps: ContractDeps = {},
 ): Promise<ContractDetailsForm> {
   const fields = [...contractFieldKeys(scope.kind)];
   const details = await loadDetails(tx, scope);
   const missing = fields.filter((key) => (details[key] ?? null) === null);
-  const known = missing.length > 0 ? await loadSuggestions(tx, scope) : {};
+  const payslip =
+    scope.kind !== "order" && missing.some((key) => PAYSLIP_FIELDS.includes(key))
+      ? await suggestFromPayslip(tx, scope.memberId, deps)
+      : null;
+  // A payslip spells a name the way the authorities know it; the app only how people use it.
+  const known: ContractDetailsInput =
+    missing.length > 0 ? { ...(await loadSuggestions(tx, scope)), ...payslip?.fields } : {};
   // Asked only when it can answer something: QUiCK takes seconds.
   const business =
     scope.kind === "order" && BUSINESS_KEYS.some((key) => missing.includes(key))
-      ? await getPairedBusiness(scope.memberId, { ...quick, db: tx })
+      ? await getPairedBusiness(scope.memberId, { ...deps.quick, db: tx })
       : null;
   if (business) {
     known["contractor.businessName"] = business.name;
@@ -102,6 +112,7 @@ export async function getDetailsForm(
     suggestions: Object.fromEntries(
       missing.flatMap((key) => (known[key] ? [[key, known[key]]] : [])),
     ),
+    payslipMonth: missing.some((key) => payslip?.fields[key]) ? payslip!.month : null,
     quickPartner:
       business && BUSINESS_KEYS.some((key) => missing.includes(key) && known[key])
         ? business.name
@@ -123,13 +134,18 @@ async function loadSuggestions(tx: ContractTx, scope: DetailsScope): Promise<Con
     },
   });
 
-  if (scope.kind === "amendment") {
+  if (scope.kind !== "order") {
     const [first] = member.employmentSchedules;
     return {
       ...company,
       // The paper is Hungarian, so the family name comes first, whatever the app shows.
       "employee.legalName": `${member.lastName} ${member.firstName}`.trim(),
-      ...(first ? { "employee.contractDate": toIsoDay(first.validFrom) } : {}),
+      ...(first
+        ? {
+            "employee.contractDate": toIsoDay(first.validFrom),
+            "employee.employmentStart": toIsoDay(first.validFrom),
+          }
+        : {}),
     };
   }
   const { name } = await tx.project.findUniqueOrThrow({

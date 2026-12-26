@@ -91,6 +91,7 @@ describe("who can reach salaries and identifiers", () => {
       "app/admin/contracts/[documentId]/signed/route.ts",
       "app/admin/contracts/actions.ts",
       "app/admin/contracts/route-helpers.ts",
+      "app/admin/people/[memberId]/termination/page.tsx",
       "app/admin/rates/page.tsx",
       "app/admin/timesheets/actions.ts",
       "app/settings/actions.ts",

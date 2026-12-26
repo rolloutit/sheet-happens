@@ -89,10 +89,14 @@ export function ContractSheet({
                   <InlineEditor
                     sheet={sheet}
                     inlines={block.content}
-                    place={t(
-                      // The last one closes the document; any other introduces it.
-                      block === paragraphs.at(-1) ? "sheet.paragraph" : "sheet.introduction",
-                    )}
+                    place={
+                      // The last one closes the document, and the first of several introduces it.
+                      block === paragraphs.at(-1)
+                        ? t("sheet.paragraph")
+                        : block === paragraphs[0]
+                          ? t("sheet.introduction")
+                          : t("sheet.middle", { number: paragraphs.indexOf(block) + 1 })
+                    }
                     onChange={(inlines) => change({ ...block, content: inlines })}
                   />
                 </p>

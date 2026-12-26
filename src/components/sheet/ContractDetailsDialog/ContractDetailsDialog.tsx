@@ -94,26 +94,14 @@ function DetailsForm({
     Object.fromEntries(keys.map((key) => [key, form.details[key] ?? form.suggestions[key] ?? ""])),
   );
   const [showErrors, setShowErrors] = useState(false);
+  const detailProblem = useDetailProblem();
+  const problemOf = (key: ContractFieldKey) => detailProblem(key, values[key]);
   const idOf = (key: ContractFieldKey) => `${formId}-${key.replace(".", "-")}`;
   const focusId = focusField && keys.includes(focusField) ? idOf(focusField) : null;
 
   useEffect(() => {
     if (focusId) reveal(focusId);
   }, [focusId]);
-
-  /** What is wrong with a field. A blank one is fine: it is asked for again. */
-  function problemOf(key: ContractFieldKey) {
-    const { kind } = contractField(key);
-    const value = values[key]?.trim();
-    if (!value) return undefined;
-    if (kind === "email") {
-      return EMAIL_PATTERN.test(value) ? undefined : t("details.emailInvalid");
-    }
-    if (kind === "socialSecurityNumber" || kind === "taxIdentifier") {
-      return isValidIdentifier(kind, value) ? undefined : t(`details.${kind}Invalid`);
-    }
-    return undefined;
-  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -280,7 +268,24 @@ function FoldedSection({
   );
 }
 
-function DetailField({
+/** What is wrong with what was typed into a field. A blank one is fine: it is asked for again. */
+export function useDetailProblem() {
+  const t = useTranslations("Contracts.details");
+
+  return (key: ContractFieldKey, typed: string | undefined) => {
+    const { kind } = contractField(key);
+    const value = typed?.trim();
+    if (!value) return undefined;
+    if (kind === "email") return EMAIL_PATTERN.test(value) ? undefined : t("emailInvalid");
+    if (kind === "socialSecurityNumber" || kind === "taxIdentifier") {
+      return isValidIdentifier(kind, value) ? undefined : t(`${kind}Invalid`);
+    }
+    return undefined;
+  };
+}
+
+/** One detail with the control its kind needs. The form of a termination asks for some of them, too. */
+export function DetailField({
   id,
   field,
   value,
@@ -306,11 +311,15 @@ function DetailField({
   const hint =
     field === "project.clientName"
       ? t("fields.hints.clientName")
-      : kind === "list"
-        ? t("fields.hints.list")
-        : required
-          ? undefined
-          : t("fields.hints.optional");
+      : field === "company.handoverPlace"
+        ? t("fields.hints.handoverPlace")
+        : field === "employee.employmentStart"
+          ? t("fields.hints.employmentStart")
+          : kind === "list"
+            ? t("fields.hints.list")
+            : required
+              ? undefined
+              : t("fields.hints.optional");
 
   return (
     <Field

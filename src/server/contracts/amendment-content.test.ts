@@ -31,6 +31,12 @@ describe("the text of an amendment", () => {
     expect(effective).toBe("A módosítás 2027. február 1. napjától hatályos.");
   });
 
+  it("names the rule it is based on, and leaves a copy with the employee", () => {
+    const content = buildAmendmentContent(amendmentDetails);
+    expect(JSON.stringify(content)).toContain("2012. évi I. törvény 58. §-a alapján");
+    expect(clauses(content).at(-1)).toContain("legalább egy a Munkavállalóé");
+  });
+
   it("waits for every detail the form asks for, and for nothing else", () => {
     const bare: ContractDetails = {};
     const empty = buildAmendmentContent(bare);

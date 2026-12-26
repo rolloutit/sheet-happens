@@ -7,6 +7,7 @@ import { z } from "zod";
 import { AppShell } from "@/src/components/layout/AppShell";
 import { PageIntro } from "@/src/components/layout/PageIntro";
 import { Badge } from "@/src/components/ui/Badge";
+import { isTerminationKind } from "@/src/lib/contracts";
 import {
   mapMemberToShellProfile,
   mapMemberToShellUser,
@@ -33,7 +34,7 @@ export default async function ContractPage({ params }: ContractPageProps) {
 
   return (
     <AppShell
-      current="rates"
+      current={isTerminationKind(contract.kind) ? "people" : "rates"}
       pageHeading="body"
       role="admin"
       profile={mapMemberToShellProfile(admin)}
@@ -42,11 +43,11 @@ export default async function ContractPage({ params }: ContractPageProps) {
       <section className="mx-auto grid w-full max-w-[58.5rem] gap-6 px-4 py-8 sm:px-6 lg:px-8">
         <div className="grid justify-items-start gap-2">
           <Link
-            href={listRoute(contract.kind)}
+            href={listRoute(contract)}
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
-            {t("editor.back")}
+            {t("editor.back", { kind: contract.kind })}
           </Link>
           <PageIntro
             eyebrow={t("editor.eyebrow", { kind: contract.kind })}

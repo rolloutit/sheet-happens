@@ -546,7 +546,7 @@ nobody has filled in yet; an empty string is an optional one left blank on purpo
 ### company_profile
 
 One row (`id = 'system'`) with what the documents say about the company: legal name, seat,
-registration and tax number, representative and title (HU, EN), contact, place of signing.
+registration and tax number, representative and title (HU, EN), contact, place of signing, `handover_place`.
 
 ### contractor_profiles
 
@@ -558,7 +558,8 @@ their values.
 ### employee_legal_profiles
 
 One row per employee (`member_id` is the primary key, cascade): legal name, place and date of birth,
-mother's name, `social_security_number` (TAJ, 9 digits), `tax_identifier` (10 digits), `contract_date`.
+mother's name, `social_security_number` (TAJ, 9 digits), `tax_identifier` (10 digits), `contract_date`,
+`address`, `job_title`, `employment_start`.
 Deleted when the member is anonymized. The audit log names changed fields, never their values.
 
 ### project_order_terms
@@ -568,20 +569,22 @@ languages. No amounts.
 
 ### contract_documents
 
-One version of a contract document: `type` is `subcontractor_order` or `employment_amendment`.
+One version of a contract document: `type` is `subcontractor_order`, `employment_amendment`,
+`employment_termination_agreement` or `employment_termination_notice`.
 
 Key columns:
 
 - `id uuid primary key`
 - `type document_type not null`
 - `member_id uuid not null references members(id)`
-- `project_assignment_id uuid null references project_assignments(id)`, null for an amendment
-- `effective_from date not null`, the first day of the pay it is about
+- `project_assignment_id uuid null references project_assignments(id)`, null for an employee's document
+- `effective_from date not null`, the first day of the pay it is about, or the last day of an employment
 - `version integer not null`, `reference text not null`
 - `status contract_document_status not null`: `draft`, `downloaded`, `signed`, `void`
 - `hourly_rate`, `currency_code`, `previous_hourly_rate`, `previous_currency_code`: the contractor's
   own pay. What the client pays has no column here on purpose.
-- `base_salary`, `previous_base_salary`: the same for an amendment
+- `base_salary`, `previous_base_salary`: the same for an amendment. A termination has no pay at all.
+- `termination jsonb null`: the answers of the form while a termination is a draft
 - `issued_on date not null`
 - `content_hu jsonb null`, `content_en jsonb null`: typed blocks; null for an order made elsewhere
 - `check_language`, `revision integer not null`
@@ -591,8 +594,9 @@ Key columns:
 Constraints:
 
 - unique `(project_assignment_id, effective_from, version)`
-- unique `(member_id, effective_from, version)` where `project_assignment_id is null`
-- check: an hourly rate with an assignment, or a base salary without one, never both or neither
+- unique `(member_id, type, effective_from, version)` where `project_assignment_id is null`
+- check: an hourly rate with an assignment, or a base salary without one, or neither pay nor currency
+  nor assignment
 
 ## Time Tracking Tables
 

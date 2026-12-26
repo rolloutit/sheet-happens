@@ -15,7 +15,7 @@ import {
 import { ContractError } from "./errors";
 
 /** Far above any real document; keeps a broken client from filling the table. */
-const LIMITS = { text: 8_000, inlines: 200, lines: CONTRACT_FIELD_MAX_LINES, rows: 60, blocks: 20 };
+const LIMITS = { text: 8_000, inlines: 200, lines: CONTRACT_FIELD_MAX_LINES, rows: 60, blocks: 60 };
 
 const id = z.string().min(1).max(80);
 const inlines = z
@@ -80,6 +80,8 @@ export function parseStoredContent(value: unknown): ContractContent | null {
 const REQUIRED_VALUES = {
   order: ["fee", "effectiveFrom", "issuedOn"],
   amendment: ["fee", "feeInWords", "effectiveFrom", "issuedOn"],
+  mutualTermination: ["effectiveFrom", "issuedOn"],
+  employerNotice: ["effectiveFrom", "issuedOn"],
 } as const satisfies Record<ContractKind, readonly ContractValueKey[]>;
 
 /** What an editor sent: well formed, and still with every amount and date the document has to state. */
