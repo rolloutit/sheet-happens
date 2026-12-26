@@ -165,22 +165,22 @@ created and an admin has to choose: two types for one client would divide its co
 
 What a person has to look at is shown on `Missing invoices`, and nothing is written in the meantime:
 
-| Code               | When                                                                              |
-| ------------------ | --------------------------------------------------------------------------------- |
-| `partner_unpaired` | The contractor has no QUiCK partner. A new one is created in QUiCK by hand        |
-| `project_unpaired` | An internal project without the shared cost type, or a similar name in QUiCK      |
-| `not_read_yet`     | QUiCK has not read the amount from the uploaded file                              |
-| `details_missing`  | It never read it, and the VAT or the currency is not sure enough to fill it in    |
-| `rate_unavailable` | Divided, but the central bank (MNB) has not given the exchange rate               |
-| `amount_differs`   | Another net amount or currency than on the timesheets                             |
-| `mixed_vat`        | More than one VAT rate: the hours do not say which part has which                 |
-| `details_differ`   | The same invoice under another partner or none, or with other signs in its number |
-| `maybe_there`      | An item that may be this one, and its file cannot tell. An admin decides          |
-| `number_differs`   | An item of the partner under another number, whose file is this invoice           |
-| `still_comparing`  | Comparing the files took longer than one attempt. The next one goes on            |
-| `several_items`    | More than one item with that partner and number                                   |
-| `excluded`         | Somebody took it out of the accounting                                            |
-| `locked_differs`   | Checked already, with another split. Not tried again until somebody asks          |
+| Code               | When                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `partner_unpaired` | The contractor has no QUiCK partner. A new one is created in QUiCK by hand         |
+| `project_unpaired` | An internal project without the shared cost type, or a similar name in QUiCK       |
+| `not_read_yet`     | QUiCK has not read the amount from the uploaded file                               |
+| `details_missing`  | It never read it, and the total, the VAT or the currency is not sure enough        |
+| `rate_unavailable` | Divided, but the central bank (MNB) has not given the exchange rate                |
+| `amount_differs`   | Another currency than on the timesheets, or a net amount off by more than rounding |
+| `mixed_vat`        | More than one VAT rate: the hours do not say which part has which                  |
+| `details_differ`   | The same invoice under another partner or none, or with other signs in its number  |
+| `maybe_there`      | An item that may be this one, and its file cannot tell. An admin decides           |
+| `number_differs`   | An item of the partner under another number, whose file is this invoice            |
+| `still_comparing`  | Comparing the files took longer than one attempt. The next one goes on             |
+| `several_items`    | More than one item with that partner and number                                    |
+| `excluded`         | Somebody took it out of the accounting                                             |
+| `locked_differs`   | Checked already, with another split. Not tried again until somebody asks           |
 
 The others are tried again: eight times within a day, then once a day.
 
@@ -229,8 +229,8 @@ In the first live run QUiCK recognised the partner, the number and the currency 
 types of the partner's last invoice on the item, but no amount, day or exchange rate. So on an item that was
 **uploaded from here**, what is still empty is filled in:
 
-- **The amounts**, 20 minutes after the upload: the accepted net amount, divided by the hours. The VAT is that
-  of the rate on the item, which QUiCK takes over from the last invoice. So the total with that VAT has to
+- **The amounts**, 20 minutes after the upload: the net amount of the invoice, divided by the hours. The VAT is
+  that of the rate on the item, which QUiCK takes over from the last invoice. So the total with that VAT has to
   stand on the PDF, and for 0% no total with a VAT of 1 to 27% may. Otherwise nothing is written and a person
   is asked (`details_missing`).
 - **The day of issue and the due date**, only when the PDF says them clearly next to their label. A day that
@@ -239,6 +239,14 @@ types of the partner's last invoice on the item, but no amount, day or exchange 
   timesheet's month.
 
 What is there already is never changed. On an item somebody else entered none of this is filled in.
+
+**The invoice may round in another place** than the timesheet, which rounds the amount of every entry. An
+invoice has the hours of a project in one row, to two decimals, so 65 minutes at 20.00 are 21.60 there and
+21.67 here. The books need the total of the invoice, so that one is taken and divided by the hours. How far it
+may be from the timesheet is calculated from the submitted minutes and rates (`roundingOf`): some cents, or in
+forints some tens of them. Anything farther is a real difference, and a person is asked. So is one where the
+timesheet's own total is not on the PDF and two others would fit. An amount that QUiCK read itself, or
+somebody entered, may be off by the same.
 
 **The exchange rate** is filled in on any item in another currency that has none: the official daily rate of
 MNB for the day of performance. On a day without a rate, such as a weekend, that is the last one before it, and

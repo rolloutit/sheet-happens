@@ -34,11 +34,12 @@ export type InvoiceToFind = {
  * admin has to decide about.
  */
 export async function findInvoiceItem(invoice: InvoiceToFind, deps: QuickDeps) {
-  const { partnerId, invoiceNumber, currencyCode, shares } = invoice.wanted;
+  const { partnerId, invoiceNumber, currencyCode, shares, roundingCents } = invoice.wanted;
   const key = invoiceNumberKey(invoiceNumber);
   const cents = shares.reduce((sum, share) => sum + share.cents, 0);
+  const allowed = Math.max(100, roundingCents);
   const hasThisAmount = (item: QuickExpense) =>
-    item.currencyCode === currencyCode && Math.abs(netOf(item) - cents) <= 100;
+    item.currencyCode === currencyCode && Math.abs(netOf(item) - cents) <= allowed;
 
   const decided = new Set(invoice.otherExpenseIds);
   const similar = (await findQuickExpenses(invoiceNumber, deps)).filter(
