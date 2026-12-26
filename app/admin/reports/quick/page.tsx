@@ -1,8 +1,11 @@
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
 import { AppShell } from "@/src/components/layout/AppShell";
 import { PageIntro } from "@/src/components/layout/PageIntro";
 import { QuickSplitPreview } from "@/src/components/sheet/QuickSplitPreview";
+import { ReportLoading } from "@/src/components/sheet/ReportLoading";
+import type { DurationDisplayFormat } from "@/src/lib/formatting";
 import {
   lastFinishedMonth,
   parseQuickMonth,
@@ -28,7 +31,7 @@ export default async function QuickPage({ searchParams }: QuickPageProps) {
   const { member: admin } = await requireAdminAppMember(QUICK_PREVIEW_PATH);
   const today = getTodayIsoInTimezone(admin.timezone);
   const month = parseQuickMonth((await searchParams).month, today);
-  const [t, preview] = await Promise.all([getTranslations("QuickSplit"), getQuickPreview(month)]);
+  const t = await getTranslations("QuickSplit");
 
   return (
     <AppShell
@@ -42,13 +45,27 @@ export default async function QuickPage({ searchParams }: QuickPageProps) {
         <ReportTabs current="quick" />
         <QuickTabs current="preview" />
         <QuickMonthPicker path={QUICK_PREVIEW_PATH} month={month} max={lastFinishedMonth(today)} />
-        <QuickSplitPreview
-          key={month}
-          preview={preview}
-          durationDisplayFormat={admin.durationDisplayFormat}
-          pairingHref={QUICK_PAIRING_PATH}
-        />
+        <Suspense key={month} fallback={<ReportLoading label={t("loading")} />}>
+          <Preview month={month} durationDisplayFormat={admin.durationDisplayFormat} />
+        </Suspense>
       </section>
     </AppShell>
+  );
+}
+
+/** Waits for QUiCK, which can take seconds, so the page around it is there before that. */
+async function Preview({
+  month,
+  durationDisplayFormat,
+}: {
+  month: string;
+  durationDisplayFormat: DurationDisplayFormat;
+}) {
+  return (
+    <QuickSplitPreview
+      preview={await getQuickPreview(month)}
+      durationDisplayFormat={durationDisplayFormat}
+      pairingHref={QUICK_PAIRING_PATH}
+    />
   );
 }

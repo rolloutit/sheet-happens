@@ -11,7 +11,7 @@ export const linkTabsVariants = cva("", {
   defaultVariants: { variant: "pill" },
 });
 
-export const linkTabVariants = cva("inline-flex items-center font-semibold transition", {
+export const linkTabVariants = cva("relative inline-flex items-center font-semibold transition", {
   variants: {
     variant: {
       pill: "min-h-9 rounded-[var(--radius-pill)] px-4 font-body text-sm",
