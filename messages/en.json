@@ -2382,6 +2382,32 @@
       "previousSalary": "Earlier gross monthly salary",
       "previousFrom": "Since when"
     },
+    "payslipSalaries": {
+      "notice": "{count, plural, one {# employee has no base salary entered.} other {# employees have no base salary entered.}} We can fill it in from the latest payslips, and you only have to check it.",
+      "open": "Fill in from payslips",
+      "title": "Base salaries from the payslips",
+      "description": "The gross monthly base salary on the payslip, without bonuses and allowances. Check it, correct it where needed, and save it all at once. Nothing changes until you save.",
+      "loading": "Reading the payslips. This can take half a minute...",
+      "retry": "Try again",
+      "close": "Close",
+      "cancel": "Cancel",
+      "save": "{count, plural, =0 {Save salaries} one {Save # salary} other {Save # salaries}}",
+      "empty": "Every employee has a base salary already.",
+      "source": "Payslip of {month}",
+      "basis": {
+        "change": "It has been this much since the date given, and was another amount before. That one is not saved here: add it under Manage afterwards, because the amendment needs it.",
+        "employment": "It has been this much since the first day of employment.",
+        "first_payslip": "The payslips show this much since the date given. If it started earlier, change the date."
+      },
+      "unpaid": "Nothing was paid in the month of this payslip, for example because of unpaid leave. If you save it, the reports count it as a cost.",
+      "amount": "Gross monthly salary ({currency})",
+      "from": "From",
+      "amountInvalid": "Enter an amount above zero.",
+      "notFoundTitle": "Enter these yourself",
+      "notFoundHint": "Close this window and choose Enter salary next to the name.",
+      "unreadable": "no monthly base salary can be read from the payslip of {month}",
+      "noPayslip": "has no payslip uploaded"
+    },
     "rates": {
       "title": "Client rates",
       "description": "What the client pays per hour, by person and project. Only admins see this. A change can be entered ahead of time.",
@@ -2455,7 +2481,8 @@
       "clientRateRemoved": "The client rate is removed.",
       "feeAdded": "The instalment is added.",
       "feeRemoved": "The instalment is removed.",
-      "salaryRemoved": "The salary is removed."
+      "salaryRemoved": "The salary is removed.",
+      "salariesAdded": "{count, plural, one {# salary is saved.} other {# salaries are saved.}}"
     },
     "errors": {
       "loadFailed": "The rates could not be loaded. Try again.",
@@ -2480,7 +2507,9 @@
       "salary_not_an_employee": "Only employees can have a base salary.",
       "salary_unchanged": "The salary is already this much on that day.",
       "salary_previous_known": "The earlier salary is already known. Open this window again.",
-      "salary_previous_invalid": "The earlier salary has to start before the new one and be a different amount."
+      "salary_previous_invalid": "The earlier salary has to start before the new one and be a different amount.",
+      "salary_already_known": "Somebody has entered the salary of one of them meanwhile. Close this window and open it again.",
+      "salary_nothing_chosen": "Choose at least one person."
     },
     "perMonth": "{amount}/month"
   },

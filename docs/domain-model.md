@@ -215,6 +215,10 @@ only, like the orders above, and with the same life: versions, draft → downloa
   only.
 - It states the salary it replaces. The first salary on record therefore needs no amendment, and the
   first change asks once for the earlier amount.
+- The first salary can be taken from the payslips: `src/server/salaries/payslip-salaries.ts` reads the
+  "Besorolási bér" line of the latest one, and goes back through the earlier ones to the month it became
+  this much. That is only offered. An admin confirms the amount and the first day, and nobody who has a
+  salary on record is offered one or can be given one this way.
 - Removing a salary lets the one before it run on. An amendment already made for it is kept, and its
   draft can no longer be finished.
 - A finished document that states another new or earlier pay than the app has now is marked in the list,

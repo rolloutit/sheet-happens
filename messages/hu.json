@@ -2382,6 +2382,32 @@
       "previousSalary": "Korábbi bruttó havi alapbér",
       "previousFrom": "Mikor kezdődött"
     },
+    "payslipSalaries": {
+      "notice": "{count, plural, one {# alkalmazottnak nincs megadva az alapbére.} other {# alkalmazottnak nincs megadva az alapbére.}} A legutóbbi bérjegyzékekből ki tudjuk tölteni, neked csak ellenőrizned kell.",
+      "open": "Kitöltés a bérjegyzékekből",
+      "title": "Alapbérek a bérjegyzékekből",
+      "description": "A bérjegyzéken szereplő bruttó havi besorolási bér, jutalom és pótlék nélkül. Ellenőrizd, javítsd, ha kell, és mentsd el egyszerre. A mentésig semmi nem változik.",
+      "loading": "A bérjegyzékek olvasása. Ez eltarthat fél percig...",
+      "retry": "Újra",
+      "close": "Bezárás",
+      "cancel": "Mégse",
+      "save": "{count, plural, =0 {Alapbérek mentése} one {# alapbér mentése} other {# alapbér mentése}}",
+      "empty": "Minden alkalmazottnak van már alapbére.",
+      "source": "{month}i bérjegyzék",
+      "basis": {
+        "change": "A megadott dátum óta ennyi, előtte más összeg volt. A korábbit ez nem menti el: mentés után a Kezelés alatt add meg, mert a módosításhoz kell.",
+        "employment": "A belépése napja óta ennyi.",
+        "first_payslip": "A bérjegyzékek szerint a megadott dátum óta biztosan ennyi. Ha korábban kezdődött, írd át a dátumot."
+      },
+      "unpaid": "A bérjegyzék hónapjában nem kapott bért, például mert fizetés nélküli szabadságon van. Ha elmented, a riportok költségnek számolják.",
+      "amount": "Bruttó havi alapbér ({currency})",
+      "from": "Mikortól",
+      "amountInvalid": "Nullánál nagyobb összeget adj meg.",
+      "notFoundTitle": "Nekik neked kell megadnod",
+      "notFoundHint": "Zárd be ezt az ablakot, és a nevük mellett válaszd az Alapbér megadása gombot.",
+      "unreadable": "a {month}i bérjegyzékből nem olvasható ki havi alapbér",
+      "noPayslip": "nincs feltöltött bérjegyzéke"
+    },
     "rates": {
       "title": "Ügyféldíjak",
       "description": "Mennyit fizet az ügyfél óránként, személyenként és projektenként. Csak adminok látják. A változás előre is beírható.",
@@ -2455,7 +2481,8 @@
       "clientRateRemoved": "Az ügyféldíjat töröltük.",
       "feeAdded": "A részletet hozzáadtuk.",
       "feeRemoved": "A részletet töröltük.",
-      "salaryRemoved": "Az alapbért töröltük."
+      "salaryRemoved": "Az alapbért töröltük.",
+      "salariesAdded": "{count, plural, one {# alapbért elmentettünk.} other {# alapbért elmentettünk.}}"
     },
     "errors": {
       "loadFailed": "Nem sikerült betölteni a díjakat. Próbáld újra.",
@@ -2480,7 +2507,9 @@
       "salary_not_an_employee": "Alapbére csak alkalmazottnak lehet.",
       "salary_unchanged": "Az alapbér azon a napon már ennyi.",
       "salary_previous_known": "A korábbi alapbért már ismerjük. Töltsd be újra az ablakot.",
-      "salary_previous_invalid": "A korábbi alapbérnek az új előtt kell kezdődnie, és más összegnek kell lennie."
+      "salary_previous_invalid": "A korábbi alapbérnek az új előtt kell kezdődnie, és más összegnek kell lennie.",
+      "salary_already_known": "Közben valaki már megadta az egyikük alapbérét. Zárd be ezt az ablakot, és nyisd meg újra.",
+      "salary_nothing_chosen": "Válassz ki legalább egy embert."
     },
     "perMonth": "{amount}/hó"
   },

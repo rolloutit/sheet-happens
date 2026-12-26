@@ -106,6 +106,23 @@ words needs a small Hungarian number writer with its own tests.
 The old salary comes from `BaseSalaryPeriod`. The first time there is none, so the form asks for it
 and stores it as the earlier period.
 
+### The first base salary, from the payslips
+
+Built 2026-12-26. When an employee has no salary on record, the salaries tab offers to fill it in from the
+payslips. One dialog lists everybody, and an admin corrects and saves it in one step.
+
+- **Amount:** the line "Besorolási bér (Ft/hó)", which is the contracted salary. "Összes járandóság" is
+  not used, because it has bonuses in it and is lower after a sick week.
+- **First day:** the day a payslip was uploaded says nothing, its month does. The payslips are read back
+  to the first month with this amount. If the month before states another one, the salary changed then.
+  If not, it may have started earlier, and the dialog says so. Somebody hired in that month gets the
+  first day of their work schedule.
+- **A raise:** only the present salary is saved, so the list says that no amendment is needed until the
+  earlier one is added under Manage. The dialog says so in the row of everybody it knows a raise of.
+- **No guess:** if the latest payslip cannot be read, no older one is taken instead.
+- **Unpaid leave:** if nothing was paid of the salary in the latest month, the person is not ticked,
+  because the margin report would count a cost that is not there.
+
 ## Editing before download
 
 An admin page shows the document as an A4 sheet, and every text on it can be edited in place: click a

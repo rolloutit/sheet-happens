@@ -62,6 +62,10 @@ export function buildSyntheticPayslipPdf(options: {
   available?: string;
   /** Next to "Összes járandóság:". Not printed by default. */
   gross?: string;
+  /** Next to "Besorolási bér (Ft/hó):". The line is not there by default. */
+  base?: string;
+  /** Next to "Rendszeres jövedelem:", together with `base`. */
+  regular?: string;
   omitLeaveBlock?: boolean;
 }) {
   const {
@@ -71,6 +75,8 @@ export function buildSyntheticPayslipPdf(options: {
     used = "11",
     available = "22",
     gross,
+    base,
+    regular = base,
     omitLeaveBlock = false,
   } = options;
   const items: SyntheticPdfText[] = [
@@ -86,6 +92,16 @@ export function buildSyntheticPayslipPdf(options: {
     { text: "Teszt Kft. (12345678-2-18)", x: 434.4, y: 786.1 },
   ];
   if (gross) items.push({ text: gross, x: 112, y: 167.6, size: 5 });
+  if (base) {
+    items.push(
+      { text: base, x: 326.5, y: 749.8 },
+      { text: "Besorolási bér (Ft/hó):", x: 150, y: 750.7, size: 8 },
+      { text: "Ledolgozott nap:", x: 21, y: 747, size: 8 },
+      { text: "18", x: 126.5, y: 746.1 },
+      { text: "Rendszeres jövedelem:", x: 149.3, y: 572, size: 8 },
+      { text: regular ?? base, x: 326.5, y: 571 },
+    );
+  }
   if (!omitLeaveBlock) {
     items.push(
       { text: "Fizetett szabadság", x: 34.6, y: 344.4 },
