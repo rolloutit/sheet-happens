@@ -165,6 +165,8 @@ export { ReportExportDialog } from "./ReportExportDialog";
 export type { ReportExportDialogProps, ReportExportFormat } from "./ReportExportDialog";
 export { ReportFilterBar } from "./ReportFilterBar";
 export type { ReportFilterBarProps, ReportView } from "./ReportFilterBar";
+export { ReportLoading } from "./ReportLoading";
+export type { ReportLoadingProps } from "./ReportLoading";
 export { Reports } from "./Reports";
 export type { ReportsProps, ReportTableRow } from "./Reports";
 export { ReportStatTile } from "./ReportStatTile";

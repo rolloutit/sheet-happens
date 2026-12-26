@@ -66,6 +66,8 @@ export type QuickMissingInvoices = {
 };
 
 const MONTHS_BACK = 6;
+/** How many single items are asked for at the same time. */
+const ITEMS_AT_ONCE = 5;
 
 /**
  * The accepted contractor invoices of the last months that are not in QUiCK, or are there and could not
@@ -118,20 +120,27 @@ export async function getQuickMissingInvoices(
   };
   let inQuick: Awaited<ReturnType<typeof fetchQuickExpenses>>;
   const items = new Map<number, QuickExpenseDetail>();
+  const readItems = async (ids: number[]) => {
+    for (let start = 0; start < ids.length; start += ITEMS_AT_ONCE) {
+      const batch = ids.slice(start, start + ITEMS_AT_ONCE);
+      for (const item of await Promise.all(batch.map((id) => fetchQuickExpense(id, deps)))) {
+        if (item) items.set(item.id, item);
+      }
+    }
+  };
   try {
-    // The fulfilment date of an invoice may also be some weeks after its month.
-    inQuick = accepted.length
-      ? await fetchQuickExpenses({ from: first, to: shiftDateValue(today, DAYS_AFTER_MONTH) }, deps)
-      : { expenses: [], costTypeNames: new Map() };
-    // One by one: their dates and numbers may be wrong there.
+    // By id, not from the list: their dates and numbers may be wrong there.
     const named = accepted.flatMap((invoice) => {
       const send = sendOf(invoice);
       return [send?.suspectExpenseId, send?.confirmedExpenseId].filter((id) => id != null);
     });
-    for (const id of new Set(named)) {
-      const item = await fetchQuickExpense(id, deps);
-      if (item) items.set(id, item);
-    }
+    [inQuick] = await Promise.all([
+      // The fulfilment date of an invoice may also be some weeks after its month.
+      accepted.length
+        ? fetchQuickExpenses({ from: first, to: shiftDateValue(today, DAYS_AFTER_MONTH) }, deps)
+        : { expenses: [], costTypeNames: new Map<number, string>() },
+      readItems([...new Set(named)]),
+    ]);
   } catch (error) {
     if (!(error instanceof QuickError)) throw error;
     return { ...base, invoices: null, quickError: error.code };

@@ -196,12 +196,18 @@ export async function fetchQuickExpenses(
   const costTypeNames = new Map<number, string>();
   const query = { date_field: "fulfilled_at", from_date: range.from, to_date: range.to };
 
-  const read = (page: z.infer<typeof expensesSchema>) => {
+  // At once: a list takes QUiCK seconds, and somebody is waiting for both.
+  const lists = await Promise.all(
+    [query, { ...query, is_incomplete: "true" }].map(async (list) => {
+      const pages: z.infer<typeof expensesSchema>[] = [];
+      await eachPage("/2/expenses/", list, expensesSchema, deps, (page) => pages.push(page));
+      return pages;
+    }),
+  );
+  for (const page of lists.flat()) {
     for (const { id, name } of page.results.expense_types) costTypeNames.set(id, name);
     for (const expense of toExpenses(page)) expenses.set(expense.id, expense);
-  };
-  await eachPage("/2/expenses/", query, expensesSchema, deps, read);
-  await eachPage("/2/expenses/", { ...query, is_incomplete: "true" }, expensesSchema, deps, read);
+  }
   return { expenses: [...expenses.values()], costTypeNames };
 }
 

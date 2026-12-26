@@ -118,47 +118,51 @@ export async function getQuickPayslips(
   });
 
   const range = { from: first, to: shiftDateValue(last, DAYS_AFTER_MONTH) };
-  const inQuick =
+  const [inQuick, readCents] = await Promise.all([
     quickError || rows.length === 0
       ? null
-      : await fetchQuickExpenses(range, deps).catch((error: unknown) => {
+      : fetchQuickExpenses(range, deps).catch((error: unknown) => {
           if (!(error instanceof QuickError)) throw error;
           quickError = error.code;
           return null;
-        });
+        }),
+    Promise.all(
+      rows.map(({ document, employee, quickApproval }) =>
+        quickApproval ? null : readGross(document, { employee, month }, deps),
+      ),
+    ),
+  ]);
   const isConfigured = isQuickConfigured(deps.env);
 
-  const payslips = await Promise.all(
-    rows.map(async ({ id, document, employee, quickApproval }): Promise<QuickPayslip> => {
-      const partnerId = employee.quickMemberPairing?.partnerId ?? null;
-      const [row] = employee.quickSends;
-      // Without an approval the queue has nothing to send, whatever its row says.
-      const send = quickApproval ? (row ?? null) : null;
-      const isWaiting = send?.status === "PENDING" && !send.lastError;
-      const cents = quickApproval ? null : await readGross(document, { employee, month }, deps);
-      return {
-        ...{ payslipId: id, memberId: employee.id, memberName: employee.displayName },
-        gross: quickApproval
-          ? { amount: quickApproval.grossAmount.toFixed(2), isApproved: true }
-          : cents === null
-            ? null
-            : { amount: fromCents(cents), isApproved: false },
-        approvedAt: quickApproval?.approvedAt.toISOString() ?? null,
-        approvedByName: quickApproval?.approvedBy?.displayName ?? null,
-        inQuick: !inQuick
-          ? "not_checked"
-          : partnerId === null
-            ? "no_partner"
-            : findPayslip(inQuick.expenses, partnerId, month)
-              ? "found"
-              : "not_found",
-        // Only `sends.ts` writes it, and only codes.
-        send: send && { status: send.status, lastError: send.lastError as QuickErrorCode | null },
-        isReplaced: !quickApproval && row?.sentAt != null,
-        canApprove: isConfigured && partnerId !== null && !isWaiting,
-      };
-    }),
-  );
+  const payslips = rows.map(({ id, employee, quickApproval }, index): QuickPayslip => {
+    const partnerId = employee.quickMemberPairing?.partnerId ?? null;
+    const [row] = employee.quickSends;
+    // Without an approval the queue has nothing to send, whatever its row says.
+    const send = quickApproval ? (row ?? null) : null;
+    const isWaiting = send?.status === "PENDING" && !send.lastError;
+    const cents = readCents[index] ?? null;
+    return {
+      ...{ payslipId: id, memberId: employee.id, memberName: employee.displayName },
+      gross: quickApproval
+        ? { amount: quickApproval.grossAmount.toFixed(2), isApproved: true }
+        : cents === null
+          ? null
+          : { amount: fromCents(cents), isApproved: false },
+      approvedAt: quickApproval?.approvedAt.toISOString() ?? null,
+      approvedByName: quickApproval?.approvedBy?.displayName ?? null,
+      inQuick: !inQuick
+        ? "not_checked"
+        : partnerId === null
+          ? "no_partner"
+          : findPayslip(inQuick.expenses, partnerId, month)
+            ? "found"
+            : "not_found",
+      // Only `sends.ts` writes it, and only codes.
+      send: send && { status: send.status, lastError: send.lastError as QuickErrorCode | null },
+      isReplaced: !quickApproval && row?.sentAt != null,
+      canApprove: isConfigured && partnerId !== null && !isWaiting,
+    };
+  });
   return {
     ...{ month, quickError },
     payslips: payslips.sort((left, right) => left.memberName.localeCompare(right.memberName, "hu")),
