@@ -13,7 +13,7 @@ Next.js app and nothing in the app imports from here.
 | `hu/index.html`             | Hungarian page, same structure (canonical `.../hu/`), with a language switch in the header                                                                      |
 | `style.css`                 | Styles; the colours mirror the app's `app/globals.css` tokens (dark default, light by `prefers-color-scheme`)                                                   |
 | `site.js`                   | Swaps the video preview for a `youtube-nocookie.com` iframe on click                                                                                            |
-| `assets/`                   | Screenshots, `video-poster.jpg` (local copy of the YouTube thumbnail), `og-*.png` (link previews), `favicon.svg`, `fonts/` |
+| `assets/`                   | Screenshots, `video-poster.jpg` (local copy of the YouTube thumbnail), `video-*.jpg` (other video posters), `og-*.png` (link previews), `favicon.svg`, `fonts/` |
 | `favicon.ico`               | Copy of `app/favicon.ico`                                                                                                                                       |
 | `robots.txt`, `sitemap.xml` | Basic SEO, with the domain filled in                                                                                                                            |
 
@@ -59,8 +59,14 @@ Repository settings it needs (Settings → Secrets and variables → Actions):
     --screenshot="$PWD/website/assets/og-en.png" "file://$PWD/docs/images/og-card.html#en"
   ```
 
-- **Video**: to switch videos, replace the `6xhXj7_6j0w` ID in both HTML files and refresh
+- **Main video**: to switch it, replace the `6xhXj7_6j0w` ID in both HTML files and refresh
   `assets/video-poster.jpg` from `https://img.youtube.com/vi/<id>/maxresdefault.jpg`.
+- **"What’s new" videos**: one list item each under the main video, in both HTML files. Their posters
+  (`assets/video-*-en.jpg`, `video-*-hu.jpg`, 1280×720) come from `docs/images/video-card.html`, not
+  from YouTube, whose automatic thumbnails can show a half-finished frame or a real name. Add the new
+  video's texts to `cards` in that file, then make a screenshot as for the preview image, with
+  `--window-size=1280,720` and the card's name after the `#`, and convert it to JPEG
+  (`sips -s format jpeg -s formatOptions 85 in.png --out out.jpg`).
 - **Repository links** point at `https://github.com/rolloutit/sheet-happens/blob/main/...`.
 - **CSP**: if the host sends a strict Content-Security-Policy, it has to allow
   `frame-src https://www.youtube-nocookie.com`, `img-src 'self'` and `script-src 'self'`. There is no
