@@ -3,4 +3,9 @@ export {
   createCommandRegistry,
   useRegisterCommands,
 } from "./CommandRegistry";
-export type { CommandRegistryValue, PageCommand } from "./CommandRegistry.types";
+export type {
+  CommandOverride,
+  CommandRegistryValue,
+  PageCommand,
+  RegisteredCommand,
+} from "./CommandRegistry.types";

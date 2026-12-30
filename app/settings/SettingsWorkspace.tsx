@@ -23,6 +23,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/src/components/ui/Card";
+import { useRegisterCommands } from "@/src/components/layout/CommandRegistry";
 import { useHistoryParam } from "@/src/lib/use-history-param";
 import { cn } from "@/src/lib/utils";
 import type { DurationDisplayFormat } from "@/src/lib/formatting";
@@ -109,13 +110,21 @@ export function SettingsWorkspace({
   const activeSection: SettingsSection =
     sections.find(({ id }) => id === requestedSection)?.id ?? initialSection;
 
-  /* Below `md` the sections are stacked on one page, so a requested one is scrolled to instead.
-     The param is dropped afterwards: asking for the same section again has to be a change. */
+  /* For a link from another page. */
   useEffect(() => {
-    if (!requestedSection || window.matchMedia("(min-width: 48rem)").matches) return;
-    document.getElementById(`settings-${requestedSection}`)?.scrollIntoView();
-    setActiveSection(null);
-  }, [requestedSection, setActiveSection]);
+    if (requestedSection) scrollToStackedSection(requestedSection);
+  }, [requestedSection]);
+
+  /* `⌘K` on this very page. In place rather than through the URL: asking for the same section again
+     changes nothing there, so the page would not notice. */
+  useRegisterCommands(
+    sections.map(({ id }) => ({
+      id: `settings:${id}`,
+      run: () => {
+        if (!scrollToStackedSection(id)) setActiveSection(id);
+      },
+    })),
+  );
 
   return (
     <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start">
@@ -228,6 +237,13 @@ export function SettingsWorkspace({
       </div>
     </div>
   );
+}
+
+/** Below `md` the sections are stacked on one page, so one is scrolled to instead of selected. */
+function scrollToStackedSection(id: string) {
+  if (window.matchMedia("(min-width: 48rem)").matches) return false;
+  document.getElementById(`settings-${id}`)?.scrollIntoView();
+  return true;
 }
 
 function SettingsPanel({

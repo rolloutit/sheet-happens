@@ -41,6 +41,7 @@ import {
   CommandRegistryProvider,
   createCommandRegistry,
   type PageCommand,
+  type RegisteredCommand,
 } from "../CommandRegistry";
 import { LanguageToggle } from "../LanguageToggle";
 import { MobileBottomBar } from "../MobileBottomBar";
@@ -116,7 +117,7 @@ export function AppShell({
   const shortcutModifier = useShortcutModifier();
   const [commandRegistry] = useState(createCommandRegistry);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [pageCommands, setPageCommands] = useState<PageCommand[]>([]);
+  const [pageCommands, setPageCommands] = useState<RegisteredCommand[]>([]);
   const [recent, setRecent] = useState<SearchRecord[]>([]);
   const [confirmingAction, setConfirmingAction] = useState<UserMenuAction | null>(null);
 
@@ -228,9 +229,9 @@ export function AppShell({
     }
   }
 
-  const pageCommandIds = new Set(pageCommands.map((command) => command.id));
+  const pageCommandsById = new Map(pageCommands.map((command) => [command.id, command]));
   const paletteItems: PaletteCommand[] = [
-    ...pageCommands,
+    ...pageCommands.filter((command) => command.label !== undefined),
     // The page's own version of a command wins: it acts in place instead of navigating.
     ...buildShellCommands({
       t,
@@ -241,7 +242,11 @@ export function AppShell({
       // The provider's timer, not the pill's: `/time` hides the pill while a timer is running.
       timerRunning: Boolean(resolvedTimer ?? shellTimer.timer),
       timerStopping: isStoppingTimer,
-    }).filter((command) => !pageCommandIds.has(command.id)),
+    }).flatMap((command) => {
+      const own = pageCommandsById.get(command.id);
+      if (!own) return command;
+      return own.label === undefined ? { ...command, run: own.run } : [];
+    }),
   ];
 
   function openPalette() {
@@ -269,6 +274,12 @@ export function AppShell({
   function runCommand(command: PaletteCommand, { newTab }: { newTab: boolean }) {
     if ("record" in command && command.record) rememberRecent(user.id, command.record);
 
+    // Before `run`: a command the page has taken over still has its link for a new tab.
+    if (newTab && command.href) {
+      window.open(command.href, "_blank", "noopener");
+      return;
+    }
+
     if ("entry" in command) {
       const summary = [command.label, command.description].filter(Boolean).join(" · ");
       if (command.entry) saveQuickEntry?.(command.entry, summary);
@@ -281,8 +292,7 @@ export function AppShell({
     }
 
     if (command.href) {
-      if (newTab) window.open(command.href, "_blank", "noopener");
-      else router.push(command.href as Route);
+      router.push(command.href as Route);
       return;
     }
 

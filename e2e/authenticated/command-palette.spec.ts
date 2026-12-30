@@ -70,6 +70,9 @@ test("scrolls to a settings section on a phone, every time it is asked for", asy
   await page.setViewportSize({ width: 390, height: 800 });
   await visit(page, "/settings");
   const section = page.locator("#settings-preferences");
+  // As slow as a phone: the page used to miss the second request only when React was behind.
+  const client = await page.context().newCDPSession(page);
+  await client.send("Emulation.setCPUThrottlingRate", { rate: 4 });
 
   for (let time = 0; time < 2; time += 1) {
     const { field } = await openPalette(page);

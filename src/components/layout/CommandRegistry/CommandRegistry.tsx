@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useId, type ReactNode } from "react";
 
-import type { CommandRegistryValue, PageCommand } from "./CommandRegistry.types";
+import type { CommandRegistryValue, RegisteredCommand } from "./CommandRegistry.types";
 
 const CommandRegistryContext = createContext<CommandRegistryValue | null>(null);
 
@@ -14,7 +14,7 @@ const CommandRegistryContext = createContext<CommandRegistryValue | null>(null);
  * page may register on every render without re-rendering the shell around it.
  */
 export function createCommandRegistry(): CommandRegistryValue {
-  const owners = new Map<string, readonly PageCommand[]>();
+  const owners = new Map<string, readonly RegisteredCommand[]>();
 
   return {
     set: (owner, commands) => void owners.set(owner, commands),
@@ -37,7 +37,7 @@ export function CommandRegistryProvider({
  * Offers this page's commands in `⌘K` for as long as the caller is mounted. Does nothing outside an
  * `AppShell`, so a page component can still be rendered alone in a test.
  */
-export function useRegisterCommands(commands: readonly PageCommand[]) {
+export function useRegisterCommands(commands: readonly RegisteredCommand[]) {
   const registry = useContext(CommandRegistryContext);
   const owner = useId();
 
