@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- Source of website/assets/video-*-en.jpg and video-*-hu.jpg (1280x720). See website/README.md. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sheet Happens video poster</title>
+    <link rel="stylesheet" href="../../website/style.css" />
+    <style>
+      body {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        overflow: hidden;
+        background: radial-gradient(
+          900px 700px at 0% 0%,
+          rgb(41 198 198 / 0.3),
+          rgb(41 198 198 / 0.16) 40%,
+          rgb(41 198 198 / 0.02) 80%,
+          transparent
+        );
+        background-color: var(--poster);
+      }
+      .copy {
+        position: absolute;
+        inset: 0 auto 0 64px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        width: 560px;
+      }
+      h1 {
+        font-size: 76px;
+        line-height: 1.08;
+        letter-spacing: -0.035em;
+        white-space: pre-line;
+      }
+      h1 em {
+        font-style: normal;
+        color: var(--accent);
+      }
+      .chip {
+        margin-top: 44px;
+        padding: 12px 22px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        font-family: var(--font-ui);
+        font-size: 28px;
+        font-weight: 600;
+      }
+      img {
+        position: absolute;
+        left: 660px;
+        top: 90px;
+        height: 540px;
+        max-width: none;
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="copy">
+      <h1><span id="title"></span><em id="accent"></em></h1>
+      <p class="chip" id="chip"></p>
+    </div>
+    <img id="shot" alt="" />
+    <script>
+      const cards = {
+        "release-en": ["Rates,\ncontracts,\n", "margin.", "4:42 · in Hungarian", "reports.png"],
+        "release-hu": ["Díjak,\nszerződések,\n", "árrés.", "4:42 · magyarul", "reports.png"],
+        "leave-en": [
+          "Weekly lock,\nleave,\n",
+          "payroll.",
+          "8:22 · English subtitles",
+          "time-week-dark.png",
+        ],
+        "leave-hu": [
+          "Heti zárás,\nszabadság,\n",
+          "könyvelő.",
+          "8:22 · magyarul",
+          "time-week-dark.png",
+        ],
+      };
+      const [title, accent, chip, shot] = cards[location.hash.slice(1)] ?? cards["release-en"];
+      document.getElementById("title").textContent = title;
+      document.getElementById("accent").textContent = accent;
+      document.getElementById("chip").textContent = chip;
+      document.getElementById("shot").src = shot;
+    </script>
+  </body>
+</html>

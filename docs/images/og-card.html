@@ -1,0 +1,86 @@
+<!doctype html>
+<!-- Source of website/assets/og-en.png and og-hu.png (1200x630). See website/README.md. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sheet Happens preview card</title>
+    <link rel="stylesheet" href="../../website/style.css" />
+    <style>
+      body {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: radial-gradient(
+          900px 620px at 100% 0%,
+          var(--glow-color),
+          color-mix(in srgb, var(--glow-color) 52%, transparent) 40%,
+          color-mix(in srgb, var(--glow-color) 7%, transparent) 80%,
+          transparent
+        );
+        background-color: var(--bg);
+      }
+      .copy {
+        position: absolute;
+        left: 72px;
+        top: 72px;
+        width: 500px;
+      }
+      .brand {
+        gap: 16px;
+        font-size: 34px;
+      }
+      h1 {
+        margin-top: 92px;
+        font-size: 60px;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+      }
+      .copy p {
+        margin-top: 28px;
+        color: var(--fg-muted);
+        font-size: 26px;
+        line-height: 1.45;
+      }
+      img {
+        position: absolute;
+        left: 620px;
+        top: 110px;
+        width: 1000px;
+        max-width: none;
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="copy">
+      <div class="brand">
+        <svg
+          viewBox="0 0 32 32"
+          width="52"
+          height="52"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="16" cy="16" r="12.5" />
+          <path d="M16 8.5V16l5 3" /></svg
+        ><span>Sheet Happens</span>
+      </div>
+      <h1 id="title">From tracked hours to a paid invoice</h1>
+      <p id="text">Free, open source and self-hosted</p>
+    </div>
+    <img src="time-week-dark.png" alt="" />
+    <script>
+      if (location.hash === "#hu") {
+        document.documentElement.lang = "hu";
+        document.getElementById("title").textContent = "A rögzített óráktól a kifizetett számláig";
+        document.getElementById("text").textContent =
+          "Ingyenes, nyílt forráskódú, saját szerveren fut";
+      }
+    </script>
+  </body>
+</html>
