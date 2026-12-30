@@ -5872,33 +5872,5 @@
         "failed": "A mentés nem sikerült. Próbáld újra."
       }
     }
-  },
-  "Announcements": {
-    "sickNotes2026": {
-      "wrapped": {
-        "eyebrow": "Balázs és Claude üzeni",
-        "title": "{name}, ez a csomag neked szól",
-        "body": "Valami, amit kértél, piros masniba kötve. Bontsd ki!",
-        "unwrap": "Kibontom"
-      },
-      "title": "Az orvosi igazolások mostantól maguktól jönnek",
-      "body": "Nem kell többé utánajárnod senkinek: a platform szól a kollégáknak, összegyűjti az igazolásokat, és egy gombbal elküldi őket a könyvelőnek.",
-      "highlights": {
-        "pastLeave": "Múltbeli betegszabadság is rögzíthető (az előző hónap 1-jéig), de csak az igazolással együtt.",
-        "reminders": "Automatikus e-mail a betegség első és utolsó napján, a visszatéréskor, majd minden munkanap 9-kor, amíg fel nem töltik.",
-        "dashboard": "A vezérlőpulton látod, melyik betegszabadsághoz hiányzik még igazolás.",
-        "zip": "A hónap összes igazolása egyetlen zipben letölthető.",
-        "accountant": "„Orvosi igazolások elküldése a könyvelőnek” gomb, a beállításokban szerkeszthető e-mail-sablonnal."
-      },
-      "signature": "Boldog karácsonyt! – Balázs és Claude 🎄",
-      "primary": "Megnézem a vezérlőpulton",
-      "settings": "E-mail-sablon beállítása",
-      "close": "Bezárás",
-      "replay": {
-        "title": "Karácsonyi meglepetés",
-        "body": "Az orvosi igazolások gyűjtése piros masniba kötve. Bármikor újra kibonthatod.",
-        "button": "Újra kibontom"
-      }
-    }
   }
 }
