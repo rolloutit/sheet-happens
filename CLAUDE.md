@@ -45,8 +45,10 @@ and left two copies of react, zod and chromatic in the lockfile; the ranges dedu
 - `pnpm verify` — the full gate chain and the definition of done. Run it before calling a feature
   done. (Not `pnpm ci`: pnpm has a built-in `ci` that shadows package scripts and silently runs a
   clean install instead.) `pnpm verify:fast` (typecheck + lint + unit) is the mid-task loop.
-- CI (`.github/workflows/ci.yml`) runs the same gates except `test:visual` — those baselines are
-  `-darwin`-suffixed and can only be compared on macOS.
+- CI (`.github/workflows/ci.yml`, `e2e.yml`) runs the same gates except `test:visual` — those
+  baselines are `-darwin`-suffixed and can only be compared on macOS. `test:db` and e2e run on pull
+  requests only, not after a merge into `develop`; no gate runs on `main`. A PR that touches only
+  `docs/` or `website/` skips unit, Storybook and e2e (`scripts/ci-changes.sh`).
 
 ## Environment
 
