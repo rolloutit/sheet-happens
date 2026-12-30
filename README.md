@@ -15,7 +15,7 @@
 
 <p>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
-  <a href="https://github.com/rolloutit/sheet-happens/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/rolloutit/sheet-happens/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/rolloutit/sheet-happens/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/rolloutit/sheet-happens/actions/workflows/ci.yml/badge.svg?branch=develop"></a>
   <a href="https://discord.gg/GXVwYPhbS3"><img alt="Discord" src="https://img.shields.io/discord/1561750326909083768?label=discord&logo=discord&logoColor=white"></a>
 </p>
 
