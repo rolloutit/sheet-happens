@@ -5228,7 +5228,8 @@ content of files, the manual, stepping into a person or project, and recent item
     with the form open, and closing the form does not reopen it on reload.
 11. Start a timer: the palette offers `Stop timer` instead, and running it stops the timer in place.
 12. On `/settings` jump to another section: it changes without leaving the page. On a phone the page
-    scrolls to the section.
+    scrolls to the section. Scroll back up and jump to the same section again: it scrolls
+    there every time, also on a slow phone (DevTools, `Performance`, `CPU: 6x slowdown`).
 13. `Light theme`, `Dark theme`, `System theme` and the language switch act at once. `Sign out` asks
     first.
 
