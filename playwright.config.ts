@@ -96,6 +96,7 @@ export default defineConfig({
   },
   projects: [
     { name: "setup", testMatch: /auth\.setup\.ts/ },
+    { name: "routes", testMatch: /routes\.setup\.ts/, dependencies: ["setup"] },
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
@@ -110,13 +111,13 @@ export default defineConfig({
       name: "admin",
       use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" },
       testMatch: [everyRole, adminOnly],
-      dependencies: ["setup"],
+      dependencies: ["setup", "routes"],
     },
     {
       name: "member",
       use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/member.json" },
       testMatch: [everyRole, memberOnly],
-      dependencies: ["setup"],
+      dependencies: ["setup", "routes"],
     },
   ],
 });
