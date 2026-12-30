@@ -84,10 +84,13 @@
   --cta: #ffcb97;
   --cta-fg: #2a1608;
   --ring: #84f4f4;
-  --shadow: 0 24px 60px -24px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(232 236 242 / 0.06);
-  --glow: radial-gradient(60% 60% at 50% 0%, rgb(41 198 198 / 0.22), transparent 70%);
+  --shadow: 0 24px 60px -24px rgb(1 14 16 / 0.8), 0 0 0 1px rgb(232 236 242 / 0.06);
+  --glow-color: rgb(41 198 198 / 0.22);
+  --glow-width: 50%;
+  --poster: #050d0e;
   --radius: 16px;
   --radius-sm: 12px;
+  --radius-xs: 8px;
   --font-sans: "Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-ui: "Poppins", "Lexend", system-ui, sans-serif;
 }
@@ -112,7 +115,7 @@
     --cta-fg: #2a1608;
     --ring: #1f7475;
     --shadow: 0 24px 50px -28px rgb(10 41 48 / 0.35), 0 0 0 1px #e8dacc;
-    --glow: radial-gradient(60% 60% at 50% 0%, rgb(31 116 117 / 0.14), transparent 70%);
+    --glow-color: rgb(31 116 117 / 0.14);
   }
 }
 
@@ -163,18 +166,18 @@ a:hover {
 :focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 3px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
 }
 
 .skip-link {
   position: absolute;
-  left: 1rem;
+  left: 1.25rem;
   top: -4rem;
   z-index: 100;
   padding: 0.6rem 1rem;
   background: var(--cta);
   color: var(--cta-fg);
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   font-weight: 600;
   text-decoration: none;
 }
@@ -247,7 +250,7 @@ p {
   color: var(--fg-muted);
   font-size: 0.92rem;
   text-decoration: none;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
 }
 .site-nav a:hover {
   color: var(--fg);
@@ -266,6 +269,12 @@ p {
     padding: 0.45rem 0.6rem;
   }
 }
+/* The hero button and the footer link to GitHub too, so the narrowest phones can spare this one. */
+@media (max-width: 24rem) {
+  .site-nav .nav-hide-xs {
+    display: none;
+  }
+}
 
 /* Buttons */
 .btn {
@@ -276,11 +285,12 @@ p {
   min-height: 3rem;
   padding: 0.7rem 1.4rem;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   font-family: var(--font-ui);
   font-weight: 600;
   font-size: 1rem;
   line-height: 1.2;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -311,13 +321,31 @@ p {
 .btn-ghost:hover {
   background: var(--card);
 }
+@media (max-width: 30rem) {
+  :root {
+    --glow-width: 110%;
+  }
+  .btn {
+    width: 100%;
+    padding-inline: 1rem;
+  }
+}
 
 /* Hero */
 .hero {
   position: relative;
   padding: clamp(3rem, 8vw, 6rem) 0 clamp(2.5rem, 6vw, 4rem);
   text-align: center;
-  background: var(--glow);
+  /* Eased stops, so the glow has no visible rim. */
+  background: radial-gradient(
+    var(--glow-width) 60% at 50% 0%,
+    var(--glow-color),
+    color-mix(in srgb, var(--glow-color) 82%, transparent) 20%,
+    color-mix(in srgb, var(--glow-color) 52%, transparent) 40%,
+    color-mix(in srgb, var(--glow-color) 24%, transparent) 60%,
+    color-mix(in srgb, var(--glow-color) 7%, transparent) 80%,
+    transparent
+  );
   overflow: hidden;
 }
 .eyebrow {
@@ -331,6 +359,7 @@ p {
   font-family: var(--font-ui);
   font-weight: 500;
   font-size: 0.85rem;
+  text-wrap: balance;
 }
 .hero h1 {
   font-size: clamp(2.5rem, 7vw, 4.75rem);
@@ -353,14 +382,10 @@ p {
   margin: clamp(2.5rem, 6vw, 4rem) auto 0;
   max-width: 64rem;
 }
-.shot {
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  background: var(--card);
-}
 .hero-shot img {
   width: 100%;
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 .hero-note {
   margin-top: 0.9rem;
@@ -388,6 +413,7 @@ section {
   margin-top: 1rem;
   color: var(--fg-muted);
   font-size: 1.08rem;
+  text-wrap: balance;
 }
 
 /* Video */
@@ -399,7 +425,7 @@ section {
   border-radius: var(--radius);
   overflow: hidden;
   box-shadow: var(--shadow);
-  background: #000;
+  background: var(--poster);
 }
 .video img,
 .video iframe {
@@ -410,37 +436,34 @@ section {
   border: 0;
   object-fit: cover;
 }
+/* The poster's own headline fills its left half, so the button sits over the app on the right. */
 .video-play {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
+  padding-left: 50%;
   text-decoration: none;
-  background: linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.1) 55%);
-  color: #fff;
+}
+/* `.video` clips whatever leaves it, so the focus ring is drawn inside the frame. */
+.video-play:focus-visible {
+  outline-color: var(--cta);
+  outline-offset: -6px;
+  border-radius: var(--radius);
 }
 .video-play-icon {
   display: grid;
   place-items: center;
-  width: 5rem;
-  height: 5rem;
+  width: clamp(3.5rem, 12vw, 5rem);
+  aspect-ratio: 1;
   border-radius: 50%;
   background: var(--cta);
   color: var(--cta-fg);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--poster) 70%, transparent);
   transition: transform 0.15s ease;
 }
 .video-play:hover .video-play-icon {
   transform: scale(1.06);
-}
-.video-play-label {
-  position: absolute;
-  left: 1rem;
-  right: 1rem;
-  bottom: 0.9rem;
-  font-size: 0.9rem;
-  text-align: left;
-  text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
 }
 .video-note {
   max-width: 54rem;
@@ -448,6 +471,15 @@ section {
   font-size: 0.85rem;
   color: var(--fg-muted);
   text-align: center;
+  text-wrap: balance;
+}
+.video-note strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 0.95rem;
 }
 
 /* Features */
@@ -479,7 +511,7 @@ section {
   width: 2.6rem;
   height: 2.6rem;
   margin-bottom: 1rem;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -499,7 +531,6 @@ section {
 .gallery img {
   width: 100%;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
   box-shadow: var(--shadow);
 }
 .gallery figcaption {
@@ -526,7 +557,7 @@ section {
 .steps li {
   position: relative;
   padding: 1.6rem;
-  padding-top: 3.4rem;
+  padding-top: 4.6rem;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -535,7 +566,7 @@ section {
 .steps li::before {
   content: counter(step);
   position: absolute;
-  top: 1.1rem;
+  top: 1.6rem;
   left: 1.6rem;
   display: grid;
   place-items: center;
@@ -560,8 +591,9 @@ section {
 .inline-code {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-size: 0.88em;
+  font-variant-numeric: slashed-zero;
   padding: 0.1em 0.4em;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: var(--inset);
   border: 1px solid var(--border);
   color: var(--fg);
@@ -579,6 +611,9 @@ section {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
 }
 .panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   padding: clamp(1.6rem, 4vw, 2.4rem);
   background: var(--card);
   border: 1px solid var(--border);
@@ -594,22 +629,25 @@ section {
 .panel p + p {
   margin-top: 0.8rem;
 }
+.panel p:last-of-type {
+  margin-bottom: 1.5rem;
+}
 .panel .btn {
-  margin-top: 1.5rem;
+  margin-top: auto;
 }
 .panel-support {
   background: linear-gradient(
-    160deg,
+    160deg in oklab,
     var(--card),
+    color-mix(in srgb, var(--accent-soft) 22%, var(--card)) 45%,
     color-mix(in srgb, var(--accent-soft) 60%, var(--card))
   );
   border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
 }
 
-/* Footer */
+/* Footer. The section above it already draws the line between them. */
 .site-footer {
   padding: 2.5rem 0 3rem;
-  border-top: 1px solid var(--border);
   background: var(--inset);
   color: var(--fg-muted);
   font-size: 0.92rem;
