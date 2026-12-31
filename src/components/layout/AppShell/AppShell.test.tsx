@@ -473,4 +473,28 @@ describe("AppShell command palette", () => {
     await user.keyboard("{Enter}");
     expect(run).toHaveBeenCalledTimes(1);
   });
+
+  it("lets the page do a shell command itself, under the shell's own name", async () => {
+    const user = userEvent.setup();
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const run = vi.fn();
+    function Page() {
+      useRegisterCommands([{ id: "settings:preferences", run }]);
+      return null;
+    }
+    renderShell({ children: <Page /> });
+
+    await user.keyboard(chord);
+    await user.type(await screen.findByRole("combobox"), "settings preferences{Enter}");
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(push).not.toHaveBeenCalled();
+
+    // A new tab has no such page yet, so it gets the link.
+    await user.keyboard(chord);
+    await user.type(await screen.findByRole("combobox"), "settings preferences");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledWith("/settings?section=preferences", "_blank", "noopener");
+    open.mockRestore();
+  });
 });

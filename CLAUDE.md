@@ -40,8 +40,10 @@ and left two copies of react, zod and chromatic in the lockfile; the ranges dedu
   of `src/lib/search-match.ts`, and who can find or open whose files. Run it after changing either.
 - `pnpm e2e` — Playwright. Starts the server itself if nothing is on `:3000`, otherwise reuses what
   is there. The `setup` project requests a magic link over HTTP and reads it back out of the outbox
-  — that is how authenticated specs get a session, and why the outbox matters. Also `e2e:a11y`
-  (axe only), `e2e:failed` (re-run failures), `e2e:update` (refresh aria snapshots)
+  — that is how authenticated specs get a session, and why the outbox matters. The `routes` project
+  then opens every page once: `next dev` compiles a route on its first request, which outlasts an
+  assertion on CI. Also `e2e:a11y` (axe only), `e2e:failed` (re-run failures), `e2e:update` (refresh
+  aria snapshots)
 - `pnpm verify` — the full gate chain and the definition of done. Run it before calling a feature
   done. (Not `pnpm ci`: pnpm has a built-in `ci` that shadows package scripts and silently runs a
   clean install instead.) `pnpm verify:fast` (typecheck + lint + unit) is the mid-task loop.
