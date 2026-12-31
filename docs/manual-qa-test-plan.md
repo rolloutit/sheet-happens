@@ -5193,14 +5193,7 @@ for the rest. For the reminders, let the dev server run past 09:00 company time.
   opened the page" and sends nothing. Double-clicking Send sends one email. A refused or unreachable
   SMTP server shows the failure and a "failed" audit row; every send has a "started" audit row
   written before the mail leaves.
-- The Christmas surprise: signed in as `kitti@rolloutit.net` (an admin), the first dashboard visit
-  drops Christmas figures across the screen behind a box tied with a red bow. "Kibontom" (EN
-  "Unwrap") unties the bow and shows what the feature does. Reloading does not show it again; the
-  audit log has one "Announcement seen" row. Help shows a "Christmas surprise" card whose "Unwrap
-  again" button replays it as often as wanted without a new audit row. Nobody else sees the box or
-  the Help card. With reduced motion (or the resource saver) the figures do not fall and the box
-  opens without animation.
-- Both languages and both themes, the dialogs and the gift on a phone.
+- Both languages and both themes, the dialogs on a phone.
 
 ## Jump Anywhere (`⌘K`)
 

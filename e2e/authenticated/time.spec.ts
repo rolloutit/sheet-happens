@@ -60,7 +60,8 @@ test("names the views as tabs and the period with its unit", async ({ page }) =>
   await expect(views.getByRole("link", { name: "Weeks" })).not.toHaveAttribute("aria-current");
 
   // The header is the unit: a fortnight between arrows that name it as their step.
-  await expect(page.getByRole("button", { name: /^\w{3} \d+ – .*\d{4}$/ })).toBeVisible();
+  // Around New Year both ends carry their year: "Dec 21, 2026 – Jan 3, 2027".
+  await expect(page.getByRole("button", { name: /^\w{3} \d+(, \d{4})? – .*\d{4}$/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Previous 2 weeks" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Next 2 weeks" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Today" })).toBeVisible();

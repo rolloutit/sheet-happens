@@ -51,7 +51,6 @@ import {
   type DashboardWeeklyProject,
   type EmployeeDashboardData,
 } from "@/src/server/dashboard";
-import { shouldShowAnnouncement } from "@/src/server/announcements";
 import { getPayrollSettings } from "@/src/server/attendance/payroll-settings";
 import {
   getMissingClientRateSummary,
@@ -62,7 +61,6 @@ import { getTodayIsoInTimezone } from "@/src/server/time-tracking";
 import type { TimesheetPreviewStatus } from "@/src/server/timesheets";
 import type { PayrollSettingsValue } from "@/src/server/attendance/payroll-settings";
 import { FlaggedReminderButton } from "./FlaggedReminderButton";
-import { SickNoteGift } from "./SickNoteGift";
 import { SickNotesPanel } from "./SickNotesPanel";
 
 export const dynamic = "force-dynamic";
@@ -140,8 +138,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     dashboard.kind === "admin"
       ? await getMissingClientRateSummary(getTodayIsoInTimezone(member.timezone))
       : null;
-  // Kitti's Christmas present plays once, on her first dashboard visit after it shipped.
-  const showSickNoteGift = await shouldShowAnnouncement("sick-notes-2026", member);
   const shellRole = mapMemberToShellRole(member);
   const shellProfile = mapMemberToShellProfile(member);
   const shellUser = mapMemberToShellUser(member);
@@ -181,9 +177,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           />
         )}
       </section>
-      {showSickNoteGift ? (
-        <SickNoteGift mode="auto" name={member.firstName.trim() || member.displayName} />
-      ) : null}
     </AppShell>
   );
 }

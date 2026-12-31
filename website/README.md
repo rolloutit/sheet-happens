@@ -7,15 +7,15 @@ Next.js app and nothing in the app imports from here.
 
 ## Contents
 
-| File                        | What it is                                                                                                    |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `index.html`                | English page (canonical `https://sheethappens.rolloutit.net/`)                                                |
-| `hu/index.html`             | Hungarian page, same structure (canonical `.../hu/`), with a language switch in the header                    |
-| `style.css`                 | Styles; the colours mirror the app's `app/globals.css` tokens (dark default, light by `prefers-color-scheme`) |
-| `site.js`                   | Swaps the video preview for a `youtube-nocookie.com` iframe on click                                          |
-| `assets/`                   | Screenshots, `video-poster.jpg` (local copy of the YouTube thumbnail), `favicon.svg`, `fonts/`                |
-| `favicon.ico`               | Copy of `app/favicon.ico`                                                                                     |
-| `robots.txt`, `sitemap.xml` | Basic SEO, with the domain filled in                                                                          |
+| File                        | What it is                                                                                                                                                      |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                | English page (canonical `https://sheethappens.rolloutit.net/`)                                                                                                  |
+| `hu/index.html`             | Hungarian page, same structure (canonical `.../hu/`), with a language switch in the header                                                                      |
+| `style.css`                 | Styles; the colours mirror the app's `app/globals.css` tokens (dark default, light by `prefers-color-scheme`)                                                   |
+| `site.js`                   | Swaps the video preview for a `youtube-nocookie.com` iframe on click                                                                                            |
+| `assets/`                   | Screenshots, `video-poster.jpg` (local copy of the YouTube thumbnail), `video-*.jpg` (other video posters), `og-*.png` (link previews), `favicon.svg`, `fonts/` |
+| `favicon.ico`               | Copy of `app/favicon.ico`                                                                                                                                       |
+| `robots.txt`, `sitemap.xml` | Basic SEO, with the domain filled in                                                                                                                            |
 
 Every link is relative except the `canonical`, `og:*` and `hreflang` meta tags, which point at the
 production domain. So the folder can be opened from any static server:
@@ -48,9 +48,25 @@ Repository settings it needs (Settings → Secrets and variables → Actions):
 
 - **Both languages**: the two HTML files are separate. A copy change goes into both.
 - **Screenshots**: `assets/*.png` are copies of `docs/images/`. When those are retaken, copy them
-  here too. The `og:image` is `time-week-dark.png` (1600×800).
-- **Video**: to switch videos, replace the `6xhXj7_6j0w` ID in both HTML files and refresh
+  here too.
+- **Preview image**: `assets/og-en.png` and `assets/og-hu.png` (1200×630) are what a shared link shows.
+  Their source is `docs/images/og-card.html`, which uses this folder's `style.css`. To redo them, run
+  this from the repository root, then again with `hu` in place of both `en`s:
+
+  ```bash
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
+    --blink-settings=preferredColorScheme=0 --window-size=1200,630 \
+    --screenshot="$PWD/website/assets/og-en.png" "file://$PWD/docs/images/og-card.html#en"
+  ```
+
+- **Main video**: to switch it, replace the `6xhXj7_6j0w` ID in both HTML files and refresh
   `assets/video-poster.jpg` from `https://img.youtube.com/vi/<id>/maxresdefault.jpg`.
+- **"What’s new" videos**: one list item each under the main video, in both HTML files. Their posters
+  (`assets/video-*-en.jpg`, `video-*-hu.jpg`, 1280×720) come from `docs/images/video-card.html`, not
+  from YouTube, whose automatic thumbnails can show a half-finished frame or a real name. Add the new
+  video's texts to `cards` in that file, then make a screenshot as for the preview image, with
+  `--window-size=1280,720` and the card's name after the `#`, and convert it to JPEG
+  (`sips -s format jpeg -s formatOptions 85 in.png --out out.jpg`).
 - **Repository links** point at `https://github.com/rolloutit/sheet-happens/blob/main/...`.
 - **CSP**: if the host sends a strict Content-Security-Policy, it has to allow
   `frame-src https://www.youtube-nocookie.com`, `img-src 'self'` and `script-src 'self'`. There is no
